@@ -8,7 +8,10 @@ import type {
   SkillId
 } from '../data/originTypes';
 import type { SeededRng } from '../rules/dice';
-import type { ActiveOstrzeDialogue } from '../rules/dialogueEngine';
+import {
+  type ActiveOstrzeDialogue,
+  getOstrzeDialogueView
+} from '../rules/dialogueEngine';
 import {
   canSellItemToShop,
   getShopBuyPrice,
@@ -166,6 +169,7 @@ export class OstrzeModalUi {
   public onOpenLevelUp?: () => void;
   private readonly shopBoughtCounts = new Map<string, number>();
   private onDialogueClosed: (() => void) | null = null;
+  private onDialogueFocusChange: ((speakerOrId: string | null) => void) | null = null;
   private onOpenShop: ((shopId: string) => void) | null = null;
   private creatorOpen = false;
   private onCreatorComplete: (() => void) | null = null;
@@ -390,6 +394,10 @@ export class OstrzeModalUi {
     this.isCombatActiveFn = fn;
   }
 
+  public setDialogueFocusHandler(fn: ((speakerOrId: string | null) => void) | null): void {
+    this.onDialogueFocusChange = fn;
+  }
+
   public resetShopStock(): void {
     this.shopBoughtCounts.clear();
   }
@@ -423,6 +431,8 @@ export class OstrzeModalUi {
     this.activeDialogue = session;
     this.onDialogueClosed = opts?.onClosed ?? null;
     this.onOpenShop = opts?.onOpenShop ?? null;
+    const dlgView = getOstrzeDialogueView(session, this.state, this.data);
+    this.onDialogueFocusChange?.(dlgView?.speaker ?? session.dialogueId);
     this.render();
   }
 
@@ -593,7 +603,10 @@ export class OstrzeModalUi {
     this.activeWelcome = null;
     this.activeSaveKey = null;
     this.activeNarrative = null;
-    this.activeDialogue = null;
+    if (this.activeDialogue) {
+      this.activeDialogue = null;
+      this.onDialogueFocusChange?.(null);
+    }
     this.activeShop = null;
     this.activeCharacterSheet = null;
     this.activeNoticeBoard = null;
@@ -1123,10 +1136,13 @@ export class OstrzeModalUi {
         if (!next) {
           const cb = this.onDialogueClosed;
           this.activeDialogue = null;
+          this.onDialogueFocusChange?.(null);
           this.render();
           cb?.();
         } else {
           this.activeDialogue = next;
+          const nextView = getOstrzeDialogueView(next, this.state, this.data);
+          this.onDialogueFocusChange?.(nextView?.speaker ?? next.dialogueId);
           this.render();
         }
       }

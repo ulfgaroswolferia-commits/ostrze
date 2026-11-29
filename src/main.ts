@@ -233,6 +233,7 @@ async function bootstrapOstrze(): Promise<void> {
   };
   const modalUi = new OstrzeModalUi(prologue.data, prologue.state, prologue.rng);
   modalUi.setCombatChecker(() => engine.combatState.active);
+  modalUi.setDialogueFocusHandler((speakerOrId) => sceneView.setDialogueCameraFocus(speakerOrId));
   prologue.attachUi(modalUi);
 
   engine.getCombatQuickBeltSlots = () => {

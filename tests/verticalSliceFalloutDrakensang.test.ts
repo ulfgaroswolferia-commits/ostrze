@@ -2,14 +2,18 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   BLOCKING_MODAL_SELECTOR,
   clearCustomActorSprites,
+  doesPropSpriteOccludeActor,
   getTelegraphThreatTiles,
+  isScreenPointOutsideCameraDeadzone,
+  isTallOccludablePropKind,
   keyOutWhiteBackgroundRgba,
   registerCustomActorSprite,
   registerCustomPropSprite,
   resolveActorSpriteOrientation,
   resolveCustomActorSprite,
   resolveCustomPropSprite,
-  resolveCustomTerrainTextureUrl
+  resolveCustomTerrainTextureUrl,
+  stepOcclusionAlpha
 } from '@ulf/renderer/isoSceneView';
 import {
   clearCustomTerrainBuffers,
@@ -387,5 +391,51 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(engine.combatState.active).toBe(true);
     expect(engine.combatLogs.some((l) => l.includes('ATAK Z ZASKOCZENIA'))).toBe(true);
     expect(engine.pendingSurpriseAttack).toBe(false);
+  });
+
+  it('fades tall occluding props smoothly only when drawn in front of an actor and detects combat camera deadzone', () => {
+    expect(isTallOccludablePropKind('pine_tree')).toBe(true);
+    expect(isTallOccludablePropKind('slavic_cottage')).toBe(true);
+    expect(isTallOccludablePropKind('watchtower')).toBe(true);
+    expect(isTallOccludablePropKind('chest')).toBe(false);
+    expect(isTallOccludablePropKind('ground_loot')).toBe(false);
+
+    const treeRect = { left: 100, right: 220, top: 80, bottom: 260 };
+    const actorPos = { x: 160, y: 240 };
+    // Drawn in front of actor (orderIndex 15 > 10) -> occludes
+    expect(doesPropSpriteOccludeActor(treeRect, actorPos, 15, 10)).toBe(true);
+    // Drawn behind actor (orderIndex 5 < 10) -> never occludes
+    expect(doesPropSpriteOccludeActor(treeRect, actorPos, 5, 10)).toBe(false);
+    // Far away -> never occludes
+    expect(doesPropSpriteOccludeActor(treeRect, { x: 400, y: 240 }, 15, 10)).toBe(false);
+
+    // Smooth alpha fade down toward 0.36 and back up toward 1.0
+    const faded = stepOcclusionAlpha(1.0, true, 0.1, 0.36);
+    expect(faded).toBeLessThan(0.75);
+    expect(faded).toBeGreaterThan(0.36);
+    const settled = stepOcclusionAlpha(0.362, true, 0.1, 0.36);
+    expect(settled).toBe(0.36);
+    const restored = stepOcclusionAlpha(0.36, false, 0.1, 0.36);
+    expect(restored).toBeGreaterThan(0.65);
+
+    // Combat camera deadzone check (1280x720)
+    expect(isScreenPointOutsideCameraDeadzone(640, 380, 1280, 720)).toBe(false);
+    expect(isScreenPointOutsideCameraDeadzone(1150, 380, 1280, 720)).toBe(true);
+    expect(isScreenPointOutsideCameraDeadzone(640, 680, 1280, 720)).toBe(true);
+  });
+
+  it('matches all 19 Stage D painterly actor archetypes including dynamic hero weapon switching', () => {
+    expect(REQUIRED_PAINTERLY_ACTORS).toHaveLength(19);
+    const matchKey = (lookup: { id: string; name?: string; title?: string; isPlayer?: boolean; mainHand?: string }) =>
+      REQUIRED_PAINTERLY_ACTORS.find((bp) => bp.matcher?.(lookup))?.key;
+
+    expect(matchKey({ id: 'player', isPlayer: true, mainHand: 'weapon_hunting_bow' })).toBe('bohater_luk');
+    expect(matchKey({ id: 'player', isPlayer: true, mainHand: 'weapon_astral_staff' })).toBe('bohater_wlocznia');
+    expect(matchKey({ id: 'player', isPlayer: true, mainHand: 'weapon_sunblade_longsword' })).toBe('bohater_miecz');
+    expect(matchKey({ id: 'enemy_bagna_utopiec_1', name: 'Utopiec' })).toBe('utopiec');
+    expect(matchKey({ id: 'enemy_upior_1', name: 'Upiór Nocy' })).toBe('upior');
+    expect(matchKey({ id: 'npc_istota', name: 'Istota zza Gwiazd' })).toBe('istota');
+    expect(matchKey({ id: 'npc_ragnoslawa', name: 'Ragnosława' })).toBe('wojowniczka');
+    expect(matchKey({ id: 'npc_zona_borka', name: 'Żona Borka' })).toBe('kobieta_wies');
   });
 });
