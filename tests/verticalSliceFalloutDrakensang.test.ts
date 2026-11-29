@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   BLOCKING_MODAL_SELECTOR,
   clearCustomActorSprites,
+  computeProjectileArcPoint,
   doesPropSpriteOccludeActor,
   getTelegraphThreatTiles,
   isScreenPointOutsideCameraDeadzone,
@@ -9,7 +10,9 @@ import {
   keyOutWhiteBackgroundRgba,
   registerCustomActorSprite,
   registerCustomPropSprite,
+  resolveActorDecalKind,
   resolveActorSpriteOrientation,
+  resolveCombatAttackVfxKind,
   resolveCustomActorSprite,
   resolveCustomPropSprite,
   resolveCustomTerrainTextureUrl,
@@ -444,5 +447,46 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(matchKey({ id: 'npc_istota', name: 'Istota zza Gwiazd' })).toBe('istota');
     expect(matchKey({ id: 'npc_ragnoslawa', name: 'Ragnosława' })).toBe('wojowniczka');
     expect(matchKey({ id: 'npc_zona_borka', name: 'Żona Borka' })).toBe('kobieta_wies');
+  });
+
+  it('classifies weapon/beast attack VFX styles, grounded battle decal palettes, and ballistic arrow arcs', () => {
+    expect(
+      resolveCombatAttackVfxKind(
+        { id: 'player', mainHand: 'weapon_hunting_bow', x: 2, y: 2 },
+        { x: 6, y: 2 }
+      )
+    ).toBe('projectile');
+    expect(
+      resolveCombatAttackVfxKind(
+        { id: 'player', mainHand: 'weapon_astral_staff', x: 2, y: 2 },
+        { x: 3, y: 2 }
+      )
+    ).toBe('thrust');
+    expect(
+      resolveCombatAttackVfxKind(
+        { id: 'enemy_wilk_1', name: 'Szary Basior', x: 2, y: 2 },
+        { x: 3, y: 2 }
+      )
+    ).toBe('claw');
+    expect(
+      resolveCombatAttackVfxKind(
+        { id: 'player', mainHand: 'weapon_sunblade_longsword', x: 2, y: 2 },
+        { x: 3, y: 2 }
+      )
+    ).toBe('slash');
+
+    expect(resolveActorDecalKind({ id: 'enemy_bandyta_1', name: 'Bandyta' })).toBe('blood');
+    expect(resolveActorDecalKind({ id: 'enemy_bagna_utopiec_1', name: 'Utopiec' })).toBe('ichor');
+    expect(resolveActorDecalKind({ id: 'enemy_upior_1', name: 'Upiór Nocy' })).toBe('ash');
+
+    const start = computeProjectileArcPoint(0, 100, 200, 100, 0, 20);
+    const mid = computeProjectileArcPoint(0, 100, 200, 100, 0.5, 20);
+    const end = computeProjectileArcPoint(0, 100, 200, 100, 1, 20);
+    expect(start.x).toBe(0);
+    expect(start.y).toBe(100);
+    expect(mid.x).toBe(100);
+    expect(mid.y).toBe(80);
+    expect(end.x).toBe(200);
+    expect(end.y).toBe(100);
   });
 });
