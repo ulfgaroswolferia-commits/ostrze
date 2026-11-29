@@ -170,11 +170,13 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
 
   it('registers seamless painterly terrain WebP textures and samples continuous world-space UVs across tile boundaries', () => {
     new OstrzeEngineState();
-    expect(PAINTERLY_TERRAIN_SPECS.length).toBeGreaterThanOrEqual(4);
+    expect(PAINTERLY_TERRAIN_SPECS.length).toBeGreaterThanOrEqual(6);
     expect(resolveCustomTerrainTextureUrl('forest_grass')).toContain('teren_trawa.webp');
     expect(resolveCustomTerrainTextureUrl('dirt_path')).toContain('teren_trakt.webp');
     expect(resolveCustomTerrainTextureUrl('forest_soil')).toContain('teren_sciolka.webp');
     expect(resolveCustomTerrainTextureUrl('mossy_cobble')).toContain('teren_bruk.webp');
+    expect(resolveCustomTerrainTextureUrl('dungeon_stone')).toContain('teren_lochy.webp');
+    expect(resolveCustomTerrainTextureUrl('sanctum_marble')).toContain('teren_marmur.webp');
 
     // Verify seamless 4x4 world-space UV continuity across adjacent tile edges and wrap-around
     const size = 16;
@@ -210,17 +212,22 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
 
   it('resolves Stage C painterly WebP portraits by explicit id, speaker pattern, and hero class with fallback', () => {
     expect(REQUIRED_PAINTERLY_PORTRAITS.length).toBeGreaterThanOrEqual(22);
-    expect(resolvePainterlyPortraitUrl('Skarimir')).toBeNull();
+    expect(resolvePainterlyPortraitUrl('Skarimir')).toContain('portret_skarimir.webp');
+    expect(resolvePainterlyPortraitUrl('Mistrz Gnieworad')).toContain('portret_gnieworad.webp');
+    expect(resolvePainterlyPortraitUrl('Istota zza Gwiazd')).toContain('portret_istota.webp');
+    expect(resolveHeroPortraitUrl('miecz')).toContain('hero_miecz.webp');
+    expect(resolveHeroPortraitUrl('wlocznia')).toContain('hero_wlocznia.webp');
+    expect(resolveHeroPortraitUrl('luk')).toContain('hero_luk.webp');
+    expect(resolvePainterlyPortraitUrl('Zupełnie Nieznana Postać')).toBeNull();
     try {
-      registerRuntimePainterlyPortrait('portret_skarimir', '/portraits/portret_skarimir.webp');
-      registerRuntimePainterlyPortrait('hero_wlocznia', '/portraits/hero_wlocznia.webp');
+      registerRuntimePainterlyPortrait('portret_skarimir', '/override/portret_skarimir.webp');
+      registerRuntimePainterlyPortrait('hero_wlocznia', '/override/hero_wlocznia.webp');
 
-      expect(resolvePainterlyPortraitUrl('Adept Skarimir')).toBe('/portraits/portret_skarimir.webp');
+      expect(resolvePainterlyPortraitUrl('Adept Skarimir')).toBe('/override/portret_skarimir.webp');
       expect(resolvePainterlyPortraitUrl('Nieznany', 'portret_skarimir')).toBe(
-        '/portraits/portret_skarimir.webp'
+        '/override/portret_skarimir.webp'
       );
-      expect(resolveHeroPortraitUrl('wlocznia')).toBe('/portraits/hero_wlocznia.webp');
-      expect(resolveHeroPortraitUrl('miecz')).toBeTruthy();
+      expect(resolveHeroPortraitUrl('wlocznia')).toBe('/override/hero_wlocznia.webp');
     } finally {
       clearRuntimePainterlyPortraits();
     }
