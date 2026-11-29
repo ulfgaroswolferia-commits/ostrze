@@ -218,6 +218,7 @@ export class CombatTargetOverlay {
     const nearbyBarrel = this.engine.findNearbyOilBarrel();
     const momentumBonus = this.engine.getCombatMomentumBonus();
     const executionBonus = evaluateExecutionBonus(c.hp, c.maxHp);
+    const flanking = this.engine.evaluatePlayerFlanking(target);
     const stateKey = [
       target.id,
       target.recipe.name,
@@ -232,6 +233,7 @@ export class CombatTargetOverlay {
       targetBleedTurns,
       targetCover.hasCover ? 1 : 0,
       playerCover.hasCover ? 1 : 0,
+      flanking.kind,
       maneuverState.maneuver.id,
       maneuverState.cooldownLeft,
       maneuverState.canUse ? 1 : 0,
@@ -290,6 +292,9 @@ export class CombatTargetOverlay {
     }
     if (targetCover.hasCover) {
       statusPills.push(`<span class="ostrze-combat-pill is-defend">🧱 Osłona (-20% dyst.)</span>`);
+    }
+    if (flanking.active) {
+      statusPills.push(`<span class="ostrze-combat-pill is-weak">⚔️ ${this.escape(flanking.label)}</span>`);
     }
     for (const tag of resistances) {
       statusPills.push(
@@ -369,7 +374,8 @@ export class CombatTargetOverlay {
       synergies.damageMultiplier *
       guardBreak.damageMultiplier *
       momentumBonus.damageMultiplier *
-      executionBonus.damageMultiplier;
+      executionBonus.damageMultiplier *
+      flanking.damageMultiplier;
     const estMin =
       Math.max(1, Math.round(preview.estimatedMinDamage * totalDmgMult)) +
       synergies.bonusFireDamage;
@@ -380,7 +386,13 @@ export class CombatTargetOverlay {
       ) + synergies.bonusFireDamage;
     const estHitPct = Math.min(
       95,
-      Math.max(5, preview.hitChancePct + synergies.hitBonusPct + momentumBonus.hitBonusPct)
+      Math.max(
+        5,
+        preview.hitChancePct +
+          synergies.hitBonusPct +
+          momentumBonus.hitBonusPct +
+          flanking.hitBonusPct
+      )
     );
 
     const multBadge =
