@@ -1,6 +1,7 @@
 import { getSlavicPortrait } from '@ulf/assets/slavicPortraits';
 import { ostrzeAudio } from '../../audio/ostrzeAudio';
 import { getPixArtMeta } from '../../assets/pixArt';
+import { resolveHeroPortraitUrl } from '../../assets/painterlyPortraits';
 import type {
   AttributeId,
   OriginGameData,
@@ -970,7 +971,7 @@ export function renderCharacterSheetView(params: {
     }
   };
 
-  const heroPortraitUrl = getSlavicPortrait('player');
+  const heroPortraitUrl = resolveHeroPortraitUrl(ch.classId);
   const footerHtml = perkGuardVisible
     ? `
         <div class="ostrze-modal-footer is-perk-guard" data-cs-perk-guard="true">

@@ -1,13 +1,34 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   BLOCKING_MODAL_SELECTOR,
+  clearCustomActorSprites,
   getTelegraphThreatTiles,
   keyOutWhiteBackgroundRgba,
+  registerCustomActorSprite,
   registerCustomPropSprite,
-  resolveCustomPropSprite
+  resolveActorSpriteOrientation,
+  resolveCustomActorSprite,
+  resolveCustomPropSprite,
+  resolveCustomTerrainTextureUrl
 } from '@ulf/renderer/isoSceneView';
+import {
+  clearCustomTerrainBuffers,
+  getCustomTerrainPatchIndex,
+  sampleCustomTerrainWorldUv,
+  setCustomTerrainBuffer
+} from '@ulf/assets/customTerrainRegistry';
+import { generateTilePbrBuffers } from '@ulf/assets/proceduralForge';
 import { OstrzeEngineState } from '../src/engine-bridge/OstrzeEngineState';
+import { REQUIRED_PAINTERLY_ACTORS } from '../src/game/assets/painterlyActors';
+import {
+  clearRuntimePainterlyPortraits,
+  registerRuntimePainterlyPortrait,
+  REQUIRED_PAINTERLY_PORTRAITS,
+  resolveHeroPortraitUrl,
+  resolvePainterlyPortraitUrl
+} from '../src/game/assets/painterlyPortraits';
 import { PAINTERLY_PROP_SPECS } from '../src/game/assets/painterlyProps';
+import { PAINTERLY_TERRAIN_SPECS } from '../src/game/assets/painterlyTerrain';
 import { ORIGIN_DATA } from '../src/game/data/originData';
 import { createBrzezinaYardScene } from '../src/game/maps/prologueMaps';
 import { createCharacter, createEmptyOstrzeState } from '../src/game/rules/character';
@@ -129,6 +150,104 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(resolveCustomPropSprite({ id: 'oil_barrel_spalona_1', kind: 'dungeon_barrel' })?.url).toContain(
       'beczka_wybuchowa'
     );
+    expect(resolveCustomPropSprite({ id: 'brzezina_stol', kind: 'dungeon_table' })?.url).toContain('stol_drewniany');
+    expect(resolveCustomPropSprite({ id: 'brzezina_stol', kind: 'dungeon_table' })?.allowMirrorX).toBe(true);
+    expect(resolveCustomPropSprite({ id: 'uroczysko_menhir', kind: 'pillar' })?.url).toContain('filar_kamienny');
+    expect(resolveCustomPropSprite({ id: 'uroczysko_menhir', kind: 'pillar' })?.allowMirrorX).toBeUndefined();
+    expect(resolveCustomPropSprite({ id: 'brzezina_latarnia', kind: 'torch_sconce' })?.url).toContain('pochodnia_slup');
+    expect(resolveCustomPropSprite({ id: 'brzezina_stojak', kind: 'dungeon_support' })?.url).toContain(
+      'belka_wspornik'
+    );
+    expect(resolveCustomPropSprite({ id: 'brzezina_stojak', kind: 'dungeon_support' })?.allowMirrorX).toBe(true);
+    expect(resolveCustomPropSprite({ id: 'trakt_sakwa_1', kind: 'ground_loot' })?.url).toContain('sakwa_lup');
+    expect(resolveCustomPropSprite({ id: 'trakt_sakwa_1', kind: 'ground_loot' })?.allowMirrorX).toBe(true);
+    expect(PAINTERLY_PROP_SPECS.every((s) => s.url.includes('.webp') && s.keyOutWhiteBackground === false)).toBe(true);
+  });
+
+  it('registers seamless painterly terrain WebP textures and samples continuous world-space UVs across tile boundaries', () => {
+    new OstrzeEngineState();
+    expect(PAINTERLY_TERRAIN_SPECS.length).toBeGreaterThanOrEqual(4);
+    expect(resolveCustomTerrainTextureUrl('forest_grass')).toContain('teren_trawa.webp');
+    expect(resolveCustomTerrainTextureUrl('dirt_path')).toContain('teren_trakt.webp');
+    expect(resolveCustomTerrainTextureUrl('forest_soil')).toContain('teren_sciolka.webp');
+    expect(resolveCustomTerrainTextureUrl('mossy_cobble')).toContain('teren_bruk.webp');
+
+    // Verify seamless 4x4 world-space UV continuity across adjacent tile edges and wrap-around
+    const size = 16;
+    const rgba = new Uint8ClampedArray(size * size * 4);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const i = (y * size + x) * 4;
+        rgba[i] = x * 16;
+        rgba[i + 1] = y * 16;
+        rgba[i + 2] = 90;
+        rgba[i + 3] = 255;
+      }
+    }
+    setCustomTerrainBuffer('forest_grass', rgba, size, size);
+    try {
+      const buf = { terrain: 'forest_grass' as const, rgba, width: size, height: size };
+      const sA = sampleCustomTerrainWorldUv(buf, getCustomTerrainPatchIndex(0, 1), 1.0, 0.5, { r: 0, g: 0, b: 0, nx: 0, ny: 0 });
+      const sB = sampleCustomTerrainWorldUv(buf, getCustomTerrainPatchIndex(1, 1), 0.0, 0.5, { r: 0, g: 0, b: 0, nx: 0, ny: 0 });
+      expect({ r: sA.r, g: sA.g, b: sA.b }).toEqual({ r: sB.r, g: sB.g, b: sB.b });
+
+      // Wrap-around from tile x=3 edge u=1.0 to tile x=4 (patchX=0) edge u=0.0
+      const sWrapA = sampleCustomTerrainWorldUv(buf, getCustomTerrainPatchIndex(3, 2), 1.0, 0.25, { r: 0, g: 0, b: 0, nx: 0, ny: 0 });
+      const sWrapB = sampleCustomTerrainWorldUv(buf, getCustomTerrainPatchIndex(4, 2), 0.0, 0.25, { r: 0, g: 0, b: 0, nx: 0, ny: 0 });
+      expect({ r: sWrapA.r, g: sWrapA.g, b: sWrapA.b }).toEqual({ r: sWrapB.r, g: sWrapB.g, b: sWrapB.b });
+
+      const tile = generateTilePbrBuffers('forest_grass', 0, getCustomTerrainPatchIndex(2, 1));
+      expect(tile.width).toBe(128);
+      expect(tile.albedoRGBA[(32 * 128 + 64) * 4 + 2]).toBe(90);
+    } finally {
+      clearCustomTerrainBuffers();
+    }
+  });
+
+  it('resolves Stage C painterly WebP portraits by explicit id, speaker pattern, and hero class with fallback', () => {
+    expect(REQUIRED_PAINTERLY_PORTRAITS.length).toBeGreaterThanOrEqual(22);
+    expect(resolvePainterlyPortraitUrl('Skarimir')).toBeNull();
+    try {
+      registerRuntimePainterlyPortrait('portret_skarimir', '/portraits/portret_skarimir.webp');
+      registerRuntimePainterlyPortrait('hero_wlocznia', '/portraits/hero_wlocznia.webp');
+
+      expect(resolvePainterlyPortraitUrl('Adept Skarimir')).toBe('/portraits/portret_skarimir.webp');
+      expect(resolvePainterlyPortraitUrl('Nieznany', 'portret_skarimir')).toBe(
+        '/portraits/portret_skarimir.webp'
+      );
+      expect(resolveHeroPortraitUrl('wlocznia')).toBe('/portraits/hero_wlocznia.webp');
+      expect(resolveHeroPortraitUrl('miecz')).toBeTruthy();
+    } finally {
+      clearRuntimePainterlyPortraits();
+    }
+  });
+
+  it('maps 8-way Direction8 into 4-directional painterly actor orientation and matches custom actor sprites', () => {
+    expect(REQUIRED_PAINTERLY_ACTORS.length).toBeGreaterThanOrEqual(12);
+
+    // defaultFacing = 'right': N/NE/NW use back view, S/SE/SW/E/W use front view; W/SW/NW mirrorX
+    expect(resolveActorSpriteOrientation(0, 'right')).toEqual({ view: 'back', mirrorX: false });
+    expect(resolveActorSpriteOrientation(1, 'right')).toEqual({ view: 'back', mirrorX: false });
+    expect(resolveActorSpriteOrientation(2, 'right')).toEqual({ view: 'front', mirrorX: false });
+    expect(resolveActorSpriteOrientation(3, 'right')).toEqual({ view: 'front', mirrorX: false });
+    expect(resolveActorSpriteOrientation(4, 'right')).toEqual({ view: 'front', mirrorX: false });
+    expect(resolveActorSpriteOrientation(5, 'right')).toEqual({ view: 'front', mirrorX: true });
+    expect(resolveActorSpriteOrientation(6, 'right')).toEqual({ view: 'front', mirrorX: true });
+    expect(resolveActorSpriteOrientation(7, 'right')).toEqual({ view: 'back', mirrorX: true });
+
+    try {
+      registerCustomActorSprite({
+        idPrefix: 'wolf_',
+        frontUrl: '/actors/wilk_front.webp',
+        backUrl: '/actors/wilk_back.webp',
+        defaultFacing: 'right'
+      });
+      const resolved = resolveCustomActorSprite({ id: 'wolf_alpha', name: 'Szary Basior' });
+      expect(resolved?.frontUrl).toBe('/actors/wilk_front.webp');
+      expect(resolved?.backUrl).toBe('/actors/wilk_back.webp');
+    } finally {
+      clearCustomActorSprites();
+    }
   });
 
   it('keys out both outer white margins and enclosed white pockets while preserving warm highlights', () => {

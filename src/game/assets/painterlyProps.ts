@@ -2,49 +2,54 @@ import {
   registerCustomPropSprite,
   type CustomPropSpriteSpec
 } from '@ulf/renderer/isoSceneView';
-import beczkaDrewnianaUrl from './props/beczka_drewniana.jpg';
-import beczkaWybuchowaUrl from './props/beczka_wybuchowa.jpg';
-import bramaSzlakuUrl from './props/brama_szlaku.jpg';
-import brzezinaBramaUrl from './props/brzezina_brama.jpg';
-import brzezinaDworUrl from './props/brzezina_dwor.jpg';
-import brzezinaKuzniaUrl from './props/brzezina_kuznia.jpg';
-import chataLesnaUrl from './props/chata_lesna.jpg';
-import drogowskazUrl from './props/drogowskaz.jpg';
-import drzewoBrzozaUrl from './props/drzewo_brzoza.jpg';
-import drzewoMartweUrl from './props/drzewo_martwe.jpg';
-import drzewoSosnaUrl from './props/drzewo_sosna.jpg';
-import karczmaUrl from './props/karczma.jpg';
-import koszaryDrewnianeUrl from './props/koszary_drewniane.jpg';
-import krysztalRunicznyUrl from './props/krysztal_runiczny.jpg';
-import krzakJagodUrl from './props/krzak_jagod.jpg';
-import manekinTreningowyUrl from './props/manekin_treningowy.jpg';
-import namiotZwiadowcowUrl from './props/namiot_zwiadowcow.jpg';
-import ogniskoUrl from './props/ognisko.jpg';
-import oltarzRunicznyUrl from './props/oltarz_runiczny.jpg';
-import pienDrzewaUrl from './props/pien_drzewa.jpg';
-import plotCmentarnyUrl from './props/plot_cmentarny.jpg';
-import plotPlecionyUrl from './props/plot_pleciony.jpg';
-import ruinySpaloneUrl from './props/ruiny_spalone.jpg';
-import sarkofagUrl from './props/sarkofag.jpg';
-import skalaKlifUrl from './props/skala_klif.jpg';
-import skrzyniaOtwartaUrl from './props/skrzynia_otwarta.jpg';
-import skrzyniaZamknietaUrl from './props/skrzynia_zamknieta.jpg';
-import skrzynkiDrewnianeUrl from './props/skrzynki_drewniane.jpg';
-import staryMlynUrl from './props/stary_mlyn.jpg';
-import straganKupieckiUrl from './props/stragan_kupiecki.jpg';
-import studniaSlowianskaUrl from './props/studnia_slowianska.jpg';
-import sztandarSzkolyUrl from './props/sztandar_szkoly.jpg';
-import traktKapliczkaUrl from './props/trakt_kapliczka.jpg';
-import traktWozUrl from './props/trakt_woz.jpg';
-import wejscieKopalniUrl from './props/wejscie_kopalni.jpg';
-import wiezaStrazniczaUrl from './props/wieza_straznicza.jpg';
-import wozKupieckiUrl from './props/woz_kupiecki.jpg';
-import zwalonyPienUrl from './props/zwalony_pien.jpg';
+import beczkaDrewnianaUrl from './props/beczka_drewniana.webp';
+import beczkaWybuchowaUrl from './props/beczka_wybuchowa.webp';
+import belkaWspornikUrl from './props/belka_wspornik.webp';
+import bramaSzlakuUrl from './props/brama_szlaku.webp';
+import brzezinaBramaUrl from './props/brzezina_brama.webp';
+import brzezinaDworUrl from './props/brzezina_dwor.webp';
+import brzezinaKuzniaUrl from './props/brzezina_kuznia.webp';
+import chataLesnaUrl from './props/chata_lesna.webp';
+import drogowskazUrl from './props/drogowskaz.webp';
+import drzewoBrzozaUrl from './props/drzewo_brzoza.webp';
+import drzewoMartweUrl from './props/drzewo_martwe.webp';
+import drzewoSosnaUrl from './props/drzewo_sosna.webp';
+import filarKamiennyUrl from './props/filar_kamienny.webp';
+import karczmaUrl from './props/karczma.webp';
+import koszaryDrewnianeUrl from './props/koszary_drewniane.webp';
+import krysztalRunicznyUrl from './props/krysztal_runiczny.webp';
+import krzakJagodUrl from './props/krzak_jagod.webp';
+import manekinTreningowyUrl from './props/manekin_treningowy.webp';
+import namiotZwiadowcowUrl from './props/namiot_zwiadowcow.webp';
+import ogniskoUrl from './props/ognisko.webp';
+import oltarzRunicznyUrl from './props/oltarz_runiczny.webp';
+import pienDrzewaUrl from './props/pien_drzewa.webp';
+import plotCmentarnyUrl from './props/plot_cmentarny.webp';
+import plotPlecionyUrl from './props/plot_pleciony.webp';
+import pochodniaSlupUrl from './props/pochodnia_slup.webp';
+import ruinySpaloneUrl from './props/ruiny_spalone.webp';
+import sakwaLupUrl from './props/sakwa_lup.webp';
+import sarkofagUrl from './props/sarkofag.webp';
+import skalaKlifUrl from './props/skala_klif.webp';
+import skrzyniaOtwartaUrl from './props/skrzynia_otwarta.webp';
+import skrzyniaZamknietaUrl from './props/skrzynia_zamknieta.webp';
+import skrzynkiDrewnianeUrl from './props/skrzynki_drewniane.webp';
+import staryMlynUrl from './props/stary_mlyn.webp';
+import stolDrewnianyUrl from './props/stol_drewniany.webp';
+import straganKupieckiUrl from './props/stragan_kupiecki.webp';
+import studniaSlowianskaUrl from './props/studnia_slowianska.webp';
+import sztandarSzkolyUrl from './props/sztandar_szkoly.webp';
+import traktKapliczkaUrl from './props/trakt_kapliczka.webp';
+import traktWozUrl from './props/trakt_woz.webp';
+import wejscieKopalniUrl from './props/wejscie_kopalni.webp';
+import wiezaStrazniczaUrl from './props/wieza_straznicza.webp';
+import wozKupieckiUrl from './props/woz_kupiecki.webp';
+import zwalonyPienUrl from './props/zwalony_pien.webp';
 
 /**
  * Painterly 2.5D isometric dark Slavic fantasy prop sprites covering Prologue, Act I, and Act II.
- * Bundled via Vite asset URLs and loaded on demand with automatic white-background keying
- * and Sobel luminance PBR normal maps.
+ * Pre-baked via `npm run bake:props` into Retina 2x transparent WebP assets (~0.86 MB total),
+ * bundled via Vite asset URLs with Sobel luminance PBR normal maps (no runtime white-keying overhead).
  */
 export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
   // === PROLOGUE (Brzezina + Trakt) ===
@@ -54,7 +59,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 295,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'brzezina_dormitorium_1',
@@ -62,7 +67,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 235,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'brzezina_dormitorium_2',
@@ -70,7 +75,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 230,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'brzezina_zbrojownia_szkoly',
@@ -78,7 +83,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.85,
     targetWidthPx: 225,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'brzezina_chata',
@@ -86,7 +91,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.79,
     targetWidthPx: 215,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'brzezina_baszta_szkoly',
@@ -94,7 +99,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.86,
     targetWidthPx: 225,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'trakt_barykada_skrzynie',
@@ -102,7 +107,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.8,
     targetWidthPx: 195,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     idPrefix: 'trakt_woz',
@@ -110,7 +115,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.8,
     targetWidthPx: 195,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
 
   // === ACT I & ACT II — TAVERNS, HALLS, SMITHIES, WATERMILL ===
@@ -120,7 +125,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 275,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'gluszec_karczma',
@@ -128,7 +133,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 275,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'wb_koszary_straznicy',
@@ -136,7 +141,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 265,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'gluszec_dom_soltysa',
@@ -144,7 +149,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 275,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'wb_kuznia',
@@ -152,7 +157,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.85,
     targetWidthPx: 215,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'wb_szkarad_warsztat',
@@ -160,7 +165,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.85,
     targetWidthPx: 210,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'gluszec_kuznia',
@@ -168,7 +173,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.85,
     targetWidthPx: 215,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'mlyn_budynek',
@@ -176,7 +181,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 285,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'lesniczowka_chata',
@@ -184,7 +189,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.79,
     targetWidthPx: 240,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'lesniczowka_szopa',
@@ -192,7 +197,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.8,
     targetWidthPx: 165,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'mlyn_spichlerz',
@@ -200,7 +205,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.79,
     targetWidthPx: 230,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
 
   // === ACT I & ACT II — WAGONS, SHRINES, RUINS, MINE PORTALS ===
@@ -210,7 +215,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.8,
     targetWidthPx: 195,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'przelecz_woz_ostromira',
@@ -218,7 +223,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.8,
     targetWidthPx: 195,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'trakt_k_woz',
@@ -226,7 +231,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.8,
     targetWidthPx: 195,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'stary_trakt_rozbity_woz',
@@ -234,7 +239,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.8,
     targetWidthPx: 195,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'kapliczka_oltarz',
@@ -242,7 +247,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.88,
     targetWidthPx: 155,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     id: 'gluszec_kapliczka_cmentarz',
@@ -250,7 +255,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.88,
     targetWidthPx: 150,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     idPrefix: 'spalona_chata',
@@ -258,7 +263,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 235,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     idPrefix: 'ruiny_zgliszcza',
@@ -266,7 +271,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 220,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     idPrefix: 'kopalnia_wejscie',
@@ -274,7 +279,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.85,
     targetWidthPx: 245,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     idPrefix: 'kamieniolom_wejscie',
@@ -282,7 +287,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.85,
     targetWidthPx: 240,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
 
   // === GLOBAL KIND FALLBACKS (ACT I & ACT II LANDMARKS) ===
@@ -292,7 +297,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.79,
     targetWidthPx: 215,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'watchtower',
@@ -300,7 +305,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.88,
     targetWidthPx: 225,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'market_stall',
@@ -308,7 +313,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.86,
     targetWidthPx: 180,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'ranger_tent',
@@ -316,7 +321,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.86,
     targetWidthPx: 175,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'slavic_well',
@@ -324,7 +329,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.87,
     targetWidthPx: 130,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'slavic_shrine',
@@ -332,7 +337,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.88,
     targetWidthPx: 145,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'travel_signpost',
@@ -340,7 +345,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.88,
     targetWidthPx: 135,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'runic_altar',
@@ -348,7 +353,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.87,
     targetWidthPx: 165,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'sarcophagus',
@@ -356,7 +361,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.86,
     targetWidthPx: 175,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'ancient_oak',
@@ -364,7 +369,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.88,
     targetWidthPx: 220,
-    keyOutWhiteBackground: true,
+    keyOutWhiteBackground: false,
     allowMirrorX: true
   },
   {
@@ -373,7 +378,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.88,
     targetWidthPx: 220,
-    keyOutWhiteBackground: true,
+    keyOutWhiteBackground: false,
     allowMirrorX: true
   },
   {
@@ -382,7 +387,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.89,
     targetWidthPx: 215,
-    keyOutWhiteBackground: true,
+    keyOutWhiteBackground: false,
     allowMirrorX: true
   },
   {
@@ -391,7 +396,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.86,
     targetWidthPx: 165,
-    keyOutWhiteBackground: true,
+    keyOutWhiteBackground: false,
     allowMirrorX: true
   },
   {
@@ -400,7 +405,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 120,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
 
   // === PHASE 2 — CAMP, SCHOOL, NATURE, ARCANE & CEMETERY PROPS ===
@@ -410,7 +415,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.68,
     targetWidthPx: 96,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'chest',
@@ -419,7 +424,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 88,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'chest',
@@ -428,7 +433,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 88,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'training_dummy',
@@ -436,7 +441,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.89,
     targetWidthPx: 108,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'school_banner',
@@ -444,7 +449,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.91,
     targetWidthPx: 135,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'tree_stump',
@@ -452,7 +457,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.82,
     targetWidthPx: 98,
-    keyOutWhiteBackground: true,
+    keyOutWhiteBackground: false,
     allowMirrorX: true
   },
   {
@@ -461,7 +466,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.78,
     targetWidthPx: 145,
-    keyOutWhiteBackground: true,
+    keyOutWhiteBackground: false,
     allowMirrorX: true
   },
   {
@@ -470,7 +475,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 94,
-    keyOutWhiteBackground: true,
+    keyOutWhiteBackground: false,
     allowMirrorX: true
   },
   {
@@ -479,7 +484,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.88,
     targetWidthPx: 112,
-    keyOutWhiteBackground: true,
+    keyOutWhiteBackground: false,
     allowMirrorX: true
   },
   {
@@ -488,7 +493,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.84,
     targetWidthPx: 130,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
 
   // === PHASE 3 — TRAIL GATEWAYS, CRATES, BARRELS & EXPLOSIVE HAZARDS ===
@@ -498,7 +503,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.86,
     targetWidthPx: 74,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'exit_path',
@@ -506,7 +511,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.86,
     targetWidthPx: 190,
-    keyOutWhiteBackground: true
+    keyOutWhiteBackground: false
   },
   {
     kind: 'dungeon_crate',
@@ -514,7 +519,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.85,
     targetWidthPx: 88,
-    keyOutWhiteBackground: true,
+    keyOutWhiteBackground: false,
     allowMirrorX: true
   },
   {
@@ -523,7 +528,50 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.86,
     targetWidthPx: 72,
-    keyOutWhiteBackground: true,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    kind: 'dungeon_table',
+    url: stolDrewnianyUrl,
+    anchorX: 0.5,
+    anchorY: 0.76,
+    targetWidthPx: 112,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    kind: 'pillar',
+    url: filarKamiennyUrl,
+    anchorX: 0.5,
+    anchorY: 0.86,
+    targetWidthPx: 148,
+    keyOutWhiteBackground: false
+  },
+  {
+    kind: 'torch_sconce',
+    url: pochodniaSlupUrl,
+    anchorX: 0.5,
+    anchorY: 0.89,
+    targetWidthPx: 96,
+    keyOutWhiteBackground: false
+  },
+  {
+    kind: 'dungeon_support',
+    url: belkaWspornikUrl,
+    anchorX: 0.41,
+    anchorY: 0.89,
+    targetWidthPx: 126,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    kind: 'ground_loot',
+    url: sakwaLupUrl,
+    anchorX: 0.5,
+    anchorY: 0.78,
+    targetWidthPx: 64,
+    keyOutWhiteBackground: false,
     allowMirrorX: true
   }
 ];

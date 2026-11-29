@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:browser": "node scripts/test-browser.mjs",
     "test:browser:install": "playwright install chromium",
+    "bake:props": "node scripts/bake-assets-webp.mjs",
     "commit:all": "node scripts/commit-sync.mjs"
   },
   "dependencies": {

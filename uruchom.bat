@@ -33,17 +33,13 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo.
-echo Paczka serwerowa jest gotowa w katalogu dist.
-echo Lokalny podglad: http://127.0.0.1:5174
-echo Nie zamykaj tego okna podczas gry.
-echo.
-call npm run preview -- --host 127.0.0.1 --port 5174 --strictPort --open
-if errorlevel 1 (
-    echo.
-    echo Nie udalo sie uruchomic podgladu. Sprawdz, czy port 5174 jest wolny.
-    pause
-    exit /b 1
-)
+echo Uruchamianie serwera w tle i otwieranie gry...
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$port = 5174; " ^
+  "Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }; " ^
+  "Start-Process -FilePath 'node' -ArgumentList 'node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','5174','--strictPort' -WorkingDirectory '%CD%' -WindowStyle Hidden; " ^
+  "for ($i = 0; $i -lt 30; $i++) { try { $null = Invoke-WebRequest -Uri 'http://127.0.0.1:5174/' -UseBasicParsing -TimeoutSec 1; break } catch { Start-Sleep -Milliseconds 250 } }"
 
+start "" "http://127.0.0.1:5174/?devTeleport=1"
 endlocal
+exit

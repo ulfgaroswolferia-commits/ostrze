@@ -64,7 +64,9 @@ import {
   type MomentumBonus,
   type TimedStrikeGrade
 } from '../game/rules/combatMomentum';
+import { registerOstrzePainterlyActors } from '../game/assets/painterlyActors';
 import { registerOstrzePainterlyProps } from '../game/assets/painterlyProps';
+import { registerOstrzePainterlyTerrain } from '../game/assets/painterlyTerrain';
 import { ostrzeAudio } from '../game/audio/ostrzeAudio';
 import { ORIGIN_DATA } from '../game/data/originData';
 import type { OriginGameData, OstrzeGameState } from '../game/data/originTypes';
@@ -131,6 +133,8 @@ export function ensureOstrzeEngineExtensionsRegistered(): void {
   });
   registerPropVisualTransform(getPropVisualTransform);
   registerOstrzePainterlyProps();
+  registerOstrzePainterlyTerrain();
+  registerOstrzePainterlyActors();
 }
 
 export interface CustomSceneConfig {

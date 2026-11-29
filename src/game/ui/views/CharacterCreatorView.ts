@@ -1,4 +1,4 @@
-import { getSlavicPortrait } from '@ulf/assets/slavicPortraits';
+import { resolveHeroPortraitUrl } from '../../assets/painterlyPortraits';
 import type {
   AttributeId,
   ClassId,
@@ -105,7 +105,7 @@ export function renderCharacterCreatorView(params: {
   const remaining = getRemainingCreatorAttrPoints(data, draft.attrs);
   const cls = data.classes.find((cl) => cl.id === draft.classId)!;
   const previewStats = computeCreatorPreviewStats(draft, state, data);
-  const heroPortraitUrl = getSlavicPortrait('player');
+  const heroPortraitUrl = resolveHeroPortraitUrl(draft.classId);
 
   const skillRows = data.skills
     .map((sk) => {

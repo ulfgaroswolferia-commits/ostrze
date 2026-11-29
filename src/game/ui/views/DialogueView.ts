@@ -4,6 +4,7 @@ import {
   resolvePixPortraitId,
   resolveSpeakerRole
 } from '../../assets/pixArt';
+import { resolvePainterlyPortraitUrl } from '../../assets/painterlyPortraits';
 import { ostrzeAudio } from '../../audio/ostrzeAudio';
 import type { OriginGameData, OstrzeGameState } from '../../data/originTypes';
 import type { SeededRng } from '../../rules/dice';
@@ -231,9 +232,11 @@ export function renderDialogueView(params: {
   const view = getOstrzeDialogueView(session, state, data);
   const pixPortraitId = resolvePixPortraitId(view.portrait, view.speaker);
   const pixMeta = pixPortraitId ? getPixArtMeta(pixPortraitId) : null;
-  const isPanoramicScene = Boolean(pixMeta && pixMeta.width > pixMeta.height);
-  const isPixPortrait = Boolean(pixMeta);
-  const customPortraitUrl = resolveCustomPainterlyPortrait(view.speaker);
+  const customPortraitUrl =
+    resolvePainterlyPortraitUrl(view.speaker, view.portrait) ??
+    resolveCustomPainterlyPortrait(view.speaker);
+  const isPanoramicScene = Boolean(!customPortraitUrl && pixMeta && pixMeta.width > pixMeta.height);
+  const isPixPortrait = Boolean(!customPortraitUrl && pixMeta);
   const portraitUrl =
     customPortraitUrl ??
     pixMeta?.dataUri ??
