@@ -25,9 +25,14 @@ export interface PainterlyActorBlueprint {
  * Manifest of all planned 4-directional (front + back, L/R mirrored) painterly actor sprites (Stage D).
  * Drop pre-baked transparent WebPs into `src/game/assets/actors/<key>_front.webp` and `<key>_back.webp`
  * and they will automatically activate with full engine stride/lunge/breathing/recoil animations.
+ *
+ * Covers 100% of actors across all 21 maps:
+ * - 3 hero weapon classes (bohater_miecz, bohater_wlocznia, bohater_luk)
+ * - 8 Slavic beasts & supernatural foes (wilk, pies, dzik, zmija, blednik, skrzat, utopiec, upior)
+ * - 8 human / unique NPC archetypes (mistrz_szkoly, straznik, bandyta, kupiec, wiesniak, kobieta_wies, wojowniczka, istota)
  */
 export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
-  // 6 Slavic Beasts
+  // 8 Slavic Beasts & Supernatural Foes
   {
     key: 'wilk',
     label: 'Wilk / Szary Basior',
@@ -76,15 +81,80 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     defaultFacing: 'right',
     matcher: (a) => isSkrzatRecipe(a)
   },
-
-  // Human Archetypes (Player + Companions + NPCs + Bandits)
   {
-    key: 'bohater_ostrze',
-    label: 'Główny Bohater (Adept Szkoły Ostrzy)',
+    key: 'utopiec',
+    label: 'Utopiec / Topielec Bagienny',
+    targetHeightPx: 84,
+    anchorY: 0.88,
+    defaultFacing: 'right',
+    matcher: (a) => /utopiec|topielec|wodnik/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'upior',
+    label: 'Upiór Nocy / Zmora',
+    targetHeightPx: 90,
+    anchorY: 0.86,
+    defaultFacing: 'right',
+    matcher: (a) => /upior|upiór|zmora|zjawa|widmo/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+
+  // 3 Hero Weapon Classes (switches dynamically based on equipped weapon / class)
+  {
+    key: 'bohater_luk',
+    label: 'Bohater — Zwiadowca / Łuk',
+    targetHeightPx: 88,
+    anchorY: 0.89,
+    defaultFacing: 'right',
+    matcher: (a) =>
+      Boolean(a.isPlayer) &&
+      (/bow|luk|łuk|kusza/i.test(`${a.mainHand ?? ''} ${a.title ?? ''}`))
+  },
+  {
+    key: 'bohater_wlocznia',
+    label: 'Bohater — Włócznik',
+    targetHeightPx: 88,
+    anchorY: 0.89,
+    defaultFacing: 'right',
+    matcher: (a) =>
+      Boolean(a.isPlayer) &&
+      (/staff|spear|wloczn|włóczn|drzewc/i.test(`${a.mainHand ?? ''} ${a.title ?? ''}`))
+  },
+  {
+    key: 'bohater_miecz',
+    label: 'Bohater — Szermierz / Miecz',
     targetHeightPx: 88,
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) => Boolean(a.isPlayer)
+  },
+
+  // 8 Human & Unique NPC Archetypes
+  {
+    key: 'istota',
+    label: 'Istota zza Gwiazd (Twarz z Czarnego Szkła)',
+    targetHeightPx: 92,
+    anchorY: 0.88,
+    defaultFacing: 'right',
+    matcher: (a) => /istot/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'wojowniczka',
+    label: 'Ragnosława / Adeptka Szkoły Ostrzy',
+    targetHeightPx: 86,
+    anchorY: 0.89,
+    defaultFacing: 'right',
+    matcher: (a) => /ragnoslaw|ragnosław/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'kobieta_wies',
+    label: 'Żona Borka / Córka / Zielarka / Wieśniaczka',
+    targetHeightPx: 82,
+    anchorY: 0.89,
+    defaultFacing: 'right',
+    matcher: (a) =>
+      /zona|żona|corka|córka|halina|zielarka|znachorka|wdowa|jaga|kobieta|borkowa/i.test(
+        `${a.id} ${a.name ?? ''}`
+      )
   },
   {
     key: 'mistrz_szkoly',
@@ -96,35 +166,47 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
   },
   {
     key: 'straznik',
-    label: 'Strażnik / Komendant Wszebor',
+    label: 'Strażnik / Komendant Wszebor / Skarimir / Gajowy',
     targetHeightPx: 88,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /straz|straż|wszebor|komendant|wartownik/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) =>
+      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|lesniczy|leśnicz|zwiadowc|kurier|trakt_ognisko/i.test(
+        `${a.id} ${a.name ?? ''}`
+      )
   },
   {
     key: 'bandyta',
-    label: 'Bandyta / Maruder / Rozbójnik',
+    label: 'Bandyta / Maruder / Kłusownik / Rabuś / Najemnik',
     targetHeightPx: 86,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /bandyt|maruder|rozbój|zbój|herszt|najemnik/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) =>
+      /bandyt|maruder|rozbój|zbój|herszt|najemnik|rabus|rabuś|klusownik|kłusownik|lucznik|łucznik|oblawa|obława/i.test(
+        `${a.id} ${a.name ?? ''}`
+      )
   },
   {
     key: 'kupiec',
-    label: 'Kupiec Ostromir / Karczmarz / Rzemieślnik',
+    label: 'Kupiec Ostromir / Karczmarz / Kowal / Kwatermistrz',
     targetHeightPx: 86,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /ostromir|kupiec|wrzosek|karczmarz|kowal|zbych|szkarad|dobrogost/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) =>
+      /ostromir|kupiec|kramarz|wrzosek|karczmarz|kowal|zbych|bogdan|szkarad|dobrogost|soltys|sołtys|dozorca/i.test(
+        `${a.id} ${a.name ?? ''}`
+      )
   },
   {
     key: 'wiesniak',
-    label: 'Wieśniak / Osadnik / Pielgrzym',
+    label: 'Wieśniak / Osadnik / Pielgrzym / Wojmir / Górnik',
     targetHeightPx: 84,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /wiesniak|wieśniak|chłop|osadnik|pielgrzym|wędrowiec|drwal|młynarz/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) =>
+      /wiesniak|wieśniak|chłop|osadnik|pielgrzym|wędrowiec|drwal|młynarz|mlynarz|wojmir|ostap|czcibor|gniewosz|furman|kopacz|pasterz|pogorzelec|pustelnik|gornik|górnik|stach|slad|szlak/i.test(
+        `${a.id} ${a.name ?? ''}`
+      )
   }
 ];
 
