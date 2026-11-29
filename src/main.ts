@@ -198,6 +198,7 @@ async function bootstrapOstrze(): Promise<void> {
     '.ostrze-phenomenon-badge',
     '.ostrze-dev-phenomenon-bar',
     '.ostrze-help-fab',
+    '.ostrze-highlight-fab',
     '.ostrze-attack-fab',
     '.ostrze-overlay',
     '.ostrze-toast',
@@ -772,6 +773,22 @@ async function bootstrapOstrze(): Promise<void> {
   });
   document.body.appendChild(helpFab);
 
+  const highlightFab = document.createElement('button');
+  highlightFab.type = 'button';
+  highlightFab.className = 'ostrze-highlight-fab';
+  highlightFab.setAttribute('data-action', 'toggle-highlight-interactives');
+  highlightFab.setAttribute('aria-label', 'Podświetl obiekty i NPC [Alt]');
+  highlightFab.setAttribute('aria-pressed', 'false');
+  highlightFab.title = 'Podświetl interaktywne obiekty, skrzynie, zioła i NPC [Alt]';
+  highlightFab.textContent = '✦';
+  highlightFab.addEventListener('click', () => {
+    if (engine.combatState.active || modalUi.hasOpenModal()) return;
+    ostrzeAudio.playUiClick();
+    sceneView.isHighlightPinned = !sceneView.isHighlightPinned;
+    refreshUi();
+  });
+  document.body.appendChild(highlightFab);
+
   const attackFab = document.createElement('button');
   attackFab.type = 'button';
   attackFab.className = 'ostrze-attack-fab';
@@ -796,6 +813,9 @@ async function bootstrapOstrze(): Promise<void> {
 
     const hideFab = engine.combatState.active || modalUi.hasOpenModal();
     helpFab.style.display = hideFab ? 'none' : 'inline-flex';
+    highlightFab.style.display = hideFab ? 'none' : 'inline-flex';
+    highlightFab.classList.toggle('is-active', sceneView.isHighlightPinned);
+    highlightFab.setAttribute('aria-pressed', sceneView.isHighlightPinned ? 'true' : 'false');
     const hasLivingHostile = engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive);
     if (hideFab || !hasLivingHostile) {
       sceneView.explorationAttackMode = false;
