@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   BLOCKING_MODAL_SELECTOR,
   clearCustomActorSprites,
+  computeAtmosphericShaderParams,
   computeProjectileArcPoint,
   doesPropSpriteOccludeActor,
   getTelegraphThreatTiles,
@@ -39,6 +40,7 @@ import { PAINTERLY_TERRAIN_SPECS } from '../src/game/assets/painterlyTerrain';
 import { ORIGIN_DATA } from '../src/game/data/originData';
 import { createBrzezinaYardScene } from '../src/game/maps/prologueMaps';
 import { createCharacter, createEmptyOstrzeState } from '../src/game/rules/character';
+import { mapPhenomenonToWeather } from '../src/game/rules/worldCycle';
 
 describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
   it('registers painterly 2.5D prop sprites for Brzezina and Trakt landmarks', () => {
@@ -488,5 +490,54 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(mid.y).toBe(80);
     expect(end.x).toBe(200);
     expect(end.y).toBe(100);
+  });
+
+  it('maps Ostrze atmospheric phenomena to 2.5D weather modes and disables outdoor weather indoors', () => {
+    expect(mapPhenomenonToWeather('ulewa')).toBe('rain');
+    expect(mapPhenomenonToWeather('mgla_poranna')).toBe('fog');
+    expect(mapPhenomenonToWeather('mgla_ciszy')).toBe('fog');
+    expect(mapPhenomenonToWeather('burza_iskier')).toBe('spark_storm');
+    expect(mapPhenomenonToWeather(null)).toBe('clear');
+
+    const clearDay = computeAtmosphericShaderParams({
+      weather: 'clear',
+      isOutdoor: true,
+      isSwamp: false,
+      ambient: 0.78,
+      lightningFlash: 0.15
+    });
+    expect(clearDay.cloudShadowStrength).toBeGreaterThan(0);
+    expect(clearDay.godRayStrength).toBeGreaterThan(0);
+    expect(clearDay.lightningFlash).toBe(0);
+
+    const swampFog = computeAtmosphericShaderParams({
+      weather: 'fog',
+      isOutdoor: true,
+      isSwamp: true,
+      ambient: 0.45,
+      lightningFlash: 0
+    });
+    expect(swampFog.mistDensity).toBeGreaterThan(0.09);
+
+    const sparkStorm = computeAtmosphericShaderParams({
+      weather: 'spark_storm',
+      isOutdoor: true,
+      isSwamp: false,
+      ambient: 0.35,
+      lightningFlash: 0.14
+    });
+    expect(sparkStorm.lightningFlash).toBeCloseTo(0.14);
+    expect(sparkStorm.lightningWarm).toBe(1);
+
+    const indoor = computeAtmosphericShaderParams({
+      weather: 'rain',
+      isOutdoor: false,
+      isSwamp: false,
+      ambient: 0.4,
+      lightningFlash: 0.16
+    });
+    expect(indoor.cloudShadowStrength).toBe(0);
+    expect(indoor.godRayStrength).toBe(0);
+    expect(indoor.lightningFlash).toBe(0);
   });
 });

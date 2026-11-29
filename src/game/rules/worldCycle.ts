@@ -1,3 +1,4 @@
+import type { WeatherMode } from '@ulf/rpg/gameLoop';
 import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
 import type { OriginGameData, OstrzeGameState, TimeOfDayId } from '../data/originTypes';
 import type { SeededRng } from './dice';
@@ -69,6 +70,13 @@ export function getWorldAtmosphere(
   };
 }
 
+export function mapPhenomenonToWeather(phenomenonId: string | null): WeatherMode {
+  if (phenomenonId === 'ulewa') return 'rain';
+  if (phenomenonId === 'mgla_poranna' || phenomenonId === 'mgla_ciszy') return 'fog';
+  if (phenomenonId === 'burza_iskier') return 'spark_storm';
+  return 'clear';
+}
+
 export function syncWorldLighting(
   state: OstrzeGameState,
   data: OriginGameData,
@@ -76,6 +84,7 @@ export function syncWorldLighting(
 ): WorldAtmosphereSnapshot {
   const snap = getWorldAtmosphere(state, data);
   engine.ambientLightIntensity = snap.ambientIntensity;
+  engine.activeWeather = mapPhenomenonToWeather(snap.phenomenonId);
   return snap;
 }
 
