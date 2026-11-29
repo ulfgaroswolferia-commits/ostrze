@@ -7235,3 +7235,501 @@ h3 .ostrze-kbd {
   outline: 2px solid #e5b869;
   outline-offset: 2px;
 }
+
+/* ==========================================================================
+   Server Access Gate, License & Credits, and Cinematic Welcome / Intro WOW
+   ========================================================================== */
+
+.ostrze-overlay.ostrze-overlay--cinematic {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(10, 8, 6, 0.42) 0%,
+    rgba(8, 6, 5, 0.72) 68%,
+    rgba(4, 3, 2, 0.88) 100%
+  );
+  backdrop-filter: blur(2.5px);
+}
+
+/* --- Floating embers / starlight particles --- */
+.ostrze-welcome-embers,
+.ostrze-auth-embers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.ostrze-ember-dot {
+  position: absolute;
+  bottom: -10px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3c8 0%, #f0b14b 55%, rgba(235, 118, 34, 0) 100%);
+  box-shadow: 0 0 8px rgba(255, 196, 98, 0.75);
+  opacity: 0;
+  animation: ostrze-ember-rise 6.8s ease-in infinite;
+}
+
+.ostrze-ember-dot--1 { left: 10%; width: 3px; height: 3px; animation-delay: 0.2s; animation-duration: 6.2s; }
+.ostrze-ember-dot--2 { left: 22%; width: 4px; height: 4px; animation-delay: 1.7s; animation-duration: 7.4s; }
+.ostrze-ember-dot--3 { left: 37%; width: 3px; height: 3px; animation-delay: 3.1s; animation-duration: 6.6s; }
+.ostrze-ember-dot--4 { left: 52%; width: 5px; height: 5px; animation-delay: 0.9s; animation-duration: 7.8s; }
+.ostrze-ember-dot--5 { left: 68%; width: 3px; height: 3px; animation-delay: 2.5s; animation-duration: 6.1s; }
+.ostrze-ember-dot--6 { left: 82%; width: 4px; height: 4px; animation-delay: 4.0s; animation-duration: 7.1s; }
+.ostrze-ember-dot--7 { left: 15%; width: 3px; height: 3px; animation-delay: 4.8s; animation-duration: 8.2s; }
+.ostrze-ember-dot--8 { left: 90%; width: 3px; height: 3px; animation-delay: 1.2s; animation-duration: 6.9s; }
+
+@keyframes ostrze-ember-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.7);
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.85;
+  }
+  65% {
+    transform: translate3d(14px, -210px, 0) scale(1.05);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(-10px, -360px, 0) scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* --- Cinematic Welcome Screen Enhancements --- */
+.ostrze-card.ostrze-welcome-card.is-cinematic {
+  position: relative;
+  width: min(600px, 100%);
+  border-color: rgba(214, 170, 90, 0.52);
+  box-shadow:
+    0 26px 74px rgba(0, 0, 0, 0.85),
+    0 0 42px rgba(214, 170, 90, 0.14),
+    inset 0 1px 0 rgba(255, 228, 165, 0.18);
+}
+
+.ostrze-welcome-card.is-cinematic .ostrze-vista-svg {
+  height: 228px;
+  transform-origin: center center;
+  animation: ostrze-ken-burns 20s ease-in-out infinite alternate;
+}
+
+@keyframes ostrze-ken-burns {
+  0% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+.ostrze-welcome-kicker {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 12px;
+  border: 1px solid rgba(214, 170, 90, 0.36);
+  border-radius: 999px;
+  background: rgba(16, 12, 9, 0.72);
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #e3be76;
+}
+
+.ostrze-welcome-card.is-cinematic .ostrze-welcome-title {
+  font-size: clamp(2.4rem, 5vw, 3.1rem);
+  letter-spacing: 0.22em;
+  background: linear-gradient(
+    110deg,
+    #d6a85a 0%,
+    #fff1c8 28%,
+    #f3c974 48%,
+    #fff7df 62%,
+    #c99645 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 22px rgba(235, 186, 98, 0.28));
+  animation: ostrze-title-shimmer 7s ease-in-out infinite;
+}
+
+@keyframes ostrze-title-shimmer {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.ostrze-welcome-card.is-cinematic .ostrze-welcome-cta {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 6px 24px rgba(212, 152, 58, 0.28), inset 0 1px 0 rgba(255, 240, 195, 0.35);
+}
+
+.ostrze-welcome-card.is-cinematic .ostrze-welcome-cta::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 245, 210, 0.32) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-18deg);
+  animation: ostrze-cta-sheen 4.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ostrze-cta-sheen {
+  0%, 62% { left: -120%; }
+  100% { left: 165%; }
+}
+
+/* Staggered entrance for Welcome Screen */
+.ostrze-stagger-1,
+.ostrze-stagger-2,
+.ostrze-stagger-3,
+.ostrze-stagger-4,
+.ostrze-stagger-5 {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: ostrze-stagger-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ostrze-stagger-1 { animation-delay: 0.05s; }
+.ostrze-stagger-2 { animation-delay: 0.14s; }
+.ostrze-stagger-3 { animation-delay: 0.24s; }
+.ostrze-stagger-4 { animation-delay: 0.34s; }
+.ostrze-stagger-5 { animation-delay: 0.44s; }
+
+@keyframes ostrze-stagger-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- Cinematic Narrative Intro Cards --- */
+.ostrze-narrative-card.is-cinematic .ostrze-vista-svg {
+  transform-origin: center center;
+  animation: ostrze-ken-burns 22s ease-in-out infinite alternate;
+}
+
+.ostrze-narrative-step-pill {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 170, 90, 0.42);
+  background: rgba(18, 13, 9, 0.78);
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f0ca7d;
+}
+
+.ostrze-narrative-card.is-cinematic .ostrze-narrative-prose {
+  animation: ostrze-stagger-in 0.5s ease-out both;
+  animation-delay: 0.08s;
+}
+
+/* --- Server Login Gate --- */
+.ostrze-card.ostrze-auth-card {
+  position: relative;
+  width: min(500px, 100%);
+  padding: 26px 28px 20px;
+  overflow: hidden;
+  border-color: rgba(214, 170, 90, 0.54);
+  box-shadow:
+    0 28px 78px rgba(0, 0, 0, 0.88),
+    0 0 40px rgba(214, 170, 90, 0.14);
+}
+
+.ostrze-card.ostrze-auth-card.is-shake {
+  animation: ostrze-auth-shake 0.36s ease-in-out;
+}
+
+@keyframes ostrze-auth-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(4px); }
+}
+
+.ostrze-auth-header {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.ostrze-auth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 170, 90, 0.38);
+  background: rgba(20, 15, 11, 0.82);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e6c37b;
+}
+
+.ostrze-auth-title {
+  font-size: 2.2rem;
+  margin-bottom: 4px;
+}
+
+.ostrze-auth-tabs {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ostrze-auth-pill {
+  font-style: normal;
+  font-size: 0.65rem;
+  padding: 1px 6px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: rgba(214, 170, 90, 0.18);
+  border: 1px solid rgba(214, 170, 90, 0.38);
+  color: #f0ca7d;
+}
+
+.ostrze-auth-body {
+  position: relative;
+  z-index: 3;
+}
+
+.ostrze-auth-form,
+.ostrze-auth-email-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ostrze-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.ostrze-auth-field.is-disabled {
+  opacity: 0.55;
+}
+
+.ostrze-auth-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #d7c7aa;
+}
+
+.ostrze-auth-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ostrze-auth-input {
+  width: 100%;
+  padding-right: 68px;
+}
+
+.ostrze-auth-eye-btn {
+  position: absolute;
+  right: 8px;
+  background: rgba(34, 26, 19, 0.9);
+  border: 1px solid rgba(182, 138, 70, 0.42);
+  border-radius: 4px;
+  color: #e6c684;
+  font-size: 0.72rem;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.ostrze-auth-eye-btn:hover {
+  border-color: #f3cd7e;
+  color: #fff2cf;
+}
+
+.ostrze-auth-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #c7b89c;
+  cursor: pointer;
+}
+
+.ostrze-auth-check input {
+  accent-color: #d6aa5a;
+}
+
+.ostrze-auth-error {
+  margin: 0;
+  text-align: center;
+}
+
+.ostrze-auth-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ostrze-auth-soon-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(214, 170, 90, 0.36);
+  background: rgba(28, 21, 14, 0.76);
+  text-align: left;
+  font-size: 0.82rem;
+  color: #e5d8bf;
+}
+
+.ostrze-auth-soon-banner strong {
+  display: block;
+  color: #f3cd7e;
+  margin-bottom: 3px;
+}
+
+.ostrze-auth-soon-banner p {
+  margin: 0;
+  line-height: 1.45;
+  color: #c9bba1;
+}
+
+.ostrze-auth-back-gate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.ostrze-auth-footer {
+  position: relative;
+  z-index: 3;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(182, 138, 70, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: rgba(196, 182, 156, 0.7);
+}
+
+.ostrze-link-btn {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  color: #e3be76;
+  font-size: 0.76rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ostrze-link-btn:hover {
+  color: #fff1c8;
+}
+
+/* --- License & Credits Modal --- */
+.ostrze-card.ostrze-credits-card {
+  width: min(640px, 100%);
+  padding: 22px 24px 18px;
+}
+
+.ostrze-credits-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ostrze-credits-item {
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.ostrze-credits-item-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.ostrze-credits-role {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  color: #cbb99a;
+}
+
+.ostrze-credits-author {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 1.02rem;
+  color: #f5d38c;
+}
+
+.ostrze-credits-license-title {
+  margin: 0 0 5px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.92rem;
+  color: #f3cd7e;
+}
+
+.ostrze-credits-note {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #d6c9b2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ostrze-ember-dot,
+  .ostrze-welcome-card.is-cinematic .ostrze-vista-svg,
+  .ostrze-welcome-card.is-cinematic .ostrze-welcome-title,
+  .ostrze-welcome-card.is-cinematic .ostrze-welcome-cta::after,
+  .ostrze-narrative-card.is-cinematic .ostrze-vista-svg,
+  .ostrze-stagger-1,
+  .ostrze-stagger-2,
+  .ostrze-stagger-3,
+  .ostrze-stagger-4,
+  .ostrze-stagger-5 {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

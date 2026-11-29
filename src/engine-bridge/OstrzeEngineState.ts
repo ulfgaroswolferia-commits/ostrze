@@ -29,6 +29,7 @@ import {
 import { getPropVisualTransform } from '../game/assets/buildingScaling';
 import {
   getHunterLoreBonusDamage,
+  getHunterLoreCritBonusPct,
   recordBestiaryEncounter,
   recordBestiaryKill
 } from '../game/rules/bestiary';
@@ -1436,6 +1437,7 @@ export class OstrzeEngineState extends CrpgGameState {
     const originId = enemy ? resolveEnemyOriginId(enemy.id, enemy.recipe.name) : null;
     recordBestiaryEncounter(this.activeOstrzeState, originId);
     const hunterBonus = getHunterLoreBonusDamage(this.activeOstrzeState, originId);
+    const hunterCritBonus = getHunterLoreCritBonusPct(this.activeOstrzeState, originId);
     const damageType = resolvePlayerWeaponDamageType(this.activeOstrzeState, ORIGIN_DATA);
     const mult = getEnemyDamageMultiplier(originId, damageType, ORIGIN_DATA);
 
@@ -1500,7 +1502,8 @@ export class OstrzeEngineState extends CrpgGameState {
       synergies.critBonusPct +
       momentumBonus.critBonusPct +
       executionBonus.critBonusPct +
-      timedBonus.critBonusPct;
+      timedBonus.critBonusPct +
+      hunterCritBonus;
     let outcome;
     try {
       outcome = super.performPlayerCombatAttack(targetId, mode, rng);
@@ -1775,6 +1778,7 @@ export class OstrzeEngineState extends CrpgGameState {
     const originId = resolveEnemyOriginId(target.id, target.recipe.name);
     recordBestiaryEncounter(this.activeOstrzeState, originId);
     const hunterBonus = getHunterLoreBonusDamage(this.activeOstrzeState, originId);
+    const hunterCritBonus = getHunterLoreCritBonusPct(this.activeOstrzeState, originId);
     const mult = getEnemyDamageMultiplier(originId, damageType, ORIGIN_DATA);
     const targetCover = this.getActorCoverInfo(target);
     const isRangedManeuver = maneuver.id === 'strzal_w_sciegno' || maneuver.id === 'huk_zaporowy';

@@ -13,6 +13,7 @@ export interface PauseMenuOptions {
   onLoad: () => void;
   onOpenKey: () => void;
   onOpenHelp?: () => void;
+  onOpenCredits?: () => void;
   onToggleMute: () => boolean;
   onNewGame: () => void;
   onClosed?: () => void;
@@ -86,6 +87,7 @@ export function renderPauseMenuView(params: {
           </div>
           ${pm.hasSave ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-key"><span class="ostrze-ico-title">${renderSlavicIcon('key')}<span>Klucz rozgrywki (eksport / import)</span></span></button>` : ''}
           ${pm.onOpenHelp ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-help"><span class="ostrze-ico-title">${renderSlavicIcon('help')}<span>Pomoc i sterowanie</span></span><kbd class="ostrze-kbd">F1</kbd></button>` : ''}
+          ${pm.onOpenCredits ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-credits"><span class="ostrze-ico-title">${renderSlavicIcon('book')}<span>Licencja &amp; Credits</span></span></button>` : ''}
           <div class="ostrze-pause-divider"></div>
           ${pm.onCycleDifficulty ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-diff"><span class="ostrze-ico-title">${renderSlavicIcon('weapon')}<span>Trudność</span></span><strong>${escapeHtml(pm.difficultyLabel ?? 'Klasyczny')}</strong></button>` : ''}
           <button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-mute"><span class="ostrze-ico-title">${renderSlavicIcon(pm.isMuted ? 'soundOff' : 'soundOn')}<span>Dźwięk</span></span><strong>${pm.isMuted ? 'Wyciszony' : 'Włączony'}</strong></button>
@@ -133,6 +135,10 @@ export function renderPauseMenuView(params: {
     root.querySelector('#ostrze-pm-help')?.addEventListener('click', () => {
       onDismissForAction();
       pm.onOpenHelp?.();
+    });
+    root.querySelector('#ostrze-pm-credits')?.addEventListener('click', () => {
+      onDismissForAction();
+      pm.onOpenCredits?.();
     });
     root.querySelector('#ostrze-pm-diff')?.addEventListener('click', () => {
       if (pm.onCycleDifficulty) {

@@ -298,7 +298,7 @@ export function createBrzezinaYardScene(opts?: {
       },
       {
         id: 'brzezina_kapliczka',
-        name: 'Przydrożny Światowid',
+        name: 'Przydrożny Światowid (Kapliczka)',
         kind: 'slavic_shrine',
         x: 5,
         y: 16,
@@ -306,6 +306,51 @@ export function createBrzezinaYardScene(opts?: {
         sizeX: 1,
         sizeY: 1,
         heightZ: 2,
+        blocksMovement: true,
+        blocksSight: false,
+        interactive: true,
+        isOpen: true,
+        linkedLightId: 'light_brzezina_shrine'
+      },
+      {
+        id: 'brzezina_skrzynia_adepta',
+        name: 'Skrzynia Zaopatrzenia Adeptów',
+        kind: 'chest',
+        x: 7,
+        y: 6,
+        z: 0,
+        sizeX: 1,
+        sizeY: 1,
+        heightZ: 1,
+        blocksMovement: true,
+        blocksSight: false,
+        interactive: true,
+        isOpen: false
+      },
+      {
+        id: 'brzezina_sztandar_l',
+        name: 'Sztandar Szkoły Ostrzy',
+        kind: 'school_banner',
+        x: 8,
+        y: 5,
+        z: 0,
+        sizeX: 1,
+        sizeY: 1,
+        heightZ: 3,
+        blocksMovement: true,
+        blocksSight: false,
+        interactive: false
+      },
+      {
+        id: 'brzezina_sztandar_p',
+        name: 'Sztandar Szkoły Ostrzy',
+        kind: 'school_banner',
+        x: 13,
+        y: 5,
+        z: 0,
+        sizeX: 1,
+        sizeY: 1,
+        heightZ: 3,
         blocksMovement: true,
         blocksSight: false,
         interactive: false
@@ -340,17 +385,31 @@ export function createBrzezinaYardScene(opts?: {
       },
       {
         id: 'brzezina_kwiaty',
-        name: 'Polne zioła',
+        name: 'Polne zioła (Zbierz)',
         kind: 'wildflower_patch',
-        x: 4,
-        y: 10,
+        x: 15,
+        y: 16,
         z: 0,
         sizeX: 1,
         sizeY: 1,
         heightZ: 0,
         blocksMovement: false,
         blocksSight: false,
-        interactive: false
+        interactive: true
+      },
+      {
+        id: 'brzezina_jagody',
+        name: 'Krzak leśnych jagód (Zbierz)',
+        kind: 'berry_bush',
+        x: 16,
+        y: 14,
+        z: 0,
+        sizeX: 1,
+        sizeY: 1,
+        heightZ: 1,
+        blocksMovement: true,
+        blocksSight: false,
+        interactive: true
       }
     ],
     lights: [
@@ -363,6 +422,39 @@ export function createBrzezinaYardScene(opts?: {
         intensity: 1.35,
         radius: 6.5,
         flickerSpeed: 4.5,
+        enabled: true
+      },
+      {
+        id: 'light_brzezina_shrine',
+        x: 5,
+        y: 16,
+        z: 1.0,
+        color: { r: 255, g: 214, b: 128 },
+        intensity: 0.95,
+        radius: 4.5,
+        flickerSpeed: 2.2,
+        enabled: true
+      },
+      {
+        id: 'light_brzezina_gate_l',
+        x: 9,
+        y: 19,
+        z: 1.4,
+        color: { r: 255, g: 174, b: 88 },
+        intensity: 1.05,
+        radius: 4.8,
+        flickerSpeed: 5.2,
+        enabled: true
+      },
+      {
+        id: 'light_brzezina_gate_r',
+        x: 12,
+        y: 19,
+        z: 1.4,
+        color: { r: 255, g: 174, b: 88 },
+        intensity: 1.05,
+        radius: 4.8,
+        flickerSpeed: 4.9,
         enabled: true
       }
     ]
@@ -621,7 +713,8 @@ export function createBrzezinaYardScene(opts?: {
         variant: 0,
         x: 8,
         y: 11,
-        heightZ: 2
+        heightZ: 2,
+        interactive: true
       },
       {
         id: 'brzezina_kukla_2',
@@ -630,7 +723,8 @@ export function createBrzezinaYardScene(opts?: {
         variant: 1,
         x: 8,
         y: 13,
-        heightZ: 2
+        heightZ: 2,
+        interactive: true
       },
       {
         id: 'brzezina_kukla_3',
@@ -639,7 +733,8 @@ export function createBrzezinaYardScene(opts?: {
         variant: 2,
         x: 13,
         y: 12,
-        heightZ: 2
+        heightZ: 2,
+        interactive: true
       },
       {
         id: 'brzezina_stojak_miecze',

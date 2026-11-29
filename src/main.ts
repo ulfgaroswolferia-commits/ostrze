@@ -39,6 +39,7 @@ import {
   type OstrzeSavePayload
 } from './game/state/saveManager';
 import { OstrzeModalUi } from './game/ui/OstrzeModalUi';
+import { hasValidAuthSession, isServerAuthGateRequired } from './game/auth/authService';
 import { ChronicleUxController } from './game/ui/chronicleUxController';
 import { CombatFeelOverlay } from './game/ui/combatFeelOverlay';
 import { CombatTargetOverlay } from './game/ui/combatTargetOverlay';
@@ -678,6 +679,7 @@ async function bootstrapOstrze(): Promise<void> {
       onLoad: performLoad,
       onOpenKey: () => openSaveKeyModal(),
       onOpenHelp: () => modalUi.showHelpModal('controls', () => refreshUi()),
+      onOpenCredits: () => modalUi.showCreditsModal('credits', () => refreshUi()),
       onToggleMute: toggleUnifiedAudio,
       onNewGame: startNewGame,
       onClosed: () => refreshUi()
@@ -1129,12 +1131,44 @@ async function bootstrapOstrze(): Promise<void> {
               modalUi.showToast('Wczytano zapis gry.', 'success');
             }
           : undefined,
-        onOpenImportKey: () => openSaveKeyModal(showWelcome)
+        onOpenImportKey: () => openSaveKeyModal(showWelcome),
+        onOpenCredits: () => modalUi.showCreditsModal('credits')
       });
     };
 
     engine.loadCustomScene('brzezina_dziedziniec');
-    showWelcome();
+
+    // Subtle live 2.5D diorama breathing/drift behind Login Gate, Welcome Screen, and Prologue Intro
+    let cinematicDriftActive = true;
+    const baseCamX = sceneView.cameraOffsetX;
+    const baseCamY = sceneView.cameraOffsetY;
+    const driftStartTs = performance.now();
+    const tickCinematicBackdrop = (now: number): void => {
+      if (!cinematicDriftActive) return;
+      if (!modalUi.isCinematicBackdropActive()) {
+        cinematicDriftActive = false;
+        sceneView.targetZoom = 0.88;
+        sceneView.centerCameraOnPlayer();
+        return;
+      }
+      const elapsedSec = (now - driftStartTs) / 1000;
+      sceneView.cameraOffsetX = baseCamX + Math.sin(elapsedSec * 0.24) * 34;
+      sceneView.cameraOffsetY = baseCamY + Math.cos(elapsedSec * 0.18) * 16 - 10;
+      sceneView.targetZoom = 0.94 + Math.sin(elapsedSec * 0.22) * 0.04;
+      window.requestAnimationFrame(tickCinematicBackdrop);
+    };
+
+    if (isServerAuthGateRequired() && !hasValidAuthSession()) {
+      modalUi.showLoginGate({
+        onAuthenticated: () => {
+          showWelcome();
+        },
+        onOpenCredits: () => modalUi.showCreditsModal('credits')
+      });
+    } else {
+      showWelcome();
+    }
+    window.requestAnimationFrame(tickCinematicBackdrop);
   }
 
   // Surface-aware footsteps & proximity environmental audio (campfire crackle, nocturnal accents)

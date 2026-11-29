@@ -73,7 +73,13 @@ import {
   type PauseMenuOptions,
   renderPauseMenuView
 } from './views/PauseMenuView';
+import {
+  type CreditsLicenseTab,
+  renderCreditsLicenseView
+} from './views/CreditsLicenseView';
+import { renderLoginGateView } from './views/LoginGateView';
 import { renderWorldMapView } from './views/WorldMapView';
+import type { AuthSession } from '../auth/authService';
 
 export interface ShrineModalOptions {
   shrineName: string;
@@ -84,6 +90,7 @@ export interface ShrineModalOptions {
 export interface NarrativeCardData {
   title: string;
   subtitle?: string;
+  stepLabel?: string;
   artId?: string;
   text: string;
   buttonLabel?: string;
@@ -123,6 +130,7 @@ export interface WelcomeScreenData {
   onStartNew: (playerName: string) => void;
   onContinue?: () => void;
   onOpenImportKey?: () => void;
+  onOpenCredits?: () => void;
 }
 
 let activeModalUi: OstrzeModalUi | null = null;
@@ -150,6 +158,11 @@ export class OstrzeModalUi {
   private readonly state: OstrzeGameState;
   private readonly rng: SeededRng;
 
+  private activeLoginGate: {
+    onAuthenticated: (session: AuthSession) => void;
+    onOpenCredits?: () => void;
+  } | null = null;
+  private activeCredits: { initialTab?: CreditsLicenseTab; onClosed?: () => void } | null = null;
   private activeWelcome: WelcomeScreenData | null = null;
   private activeSaveKey: {
     currentKey: string | null;
@@ -301,6 +314,18 @@ export class OstrzeModalUi {
         }
 
         if (e.key !== 'Escape') return;
+        if (this.activeCredits) {
+          e.stopImmediatePropagation();
+          const cb = this.activeCredits.onClosed;
+          this.activeCredits = null;
+          this.lastEscapeClosedAt = performance.now();
+          this.render();
+          cb?.();
+          return;
+        }
+        if (this.activeLoginGate) {
+          return;
+        }
         if (this.activeHelp) {
           e.stopImmediatePropagation();
           const cb = this.activeHelp.onClosed;
@@ -396,6 +421,27 @@ export class OstrzeModalUi {
     if (activeModalUi === this) {
       activeModalUi = null;
     }
+  }
+
+  public showLoginGate(opts: {
+    onAuthenticated: (session: AuthSession) => void;
+    onOpenCredits?: () => void;
+  }): void {
+    this.activeLoginGate = opts;
+    this.render();
+  }
+
+  public showCreditsModal(initialTab: CreditsLicenseTab = 'credits', onClosed?: () => void): void {
+    this.activeCredits = { initialTab, onClosed };
+    this.render();
+  }
+
+  public isCreditsModalOpen(): boolean {
+    return this.activeCredits !== null;
+  }
+
+  public isCinematicBackdropActive(): boolean {
+    return Boolean(this.activeLoginGate || this.activeWelcome || this.activeNarrative);
   }
 
   public showWelcome(welcome: WelcomeScreenData): void {
@@ -511,7 +557,9 @@ export class OstrzeModalUi {
 
   public hasOpenModal(): boolean {
     return Boolean(
-      this.activeHelp ||
+      this.activeLoginGate ||
+        this.activeCredits ||
+        this.activeHelp ||
         this.activePauseMenu ||
         this.activeCampaignSummary ||
         this.activeSaveKey ||
@@ -623,6 +671,8 @@ export class OstrzeModalUi {
   }
 
   public closeAll(): void {
+    this.activeLoginGate = null;
+    this.activeCredits = null;
     this.activeHelp = null;
     this.activePauseMenu = null;
     this.activeCampaignSummary = null;
@@ -645,6 +695,33 @@ export class OstrzeModalUi {
 
   public render(): void {
     this.renderHubPanel();
+    if (this.activeCredits) {
+      const credits = this.activeCredits;
+      renderCreditsLicenseView({
+        root: this.root,
+        initialTab: credits.initialTab,
+        onClose: () => {
+          const cb = credits.onClosed;
+          this.activeCredits = null;
+          this.render();
+          cb?.();
+        }
+      });
+      return;
+    }
+    if (this.activeLoginGate) {
+      const gate = this.activeLoginGate;
+      renderLoginGateView({
+        root: this.root,
+        onAuthenticated: (session) => {
+          this.activeLoginGate = null;
+          this.render();
+          gate.onAuthenticated(session);
+        },
+        onOpenCredits: gate.onOpenCredits ?? (() => this.showCreditsModal('credits'))
+      });
+      return;
+    }
     if (this.activeHelp) {
       this.renderHelpModal();
       return;
@@ -718,6 +795,8 @@ export class OstrzeModalUi {
     if (
       !this.hubPanel ||
       this.isCombatActiveFn?.() ||
+      this.activeLoginGate ||
+      this.activeCredits ||
       this.activeHelp ||
       this.activePauseMenu ||
       this.activeCampaignSummary ||
@@ -1112,11 +1191,12 @@ export class OstrzeModalUi {
 
     mountModalCard(
       this.root,
-      `ostrze-card ostrze-narrative-card ${card.artId ? 'has-vista' : ''}`,
+      `ostrze-card ostrze-narrative-card is-cinematic ${card.artId ? 'has-vista' : ''}`,
       `
           ${artHtml}
           <div class="ostrze-narrative-body">
             <div class="ostrze-narrative-head">
+              ${card.stepLabel ? `<div class="ostrze-narrative-step-pill">${this.escape(card.stepLabel)}</div>` : ''}
               <h2 class="ostrze-title ostrze-narrative-title">${this.escape(card.title)}</h2>
               ${card.subtitle ? `<p class="ostrze-subtitle ostrze-narrative-subtitle">${this.escape(card.subtitle)}</p>` : ''}
             </div>
@@ -1129,7 +1209,8 @@ export class OstrzeModalUi {
               <span class="ostrze-shortcut-hint"><kbd class="ostrze-kbd">Enter</kbd> / <kbd class="ostrze-kbd">Spacja</kbd></span>
             </div>
           </div>
-      `
+      `,
+      { overlayClassName: 'ostrze-overlay ostrze-overlay--cinematic' }
     );
     this.root
       .querySelector('[data-action="narrative-next"]')
@@ -1310,15 +1391,26 @@ export class OstrzeModalUi {
 
     mountModalCard(
       this.root,
-      'ostrze-card ostrze-welcome-card',
+      'ostrze-card ostrze-welcome-card is-cinematic',
       `
+          <div class="ostrze-welcome-embers" aria-hidden="true">
+            <span class="ostrze-ember-dot ostrze-ember-dot--1"></span>
+            <span class="ostrze-ember-dot ostrze-ember-dot--2"></span>
+            <span class="ostrze-ember-dot ostrze-ember-dot--3"></span>
+            <span class="ostrze-ember-dot ostrze-ember-dot--4"></span>
+            <span class="ostrze-ember-dot ostrze-ember-dot--5"></span>
+            <span class="ostrze-ember-dot ostrze-ember-dot--6"></span>
+            <span class="ostrze-ember-dot ostrze-ember-dot--7"></span>
+            <span class="ostrze-ember-dot ostrze-ember-dot--8"></span>
+          </div>
           ${bannerHtml}
           <div class="ostrze-welcome-body">
-            <h1 class="ostrze-welcome-title">VOIDED</h1>
-            <div class="ostrze-welcome-ornament" aria-hidden="true">${SLAVIC_ORNAMENT_SVG}</div>
-            <p class="ostrze-welcome-subtitle">Na przekór gwiazdom</p>
+            <div class="ostrze-welcome-kicker ostrze-stagger-1">Mroczne słowiańskie CRPG 2.5D</div>
+            <h1 class="ostrze-welcome-title ostrze-stagger-2">VOIDED</h1>
+            <div class="ostrze-welcome-ornament ostrze-stagger-3" aria-hidden="true">${SLAVIC_ORNAMENT_SVG}</div>
+            <p class="ostrze-welcome-subtitle ostrze-stagger-3">Na przekór gwiazdom</p>
 
-            <form class="ostrze-welcome-form" id="ostrze-welcome-form">
+            <form class="ostrze-welcome-form ostrze-stagger-4" id="ostrze-welcome-form">
               <label class="ostrze-sr-only" for="ostrze-welcome-name">Imię bohatera</label>
               <input
                 id="ostrze-welcome-name"
@@ -1330,11 +1422,11 @@ export class OstrzeModalUi {
                 autocomplete="off"
               />
               <button type="submit" class="ostrze-btn ostrze-welcome-cta">
-                Zaczynamy
+                <span>Zaczynamy</span>
               </button>
             </form>
 
-            <div class="ostrze-welcome-secondary">
+            <div class="ostrze-welcome-secondary ostrze-stagger-5">
               ${
                 welcome.hasSave && welcome.onContinue
                   ? `<button type="button" class="ostrze-hub-btn is-alert" id="ostrze-welcome-continue">Kontynuuj (${this.escape(welcome.savedSummary ?? 'zapis')})</button>`
@@ -1345,14 +1437,16 @@ export class OstrzeModalUi {
                   ? `<button type="button" class="ostrze-hub-btn ostrze-ico-btn" id="ostrze-welcome-key">${renderSlavicIcon('key')}<span>Klucz rozgrywki</span></button>`
                   : ''
               }
-            </div>
-
-            <div class="ostrze-welcome-credits">
-              <div>Pomysł świata i gry: Twiist · Fabuła i dialogi: Twiist</div>
-              <div>Port 2,5D, silnik i wykonanie: Ulfgaros</div>
+              <button type="button" class="ostrze-hub-btn ostrze-ico-btn" id="ostrze-welcome-credits">
+                ${renderSlavicIcon('book')}<span>Licencja &amp; Credits</span>
+              </button>
             </div>
           </div>
-      `
+      `,
+      {
+        dataset: { welcomeModal: 'true' },
+        overlayClassName: 'ostrze-overlay ostrze-overlay--cinematic'
+      }
     );
 
     const inputEl = this.root.querySelector<HTMLInputElement>('#ostrze-welcome-name');
@@ -1381,7 +1475,19 @@ export class OstrzeModalUi {
     });
 
     this.root.querySelector('#ostrze-welcome-key')?.addEventListener('click', () => {
+      ostrzeAudio.unlock();
+      ostrzeAudio.playUiClick();
       welcome.onOpenImportKey?.();
+    });
+
+    this.root.querySelector('#ostrze-welcome-credits')?.addEventListener('click', () => {
+      ostrzeAudio.unlock();
+      ostrzeAudio.playUiClick();
+      if (welcome.onOpenCredits) {
+        welcome.onOpenCredits();
+      } else {
+        this.showCreditsModal('credits');
+      }
     });
   }
 

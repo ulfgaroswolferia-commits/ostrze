@@ -123,7 +123,8 @@ export class PrologueDirector {
     sceneId: string,
     onContinue: () => void,
     subtitle?: string,
-    buttonLabel?: string
+    buttonLabel?: string,
+    stepLabel?: string
   ): void {
     const scene = this.getStoryScene(sceneId);
     if (!this.ui || !scene.text) {
@@ -133,6 +134,7 @@ export class PrologueDirector {
     this.ui.showNarrative({
       title: scene.title,
       subtitle,
+      stepLabel,
       artId: scene.art,
       text: scene.text,
       buttonLabel,
@@ -183,13 +185,19 @@ export class PrologueDirector {
             this.showNarrativeScene(
               'demo_swit',
               () => this.openCreator(),
-              this.formatClock()
+              this.formatClock(),
+              'Stwórz postać',
+              'Prolog · III / III'
             );
           },
-          'Brzezina — Pogórze'
+          'Brzezina — Pogórze',
+          'Dalej',
+          'Prolog · II / III'
         );
       },
-      'Voided: na przekór gwiazdom'
+      'Voided: na przekór gwiazdom',
+      'Dalej',
+      'Prolog · I / III'
     );
   }
 
@@ -219,6 +227,10 @@ export class PrologueDirector {
     this.engine.addLog(
       '📜 Podejdź do Mistrza Gnieworada na dziedzińcu i kliknij na niego, aby rozpocząć.',
       'important'
+    );
+    this.engine.addLog(
+      '💡 Wskazówka: przytrzymaj [Alt], aby podświetlić interaktywną Kapliczkę Światowida, Ognisko alchemiczne, Manekin, Skrzynię i Zioła na dziedzińcu.',
+      'info'
     );
     this.refreshObjectiveTracker();
   }
@@ -420,9 +432,50 @@ export class PrologueDirector {
         !hasBacon
       ) {
         this.runDialogue('brzezina_skarimir_kociol', () => this.refreshMarkersAndTracker());
-      } else {
-        this.engine.addLog('🔥 Ognisko na dziedzińcu Szkoły Ostrzy. Z kotła pachnie kaszą bez omasty.', 'info');
+        return true;
       }
+      if (this.ui?.onOpenCampfire) {
+        this.ui.onOpenCampfire();
+        return true;
+      }
+      this.engine.addLog('🔥 Ognisko na dziedzińcu Szkoły Ostrzy. Z kotła pachnie kaszą bez omasty.', 'info');
+      return true;
+    }
+    if (propId.startsWith('brzezina_kukla_')) {
+      this.engine.onPropReaction?.(propId, 'rock');
+      ostrzeAudio.playWeaponAttackSfx('slash', 'hit');
+      const tips = [
+        '⚔️ Manekin treningowy: Uderzenie z flanki lub w plecy daje premię do trafienia i obrażeń (Cios w Plecy +25%)!',
+        '🛡️ Manekin treningowy: W walce używaj Gardy [3], by włączyć Ripostę, a Silny Cios [2] lub Manewr [R] przełamuje Gardę wroga!',
+        '🌿 Manekin treningowy: Przytrzymaj [Alt], aby podświetlić skrzynie, zioła, kapliczkę i ognisko — przy ogniu uwarzysz mikstury!'
+      ];
+      const nextIdx = Number(this.state.vars.brzezina_manekin_hits ?? 0);
+      const tip = tips[nextIdx % tips.length];
+      this.state.vars.brzezina_manekin_hits = nextIdx + 1;
+      this.engine.addLog(tip, 'important');
+      this.ui?.showToast(tip, 'info');
+      return true;
+    }
+    if (propId === 'brzezina_skrzynia_adepta') {
+      const prop = this.engine.map.props.find((p) => p.id === propId);
+      if (this.state.flags.brzezina_skrzynia_otwarta) {
+        this.engine.addLog('📦 Skrzynia Zaopatrzenia Adeptów jest już pusta.', 'info');
+        return true;
+      }
+      this.state.flags.brzezina_skrzynia_otwarta = true;
+      if (prop) prop.isOpen = true;
+      this.addItemStack('opatrunek', 1);
+      this.addItemStack('ziola_lesne', 2);
+      if (this.state.character) {
+        this.state.character.money += 6;
+      }
+      ostrzeAudio.playQuestEvent('complete');
+      this.syncHeroTo25D();
+      this.refreshObjectiveTracker();
+      const msg = '📦 Skrzynia Adepta: znaleziono Opatrunek, 2× Zioła leśne i 6 gr! (Sprawdź [I] Ekwipunek i Pas [4–7])';
+      this.engine.addLog(msg, 'important');
+      this.ui?.showToast(msg, 'gold');
+      this.onAutoSave?.();
       return true;
     }
     if (propId === 'brzezina_studnia') {

@@ -321,6 +321,215 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
         options: [{ text: 'Kontynuuj podróż.' }]
       }
     }
+  },
+
+  road_wedrowny_guslarz: {
+    id: 'road_wedrowny_guslarz',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Wędrowny Guślarz',
+        text: 'Na skraju polany stary guślarz w wilczej czapie miesza w miedzianym kociołku nad dymiącym żarem. „Czuję od ciebie stal i popiół, wędrowcze. Jeśli znasz dawne znaki albo masz parę groszy, odstąpię ci napar, który stawia na nogi nawet po nocnej zasadzce.”',
+        options: [
+          {
+            id: 'lore',
+            text: 'Porozmawiaj z nim o znakach gwiezdnego żelaza i właściwościach ziół',
+            check: { skill: 'wiedza_tajemna', difficulty: 32, retry: false },
+            success: 'lore_ok',
+            failure: 'lore_fail'
+          },
+          {
+            id: 'buy',
+            text: 'Zapłać 10 groszy za butelkę mocnego naparu z korzeni.',
+            requires: { money: 10 },
+            goto: 'bought',
+            actions: [
+              { takeMoney: 10 },
+              { giveItem: { id: 'napar_z_korzeni', qty: 1 } },
+              { giveXp: 20 }
+            ]
+          },
+          {
+            id: 'leave',
+            text: 'Pozdrów starca i idź dalej.'
+          }
+        ]
+      },
+      lore_ok: {
+        speaker: 'Wędrowny Guślarz',
+        text: 'Guślarz uśmiecha się bezzębnie i kiwa głową z uznaniem. „Rzadko spotyka się kogoś, kto odróżnia bylicę od wilczego łyka. Masz tu napar i garść suszu — przydadzą się na moczarach.”',
+        actions: [
+          { giveItem: { id: 'napar_z_korzeni', qty: 1 } },
+          { giveItem: { id: 'ziola', qty: 2 } },
+          { giveXp: 35 }
+        ],
+        options: [{ text: 'Podziękuj i ruszaj w drogę.' }]
+      },
+      lore_fail: {
+        speaker: 'Wędrowny Guślarz',
+        text: 'Starzec macha ręką z pobłażaniem. „Młodyś jeszcze, ale nie głupi — pamiętaj, że na upiory ogień i olej działają lepiej niż zwykłe żelazo.”',
+        actions: [{ giveXp: 15 }],
+        options: [{ text: 'Ruszaj dalej.' }]
+      },
+      bought: {
+        speaker: 'Wędrowny Guślarz',
+        text: 'Guślarz wręcza ci ciepłą jeszcze flaszkę, owiniętą w lnianą szmatkę. „Pij przed walką, a krzepa nie zawiedzie.”',
+        options: [{ text: 'Schowaj napar i idź dalej.' }]
+      }
+    }
+  },
+
+  road_zawalony_most: {
+    id: 'road_zawalony_most',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Zawalony Most na Strumieniu',
+        text: 'Wiosenne roztopy podmyły drewnianą kładkę nad rwącym potokiem. Między spróchniałymi belkami błyszczy zaklinowana, podbita żelazem sakwa kupiecka — prąd jest jednak silny, a belki trzeszczą pod ciężarem.',
+        options: [
+          {
+            id: 'rig',
+            text: 'Zaprzyj się mocno i wyrwij zaklinowaną sakwę siłą ramion',
+            check: { skill: 'wrecz', difficulty: 30, retry: false },
+            success: 'recovered',
+            failure: 'slipped'
+          },
+          {
+            id: 'nimble',
+            text: 'Przemknij lekko po omszałym pniu po sakwę',
+            check: { skill: 'skradanie', difficulty: 32, retry: false },
+            success: 'recovered',
+            failure: 'slipped'
+          },
+          {
+            id: 'detour',
+            text: 'Nie ryzykuj — przejdź bród nieco wyżej w górę potoku.'
+          }
+        ]
+      },
+      recovered: {
+        speaker: 'Zawalony Most na Strumieniu',
+        text: 'Z pewnym chwytem wyciągasz zamokłą sakwę zanim belka ustępuje. W środku znajdujesz 24 grosze i nienaruszony opatrunek!',
+        actions: [
+          { giveMoney: 24 },
+          { giveItem: { id: 'opatrunek', qty: 1 } },
+          { giveXp: 30 }
+        ],
+        options: [{ text: 'Wróć na trakt.' }]
+      },
+      slipped: {
+        speaker: 'Zawalony Most na Strumieniu',
+        text: 'Mokra kora ucieka spod buta! Sakwa wpada w wartki nurt i znika w pianie, a ty ledwo wygramalasz się na brzeg z przemoczonym płaszczem.',
+        actions: [{ giveXp: 10 }],
+        options: [{ text: 'Otrzep się i ruszaj dalej.' }]
+      }
+    }
+  },
+
+  road_nocny_krzyk: {
+    id: 'road_nocny_krzyk',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Krzyk z Moczaru',
+        text: 'Z gęstej mgły nad trzęsawiskiem dobiega rozpaczliwe wołanie o pomoc — ktoś wpadł w topiel niedaleko starej grobli. Wokół drżą jednak błędne ogniki, a pod wodą może czaić się utopiec.',
+        options: [
+          {
+            id: 'stealth_pull',
+            text: 'Podkradnij się bezszelestnie po kępach trzciny i wyciągnij wędrowca',
+            check: { skill: 'skradanie', difficulty: 34, retry: false },
+            success: 'rescued',
+            failure: 'rough_rescue'
+          },
+          {
+            id: 'calm',
+            text: 'Pokieruj go spokojnym głosem na twardy grunt grobli',
+            check: { skill: 'wymowa', difficulty: 30, retry: false },
+            success: 'rescued',
+            failure: 'rough_rescue'
+          },
+          {
+            id: 'ignore',
+            text: 'Nie schodź z traktu — bagna nie wybaczają lekkomyślności.',
+            goto: 'ignored',
+            actions: [{ addVar: { dlug: 1 } }]
+          }
+        ]
+      },
+      rescued: {
+        speaker: 'Ocalony Wędrowiec',
+        text: 'Przemoczony cieśla z pobliskiej osady pada na kolana, chwytając oddech. „Życie mi ratujesz, panie! Weź te 20 groszy i flaszkę oleju, niosłem ją do kuźni.”',
+        actions: [
+          { giveMoney: 20 },
+          { giveItem: { id: 'flasza_oleju', qty: 1 } },
+          { giveXp: 35 },
+          { addVar: { wola: 1 } }
+        ],
+        options: [{ text: 'Odprowadź go na trakt i idź dalej.' }]
+      },
+      rough_rescue: {
+        speaker: 'Ocalony Wędrowiec',
+        text: 'Z trudem wyciągasz go z błota, brodząc po kolana w lodowatej wodzie. Wędrowiec dziękuje ci drżącym głosem i oddaje skromną sakiewkę.',
+        actions: [{ giveMoney: 10 }, { giveXp: 20 }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Ruszaj dalej, zanim mgła zgęstnieje.' }]
+      },
+      ignored: {
+        speaker: 'Krzyk z Moczaru',
+        text: 'Wołanie cichnie za plecami, zagłuszone szumem wiatru w trzcinach. Przyspieszasz kroku na twardym gościńcu.',
+        options: [{ text: 'Idź dalej.' }]
+      }
+    }
+  },
+
+  road_kurhan_straznika: {
+    id: 'road_kurhan_straznika',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Stary Kurhan Pogranicza',
+        text: 'Przy rozwidleniu ścieżek wznosi się omszały kopiec ze złamaną włócznią wbitą w szczyt. W trawie u jego podnóża dostrzegasz ślady świeżego ognia i pozostawiony gliniany dzbanek z ziołami.',
+        options: [
+          {
+            id: 'inspect',
+            text: 'Zbadaj rytualne znaki i sprawdź, czy nie kryją daru dla obrońców szlaku',
+            check: { skill: 'wiedza_tajemna', difficulty: 28, retry: false },
+            success: 'found_cache',
+            failure: 'just_respect'
+          },
+          {
+            id: 'tribute',
+            text: 'Pochyl głowę nad grobem dawnego strażnika i popraw złamany drzewiec.',
+            goto: 'honored',
+            actions: [{ healFull: true }, { giveXp: 20 }, { addVar: { wola: 1 } }]
+          },
+          {
+            id: 'leave',
+            text: 'Omiń kurhan w ciszy.'
+          }
+        ]
+      },
+      found_cache: {
+        speaker: 'Stary Kurhan Pogranicza',
+        text: 'Pod płaskim kamieniem ofiarnym kryje się stara skrytka zwiadowców — znajdujesz w niej 2 wiązki ziół i sakiewkę z 16 groszami.',
+        actions: [
+          { giveItem: { id: 'ziola', qty: 2 } },
+          { giveMoney: 16 },
+          { giveXp: 30 }
+        ],
+        options: [{ text: 'Zabierz zapasy i ruszaj dalej.' }]
+      },
+      just_respect: {
+        speaker: 'Stary Kurhan Pogranicza',
+        text: 'Znaki są zbyt starte przez deszcz, by je odczytać, ale chwila ciszy nad kopcem przynosi spokój.',
+        actions: [{ giveXp: 10 }],
+        options: [{ text: 'Ruszaj dalej.' }]
+      },
+      honored: {
+        speaker: 'Stary Kurhan Pogranicza',
+        text: 'Wiatr ucicha na moment, a z ramion spływa zmęczenie drogi. Czujesz, że stary szlak przyjął cię przychylnie.',
+        options: [{ text: 'Kontynuuj podróż.' }]
+      }
+    }
   }
 };
 
@@ -366,5 +575,33 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     weight: 14,
     once: true,
     scenes: [{ id: 'sc_road_kapliczka_wedrowcow', type: 'dialogue', dialogue: 'road_kapliczka_wedrowcow' }]
+  },
+  {
+    id: 'ev_road_wedrowny_guslarz',
+    kind: 'encounter',
+    weight: 15,
+    once: true,
+    scenes: [{ id: 'sc_road_wedrowny_guslarz', type: 'dialogue', dialogue: 'road_wedrowny_guslarz' }]
+  },
+  {
+    id: 'ev_road_zawalony_most',
+    kind: 'encounter',
+    weight: 14,
+    once: true,
+    scenes: [{ id: 'sc_road_zawalony_most', type: 'dialogue', dialogue: 'road_zawalony_most' }]
+  },
+  {
+    id: 'ev_road_nocny_krzyk',
+    kind: 'encounter',
+    weight: 15,
+    once: true,
+    scenes: [{ id: 'sc_road_nocny_krzyk', type: 'dialogue', dialogue: 'road_nocny_krzyk' }]
+  },
+  {
+    id: 'ev_road_kurhan_straznika',
+    kind: 'encounter',
+    weight: 14,
+    once: true,
+    scenes: [{ id: 'sc_road_kurhan_straznika', type: 'dialogue', dialogue: 'road_kurhan_straznika' }]
   }
 ];

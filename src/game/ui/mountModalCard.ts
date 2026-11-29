@@ -11,8 +11,14 @@ export function mountModalCard(
   root: HTMLElement,
   cardClassName: string,
   innerHtml: string,
-  opts?: { styleText?: string; dataset?: Record<string, string>; onOverlayBackdropClick?: () => void }
+  opts?: {
+    styleText?: string;
+    dataset?: Record<string, string>;
+    onOverlayBackdropClick?: () => void;
+    overlayClassName?: string;
+  }
 ): HTMLElement | null {
+  const baseOverlayClass = opts?.overlayClassName?.trim() || 'ostrze-overlay';
   if (typeof document === 'undefined' || typeof root.appendChild !== 'function') {
     const styleAttr = opts?.styleText ? ` style="${opts.styleText}"` : '';
     const dataAttrs = opts?.dataset
@@ -20,7 +26,7 @@ export function mountModalCard(
           .map(([k, v]) => ` data-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}="${v}"`)
           .join('')
       : '';
-    root.innerHTML = `<div class="ostrze-overlay"><div class="${cardClassName}"${styleAttr}${dataAttrs}>${innerHtml}</div></div>`;
+    root.innerHTML = `<div class="${baseOverlayClass}"><div class="${cardClassName}"${styleAttr}${dataAttrs}>${innerHtml}</div></div>`;
     return root.querySelector<HTMLElement>('.ostrze-card');
   }
 
@@ -29,11 +35,11 @@ export function mountModalCard(
   const isFreshOverlay = !overlay;
   if (!overlay) {
     overlay = document.createElement('div');
-    overlay.className = 'ostrze-overlay is-entering';
+    overlay.className = `${baseOverlayClass} is-entering`;
     root.innerHTML = '';
     root.appendChild(overlay);
   } else {
-    overlay.classList.remove('is-entering');
+    overlay.className = baseOverlayClass;
   }
 
   overlay.onclick = opts?.onOverlayBackdropClick

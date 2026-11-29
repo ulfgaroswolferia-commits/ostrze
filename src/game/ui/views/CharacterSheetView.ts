@@ -15,7 +15,9 @@ import {
 } from '../../rules/achievements';
 import {
   evaluateBestiaryEntries,
-  HUNTER_LORE_KILL_THRESHOLD
+  HUNTER_LORE_KILL_THRESHOLD,
+  HUNTER_MASTER_KILL_THRESHOLD,
+  summarizeBestiaryProgress
 } from '../../rules/bestiary';
 import {
   canPickPerk,
@@ -695,17 +697,18 @@ export function renderCharacterSheetView(params: {
   );
 
   const bestiaryEntries = evaluateBestiaryEntries(state, data);
-  const unlockedBestiaryCount = bestiaryEntries.filter((b) => b.unlocked).length;
+  const bestiarySummary = summarizeBestiaryProgress(bestiaryEntries);
+  const unlockedBestiaryCount = bestiarySummary.unlocked;
   const bestiaryCardsHtml = bestiaryEntries
     .map((entry) => {
       if (!entry.unlocked) {
         return `
-          <div class="ostrze-bestiary-card is-locked">
+          <div class="ostrze-bestiary-card is-locked" data-bestiary-unlocked="0" data-bestiary-mastered="0">
             <div class="ostrze-bestiary-head">
               <strong class="ostrze-ico-title">${renderSlavicIcon('beast')}<span>Nieznany przeciwnik</span></strong>
               <span class="ostrze-shop-tag">${escapeHtml(entry.archetypeLabel)}</span>
             </div>
-            <div class="ostrze-shop-desc ostrze-lore-copy">Spotkaj lub pokonaj tego wroga na szlaku, aby poznać jego słabości i taktykę.</div>
+            <div class="ostrze-shop-desc ostrze-lore-copy">Spotkaj lub pokonaj tego wroga na szlaku, aby poznać jego siedlisko, słabości i łupy.</div>
           </div>
         `;
       }
@@ -719,11 +722,16 @@ export function renderCharacterSheetView(params: {
             `<span class="ostrze-combat-pill ${r.kind === 'resist' ? 'is-resist' : 'is-weak'}">${escapeHtml(r.label)}</span>`
         )
         .join('');
-      const hunterBadge = entry.hunterLoreActive
-        ? `<span class="ostrze-combat-pill is-defend ostrze-ico-pill" title="Pokonano co najmniej ${HUNTER_LORE_KILL_THRESHOLD} szt. — stała premia +1 obr. przeciwko temu wrogowi">${renderSlavicIcon('target')}<span>Wiedza Łowiecka (+1 obr.)</span></span>`
-        : `<span class="ostrze-shop-tag">Pokonano: ${entry.killCount}/${HUNTER_LORE_KILL_THRESHOLD} do premii +1 obr.</span>`;
+      const hunterBadge = entry.masterTierActive
+        ? `<span class="ostrze-combat-pill is-weak ostrze-ico-pill" title="Pokonano co najmniej ${HUNTER_MASTER_KILL_THRESHOLD} szt. — Mistrz Tropu (+2 obr. i +5% kryt.)">${renderSlavicIcon('trophy')}<span>Mistrz Tropu (+2 obr. · +5% kryt.)</span></span>`
+        : entry.hunterLoreActive
+          ? `<span class="ostrze-combat-pill is-defend ostrze-ico-pill" title="Pokonano co najmniej ${HUNTER_LORE_KILL_THRESHOLD} szt. — stała premia +1 obr. (${entry.killCount}/${HUNTER_MASTER_KILL_THRESHOLD} do Mistrza Tropu)">${renderSlavicIcon('target')}<span>Wiedza Łowiecka (+1 obr.) · ${entry.killCount}/${HUNTER_MASTER_KILL_THRESHOLD}</span></span>`
+          : `<span class="ostrze-shop-tag">Pokonano: ${entry.killCount}/${HUNTER_LORE_KILL_THRESHOLD} do premii +1 obr.</span>`;
+      const lootTagsHtml = entry.lootDrops
+        .map((drop) => `<span class="ostrze-shop-tag">${escapeHtml(drop)}</span>`)
+        .join('');
       return `
-        <div class="ostrze-bestiary-card is-unlocked">
+        <div class="ostrze-bestiary-card is-unlocked" data-bestiary-unlocked="1" data-bestiary-mastered="${entry.hunterLoreActive ? '1' : '0'}">
           <div class="ostrze-bestiary-top">
             ${portraitHtml}
             <div class="ostrze-bestiary-meta">
@@ -742,6 +750,13 @@ export function renderCharacterSheetView(params: {
                 ${resistHtml}
               </div>
             </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12px;color:#d6d3d1;">
+            <span><strong>📍 Siedlisko:</strong> ${escapeHtml(entry.habitat)}</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px;">
+            <span style="font-size:11px;color:#a8a29e;margin-right:2px;">🎒 Łupy:</span>
+            ${lootTagsHtml}
           </div>
           <div class="ostrze-shop-desc ostrze-lore-copy" style="margin-top:8px;">${escapeHtml(entry.loreText)}</div>
           <div class="ostrze-bestiary-tip">${renderSlavicIcon('tip')}<span><strong>Taktyka:</strong> ${escapeHtml(entry.tacticalTip)}</span></div>
@@ -921,8 +936,20 @@ export function renderCharacterSheetView(params: {
           : activeTab === 'bestiary'
             ? `
           <div class="ostrze-panel ostrze-cs-col" data-cs-bestiary="true" data-preserve-scroll="cs-bestiary">
-            <h3>Bestiariusz i Wiedza Łowiecka (${unlockedBestiaryCount} / ${bestiaryEntries.length})</h3>
-            <p class="ostrze-subtitle" style="margin-bottom:8px;">Pokonanie <strong>${HUNTER_LORE_KILL_THRESHOLD} sztuk</strong> danego gatunku odblokowuje <strong>Wiedzę Łowiecką (+1 obr. przeciwko temu wrogowi)</strong>.</p>
+            <h3>Bestiariusz i Wiedza Łowiecka (${unlockedBestiaryCount} / ${bestiarySummary.total})</h3>
+            <p class="ostrze-subtitle" style="margin-bottom:8px;">Pokonanie <strong>${HUNTER_LORE_KILL_THRESHOLD} szt.</strong> daje <strong>Wiedzę Łowiecką (+1 obr.)</strong>, a <strong>${HUNTER_MASTER_KILL_THRESHOLD} szt.</strong> — <strong>Mistrza Tropu (+2 obr. i +5% kryt.)</strong>.</p>
+            <div class="ostrze-progress-item" style="margin-bottom:10px;">
+              <div class="ostrze-row">
+                <span>Odkryte gatunki: <strong class="ostrze-num">${bestiarySummary.unlocked}/${bestiarySummary.total} (${bestiarySummary.pctUnlocked}%)</strong></span>
+                <span style="font-size:12px;color:#d6d3d1;">Poziom I: <strong>${bestiarySummary.tier1Count}</strong> · Poziom II: <strong>${bestiarySummary.tier2Count}</strong></span>
+              </div>
+              <div class="ostrze-progress-track"><div class="ostrze-progress-fill" style="width:${bestiarySummary.pctUnlocked}%"></div></div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" role="group" aria-label="Filtr bestiariusza">
+              <button type="button" class="ostrze-btn is-primary" data-bestiary-filter="all">Wszystkie (${bestiarySummary.total})</button>
+              <button type="button" class="ostrze-btn" data-bestiary-filter="unlocked">Odkryte (${bestiarySummary.unlocked})</button>
+              <button type="button" class="ostrze-btn" data-bestiary-filter="mastered">Mistrzostwo (${bestiarySummary.tier1Count})</button>
+            </div>
             <div class="ostrze-bestiary-grid">
               ${bestiaryCardsHtml}
             </div>
@@ -1247,6 +1274,25 @@ export function renderCharacterSheetView(params: {
         onUpdated();
         onRerender();
       }
+    });
+  });
+
+  root.querySelectorAll<HTMLElement>('[data-bestiary-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.bestiaryFilter ?? 'all';
+      ostrzeAudio.playUiClick();
+      root.querySelectorAll<HTMLElement>('[data-bestiary-filter]').forEach((other) => {
+        other.classList.toggle('is-primary', other === btn);
+      });
+      root.querySelectorAll<HTMLElement>('.ostrze-bestiary-card').forEach((card) => {
+        const isUnlocked = card.dataset.bestiaryUnlocked === '1';
+        const isMastered = card.dataset.bestiaryMastered === '1';
+        const show =
+          mode === 'all' ||
+          (mode === 'unlocked' && isUnlocked) ||
+          (mode === 'mastered' && isMastered);
+        card.style.display = show ? '' : 'none';
+      });
     });
   });
 

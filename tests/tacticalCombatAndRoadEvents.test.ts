@@ -110,8 +110,8 @@ describe('Tactical Combat (Weapon Maneuvers, Oil Barrels, Cover) & Road Encounte
     expect(engine.findNearbyOilBarrel()).toBeNull();
   });
 
-  it('wires all 6 one-time road encounters and their dialogues cleanly into ORIGIN_DATA', () => {
-    expect(ROAD_ENCOUNTER_TRAVEL_EVENTS.length).toBe(6);
+  it('wires all 10 one-time road encounters and their dialogues cleanly into ORIGIN_DATA', () => {
+    expect(ROAD_ENCOUNTER_TRAVEL_EVENTS.length).toBe(10);
     for (const ev of ROAD_ENCOUNTER_TRAVEL_EVENTS) {
       expect(ev.once).toBe(true);
       expect(ORIGIN_DATA.travelEvents.some((t) => t.id === ev.id)).toBe(true);
