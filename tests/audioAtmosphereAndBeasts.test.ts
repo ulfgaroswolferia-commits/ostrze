@@ -183,4 +183,30 @@ describe('OstrzeAudioManager atmospheric phenomena & beast SFX', () => {
     expect(after.startedSources).toBeGreaterThan(before.startedSources);
     expect(after.startedOscillators).toBeGreaterThan(before.startedOscillators);
   });
+
+  it('persists 3-channel audio volumes and synthesizes weapon/parry and thunder/spark flash SFX', () => {
+    expect(ostrzeAudio.setVolume('music', 0.6)).toBe(0.6);
+    expect(ostrzeAudio.setVolume('ambient', 0.8)).toBe(0.8);
+    expect(ostrzeAudio.setVolume('sfx', 1.5)).toBe(1);
+    expect(ostrzeAudio.getVolume('music')).toBe(0.6);
+    expect(ostrzeAudio.getVolume('ambient')).toBe(0.8);
+    expect(ostrzeAudio.getVolume('sfx')).toBe(1);
+
+    const before = fake.counts();
+    ostrzeAudio.playWeaponAttackSfx('projectile', 'hit');
+    ostrzeAudio.playWeaponAttackSfx('thrust', 'parry');
+    ostrzeAudio.playWeaponAttackSfx('claw', 'critical');
+    ostrzeAudio.playWeatherFlashSfx('thunder');
+    ostrzeAudio.playWeatherFlashSfx('spark');
+    const after = fake.counts();
+    expect(after.startedSources).toBeGreaterThan(before.startedSources);
+    expect(after.startedOscillators).toBeGreaterThan(before.startedOscillators);
+
+    // Muting only SFX channel suppresses weapon SFX without affecting global mute
+    ostrzeAudio.setVolume('sfx', 0);
+    const mutedBefore = fake.counts();
+    ostrzeAudio.playWeaponAttackSfx('projectile', 'parry');
+    expect(fake.counts()).toEqual(mutedBefore);
+    ostrzeAudio.setVolume('sfx', 1);
+  });
 });

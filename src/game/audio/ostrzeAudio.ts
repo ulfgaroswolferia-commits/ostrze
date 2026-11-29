@@ -7,6 +7,14 @@
 export type OstrzeAmbienceMood = 'none' | 'town' | 'dawn' | 'forest' | 'creepy_forest' | 'night_storm';
 export type OstrzeMusicTheme = 'none' | 'town' | 'forest' | 'creepy' | 'combat';
 export type FootstepSurfaceKind = 'grass' | 'dirt' | 'stone' | 'water';
+export type AudioVolumeChannel = 'music' | 'ambient' | 'sfx';
+
+const AUDIO_VOLUMES_KEY = 'ulf_crpg_audio_volumes';
+const DEFAULT_AUDIO_VOLUMES: Record<AudioVolumeChannel, number> = {
+  music: 0.75,
+  ambient: 0.85,
+  sfx: 1.0
+};
 
 export function classifyFootstepSurface(terrain: string): FootstepSurfaceKind {
   if (terrain === 'forest_grass' || terrain === 'forest_soil') return 'grass';
@@ -55,6 +63,56 @@ class OstrzeAudioManager {
   private explorationMusicTheme: OstrzeMusicTheme = 'none';
   private musicStep = 0;
   private lastFootstepMs = 0;
+  private baseAmbienceVolume = 0.03;
+  private basePhenomenonVolume = 0.025;
+  private volumes: Record<AudioVolumeChannel, number> = this.loadVolumes();
+
+  private loadVolumes(): Record<AudioVolumeChannel, number> {
+    try {
+      if (typeof localStorage === 'undefined') return { ...DEFAULT_AUDIO_VOLUMES };
+      const raw = localStorage.getItem(AUDIO_VOLUMES_KEY);
+      if (!raw) return { ...DEFAULT_AUDIO_VOLUMES };
+      const parsed = JSON.parse(raw) as Partial<Record<AudioVolumeChannel, number>>;
+      return {
+        music: this.clampVol(parsed.music, DEFAULT_AUDIO_VOLUMES.music),
+        ambient: this.clampVol(parsed.ambient, DEFAULT_AUDIO_VOLUMES.ambient),
+        sfx: this.clampVol(parsed.sfx, DEFAULT_AUDIO_VOLUMES.sfx)
+      };
+    } catch {
+      return { ...DEFAULT_AUDIO_VOLUMES };
+    }
+  }
+
+  private clampVol(v: unknown, fallback: number): number {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+    return Math.max(0, Math.min(1, Number(v.toFixed(2))));
+  }
+
+  public getVolume(channel: AudioVolumeChannel): number {
+    return this.volumes[channel];
+  }
+
+  public setVolume(channel: AudioVolumeChannel, value: number): number {
+    const clamped = this.clampVol(value, DEFAULT_AUDIO_VOLUMES[channel]);
+    this.volumes[channel] = clamped;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(AUDIO_VOLUMES_KEY, JSON.stringify(this.volumes));
+      }
+    } catch {
+      // ignore storage errors
+    }
+    if (channel === 'ambient' && this.ctx) {
+      const now = this.ctx.currentTime;
+      if (this.ambienceGain) {
+        this.ambienceGain.gain.setTargetAtTime(this.baseAmbienceVolume * clamped, now, 0.08);
+      }
+      if (this.phenomenonGain) {
+        this.phenomenonGain.gain.setTargetAtTime(this.basePhenomenonVolume * clamped, now, 0.08);
+      }
+    }
+    return clamped;
+  }
 
   private isMuted(): boolean {
     try {
@@ -89,8 +147,11 @@ class OstrzeAudioManager {
     type: OscillatorType = 'triangle',
     gainPeak = 0.08,
     delaySec = 0,
-    endFreq?: number
+    endFreq?: number,
+    channel: AudioVolumeChannel = 'sfx'
   ): void {
+    const scaledPeak = gainPeak * this.volumes[channel];
+    if (scaledPeak <= 0.0002) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime + delaySec;
@@ -102,7 +163,7 @@ class OstrzeAudioManager {
       osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + durationSec);
     }
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+    gain.gain.linearRampToValueAtTime(scaledPeak, now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -116,8 +177,11 @@ class OstrzeAudioManager {
     filterFreq: number,
     q = 1.0,
     gainPeak = 0.04,
-    delaySec = 0
+    delaySec = 0,
+    channel: AudioVolumeChannel = 'sfx'
   ): void {
+    const scaledPeak = gainPeak * this.volumes[channel];
+    if (scaledPeak <= 0.0002) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime + delaySec;
@@ -138,7 +202,7 @@ class OstrzeAudioManager {
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + Math.min(0.02, durationSec * 0.25));
+    gain.gain.linearRampToValueAtTime(scaledPeak, now + Math.min(0.02, durationSec * 0.25));
     gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
 
     src.connect(filter);
@@ -736,15 +800,15 @@ class OstrzeAudioManager {
         const step = this.musicStep++ % 4;
         if (step === 0) {
           // Deep frame-drum downbeat
-          this.playTone(76, 0.18, 'sine', 0.036, 0, 44);
-          this.playNoiseBurst(0.05, 'lowpass', 240, 1.0, 0.014, 0);
+          this.playTone(76, 0.18, 'sine', 0.036, 0, 44, 'music');
+          this.playNoiseBurst(0.05, 'lowpass', 240, 1.0, 0.014, 0, 'music');
         } else if (step === 2) {
           // Double heartbeat pulse
-          this.playTone(82, 0.13, 'sine', 0.026, 0, 48);
-          this.playTone(68, 0.16, 'sine', 0.022, 0.16, 42);
+          this.playTone(82, 0.13, 'sine', 0.026, 0, 48, 'music');
+          this.playTone(68, 0.16, 'sine', 0.022, 0.16, 42, 'music');
         } else if (step === 3) {
           // Subtle dry rim/shaker accent
-          this.playNoiseBurst(0.028, 'bandpass', 1100, 2.2, 0.009, 0);
+          this.playNoiseBurst(0.028, 'bandpass', 1100, 2.2, 0.009, 0, 'music');
         }
       }, 640);
     }
@@ -758,6 +822,46 @@ class OstrzeAudioManager {
     this.currentMusicTheme = 'none';
     this.explorationMusicTheme = 'none';
     this.clearMusicNodes();
+  }
+
+  public playWeaponAttackSfx(
+    kind: 'slash' | 'thrust' | 'claw' | 'projectile',
+    impact: 'dodge' | 'parry' | 'hit' | 'critical'
+  ): void {
+    if (this.isMuted()) return;
+    if (kind === 'projectile') {
+      // Elastic bowstring twang + high arrow whistle
+      this.playTone(235, 0.09, 'triangle', 0.055, 0, 145, 'sfx');
+      this.playNoiseBurst(0.14, 'bandpass', 2600, 3.0, 0.032, 0.02, 'sfx');
+    } else if (kind === 'thrust') {
+      // Sharp spear thrust air cut
+      this.playNoiseBurst(0.11, 'highpass', 2400, 2.2, 0.04, 0, 'sfx');
+      this.playTone(340, 0.08, 'sine', 0.028, 0, 180, 'sfx');
+    } else if (kind === 'claw') {
+      // Raspy beast claw swipe
+      this.playNoiseBurst(0.09, 'bandpass', 1100, 1.4, 0.045, 0, 'sfx');
+      this.playTone(190, 0.08, 'sawtooth', 0.036, 0, 95, 'sfx');
+    }
+
+    if (impact === 'parry') {
+      // Crisp crossed-steel parry ring + spark snap
+      this.playTone(1480, 0.14, 'triangle', 0.055, 0.02, 1120, 'sfx');
+      this.playTone(2210, 0.18, 'sine', 0.04, 0.025, 1860, 'sfx');
+      this.playNoiseBurst(0.06, 'highpass', 3600, 2.5, 0.038, 0.02, 'sfx');
+    }
+  }
+
+  public playWeatherFlashSfx(kind: 'thunder' | 'spark'): void {
+    if (this.isMuted()) return;
+    if (kind === 'thunder') {
+      // Delayed deep distant storm thunder rumble
+      this.playNoiseBurst(1.35, 'lowpass', 210, 0.7, 0.068, 0.32, 'ambient');
+      this.playTone(72, 0.95, 'sine', 0.055, 0.32, 34, 'ambient');
+      return;
+    }
+    // Silvery-amber falling star spark crackle
+    this.playNoiseBurst(0.16, 'highpass', 3400, 2.0, 0.024, 0, 'ambient');
+    this.playTone(1620, 0.14, 'sine', 0.022, 0.02, 920, 'ambient');
   }
 
   public playManeuverSfx(): void {

@@ -1,7 +1,8 @@
 import '@ulf/styles/main.css';
 import './game/styles/ostrze.css';
 import { CombatAudioEngine } from '@ulf/audio/combatAudio';
-import { IsoSceneView, isOutdoorMap } from '@ulf/renderer/isoSceneView';
+import { IsoSceneView, isOutdoorMap, resolveCombatAttackVfxKind } from '@ulf/renderer/isoSceneView';
+import { classifyCombatImpact } from '@ulf/renderer/sceneMotion';
 import { HudOverlay } from '@ulf/ui/hudOverlay';
 import { OstrzeEngineState } from './engine-bridge/OstrzeEngineState';
 import { ostrzeAudio } from './game/audio/ostrzeAudio';
@@ -115,6 +116,20 @@ async function bootstrapOstrze(): Promise<void> {
   const sceneView = new IsoSceneView(engine, refreshUi);
   sceneView.getTelegraphedIntent = (actorId) => engine.getTelegraphedIntent(actorId);
   sceneView.getActorStatuses = (actorId) => engine.getActorVisualStatuses(actorId);
+  sceneView.onWeatherFlash = (kind) => ostrzeAudio.playWeatherFlashSfx(kind);
+  engine.addCombatAttackListener((evt) => {
+    const vfxKind = resolveCombatAttackVfxKind(
+      {
+        id: evt.attacker.id,
+        name: evt.attacker.recipe?.name,
+        mainHand: evt.attacker.recipe?.equipment?.mainHand,
+        x: evt.attacker.x,
+        y: evt.attacker.y
+      },
+      { x: evt.target.x, y: evt.target.y }
+    );
+    ostrzeAudio.playWeaponAttackSfx(vfxKind, classifyCombatImpact(evt.outcome));
+  });
   engine.onPropReaction = (propId, kind) => sceneView.triggerPropReaction(propId, kind);
   sceneView.organicTerrainBlending = true;
   sceneView.showGridInExploration = isDevMode;

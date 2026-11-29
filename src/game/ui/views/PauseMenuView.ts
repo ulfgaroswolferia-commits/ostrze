@@ -1,3 +1,4 @@
+import { type AudioVolumeChannel, ostrzeAudio } from '../../audio/ostrzeAudio';
 import { escapeHtml } from '../escapeHtml';
 import { mountModalCard } from '../mountModalCard';
 import { renderSlavicIcon } from '../slavicIcons';
@@ -88,6 +89,26 @@ export function renderPauseMenuView(params: {
           <div class="ostrze-pause-divider"></div>
           ${pm.onCycleDifficulty ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-diff"><span class="ostrze-ico-title">${renderSlavicIcon('weapon')}<span>Trudność</span></span><strong>${escapeHtml(pm.difficultyLabel ?? 'Klasyczny')}</strong></button>` : ''}
           <button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-mute"><span class="ostrze-ico-title">${renderSlavicIcon(pm.isMuted ? 'soundOff' : 'soundOn')}<span>Dźwięk</span></span><strong>${pm.isMuted ? 'Wyciszony' : 'Włączony'}</strong></button>
+          <div class="ostrze-pause-mixer" style="display:grid;gap:6px;padding:6px 4px 2px;">
+            ${(
+              [
+                ['music', 'Muzyka'],
+                ['ambient', 'Ambient'],
+                ['sfx', 'Efekty SFX']
+              ] as ReadonlyArray<[AudioVolumeChannel, string]>
+            )
+              .map(([ch, label]) => {
+                const pct = Math.round(ostrzeAudio.getVolume(ch) * 100);
+                return `
+                  <label style="display:grid;grid-template-columns:76px 1fr 38px;align-items:center;gap:8px;font-size:0.78rem;color:#d6cbb8;opacity:${pm.isMuted ? '0.45' : '1'};">
+                    <span>${label}</span>
+                    <input type="range" min="0" max="100" step="5" value="${pct}" data-audio-channel="${ch}" ${pm.isMuted ? 'disabled' : ''} style="accent-color:#d4af37;cursor:pointer;" />
+                    <span data-audio-pct="${ch}" style="text-align:right;font-variant-numeric:tabular-nums;color:#f0c674;">${pct}%</span>
+                  </label>
+                `;
+              })
+              .join('')}
+          </div>
           <div class="ostrze-pause-divider"></div>
           ${newGameSectionHtml}
         </div>
@@ -122,6 +143,20 @@ export function renderPauseMenuView(params: {
     root.querySelector('#ostrze-pm-mute')?.addEventListener('click', () => {
       pm.isMuted = pm.onToggleMute();
       draw('#ostrze-pm-mute');
+    });
+    root.querySelectorAll<HTMLInputElement>('input[data-audio-channel]').forEach((input) => {
+      const ch = input.dataset.audioChannel as AudioVolumeChannel;
+      input.addEventListener('input', () => {
+        const pct = Number(input.value);
+        ostrzeAudio.setVolume(ch, pct / 100);
+        const pctEl = root.querySelector<HTMLElement>(`[data-audio-pct="${ch}"]`);
+        if (pctEl) pctEl.textContent = `${pct}%`;
+      });
+      input.addEventListener('change', () => {
+        if (ch === 'sfx') {
+          ostrzeAudio.playUiClick();
+        }
+      });
     });
     root.querySelector('#ostrze-pm-new')?.addEventListener('click', () => {
       confirmingNewGame = true;
