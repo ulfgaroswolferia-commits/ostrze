@@ -42,6 +42,8 @@ function makeChapterNpc(opts: {
   ap?: number;
   xpReward?: number;
   dialogueId?: string;
+  patrolPoints?: Array<{ x: number; y: number }>;
+  shelterPoint?: { x: number; y: number };
 }): ActorEntity {
   const recipe = generateRandomCharacterRecipe(opts.seed, opts.id);
   recipe.id = opts.id;
@@ -69,7 +71,11 @@ function makeChapterNpc(opts: {
     animFrame: 0,
     animTimer: 0,
     path: [],
-    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined)
+    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined),
+    patrolPoints: opts.patrolPoints,
+    shelterPoint: opts.shelterPoint,
+    patrolIndex: opts.patrolPoints ? 0 : undefined,
+    patrolWaitTimer: opts.patrolPoints ? 2.0 : undefined
   };
 
   if (opts.hostile) {
@@ -358,7 +364,13 @@ export function createWilczyBrodScene(): CustomSceneConfig {
       y: 16,
       z: tiles[16][8].z,
       direction: 4,
-      torso: 'torso_slavic_giezlo'
+      torso: 'torso_slavic_giezlo',
+      patrolPoints: [
+        { x: 8, y: 16 },
+        { x: 10, y: 15 },
+        { x: 8, y: 13 }
+      ],
+      shelterPoint: { x: 8, y: 13 }
     }),
     makeChapterNpc({
       id: 'npc_corka_straznika',
@@ -369,7 +381,13 @@ export function createWilczyBrodScene(): CustomSceneConfig {
       y: 6,
       z: tiles[6][10].z,
       direction: 4,
-      torso: 'torso_linen_tunic'
+      torso: 'torso_linen_tunic',
+      patrolPoints: [
+        { x: 10, y: 6 },
+        { x: 12, y: 8 },
+        { x: 10, y: 9 }
+      ],
+      shelterPoint: { x: 10, y: 7 }
     }),
     makeChapterNpc({
       id: 'npc_wartownik',
@@ -382,7 +400,14 @@ export function createWilczyBrodScene(): CustomSceneConfig {
       direction: 4,
       head: 'helm_szyszak',
       torso: 'torso_przeszywanica',
-      mainHand: 'weapon_astral_staff'
+      mainHand: 'weapon_astral_staff',
+      patrolPoints: [
+        { x: 16, y: 7 },
+        { x: 16, y: 13 },
+        { x: 13, y: 13 },
+        { x: 13, y: 9 }
+      ],
+      shelterPoint: { x: 14, y: 13 }
     }),
     makeChapterNpc({
       id: 'npc_ostromir',

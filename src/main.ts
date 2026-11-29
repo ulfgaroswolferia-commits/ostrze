@@ -18,6 +18,8 @@ import {
   setOstrzeDifficulty
 } from './game/rules/difficulty';
 import { forageWorldProp, performCampRecipe } from './game/rules/campCrafting';
+import { applyShrineBlessing } from './game/rules/slavicShrines';
+import { getStats } from './game/rules/stats';
 import { resolveQuickBeltSlots, useCombatBeltItem } from './game/rules/combatConsumables';
 import { rollStealthCheck } from './game/rules/stealth';
 import { waitUntilHour } from './game/rules/time';
@@ -347,6 +349,34 @@ async function bootstrapOstrze(): Promise<void> {
     if (!prop) return false;
     if (prop.kind === 'campfire') {
       openCampfirePanel();
+      return true;
+    }
+    if (prop.kind === 'slavic_shrine') {
+      // Light the shrine brazier on approach & play a gentle Slavic bronze chime
+      prop.isOpen = true;
+      if (prop.linkedLightId) {
+        const shrineLight = engine.map.lights.find((l) => l.id === prop.linkedLightId);
+        if (shrineLight) shrineLight.enabled = true;
+      }
+      ostrzeAudio.playShrineBlessingSfx();
+      modalUi.showShrineModal({
+        shrineName: prop.name || 'Przydrożny Światowid',
+        onSelectDeity: (deityId) => {
+          const hpMax = getStats(prologue.state, prologue.data)?.derived.hpMax;
+          const res = applyShrineBlessing(prologue.state, deityId, hpMax);
+          if (res.applied) {
+            ostrzeAudio.playShrineBlessingSfx();
+            engine.addLog(`🔥 ${prop.name}: ${res.message}`, 'important');
+            engine.sayPlayerBark(res.blessing.invocation, 4.2);
+            modalUi.showToast(`✨ ${res.message}`, 'gold');
+            engine.syncFromOstrzeState(prologue.state, prologue.data);
+            performSave(true);
+          } else {
+            modalUi.showToast(res.message, 'info');
+          }
+          refreshUi();
+        }
+      });
       return true;
     }
     if (prop.kind === 'wildflower_patch' || prop.kind === 'berry_bush') {

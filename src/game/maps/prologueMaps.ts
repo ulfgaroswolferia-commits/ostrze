@@ -45,6 +45,8 @@ function makeNpc(opts: {
   xpReward?: number;
   dialogueId?: string;
   isFallenCorpse?: boolean;
+  patrolPoints?: Array<{ x: number; y: number }>;
+  shelterPoint?: { x: number; y: number };
 }): ActorEntity {
   const recipe = generateRandomCharacterRecipe(opts.seed, opts.id);
   recipe.name = opts.name;
@@ -72,7 +74,11 @@ function makeNpc(opts: {
     animTimer: 0,
     path: [],
     dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined),
-    isFallenCorpse: opts.isFallenCorpse
+    isFallenCorpse: opts.isFallenCorpse,
+    patrolPoints: opts.patrolPoints,
+    shelterPoint: opts.shelterPoint,
+    patrolIndex: opts.patrolPoints ? 0 : undefined,
+    patrolWaitTimer: opts.patrolPoints ? 1.8 : undefined
   };
 
   if (opts.hostile) {
@@ -412,7 +418,14 @@ export function createBrzezinaYardScene(opts?: {
       x: 8,
       y: 16,
       z: tiles[16][8].z,
-      mainHand: 'weapon_sunblade_longsword'
+      mainHand: 'weapon_sunblade_longsword',
+      patrolPoints: [
+        { x: 8, y: 16 },
+        { x: 11, y: 16 },
+        { x: 11, y: 14 },
+        { x: 8, y: 14 }
+      ],
+      shelterPoint: { x: 10, y: 14 }
     }),
     makeNpc({
       id: 'npc_ragnoslawa',
@@ -422,7 +435,14 @@ export function createBrzezinaYardScene(opts?: {
       x: 13,
       y: 16,
       z: tiles[16][13].z,
-      mainHand: 'weapon_astral_staff'
+      mainHand: 'weapon_astral_staff',
+      patrolPoints: [
+        { x: 13, y: 16 },
+        { x: 13, y: 13 },
+        { x: 15, y: 13 },
+        { x: 15, y: 16 }
+      ],
+      shelterPoint: { x: 13, y: 15 }
     }),
     makeNpc({
       id: 'npc_wojmir',
@@ -431,7 +451,13 @@ export function createBrzezinaYardScene(opts?: {
       title: 'Adept (Pióro i Włócznia)',
       x: 7,
       y: 17,
-      z: tiles[17][7].z
+      z: tiles[17][7].z,
+      patrolPoints: [
+        { x: 7, y: 17 },
+        { x: 9, y: 17 },
+        { x: 9, y: 15 }
+      ],
+      shelterPoint: { x: 9, y: 15 }
     })
   ];
 

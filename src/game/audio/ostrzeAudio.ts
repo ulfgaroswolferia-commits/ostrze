@@ -962,6 +962,19 @@ class OstrzeAudioManager {
     this.playTone(4170, 0.03, 'sine', 0.009, 0.12, 4220);
   }
 
+  /**
+   * Gentle Slavic shrine chime & wind shimmer when lighting a brazier or receiving a deity blessing.
+   */
+  public playShrineBlessingSfx(): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('sfx') <= 0.001) return;
+    // Soft bronze bell harmonic fifth (D5 -> A5 -> D6) + whisper of wind
+    this.playTone(587.33, 0.65, 'sine', 0.042, 0, 585);
+    this.playTone(880.0, 0.72, 'triangle', 0.028, 0.09, 876);
+    this.playTone(1174.66, 0.55, 'sine', 0.018, 0.19, 1170);
+    this.playNoiseBurst(0.45, 'bandpass', 620, 1.8, 0.016, 0.04);
+  }
+
   public stopAmbience(): void {
     this.currentMood = 'none';
     this.clearAmbienceNodes();

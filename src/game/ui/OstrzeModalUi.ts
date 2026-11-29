@@ -26,6 +26,13 @@ import {
 } from '../rules/inventoryFilter';
 import { renderItemStatPillsHtml } from '../rules/itemComparison';
 import { getStats } from '../rules/stats';
+import {
+  ALL_SHRINE_EFFECT_IDS,
+  SLAVIC_SHRINE_BLESSINGS,
+  getShrineAvailability,
+  getShrineBlessingByEffectId,
+  type ShrineDeityId
+} from '../rules/slavicShrines';
 import { getWorldAtmosphere } from '../rules/worldCycle';
 import { escapeHtml } from './escapeHtml';
 import { mountModalCard } from './mountModalCard';
@@ -67,6 +74,12 @@ import {
   renderPauseMenuView
 } from './views/PauseMenuView';
 import { renderWorldMapView } from './views/WorldMapView';
+
+export interface ShrineModalOptions {
+  shrineName: string;
+  onSelectDeity: (deityId: ShrineDeityId) => void;
+  onClosed?: () => void;
+}
 
 export interface NarrativeCardData {
   title: string;
@@ -163,6 +176,7 @@ export class OstrzeModalUi {
   private lastHubHtml = '';
   private isCombatActiveFn: (() => boolean) | null = null;
   private activeCampfire: CampfireModalOptions | null = null;
+  private activeShrine: ShrineModalOptions | null = null;
   private activePauseMenu: PauseMenuOptions | null = null;
   private activeCampaignSummary: CampaignSummaryOptions | null = null;
   private activeHelp: { initialTab?: HelpModalTab; onClosed?: () => void } | null = null;
@@ -309,6 +323,15 @@ export class OstrzeModalUi {
           e.stopImmediatePropagation();
           const cb = this.activeCampfire.onClosed;
           this.activeCampfire = null;
+          this.lastEscapeClosedAt = performance.now();
+          this.render();
+          cb?.();
+          return;
+        }
+        if (this.activeShrine) {
+          e.stopImmediatePropagation();
+          const cb = this.activeShrine.onClosed;
+          this.activeShrine = null;
           this.lastEscapeClosedAt = performance.now();
           this.render();
           cb?.();
@@ -500,6 +523,7 @@ export class OstrzeModalUi {
         this.activeNoticeBoard ||
         this.activeTravel ||
         this.activeCampfire ||
+        this.activeShrine ||
         this.creatorOpen
     );
   }
@@ -614,6 +638,7 @@ export class OstrzeModalUi {
     this.activeNoticeBoard = null;
     this.activeTravel = null;
     this.activeCampfire = null;
+    this.activeShrine = null;
     this.creatorOpen = false;
     this.render();
   }
@@ -670,6 +695,10 @@ export class OstrzeModalUi {
       this.renderCampfireModal();
       return;
     }
+    if (this.activeShrine) {
+      this.renderShrineModal();
+      return;
+    }
     if (this.activeTravel) {
       this.renderTravelModal();
       return;
@@ -701,7 +730,8 @@ export class OstrzeModalUi {
       this.activeCharacterSheet ||
       this.activeNoticeBoard ||
       this.activeTravel ||
-      this.activeCampfire
+      this.activeCampfire ||
+      this.activeShrine
     ) {
       this.lastHubHtml = '';
       this.hubRoot.innerHTML = '';
@@ -736,7 +766,10 @@ export class OstrzeModalUi {
             modifiers?: Record<string, number>;
           })
         | undefined;
-      if (!def) return effId;
+      const shrine = getShrineBlessingByEffectId(effId);
+      if (!def) {
+        return shrine ? `${shrine.name}: ${shrine.shortBonus}` : effId;
+      }
       const parts: string[] = [];
       if (def.description) parts.push(def.description);
       const mods = def.modifiers;
@@ -753,10 +786,14 @@ export class OstrzeModalUi {
       .slice(0, 4)
       .map((eff) => {
         const def = this.data.effects.find((d) => d.id === eff.id);
+        const shrine = def ? null : getShrineBlessingByEffectId(eff.id);
         const isBuff =
-          eff.id === 'najedzony' || eff.id === 'mocny_napar' || eff.id === 'natluszczone_ostrze';
+          eff.id === 'najedzony' ||
+          eff.id === 'mocny_napar' ||
+          eff.id === 'natluszczone_ostrze' ||
+          ALL_SHRINE_EFFECT_IDS.has(eff.id);
         const tip = formatEffectTooltip(eff.id);
-        return `<span class="ostrze-atmo-pill ${isBuff ? 'is-buff' : 'is-debuff'}" title="${this.escape(tip)}">${this.escape(def?.name ?? eff.id)}</span>`;
+        return `<span class="ostrze-atmo-pill ${isBuff ? 'is-buff' : 'is-debuff'}" title="${this.escape(tip)}">${this.escape(def?.name ?? shrine?.name ?? eff.id)}</span>`;
       })
       .join('');
     const phenomPillHtml = atmo.phenomenonName
@@ -1455,6 +1492,75 @@ export class OstrzeModalUi {
   public showCampfireModal(opts: CampfireModalOptions): void {
     this.activeCampfire = opts;
     this.render();
+  }
+
+  public showShrineModal(opts: ShrineModalOptions): void {
+    this.activeShrine = opts;
+    this.render();
+  }
+
+  private renderShrineModal(): void {
+    const shrine = this.activeShrine;
+    if (!shrine) return;
+    const avail = getShrineAvailability(this.state);
+    const deities = Object.values(SLAVIC_SHRINE_BLESSINGS);
+    const deityCards = deities
+      .map(
+        (b) => `
+          <button
+            type="button"
+            class="ostrze-btn ostrze-shrine-choice"
+            data-shrine-deity="${this.escape(b.deityId)}"
+            ${avail.ready ? '' : 'disabled'}
+            style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;width:100%;padding:12px 14px;"
+          >
+            <strong style="color:#f5d08a;font-size:14px;">${this.escape(b.title)} — ${this.escape(b.name)}</strong>
+            <span style="font-size:12px;color:#e7e5e4;opacity:0.92;">${this.escape(b.shortBonus)}</span>
+            <span style="font-size:11px;color:#a8a29e;font-style:italic;">„${this.escape(b.invocation)}”</span>
+          </button>
+        `
+      )
+      .join('');
+
+    const statusBanner = avail.ready
+      ? `<p class="ostrze-sub" style="margin:0 0 12px;">Płomień w zniczu zadrżał na wietrze. Wybierz bóstwo, któremu powierzysz swą ścieżkę na najbliższe 12 godzin (raz na dobę):</p>`
+      : `<p class="ostrze-sub" style="margin:0 0 12px;color:#fbbf24;">Znicz wciąż tli się po dzisiejszej modlitwie${avail.activeBlessing ? ` (${this.escape(avail.activeBlessing.name)})` : ''}. Kolejne błogosławieństwo będzie dostępne za ok. ${avail.remainingHours} godz.</p>`;
+
+    this.root.innerHTML = `
+      <div class="ostrze-overlay" role="dialog" aria-modal="true" aria-label="${this.escape(shrine.shrineName)}">
+        <div class="ostrze-card" style="max-width:560px;width:92vw;">
+          <div class="ostrze-modal-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div>
+              <div class="ostrze-eyebrow">Święty Gaj · Kapliczka Słowiańska</div>
+              <h2 class="ostrze-title" style="margin:2px 0 0;">${this.escape(shrine.shrineName)}</h2>
+            </div>
+            <button type="button" class="ostrze-btn" data-shrine-close="true">Odejdź</button>
+          </div>
+          ${statusBanner}
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${deityCards}
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.root.querySelector<HTMLElement>('[data-shrine-close]')?.addEventListener('click', () => {
+      ostrzeAudio.playUiClick();
+      const cb = shrine.onClosed;
+      this.activeShrine = null;
+      this.render();
+      cb?.();
+    });
+
+    this.root.querySelectorAll<HTMLElement>('[data-shrine-deity]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const deityId = btn.dataset.shrineDeity as ShrineDeityId | undefined;
+        if (!deityId) return;
+        this.activeShrine = null;
+        this.render();
+        shrine.onSelectDeity(deityId);
+      });
+    });
   }
 
   private renderHelpModal(): void {

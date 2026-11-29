@@ -5,6 +5,7 @@ import type {
   SkillId
 } from '../data/originTypes';
 import { timeOfDay } from './time';
+import { getShrineBlessingByEffectId } from './slavicShrines';
 
 export interface ModifierSource {
   kind: 'class' | 'perk' | 'timeOfDay' | 'item' | 'effect' | 'phenomenon';
@@ -94,9 +95,11 @@ function collectSources(state: OstrzeGameState, data: OriginGameData): ModifierS
 
   for (const eff of ch.effects) {
     const def = data.effects.find((e) => e.id === eff.id);
-    if (!def?.modifiers) continue;
+    const shrine = def ? null : getShrineBlessingByEffectId(eff.id);
+    const rawMods = def?.modifiers ?? shrine?.modifiers;
+    if (!rawMods) continue;
     const scaled: Record<string, number> = {};
-    for (const [k, v] of Object.entries(def.modifiers)) {
+    for (const [k, v] of Object.entries(rawMods)) {
       if (typeof v === 'number') {
         scaled[k] = v * eff.stacks;
       }
