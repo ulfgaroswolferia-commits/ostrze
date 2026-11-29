@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { getPixArtMeta } from '../src/game/assets/pixArt';
 import { ORIGIN_DATA } from '../src/game/data/originData';
 import { createCharacter, createEmptyOstrzeState } from '../src/game/rules/character';
+import { classifyInventoryItem } from '../src/game/rules/inventoryFilter';
 import {
   canSellItemToShop,
   getShopBuyPrice,
   getShopMerchantPortraitId,
   getShopSellPrice,
-  sellInventoryItemToShop
+  sellAllTrophiesToShop,
+  sellInventoryItemToShop,
+  summarizeSellableTrophies
 } from '../src/game/rules/shopEconomy';
 
 function makeHeroState() {
@@ -95,5 +98,51 @@ describe('Shop Economy (Buy/Sell, Price Modifiers, Protections) & Merchant .pix 
     expect(welcomeBanner).not.toBeNull();
     expect(welcomeBanner!.width).toBe(96);
     expect(welcomeBanner!.height).toBe(48);
+  });
+
+  it('safely bulk-sells only non-equipped, non-quest trophy/loot items while protecting gear and consumables', () => {
+    const state = createEmptyOstrzeState(ORIGIN_DATA, 19);
+    createCharacter(
+      state,
+      {
+        name: 'Mściwój',
+        classId: 'miecz',
+        attributes: { sila: 7, zrecznosc: 6, krzepa: 6, bystrosc: 5, rozum: 5, oglada: 6, fart: 6 },
+        tagged: ['sieczna', 'handel', 'skradanie']
+      },
+      ORIGIN_DATA
+    );
+
+    const shop = ORIGIN_DATA.shops.find((s) => s.id === 'kramarz_szkolny')!;
+    const trophyItem = ORIGIN_DATA.items.find(
+      (i) =>
+        i.type !== 'quest' &&
+        (i.value ?? 0) > 0 &&
+        classifyInventoryItem(i) === 'other' &&
+        (!shop.buys || shop.buys.length === 0 || shop.buys.includes(i.type))
+    );
+    expect(trophyItem).toBeDefined();
+
+    state.inventory.items.push(
+      { id: trophyItem!.id, qty: 3 },
+      { id: 'sztylet', qty: 1 },
+      { id: 'list_wojmira', qty: 1 }
+    );
+
+    const summary = summarizeSellableTrophies('kramarz_szkolny', state, ORIGIN_DATA);
+    expect(summary.totalQty).toBeGreaterThanOrEqual(3);
+    expect(summary.itemIds).toContain(trophyItem!.id);
+    expect(summary.itemIds).not.toContain('sztylet');
+    expect(summary.itemIds).not.toContain('list_wojmira');
+
+    const moneyBefore = state.character!.money;
+    const bulkRes = sellAllTrophiesToShop('kramarz_szkolny', state, ORIGIN_DATA);
+    expect(bulkRes.soldCount).toBe(summary.totalQty);
+    expect(bulkRes.totalGold).toBe(summary.totalGold);
+    expect(state.character!.money).toBe(moneyBefore + bulkRes.totalGold);
+    // Weapon and quest item remain untouched
+    expect(state.inventory.items.some((i) => i.id === 'sztylet')).toBe(true);
+    expect(state.inventory.items.some((i) => i.id === 'list_wojmira')).toBe(true);
+    expect(state.inventory.items.some((i) => i.id === trophyItem!.id)).toBe(false);
   });
 });

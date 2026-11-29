@@ -16,7 +16,9 @@ import {
   canSellItemToShop,
   getShopBuyPrice,
   getShopMerchantPortraitId,
-  sellInventoryItemToShop
+  sellAllTrophiesToShop,
+  sellInventoryItemToShop,
+  summarizeSellableTrophies
 } from '../rules/shopEconomy';
 import {
   classifyInventoryItem,
@@ -956,6 +958,12 @@ export class OstrzeModalUi {
       `
       : '';
 
+    const trophySummary = summarizeSellableTrophies(shopId, this.state, this.data);
+    const sellAllTrophiesHtml =
+      trophySummary.totalQty > 0
+        ? `<button type="button" class="ostrze-hub-btn" data-sell-all-trophies="true" style="font-size:0.76rem;padding:4px 9px;">Sprzedaj trofea (${trophySummary.totalQty} szt. · +${trophySummary.totalGold} gr)</button>`
+        : '';
+
     const closeShop = (): void => {
       const cb = this.activeShop?.onClosed;
       this.activeShop = null;
@@ -987,7 +995,10 @@ export class OstrzeModalUi {
               ${buyRows || '<p class="ostrze-subtitle" style="margin-bottom:0;">Brak towaru w tej kategorii.</p>'}
             </div>
             <div class="ostrze-panel ostrze-shop-col">
-              <h3>Twój plecak (sprzedaż)</h3>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <h3 style="margin:0;">Twój plecak (sprzedaż)</h3>
+                ${sellAllTrophiesHtml}
+              </div>
               ${sellRows || '<p class="ostrze-subtitle" style="margin-bottom:0;">Brak przedmiotów w tej kategorii.</p>'}
             </div>
           </div>
@@ -1030,6 +1041,15 @@ export class OstrzeModalUi {
           this.render();
         }
       });
+    });
+
+    this.root.querySelector<HTMLElement>('[data-sell-all-trophies]')?.addEventListener('click', () => {
+      const res = sellAllTrophiesToShop(shopId, this.state, this.data);
+      if (res.soldCount > 0) {
+        this.showToast(`Sprzedano trofea (${res.soldCount} szt. · +${res.totalGold} gr)`, 'success');
+        ostrzeAudio.playShopCoin();
+        this.render();
+      }
     });
 
     this.root.querySelectorAll<HTMLElement>('[data-sell]').forEach((btn) => {

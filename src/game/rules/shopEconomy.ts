@@ -1,5 +1,6 @@
 import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
 import { evaluateCondition } from './conditions';
+import { classifyInventoryItem } from './inventoryFilter';
 import { getStats } from './stats';
 
 interface ShopRulesConfig {
@@ -161,6 +162,73 @@ export function sellInventoryItemToShop(
     price: check.price,
     itemName: item?.name ?? itemId
   };
+}
+
+export interface TrophyBulkSellSummary {
+  totalQty: number;
+  totalGold: number;
+  itemIds: string[];
+}
+
+/**
+ * Summarizes all non-equipped, non-quest trophy/loot ('misc') items in inventory
+ * that the given shop will buy, so the player can safely sell them in one click.
+ */
+export function summarizeSellableTrophies(
+  shopId: string,
+  state: OstrzeGameState,
+  data: OriginGameData
+): TrophyBulkSellSummary {
+  let totalQty = 0;
+  let totalGold = 0;
+  const itemIds: string[] = [];
+
+  for (const entry of state.inventory.items) {
+    if (entry.qty <= 0) continue;
+    const item = data.items.find((i) => i.id === entry.id);
+    if (!item || item.type === 'quest') continue;
+    if (classifyInventoryItem(item) !== 'other') continue;
+    const check = canSellItemToShop(entry.id, shopId, state, data);
+    if (!check.ok) continue;
+
+    const isEquipped = Object.values(state.inventory.equipped).includes(entry.id);
+    const sellableQty = isEquipped ? Math.max(0, entry.qty - 1) : entry.qty;
+    if (sellableQty <= 0) continue;
+
+    totalQty += sellableQty;
+    totalGold += check.price * sellableQty;
+    itemIds.push(entry.id);
+  }
+
+  return { totalQty, totalGold, itemIds };
+}
+
+/**
+ * Safely sells all non-equipped, non-quest trophy/loot ('misc') items to the given shop.
+ */
+export function sellAllTrophiesToShop(
+  shopId: string,
+  state: OstrzeGameState,
+  data: OriginGameData
+): { soldCount: number; totalGold: number } {
+  const summary = summarizeSellableTrophies(shopId, state, data);
+  if (summary.totalQty <= 0 || !state.character) {
+    return { soldCount: 0, totalGold: 0 };
+  }
+
+  let soldCount = 0;
+  let totalGold = 0;
+  for (const itemId of summary.itemIds) {
+    while (true) {
+      const check = canSellItemToShop(itemId, shopId, state, data);
+      if (!check.ok) break;
+      const res = sellInventoryItemToShop(itemId, shopId, state, data);
+      if (!res.sold) break;
+      soldCount += 1;
+      totalGold += res.price;
+    }
+  }
+  return { soldCount, totalGold };
 }
 
 /**

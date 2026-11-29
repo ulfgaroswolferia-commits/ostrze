@@ -6,6 +6,7 @@ import {
   computeProjectileArcPoint,
   doesPropSpriteOccludeActor,
   getTelegraphThreatTiles,
+  isPropHighlightableOnAlt,
   isScreenPointOutsideCameraDeadzone,
   isTallOccludablePropKind,
   keyOutWhiteBackgroundRgba,
@@ -539,5 +540,12 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(indoor.cloudShadowStrength).toBe(0);
     expect(indoor.godRayStrength).toBe(0);
     expect(indoor.lightningFlash).toBe(0);
+
+    // Classic CRPG [Alt] highlight filter
+    expect(isPropHighlightableOnAlt({ kind: 'chest' })).toBe(true);
+    expect(isPropHighlightableOnAlt({ kind: 'slavic_shrine' })).toBe(true);
+    expect(isPropHighlightableOnAlt({ kind: 'ground_loot', isOpen: false })).toBe(true);
+    expect(isPropHighlightableOnAlt({ kind: 'ground_loot', isOpen: true })).toBe(false);
+    expect(isPropHighlightableOnAlt({ kind: 'pine_tree', interactive: false })).toBe(false);
   });
 });
