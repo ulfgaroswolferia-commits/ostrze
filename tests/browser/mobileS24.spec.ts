@@ -17,6 +17,9 @@ test.describe('Mobile Samsung Galaxy S24 compatibility (Landscape & Portrait)', 
 
     await page.goto('/?auth=1');
 
+    // 0. PWA manifest & standalone metadata are present
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', /manifest\.webmanifest$/);
+
     // 1. Login gate fits and works on mobile landscape
     await expect(page.locator('[data-auth-gate="true"]')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('s24-landscape-login.png') });
@@ -61,13 +64,15 @@ test.describe('Mobile Samsung Galaxy S24 compatibility (Landscape & Portrait)', 
     const touchAction = await canvas.evaluate((el) => getComputedStyle(el).touchAction);
     expect(touchAction).toBe('none');
 
-    // 6. On-screen [Alt] highlight toggle & recenter camera FABs sit cleanly on the top row (no second-row clutter)
+    // 6. On-screen [Alt] highlight toggle starts auto-enabled on touch devices and toggles cleanly
     const highlightFab = page.locator('[data-action="toggle-highlight-interactives"]');
     await expect(highlightFab).toBeVisible();
     const highlightBox = await highlightFab.boundingBox();
     expect(highlightBox?.width ?? 0).toBeGreaterThanOrEqual(36);
     expect(highlightBox?.height ?? 0).toBeGreaterThanOrEqual(36);
     expect(highlightBox?.y ?? 999).toBeLessThanOrEqual(16);
+    await expect(highlightFab).toHaveAttribute('aria-pressed', 'true');
+    await highlightFab.tap();
     await expect(highlightFab).toHaveAttribute('aria-pressed', 'false');
     await highlightFab.tap();
     await expect(highlightFab).toHaveAttribute('aria-pressed', 'true');
@@ -93,13 +98,20 @@ test.describe('Mobile Samsung Galaxy S24 compatibility (Landscape & Portrait)', 
     await page.locator('[data-action="toggle-mobile-topbar"]').tap();
     await expect(topBar).not.toHaveClass(/mobile-expanded/);
 
-    // Hero card starts collapsed (~42px tall pill) and expands/collapses on tap
+    // Hero card starts collapsed (~42px tall pill), expands on tap, and opens edge-to-edge Character Sheet
     const heroCard = page.locator('#hud-root .bottom-hud .hero-card');
     const heroCollapsedBox = await heroCard.boundingBox();
     expect(heroCollapsedBox?.height ?? 999).toBeLessThanOrEqual(52);
     await page.locator('[data-action="toggle-mobile-hero"]').tap();
     await expect(heroCard).toHaveClass(/mobile-expanded/);
     await expect(heroCard.locator('.quick-actions')).toBeVisible();
+    await heroCard.locator('[data-action="open-char-sheet"]').tap();
+    const csCard = page.locator('.ostrze-cs-card');
+    await expect(csCard).toBeVisible();
+    const csBox = await csCard.boundingBox();
+    expect(csBox?.height ?? 999).toBeLessThanOrEqual(390);
+    await page.locator('[data-cs-close-top="true"]').tap();
+    await expect(csCard).toHaveCount(0);
     await page.locator('[data-action="toggle-mobile-hero"]').tap();
     await expect(heroCard).not.toHaveClass(/mobile-expanded/);
 

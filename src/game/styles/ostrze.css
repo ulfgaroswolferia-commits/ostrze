@@ -7858,16 +7858,148 @@ button,
   /* Respect dynamic viewport height and safe areas for all Ostrze modals on S24 */
   .ostrze-overlay {
     padding:
-      calc(8px + env(safe-area-inset-top, 0px))
-      calc(10px + env(safe-area-inset-right, 0px))
-      calc(8px + env(safe-area-inset-bottom, 0px))
-      calc(10px + env(safe-area-inset-left, 0px));
+      calc(6px + env(safe-area-inset-top, 0px))
+      calc(8px + env(safe-area-inset-right, 0px))
+      calc(6px + env(safe-area-inset-bottom, 0px))
+      calc(8px + env(safe-area-inset-left, 0px));
     max-height: 100dvh;
   }
 
   .ostrze-overlay > * {
-    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+  }
+
+  /* Hide desktop keyboard shortcut badges inside mobile touch UI */
+  .ostrze-kbd,
+  .ostrze-dialogue-hint {
+    display: none !important;
+  }
+
+  /* Character Sheet / Inventory / Journal / Bestiary compact edge-to-edge layout */
+  .ostrze-cs-card {
+    width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+    max-width: none !important;
+    height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    padding: 8px 10px !important;
+    display: flex !important;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
+
+  .ostrze-cs-header {
+    padding: 0 0 6px !important;
+    margin-bottom: 6px !important;
+    gap: 8px !important;
+    flex-shrink: 0;
+  }
+
+  .ostrze-cs-portrait-frame {
+    width: 36px !important;
+    height: 36px !important;
+    flex-shrink: 0;
+  }
+
+  .ostrze-cs-hero-name {
+    font-size: 0.95rem !important;
+  }
+
+  .ostrze-cs-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    gap: 5px !important;
+    margin-bottom: 6px !important;
+    flex-shrink: 0;
+    scrollbar-width: none;
+  }
+
+  .ostrze-cs-tab {
+    min-height: 32px;
+    padding: 4px 9px !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .ostrze-cs-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ostrze-modal-close-x {
+    min-width: 36px;
+    min-height: 36px;
+    font-size: 1.25rem;
+  }
+}
+
+/* S24 Landscape Split-View Modals (e.g. 844x390) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .ostrze-dialogue-card {
+    width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+    max-width: none !important;
+    height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    padding: 8px 10px !important;
+    display: flex !important;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
+
+  .ostrze-dialogue-layout {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 10px !important;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .ostrze-dialogue-portrait-col {
+    flex: 0 0 92px !important;
+    width: 92px !important;
+    padding: 4px !important;
+  }
+
+  .ostrze-dialogue-avatar-frame {
+    width: 78px !important;
+    height: 78px !important;
+  }
+
+  .ostrze-dialogue-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  .ostrze-dialogue-speech-pane,
+  .ostrze-dialogue-choices-pane {
+    min-height: 0;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 4px;
+  }
+
+  .ostrze-dialogue-choices-divider {
+    display: none !important;
+  }
+
+  .ostrze-dialogue-prose {
+    font-size: 0.9rem !important;
+    line-height: 1.48 !important;
+  }
+
+  .ostrze-dialogue-opt {
+    min-height: 38px;
+    padding: 7px 10px !important;
+    font-size: 0.84rem !important;
   }
 }

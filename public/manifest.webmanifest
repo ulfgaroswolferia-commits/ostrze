@@ -1,0 +1,20 @@
+{
+  "name": "Voided: na przekór gwiazdom — Ostrze 2.5D",
+  "short_name": "Ostrze 2.5D",
+  "description": "Słowiańskie taktyczne CRPG 2.5D",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#080a0f",
+  "theme_color": "#0b0e14",
+  "icons": [
+    {
+      "src": "./icon-ostrze.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
