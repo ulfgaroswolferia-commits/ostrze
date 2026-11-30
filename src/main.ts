@@ -202,6 +202,8 @@ async function bootstrapOstrze(): Promise<void> {
     '.ostrze-recenter-fab',
     '.ostrze-fullscreen-fab',
     '.ostrze-attack-fab',
+    '.ostrze-mobile-shell',
+    '.ostrze-mobile-drawer-backdrop',
     '.ostrze-overlay',
     '.ostrze-toast',
     '.top-bar',
@@ -842,6 +844,157 @@ async function bootstrapOstrze(): Promise<void> {
   });
   document.body.appendChild(attackFab);
 
+  // Dedicated Mobile Touch Shell (clean 2-corner exploration HUD + slide-over ☰ Menu Drawer)
+  let isMobileDrawerOpen = false;
+  const mobileShell = document.createElement('div');
+  mobileShell.className = 'ostrze-mobile-shell';
+  mobileShell.innerHTML = `
+    <button type="button" class="ostrze-mobile-status-pill" data-action="mobile-open-char" aria-label="Karta postaci">
+      <span class="ostrze-mobile-hp-bar"><span class="ostrze-mobile-hp-fill"></span><span class="ostrze-mobile-hp-text"></span></span>
+      <span class="ostrze-mobile-loc-name"></span>
+    </button>
+    <div class="ostrze-mobile-top-right">
+      <button type="button" class="ostrze-mobile-menu-btn" data-action="toggle-mobile-drawer" aria-expanded="false" aria-label="Menu gry">☰</button>
+    </div>
+  `;
+  document.body.appendChild(mobileShell);
+
+  const mobileDrawerBackdrop = document.createElement('div');
+  mobileDrawerBackdrop.className = 'ostrze-mobile-drawer-backdrop';
+  mobileDrawerBackdrop.style.display = 'none';
+  mobileDrawerBackdrop.innerHTML = `
+    <aside class="ostrze-mobile-drawer" role="dialog" aria-label="Menu mobilne">
+      <div class="ostrze-mobile-drawer-head">
+        <span class="ostrze-mobile-drawer-title">Menu Ostrza</span>
+        <button type="button" class="ostrze-mobile-drawer-close" data-mobile-drawer-action="close" aria-label="Zamknij menu">✕</button>
+      </div>
+      <div class="ostrze-mobile-drawer-grid">
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="char">📜 Postać</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="gear">🎒 Ekwipunek</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="map">🗺️ Mapa</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="camp">🔥 Obóz</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="stealth">👁️ Skradanie</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="chronicle">▤ Kronika</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="highlight">✦ Etykiety</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="recenter">⌖ Centruj</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="rot-ccw">⟲ Obróć -90°</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="rot-cw">⟳ Obróć +90°</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="fullscreen">⛶ Pełny ekran</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="pause">⏸️ Pauza / Zapis</button>
+        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="help">❓ Pomoc</button>
+      </div>
+    </aside>
+  `;
+  document.body.appendChild(mobileDrawerBackdrop);
+
+  const openMobileCharSheet = (initialTab?: 'stats' | 'gear'): void => {
+    if (!prologue.state.character) return;
+    modalUi.showCharacterSheet(() => {
+      engine.syncFromOstrzeState(prologue.state, prologue.data);
+      if (activeChapter === 'prologue') {
+        prologue.refreshObjectiveTracker();
+      } else if (activeChapter === 'chapter2') {
+        chapter2?.refreshHubPanel();
+      } else {
+        chapter1.refreshHubPanel();
+      }
+      performSave(true);
+      refreshUi();
+    }, initialTab);
+  };
+
+  const setMobileDrawerOpen = (open: boolean): void => {
+    isMobileDrawerOpen = open;
+    mobileDrawerBackdrop.style.display = open ? 'flex' : 'none';
+    const menuBtn = mobileShell.querySelector<HTMLButtonElement>('[data-action="toggle-mobile-drawer"]');
+    if (menuBtn) {
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+  };
+
+  mobileShell.querySelector('[data-action="mobile-open-char"]')?.addEventListener('click', () => {
+    if (modalUi.hasOpenModal()) return;
+    ostrzeAudio.playUiClick();
+    setMobileDrawerOpen(false);
+    openMobileCharSheet('stats');
+  });
+
+  mobileShell.querySelector('[data-action="toggle-mobile-drawer"]')?.addEventListener('click', () => {
+    if (modalUi.hasOpenModal()) return;
+    ostrzeAudio.playUiClick();
+    setMobileDrawerOpen(!isMobileDrawerOpen);
+    refreshUi();
+  });
+
+  mobileDrawerBackdrop.addEventListener('click', (e) => {
+    if (e.target === mobileDrawerBackdrop) {
+      setMobileDrawerOpen(false);
+    }
+  });
+
+  mobileDrawerBackdrop.querySelectorAll<HTMLButtonElement>('[data-mobile-drawer-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.mobileDrawerAction;
+      ostrzeAudio.playUiClick();
+      if (act === 'close') {
+        setMobileDrawerOpen(false);
+      } else if (act === 'char') {
+        setMobileDrawerOpen(false);
+        openMobileCharSheet('stats');
+      } else if (act === 'gear') {
+        setMobileDrawerOpen(false);
+        openMobileCharSheet('gear');
+      } else if (act === 'map') {
+        setMobileDrawerOpen(false);
+        if (activeChapter === 'prologue') {
+          modalUi.showWorldMapPreview(
+            engine.activeCustomSceneId ?? 'brzezina_dziedziniec',
+            () => refreshUi()
+          );
+        } else if (activeChapter === 'chapter2') {
+          chapter2?.openTravelModal();
+        } else {
+          chapter1.openTravelModal();
+        }
+      } else if (act === 'camp') {
+        setMobileDrawerOpen(false);
+        openCampfirePanel();
+      } else if (act === 'stealth') {
+        engine.isStealthActive = !engine.isStealthActive;
+        setMobileDrawerOpen(false);
+        refreshUi();
+      } else if (act === 'chronicle') {
+        setMobileDrawerOpen(false);
+        hud.toggleChronicleExpanded();
+      } else if (act === 'highlight') {
+        sceneView.isHighlightPinned = !sceneView.isHighlightPinned;
+        refreshUi();
+      } else if (act === 'recenter') {
+        sceneView.centerCameraOnPlayer();
+        setMobileDrawerOpen(false);
+      } else if (act === 'rot-ccw') {
+        sceneView.rotateCamera(-1);
+        refreshUi();
+      } else if (act === 'rot-cw') {
+        sceneView.rotateCamera(1);
+        refreshUi();
+      } else if (act === 'fullscreen') {
+        if (document.fullscreenElement) {
+          void document.exitFullscreen?.().catch(() => {});
+        } else {
+          void document.documentElement.requestFullscreen?.().catch(() => {});
+        }
+        setMobileDrawerOpen(false);
+      } else if (act === 'pause') {
+        setMobileDrawerOpen(false);
+        openPauseMenu();
+      } else if (act === 'help') {
+        setMobileDrawerOpen(false);
+        modalUi.showHelpModal('controls', () => refreshUi());
+      }
+    });
+  });
+
   syncHelpFabAndTips = () => {
     // Keep hero-card character sheet shortcut label consistent with Ostrze [K] tips
     hudRoot.querySelectorAll<HTMLButtonElement>('.hero-card button').forEach((btn) => {
@@ -868,6 +1021,39 @@ async function bootstrapOstrze(): Promise<void> {
     attackFab.style.display = !hideFab && hasLivingHostile ? 'inline-flex' : 'none';
     attackFab.classList.toggle('is-active', sceneView.explorationAttackMode);
     document.body.classList.toggle('ostrze-attack-cursor', sceneView.explorationAttackMode);
+
+    // Sync dedicated Mobile Touch Shell status pill & drawer button active states
+    if (modalUi.hasOpenModal() && isMobileDrawerOpen) {
+      setMobileDrawerOpen(false);
+    }
+    mobileShell.classList.toggle('is-hidden', hideFab);
+    const hpCur = engine.player.combat?.hp ?? 0;
+    const hpMax = Math.max(1, engine.player.combat?.maxHp ?? 1);
+    const hpPct = Math.max(0, Math.min(100, Math.round((hpCur / hpMax) * 100)));
+    const hpFillEl = mobileShell.querySelector<HTMLElement>('.ostrze-mobile-hp-fill');
+    const hpTextEl = mobileShell.querySelector<HTMLElement>('.ostrze-mobile-hp-text');
+    const locNameEl = mobileShell.querySelector<HTMLElement>('.ostrze-mobile-loc-name');
+    const menuBtnEl = mobileShell.querySelector<HTMLButtonElement>('[data-action="toggle-mobile-drawer"]');
+    if (hpFillEl) hpFillEl.style.width = `${hpPct}%`;
+    if (hpTextEl) hpTextEl.textContent = `${hpCur}/${hpMax}`;
+    if (locNameEl) locNameEl.textContent = engine.map.name;
+    const chMeta = prologue.state.character;
+    const pendingLvlPts = chMeta
+      ? chMeta.freeAttributePoints + chMeta.freeSkillPoints + chMeta.freePerkPicks
+      : 0;
+    if (menuBtnEl) {
+      menuBtnEl.classList.toggle('has-badge', pendingLvlPts > 0);
+      menuBtnEl.dataset.badge = pendingLvlPts > 0 ? `+${pendingLvlPts}` : '';
+    }
+    mobileDrawerBackdrop
+      .querySelector<HTMLButtonElement>('[data-mobile-drawer-action="highlight"]')
+      ?.classList.toggle('is-active', sceneView.isHighlightPinned);
+    mobileDrawerBackdrop
+      .querySelector<HTMLButtonElement>('[data-mobile-drawer-action="stealth"]')
+      ?.classList.toggle('is-active', engine.isStealthActive);
+    mobileDrawerBackdrop
+      .querySelector<HTMLButtonElement>('[data-mobile-drawer-action="fullscreen"]')
+      ?.classList.toggle('is-active', Boolean(document.fullscreenElement));
 
     if (
       engine.combatState.active &&

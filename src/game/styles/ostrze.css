@@ -7998,8 +7998,266 @@ button,
   }
 
   .ostrze-dialogue-opt {
-    min-height: 38px;
-    padding: 7px 10px !important;
-    font-size: 0.84rem !important;
+    min-height: 42px;
+    padding: 8px 11px !important;
+    font-size: 0.88rem !important;
+  }
+
+  /* Unified landscape split-view for Creator, Welcome, Campfire, Shop, World Map */
+  .ostrze-creator-card,
+  .ostrze-welcome-card,
+  .ostrze-campfire-card,
+  .ostrze-shop-card,
+  .ostrze-worldmap-card,
+  .ostrze-narrative-card {
+    width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    padding: 10px 12px !important;
+  }
+
+  .ostrze-prose,
+  .ostrze-card p {
+    font-size: 0.92rem !important;
+    line-height: 1.48 !important;
+  }
+
+  .ostrze-btn,
+  .ostrze-btn-primary,
+  .ostrze-btn-secondary {
+    min-height: 42px;
+    font-size: 0.88rem !important;
+  }
+}
+
+/* ==========================================================================
+   Dedicated Mobile Touch Shell (Zero Clutter Exploration + ☰ Slide-Over Drawer)
+   ========================================================================== */
+
+.ostrze-mobile-shell {
+  display: none;
+}
+
+.ostrze-mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(5, 7, 11, 0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  justify-content: flex-end;
+  align-items: stretch;
+}
+
+.ostrze-mobile-drawer {
+  width: min(330px, 88vw);
+  height: 100dvh;
+  background: linear-gradient(180deg, rgba(22, 18, 14, 0.98) 0%, rgba(11, 10, 8, 0.99) 100%);
+  border-left: 1px solid rgba(196, 152, 78, 0.52);
+  padding:
+    calc(10px + env(safe-area-inset-top, 0px))
+    calc(12px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.8);
+}
+
+.ostrze-mobile-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(196, 152, 78, 0.28);
+}
+
+.ostrze-mobile-drawer-title {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #f3cd7e;
+  letter-spacing: 0.04em;
+}
+
+.ostrze-mobile-drawer-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  background: rgba(153, 27, 27, 0.85);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ostrze-mobile-drawer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ostrze-mobile-drawer-btn {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(196, 152, 78, 0.4);
+  background: rgba(28, 24, 19, 0.92);
+  color: #f4e6c8;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ostrze-mobile-drawer-btn.is-active {
+  border-color: #ffe299;
+  background: linear-gradient(135deg, rgba(212, 160, 76, 0.42), rgba(92, 62, 18, 0.92));
+  color: #fffbe8;
+}
+
+@media (max-width: 720px), (max-height: 500px) {
+  /* Hide desktop exploration clutter — replaced by clean 2-corner Mobile Shell */
+  #hud-root .top-bar,
+  #hud-root .bottom-hud:not(.combat-mode-active) .hero-card,
+  #hud-root .bottom-hud:not(.combat-mode-active) .chronicle-log:not(.expanded),
+  .ostrze-help-fab,
+  .ostrze-highlight-fab,
+  .ostrze-recenter-fab,
+  .ostrze-fullscreen-fab,
+  .ostrze-phenomenon-badge {
+    display: none !important;
+  }
+
+  .ostrze-attack-fab {
+    top: calc(6px + env(safe-area-inset-top, 0px)) !important;
+    right: calc(54px + env(safe-area-inset-right, 0px)) !important;
+    min-height: 38px !important;
+  }
+
+  .ostrze-mobile-shell {
+    position: fixed;
+    top: calc(6px + env(safe-area-inset-top, 0px));
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    z-index: 930;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .ostrze-mobile-shell.is-hidden {
+    display: none !important;
+  }
+
+  .ostrze-mobile-status-pill {
+    pointer-events: auto;
+    height: 36px;
+    max-width: min(230px, calc(100vw - 110px));
+    padding: 4px 10px 4px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(196, 152, 78, 0.56);
+    background: rgba(14, 12, 10, 0.88);
+    color: #f4e6c8;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  }
+
+  .ostrze-mobile-hp-bar {
+    position: relative;
+    width: 68px;
+    height: 18px;
+    border-radius: 999px;
+    background: rgba(8, 10, 16, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .ostrze-mobile-hp-fill {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #166534, #16a34a);
+    transition: width 0.2s ease;
+  }
+
+  .ostrze-mobile-hp-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  }
+
+  .ostrze-mobile-loc-name {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #f3cd7e;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .ostrze-mobile-top-right {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ostrze-mobile-menu-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid rgba(196, 152, 78, 0.62);
+    background: radial-gradient(circle at 35% 25%, rgba(212, 160, 76, 0.22), rgba(18, 15, 12, 0.94) 75%);
+    color: #f6e1b4;
+    font-size: 1.2rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  }
+
+  .ostrze-mobile-menu-btn.has-badge::after {
+    content: attr(data-badge);
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #eab308;
+    color: #14110a;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
   }
 }
