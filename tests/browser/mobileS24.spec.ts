@@ -61,12 +61,52 @@ test.describe('Mobile Samsung Galaxy S24 compatibility (Landscape & Portrait)', 
     const touchAction = await canvas.evaluate((el) => getComputedStyle(el).touchAction);
     expect(touchAction).toBe('none');
 
-    // 6. On-screen [Alt] highlight toggle FAB works via tap
+    // 6. On-screen [Alt] highlight toggle & recenter camera FABs sit cleanly on the top row (no second-row clutter)
     const highlightFab = page.locator('[data-action="toggle-highlight-interactives"]');
     await expect(highlightFab).toBeVisible();
+    const highlightBox = await highlightFab.boundingBox();
+    expect(highlightBox?.width ?? 0).toBeGreaterThanOrEqual(36);
+    expect(highlightBox?.height ?? 0).toBeGreaterThanOrEqual(36);
+    expect(highlightBox?.y ?? 999).toBeLessThanOrEqual(16);
     await expect(highlightFab).toHaveAttribute('aria-pressed', 'false');
     await highlightFab.tap();
     await expect(highlightFab).toHaveAttribute('aria-pressed', 'true');
+
+    const recenterFab = page.locator('[data-action="recenter-camera"]');
+    await expect(recenterFab).toBeVisible();
+    const recenterBox = await recenterFab.boundingBox();
+    expect(recenterBox?.width ?? 0).toBeGreaterThanOrEqual(36);
+    expect(recenterBox?.height ?? 0).toBeGreaterThanOrEqual(36);
+    expect(recenterBox?.y ?? 999).toBeLessThanOrEqual(16);
+    await recenterFab.tap();
+
+    // 6b. On S24 Landscape (844x390), HUD panels start collapsed as compact corner pills to maximize playable area
+    const topBar = page.locator('#hud-root .top-bar');
+    const topBarCollapsedBox = await topBar.boundingBox();
+    expect(topBarCollapsedBox?.height ?? 999).toBeLessThanOrEqual(40);
+    expect(topBarCollapsedBox?.width ?? 999).toBeLessThanOrEqual(320);
+
+    // Expanding & collapsing top bar works via tap
+    await page.locator('[data-action="toggle-mobile-topbar"]').tap();
+    await expect(topBar).toHaveClass(/mobile-expanded/);
+    await expect(page.locator('#hud-root .top-bar [data-action="rot-ccw"]')).toBeVisible();
+    await page.locator('[data-action="toggle-mobile-topbar"]').tap();
+    await expect(topBar).not.toHaveClass(/mobile-expanded/);
+
+    // Hero card starts collapsed (~42px tall pill) and expands/collapses on tap
+    const heroCard = page.locator('#hud-root .bottom-hud .hero-card');
+    const heroCollapsedBox = await heroCard.boundingBox();
+    expect(heroCollapsedBox?.height ?? 999).toBeLessThanOrEqual(52);
+    await page.locator('[data-action="toggle-mobile-hero"]').tap();
+    await expect(heroCard).toHaveClass(/mobile-expanded/);
+    await expect(heroCard.locator('.quick-actions')).toBeVisible();
+    await page.locator('[data-action="toggle-mobile-hero"]').tap();
+    await expect(heroCard).not.toHaveClass(/mobile-expanded/);
+
+    // Chronicle log stays collapsed to compact 42x42 icon
+    const chronicleBox = await page.locator('#hud-root .bottom-hud .chronicle-log').boundingBox();
+    expect(chronicleBox?.width ?? 999).toBeLessThanOrEqual(48);
+    expect(chronicleBox?.height ?? 999).toBeLessThanOrEqual(48);
     await page.screenshot({ path: testInfo.outputPath('s24-landscape-playable.png') });
 
     // 7. Synthetic 1-finger touch drag & 2-finger pinch-to-zoom on canvas

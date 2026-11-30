@@ -199,6 +199,8 @@ async function bootstrapOstrze(): Promise<void> {
     '.ostrze-dev-phenomenon-bar',
     '.ostrze-help-fab',
     '.ostrze-highlight-fab',
+    '.ostrze-recenter-fab',
+    '.ostrze-fullscreen-fab',
     '.ostrze-attack-fab',
     '.ostrze-overlay',
     '.ostrze-toast',
@@ -789,6 +791,43 @@ async function bootstrapOstrze(): Promise<void> {
   });
   document.body.appendChild(highlightFab);
 
+  const recenterFab = document.createElement('button');
+  recenterFab.type = 'button';
+  recenterFab.className = 'ostrze-recenter-fab';
+  recenterFab.setAttribute('data-action', 'recenter-camera');
+  recenterFab.setAttribute('aria-label', 'Wycentruj kamerę na bohaterze [F]');
+  recenterFab.title = 'Wycentruj kamerę na bohaterze [F / Home]';
+  recenterFab.textContent = '⌖';
+  recenterFab.addEventListener('click', () => {
+    if (modalUi.hasOpenModal()) return;
+    ostrzeAudio.playUiClick();
+    sceneView.centerCameraOnPlayer();
+  });
+  document.body.appendChild(recenterFab);
+
+  const fullscreenFab = document.createElement('button');
+  fullscreenFab.type = 'button';
+  fullscreenFab.className = 'ostrze-fullscreen-fab';
+  fullscreenFab.setAttribute('data-action', 'toggle-fullscreen');
+  fullscreenFab.setAttribute('aria-label', 'Pełny ekran');
+  fullscreenFab.setAttribute('aria-pressed', 'false');
+  fullscreenFab.title = 'Przełącz pełny ekran (ukrywa pasek przeglądarki na telefonie)';
+  fullscreenFab.textContent = '⛶';
+  fullscreenFab.addEventListener('click', () => {
+    ostrzeAudio.playUiClick();
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    } else {
+      void document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    const isFs = Boolean(document.fullscreenElement);
+    fullscreenFab.classList.toggle('is-active', isFs);
+    fullscreenFab.setAttribute('aria-pressed', isFs ? 'true' : 'false');
+  });
+  document.body.appendChild(fullscreenFab);
+
   const attackFab = document.createElement('button');
   attackFab.type = 'button';
   attackFab.className = 'ostrze-attack-fab';
@@ -816,6 +855,12 @@ async function bootstrapOstrze(): Promise<void> {
     highlightFab.style.display = hideFab ? 'none' : 'inline-flex';
     highlightFab.classList.toggle('is-active', sceneView.isHighlightPinned);
     highlightFab.setAttribute('aria-pressed', sceneView.isHighlightPinned ? 'true' : 'false');
+    recenterFab.style.display = modalUi.hasOpenModal() ? 'none' : 'inline-flex';
+    const canFullscreen = Boolean(document.fullscreenEnabled && document.documentElement.requestFullscreen);
+    fullscreenFab.style.display = !hideFab && canFullscreen ? 'inline-flex' : 'none';
+    const isFs = Boolean(document.fullscreenElement);
+    fullscreenFab.classList.toggle('is-active', isFs);
+    fullscreenFab.setAttribute('aria-pressed', isFs ? 'true' : 'false');
     const hasLivingHostile = engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive);
     if (hideFab || !hasLivingHostile) {
       sceneView.explorationAttackMode = false;
