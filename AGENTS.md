@@ -3,10 +3,10 @@
 Silnik, rejestry i automatyczne loadery WebP (`import.meta.glob`) są w 100% gotowe i przetestowane.
 - **Etap A (43 propy):** W 100% GOTOWY.
 - **Etap B (6 tekstur terenu):** W 100% GOTOWY (`teren_trawa`, `teren_trakt`, `teren_sciolka`, `teren_bruk`, `teren_lochy`, `teren_marmur`).
-- **Etap C (22 portrety olejne):** **12/22 GOTOWE** (`hero_miecz`, `hero_wlocznia`, `hero_luk`, wszystkie 8 Prologu, `portret_szkarad`). Zostało **10 portretów** Aktu I i II.
+- **Etap C (22 portrety olejne):** W 100% GOTOWY (wszystkie 22 portrety: 3 klasy bohatera, 8 Prologu, 11 Aktu I i II).
 - **Etap D (38 sprite'ów aktorów):** Zostało **38 grafik** (19 archetypów × przód/tył).
 
-Po resecie limitu `generate_image` wystarczy wygenerować poniższe **48 grafik** ściśle w kolejności `1 → 2`, wypalić je skryptem `scripts/bake-assets-webp.mjs` i **usunąć ten plik `AGENTS.md`**.
+Po resecie limitu `generate_image` wystarczy wygenerować poniższe **38 grafik** Etapu D, wypalić je skryptem `scripts/bake-assets-webp.mjs` i **usunąć ten plik `AGENTS.md`**.
 
 ## Zasady jakości i limitu (obowiązkowe!)
 - **Zawsze 1:1 (pełne `1024×1024` na każdą pojedynczą grafikę)** — NIE ciąć arkuszy zbiorczych (`2×2` / `2×1`), priorytetem jest maksymalna jakość detalu.
