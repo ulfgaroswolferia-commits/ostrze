@@ -1899,4 +1899,12 @@ export class Chapter1Director {
     this.engine.addLog(`🧭 Dotarłeś do: ${dest.name}.`, 'important');
     this.onAutoSave?.();
   }
+
+  public refreshUiPanel(): void {
+    this.refreshHubPanel();
+  }
+
+  public enterDefaultScene(): void {
+    this.enterWilczyBrod();
+  }
 }

@@ -133,13 +133,23 @@ export function resolveExpeditionNodeId(destId: string): string {
   return destId;
 }
 
+export const WORLD_MAP_REGION_IDS: readonly WorldMapRegionId[] = Object.keys(
+  WORLD_MAP_REGIONS
+) as WorldMapRegionId[];
+
+const CHAPTER_DEFAULT_REGION: Record<string, WorldMapRegionId> = {
+  prologue: 'pogorze',
+  chapter1: 'pogorze',
+  chapter2: 'glusz'
+};
+
 export function getRegionForLocation(locationId: string | null | undefined): WorldMapRegionId {
-  if (!locationId) return 'pogorze';
+  if (!locationId) return WORLD_MAP_REGION_IDS[0];
   const resolved = resolveExpeditionNodeId(locationId);
   const node = WORLD_MAP_NODES.find((n) => n.id === resolved);
   if (node) return node.region;
   const meta = getOstrzeLocationMeta(resolved);
-  return meta?.chapter === 'chapter2' ? 'glusz' : 'pogorze';
+  return (meta?.chapter ? CHAPTER_DEFAULT_REGION[meta.chapter] : undefined) ?? WORLD_MAP_REGION_IDS[0];
 }
 
 const QUEST_HINT_KEYWORDS: ReadonlyArray<{ nodeId: string; keywords: string[] }> = [

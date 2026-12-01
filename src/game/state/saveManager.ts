@@ -16,13 +16,22 @@ export function isValidChapterId(value: unknown): value is ChapterId {
   return typeof value === 'string' && (VALID_CHAPTER_IDS as ReadonlyArray<string>).includes(value);
 }
 
+export const CURRENT_SAVE_VERSION = 1 as const;
+
 export interface OstrzeSavePayload {
-  version: 1;
+  version: typeof CURRENT_SAVE_VERSION;
   savedAt: string;
   chapter: ChapterId;
   sceneId: string;
   prologueStep?: string;
   state: OstrzeGameState;
+}
+
+/**
+ * Extension point for future save schema migrations (e.g. v1 -> v2 when Akt III+ needs structural changes).
+ */
+export function migrateSavePayload(raw: Record<string, unknown>): Record<string, unknown> {
+  return raw;
 }
 
 const saveCache = new Map<string, { raw: string | null; hasSave: boolean }>();
@@ -87,10 +96,11 @@ export function saveOstrzeGame(
  * missing newer fields (e.g. quickBelt, visitedLocations, vars) never crash.
  */
 export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const parsed = raw as Partial<OstrzeSavePayload>;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const migrated = migrateSavePayload(raw as Record<string, unknown>);
+  const parsed = migrated as Partial<OstrzeSavePayload>;
   if (
-    parsed.version !== 1 ||
+    parsed.version !== CURRENT_SAVE_VERSION ||
     !isValidChapterId(parsed.chapter) ||
     typeof parsed.sceneId !== 'string' ||
     !parsed.sceneId ||

@@ -1197,6 +1197,14 @@ export class PrologueDirector {
     }
   }
 
+  public refreshUiPanel(): void {
+    this.refreshObjectiveTracker();
+  }
+
+  public enterDefaultScene(): void {
+    this.startPrologue();
+  }
+
   private formatClock(): string {
     const c = clockOf(this.state.time.minutes);
     const hh = String(c.hour).padStart(2, '0');

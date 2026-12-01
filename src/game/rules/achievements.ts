@@ -18,6 +18,12 @@ export interface EvaluatedAchievement {
   unlocked: boolean;
 }
 
+export interface ChapterProgressEntry {
+  id: string;
+  label: string;
+  pct: number;
+}
+
 export interface CampaignProgressSummary {
   daysElapsed: number;
   visitedCount: number;
@@ -29,6 +35,7 @@ export interface CampaignProgressSummary {
   prologuePct: number;
   act1Pct: number;
   act2Pct: number;
+  chapters: ChapterProgressEntry[];
   unlockedAchievements: number;
   totalAchievements: number;
   atmosphereLabel: string;
@@ -78,7 +85,8 @@ export const OSTRZE_ACHIEVEMENTS: readonly AchievementDef[] = [
     title: 'Łowca Topielców',
     description: 'Pokonaj Pradawnego Topielca na Bagnach Szarej Wody.',
     isUnlocked: (s) =>
-      Boolean(s.flags.bagna_topielce_pokonane) || s.quests.bagna_topielce === 'completed'
+      Boolean(s.flags.bagna_topielce_pokonane || s.flags.bagna_utopce_pokonane) ||
+      s.quests.bagna_topielce === 'completed'
   },
   {
     id: 'pamiec_towarzyszy',
@@ -126,6 +134,7 @@ export const OSTRZE_ACHIEVEMENTS: readonly AchievementDef[] = [
     isUnlocked: (s) =>
       Boolean(
         s.flags.akt2_ukonczony ||
+          s.flags.akt3a_koniec ||
           s.flags.oblawa_pokonana ||
           s.flags.gluszec_dyplomacja_sukces
       )
@@ -199,14 +208,14 @@ export function evaluateCampaignProgress(
     (l) => l.chapter === 'chapter1' && visitedIds.has(l.id)
   ).length;
   const act1Pct =
-    Boolean(state.flags.akt1_ukonczony) || visitedIds.has('gluszec')
+    Boolean(state.flags.akt1_ukonczony || state.flags.akt2_koniec) || visitedIds.has('gluszec')
       ? 100
       : Math.min(100, Math.round((act1Visited / Math.max(1, act1Total)) * 100));
 
   const act2Visited = OSTRZE_LOCATIONS.filter(
     (l) => l.chapter === 'chapter2' && visitedIds.has(l.id)
   ).length;
-  const act2Pct = Boolean(state.flags.akt2_ukonczony)
+  const act2Pct = Boolean(state.flags.akt2_ukonczony || state.flags.akt3a_koniec)
     ? 100
     : Math.min(100, Math.round((act2Visited / Math.max(1, act2Total)) * 100));
 
@@ -225,6 +234,11 @@ export function evaluateCampaignProgress(
     prologuePct,
     act1Pct,
     act2Pct,
+    chapters: [
+      { id: 'prologue', label: 'Prolog — Brzezina', pct: prologuePct },
+      { id: 'chapter1', label: 'Akt I — Pogórze', pct: act1Pct },
+      { id: 'chapter2', label: 'Akt II — Głusz', pct: act2Pct }
+    ],
     unlockedAchievements: evaluated.filter((a) => a.unlocked).length,
     totalAchievements: evaluated.length,
     atmosphereLabel: atmo.phenomenonName

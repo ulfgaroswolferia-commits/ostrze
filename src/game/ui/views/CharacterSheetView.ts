@@ -558,30 +558,10 @@ export function renderCharacterSheetView(params: {
   const activeQuests = questEntries.filter(([, st]) => st === 'active');
   const doneQuests = questEntries.filter(([, st]) => st === 'completed');
 
-  const locationLabelMap: Record<string, string> = {
-    wilczy_brod: 'Wilczy Bród',
-    wilcza_nora: 'Wilcza Nora',
-    wilczy_las: 'Las Rubieży',
-    stary_mlyn: 'Stary Młyn',
-    trakt_kupiecki: 'Trakt Kupiecki',
-    lesniczowka: 'Leśniczówka',
-    ruiny_straznicy: 'Ruiny Strażnicy',
-    kamienna_przelecz: 'Kamienna Przełęcz',
-    gluszec: 'Głuszec',
-    bor_klusownikow: 'Bór Kłusowników',
-    stary_trakt: 'Stary Trakt',
-    kapliczka_rozstaje: 'Kapliczka na Rozstajach',
-    kamieniolom: 'Kamieniołom',
-    bagna_szarej_wody: 'Bagna Szarej Wody',
-    wzgorze_wartownicze: 'Wzgórze Wartownicze',
-    spalona_osada: 'Spalona Osada',
-    stara_kopalnia: 'Stara Kopalnia'
-  };
-
   const formatAtHint = (at?: string): string => {
     if (!at) return '';
     const [locId, spotId] = at.split('.');
-    const locName = locationLabelMap[locId] ?? locId.replace(/_/g, ' ');
+    const locName = getOstrzeLocationMeta(locId)?.name ?? locId.replace(/_/g, ' ');
     if (!spotId) return locName;
     return `${locName} · ${spotId.replace(/_/g, ' ')}`;
   };
@@ -960,18 +940,16 @@ export function renderCharacterSheetView(params: {
             <div class="ostrze-panel ostrze-cs-col" data-preserve-scroll="cs-progress">
               <h3>Postęp kampanii</h3>
               <div class="ostrze-chronicle-bars">
-                <div class="ostrze-progress-item">
-                  <div class="ostrze-row"><span>Prolog — Brzezina</span><strong class="ostrze-num">${progress.prologuePct}%</strong></div>
-                  <div class="ostrze-progress-track"><div class="ostrze-progress-fill" style="width:${progress.prologuePct}%"></div></div>
-                </div>
-                <div class="ostrze-progress-item">
-                  <div class="ostrze-row"><span>Akt I — Pogórze</span><strong class="ostrze-num">${progress.act1Pct}%</strong></div>
-                  <div class="ostrze-progress-track"><div class="ostrze-progress-fill" style="width:${progress.act1Pct}%"></div></div>
-                </div>
-                <div class="ostrze-progress-item">
-                  <div class="ostrze-row"><span>Akt II — Głusz</span><strong class="ostrze-num">${progress.act2Pct}%</strong></div>
-                  <div class="ostrze-progress-track"><div class="ostrze-progress-fill" style="width:${progress.act2Pct}%"></div></div>
-                </div>
+                ${progress.chapters
+                  .map(
+                    (ch) => `
+                  <div class="ostrze-progress-item">
+                    <div class="ostrze-row"><span>${escapeHtml(ch.label)}</span><strong class="ostrze-num">${ch.pct}%</strong></div>
+                    <div class="ostrze-progress-track"><div class="ostrze-progress-fill" style="width:${ch.pct}%"></div></div>
+                  </div>
+                `
+                  )
+                  .join('')}
               </div>
               <h3 class="ostrze-cs-subhead">Statystyki wyprawy</h3>
               <div class="ostrze-row"><span>Dzień wyprawy</span><strong>Dzień ${progress.daysElapsed}</strong></div>

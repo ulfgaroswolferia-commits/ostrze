@@ -1,4 +1,5 @@
 import { getPixArtMeta } from '../assets/pixArt';
+import { resolvePainterlyPortraitUrl } from '../assets/painterlyPortraits';
 import { ostrzeAudio } from '../audio/ostrzeAudio';
 import type {
   AttributeId,
@@ -950,7 +951,12 @@ export class OstrzeModalUi {
     const shop = this.data.shops.find((s) => s.id === shopId);
     const money = this.state.character?.money ?? 0;
     const handel = this.state.character ? getStats(this.state, this.data).skills.handel : 0;
-    const merchantMeta = getPixArtMeta(getShopMerchantPortraitId(shopId));
+    const merchantPortraitId = getShopMerchantPortraitId(shopId);
+    const painterlyMerchantUrl = resolvePainterlyPortraitUrl(
+      shop?.name ?? shopId,
+      merchantPortraitId
+    );
+    const merchantMeta = painterlyMerchantUrl ? null : getPixArtMeta(merchantPortraitId);
 
     const stockEntries = shop?.stock ?? [];
     const invEntries = this.state.inventory.items;
@@ -1060,8 +1066,20 @@ export class OstrzeModalUi {
       })
       .join('');
 
-    const portraitHtml = merchantMeta
+    const portraitHtml = painterlyMerchantUrl
       ? `
+        <div class="ostrze-shop-portrait-frame is-painterly">
+          <img
+            class="ostrze-shop-portrait is-painterly"
+            src="${this.escape(painterlyMerchantUrl)}"
+            width="96"
+            height="96"
+            alt="${this.escape(shop?.name ?? 'Kram')}"
+          />
+        </div>
+      `
+      : merchantMeta
+        ? `
         <div class="ostrze-shop-portrait-frame ${merchantMeta.width > merchantMeta.height ? 'is-wide' : ''}">
           <img
             class="ostrze-shop-portrait ostrze-pix-art"
@@ -1072,7 +1090,7 @@ export class OstrzeModalUi {
           />
         </div>
       `
-      : '';
+        : '';
 
     const trophySummary = summarizeSellableTrophies(shopId, this.state, this.data);
     const sellAllTrophiesHtml =

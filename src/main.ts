@@ -25,6 +25,11 @@ import { rollStealthCheck } from './game/rules/stealth';
 import { waitUntilHour } from './game/rules/time';
 import { getWorldAtmosphere, syncWorldLighting } from './game/rules/worldCycle';
 import { OSTRZE_LOCATIONS } from './game/rules/travel';
+import {
+  getChapterDescriptor,
+  resolveChapterFromQuery,
+  type IChapterDirector
+} from './game/scenes/chapterRegistry';
 import { PrologueDirector, type ProloguePhase } from './game/scenes/PrologueDirector';
 import {
   clearOstrzeSave,
@@ -307,12 +312,8 @@ async function bootstrapOstrze(): Promise<void> {
         syncWorldLighting(prologue.state, prologue.data, engine);
         if (activeChapter === 'chapter1' && prologue.state.world.location === 'stary_mlyn') {
           chapter1.enterStaryMlyn();
-        } else if (activeChapter === 'chapter1') {
-          chapter1.refreshHubPanel();
-        } else if (activeChapter === 'chapter2') {
-          chapter2?.refreshHubPanel();
         } else {
-          prologue.refreshObjectiveTracker();
+          refreshActiveChapterUi();
         }
         const label = hour === 6 ? 'świtu (06:00)' : hour === 19 ? 'zmierzchu (19:00)' : 'nocy (21:00)';
         modalUi.showToast(`Przeczekano przy ognisku do ${label}.`, 'info');
@@ -322,21 +323,7 @@ async function bootstrapOstrze(): Promise<void> {
     });
   };
   modalUi.onOpenCampfire = openCampfirePanel;
-  modalUi.onOpenLevelUp = () => {
-    if (!prologue.state.character) return;
-    modalUi.showCharacterSheet(() => {
-      engine.syncFromOstrzeState(prologue.state, prologue.data);
-      if (activeChapter === 'prologue') {
-        prologue.refreshObjectiveTracker();
-      } else if (activeChapter === 'chapter2') {
-        chapter2?.refreshHubPanel();
-      } else {
-        chapter1.refreshHubPanel();
-      }
-      performSave(true);
-      refreshUi();
-    }, 'stats');
-  };
+  modalUi.onOpenLevelUp = () => openCharacterSheetModal('stats');
 
   engine.onFallbackPropInteract = (propId) => {
     const cacheRes = tryOpenSecretCache(propId, prologue.state, prologue.data);
@@ -418,12 +405,26 @@ async function bootstrapOstrze(): Promise<void> {
     onUiRefresh: refreshUi
   });
 
+  const directorCache: Partial<Record<ChapterId, IChapterDirector>> = {
+    prologue,
+    chapter1
+  };
+
+  const wireCommonDirectorCallbacks = (dir: IChapterDirector): void => {
+    dir.hasSave = hasAvailableSave;
+    dir.onSaveRequested = () => performSave(false);
+    dir.onAutoSave = () => performSave(true);
+    dir.onLoadRequested = performLoad;
+    dir.onKeyRequested = () => openSaveKeyModal();
+    dir.onDefeatToPrologue = returnToPrologueStart;
+  };
+
   type Chapter2DirectorType = import('./game/scenes/Chapter2Director').Chapter2Director;
-  let chapter2: Chapter2DirectorType | null = null;
   const ensureChapter2 = async (): Promise<Chapter2DirectorType> => {
-    if (chapter2) return chapter2;
+    const existing = directorCache.chapter2 as Chapter2DirectorType | undefined;
+    if (existing) return existing;
     const { Chapter2Director } = await import('./game/scenes/Chapter2Director');
-    chapter2 = new Chapter2Director({
+    const ch2 = new Chapter2Director({
       engine,
       state: prologue.state,
       rng: prologue.rng,
@@ -431,19 +432,50 @@ async function bootstrapOstrze(): Promise<void> {
       data: prologue.data,
       onUiRefresh: refreshUi
     });
-    chapter2.hasSave = hasAvailableSave;
-    chapter2.onSaveRequested = () => performSave(false);
-    chapter2.onAutoSave = () => performSave(true);
-    chapter2.onLoadRequested = performLoad;
-    chapter2.onKeyRequested = () => openSaveKeyModal();
-    chapter2.onExportHeroKey = () => openSaveKeyModal();
-    chapter2.onNewGame = () => startNewGame();
-    chapter2.onDefeatToPrologue = returnToPrologueStart;
-    return chapter2;
+    wireCommonDirectorCallbacks(ch2);
+    ch2.onExportHeroKey = () => openSaveKeyModal();
+    ch2.onNewGame = () => startNewGame();
+    directorCache.chapter2 = ch2;
+    return ch2;
   };
 
-  let activeChapter: ChapterId =
-    startChapter === '2' ? 'chapter2' : startChapter === '1' ? 'chapter1' : 'prologue';
+  const ensureChapterDirector = async (chapterId: ChapterId): Promise<IChapterDirector> => {
+    const existing = directorCache[chapterId];
+    if (existing) return existing;
+    if (chapterId === 'chapter2') return ensureChapter2();
+    return prologue;
+  };
+
+  let activeChapter: ChapterId = resolveChapterFromQuery(startChapter);
+
+  const getActiveDirector = (): IChapterDirector | undefined => directorCache[activeChapter];
+  const refreshActiveChapterUi = (): void => {
+    getActiveDirector()?.refreshUiPanel();
+  };
+
+  const openCharacterSheetModal = (
+    initialTab?: 'stats' | 'gear' | 'bestiary' | 'journal'
+  ): void => {
+    if (!prologue.state.character) return;
+    modalUi.showCharacterSheet(() => {
+      engine.syncFromOstrzeState(prologue.state, prologue.data);
+      refreshActiveChapterUi();
+      performSave(true);
+      refreshUi();
+    }, initialTab);
+  };
+
+  const openWorldMapOrTravel = (): void => {
+    const activeDir = getActiveDirector();
+    if (activeDir?.openTravelModal) {
+      activeDir.openTravelModal();
+    } else {
+      modalUi.showWorldMapPreview(
+        engine.activeCustomSceneId ?? getChapterDescriptor(activeChapter).defaultSceneId,
+        () => refreshUi()
+      );
+    }
+  };
 
   const activeSaveKey = isDevMode ? OSTRZE_DEV_SAVE_KEY : undefined;
   const hasAvailableSave = (): boolean =>
@@ -451,12 +483,7 @@ async function bootstrapOstrze(): Promise<void> {
 
   const buildCurrentSaveSnapshot = () => {
     prologue.state.rngState = prologue.rng.getState();
-    const fallbackScene =
-      activeChapter === 'chapter2'
-        ? 'gluszec'
-        : activeChapter === 'chapter1'
-          ? 'wilczy_brod'
-          : 'brzezina_dziedziniec';
+    const fallbackScene = getChapterDescriptor(activeChapter).defaultSceneId;
     return {
       chapter: activeChapter,
       sceneId: engine.activeCustomSceneId ?? fallbackScene,
@@ -470,33 +497,29 @@ async function bootstrapOstrze(): Promise<void> {
     if (!silent) {
       modalUi.showToast(ok ? 'Gra zapisana.' : 'Nie udało się zapisać gry.', ok ? 'success' : 'info');
     }
-    if (activeChapter === 'prologue') {
-      prologue.refreshObjectiveTracker();
-    } else if (activeChapter === 'chapter2') {
-      chapter2?.refreshHubPanel();
-    } else {
-      chapter1.refreshHubPanel();
-    }
+    refreshActiveChapterUi();
   };
 
   const applyLoadedPayload = async (loaded: OstrzeSavePayload): Promise<boolean> => {
     try {
-      // Load lazy Chapter 2 module BEFORE mutating live game state so failures stay atomic.
-      const ch2 = loaded.chapter === 'chapter2' ? await ensureChapter2() : null;
+      // Load lazy chapter module BEFORE mutating live game state so failures stay atomic.
+      const targetDirector = await ensureChapterDirector(loaded.chapter);
       const clonedState = JSON.parse(JSON.stringify(loaded.state)) as typeof prologue.state;
       Object.assign(prologue.state, clonedState);
       prologue.rng.setState(clonedState.rngState);
       modalUi.resetShopStock();
-      chapter1.resetRuntimeState();
-      chapter2?.resetRuntimeState();
+      for (const dir of Object.values(directorCache)) {
+        dir?.resetRuntimeState?.();
+      }
       activeChapter = loaded.chapter;
-      if (loaded.chapter === 'chapter2' && ch2) {
-        ch2.restoreFromSave(loaded.sceneId);
-        refreshUi();
-      } else if (loaded.chapter === 'chapter1') {
-        chapter1.restoreFromSave(loaded.sceneId);
+      if (loaded.chapter === 'prologue') {
+        prologue.restoreFromSave(
+          (loaded.prologueStep as ProloguePhase) ?? 'brzezina_gnieworad',
+          loaded.sceneId
+        );
       } else {
-        prologue.restoreFromSave((loaded.prologueStep as ProloguePhase) ?? 'brzezina_gnieworad', loaded.sceneId);
+        targetDirector.restoreFromSave(loaded.sceneId);
+        refreshUi();
       }
       return true;
     } catch (error) {
@@ -551,8 +574,9 @@ async function bootstrapOstrze(): Promise<void> {
     Object.assign(prologue.state, fresh);
     prologue.rng.setState(fresh.rngState);
     modalUi.resetShopStock();
-    chapter1.resetRuntimeState();
-    chapter2?.resetRuntimeState();
+    for (const dir of Object.values(directorCache)) {
+      dir?.resetRuntimeState?.();
+    }
     activeChapter = 'prologue';
     modalUi.setDraftName(prevName);
     prologue.startPrologue();
@@ -565,19 +589,8 @@ async function bootstrapOstrze(): Promise<void> {
     returnToPrologueStart();
   };
 
-  prologue.hasSave = hasAvailableSave;
-  prologue.onSaveRequested = () => performSave(false);
-  prologue.onAutoSave = () => performSave(true);
-  prologue.onLoadRequested = performLoad;
-  prologue.onKeyRequested = () => openSaveKeyModal();
-  prologue.onDefeatToPrologue = returnToPrologueStart;
-
-  chapter1.hasSave = hasAvailableSave;
-  chapter1.onSaveRequested = () => performSave(false);
-  chapter1.onAutoSave = () => performSave(true);
-  chapter1.onLoadRequested = performLoad;
-  chapter1.onKeyRequested = () => openSaveKeyModal();
-  chapter1.onDefeatToPrologue = returnToPrologueStart;
+  wireCommonDirectorCallbacks(prologue);
+  wireCommonDirectorCallbacks(chapter1);
 
   const ensureDevTestCharacter = (): void => {
     if (prologue.state.character) return;
@@ -606,7 +619,7 @@ async function bootstrapOstrze(): Promise<void> {
 
   const devLocations = OSTRZE_LOCATIONS.map((location) => ({
     id: location.id,
-    label: `${location.chapter === 'prologue' ? 'Prolog' : location.chapter === 'chapter2' ? 'Akt II' : 'Akt I'} — ${location.name}`
+    label: `${getChapterDescriptor(location.chapter).shortLabel} — ${location.name}`
   }));
 
   const switchToDevLocation = (locationId: string): void => {
@@ -615,33 +628,26 @@ async function bootstrapOstrze(): Promise<void> {
     modalUi.closeAll();
     if (!prologue.state.character) ensureDevTestCharacter();
 
-    const finishTeleport = (ch2?: Chapter2DirectorType): void => {
-      engine.syncFromOstrzeState(prologue.state, prologue.data);
-      if (!engine.loadCustomScene(location.id)) return;
-      activeChapter = location.chapter;
-      prologue.state.world.location = location.id;
-      if (location.chapter === 'prologue') prologue.activateForDevTeleport();
-      else if (location.chapter === 'chapter2') ch2?.activateForDevTeleport();
-      else chapter1.activateForDevTeleport();
-      ostrzeAudio.setAmbience(location.ambience);
-      syncWorldLighting(prologue.state, prologue.data, engine);
-      if (location.chapter === 'prologue') prologue.refreshObjectiveTracker();
-      else if (location.chapter === 'chapter2') ch2?.refreshHubPanel();
-      else chapter1.refreshHubPanel();
-      modalUi.showToast(`DEV: teleport do ${location.name}; postać i stan świata zachowane.`, 'info');
-      refreshUi();
-    };
-
-    if (location.chapter === 'chapter2') {
-      void ensureChapter2()
-        .then((ch2) => finishTeleport(ch2))
-        .catch((error) => {
-          console.error('Failed to load Chapter 2 for DEV teleport:', error);
-          modalUi.showToast('Nie udało się załadować Aktu II.', 'info');
-        });
-    } else {
-      finishTeleport();
-    }
+    void ensureChapterDirector(location.chapter)
+      .then((targetDir) => {
+        engine.syncFromOstrzeState(prologue.state, prologue.data);
+        if (!engine.loadCustomScene(location.id)) return;
+        activeChapter = location.chapter;
+        prologue.state.world.location = location.id;
+        targetDir.activateForDevTeleport();
+        ostrzeAudio.setAmbience(location.ambience);
+        syncWorldLighting(prologue.state, prologue.data, engine);
+        targetDir.refreshUiPanel();
+        modalUi.showToast(`DEV: teleport do ${location.name}; postać i stan świata zachowane.`, 'info');
+        refreshUi();
+      })
+      .catch((error) => {
+        console.error(`Failed to load ${location.chapter} for DEV teleport:`, error);
+        modalUi.showToast(
+          `Nie udało się załadować ${getChapterDescriptor(location.chapter).shortLabel}.`,
+          'info'
+        );
+      });
   };
 
   if (isDevTeleportEnabled) {
@@ -715,21 +721,7 @@ async function bootstrapOstrze(): Promise<void> {
       };
     },
     unifiedCharacterSheet: true,
-    onOpenCharacterSheet: (initialTab) => {
-      if (!prologue.state.character) return;
-      modalUi.showCharacterSheet(() => {
-        engine.syncFromOstrzeState(prologue.state, prologue.data);
-        if (activeChapter === 'prologue') {
-          prologue.refreshObjectiveTracker();
-        } else if (activeChapter === 'chapter2') {
-          chapter2?.refreshHubPanel();
-        } else {
-          chapter1.refreshHubPanel();
-        }
-        performSave(true);
-        refreshUi();
-      }, initialTab);
-    },
+    onOpenCharacterSheet: (initialTab) => openCharacterSheetModal(initialTab),
     onOpenCamp: openCampfirePanel,
     onSaveGame: () => performSave(false),
     onLoadGame: performLoad,
@@ -888,19 +880,7 @@ async function bootstrapOstrze(): Promise<void> {
   document.body.appendChild(mobileDrawerBackdrop);
 
   const openMobileCharSheet = (initialTab?: 'stats' | 'gear'): void => {
-    if (!prologue.state.character) return;
-    modalUi.showCharacterSheet(() => {
-      engine.syncFromOstrzeState(prologue.state, prologue.data);
-      if (activeChapter === 'prologue') {
-        prologue.refreshObjectiveTracker();
-      } else if (activeChapter === 'chapter2') {
-        chapter2?.refreshHubPanel();
-      } else {
-        chapter1.refreshHubPanel();
-      }
-      performSave(true);
-      refreshUi();
-    }, initialTab);
+    openCharacterSheetModal(initialTab);
   };
 
   const setMobileDrawerOpen = (open: boolean): void => {
@@ -946,16 +926,7 @@ async function bootstrapOstrze(): Promise<void> {
         openMobileCharSheet('gear');
       } else if (act === 'map') {
         setMobileDrawerOpen(false);
-        if (activeChapter === 'prologue') {
-          modalUi.showWorldMapPreview(
-            engine.activeCustomSceneId ?? 'brzezina_dziedziniec',
-            () => refreshUi()
-          );
-        } else if (activeChapter === 'chapter2') {
-          chapter2?.openTravelModal();
-        } else {
-          chapter1.openTravelModal();
-        }
+        openWorldMapOrTravel();
       } else if (act === 'camp') {
         setMobileDrawerOpen(false);
         openCampfirePanel();
@@ -1233,59 +1204,16 @@ async function bootstrapOstrze(): Promise<void> {
       return;
     }
 
-    if (key === 'k') {
+    const charSheetHotkeyTabs: Record<string, 'stats' | 'gear' | 'bestiary' | 'journal'> = {
+      k: 'stats',
+      i: 'gear',
+      b: 'bestiary',
+      j: 'journal'
+    };
+    if (key in charSheetHotkeyTabs) {
       if (!prologue.state.character || (modalUi.hasOpenModal() && !modalUi.isCharacterSheetOpen())) return;
       e.preventDefault();
-      modalUi.showCharacterSheet(() => {
-        engine.syncFromOstrzeState(prologue.state, prologue.data);
-        if (activeChapter === 'prologue') prologue.refreshObjectiveTracker();
-        else if (activeChapter === 'chapter2') chapter2?.refreshHubPanel();
-        else chapter1.refreshHubPanel();
-        performSave(true);
-        refreshUi();
-      }, 'stats');
-      return;
-    }
-
-    if (key === 'i') {
-      if (!prologue.state.character || (modalUi.hasOpenModal() && !modalUi.isCharacterSheetOpen())) return;
-      e.preventDefault();
-      modalUi.showCharacterSheet(() => {
-        engine.syncFromOstrzeState(prologue.state, prologue.data);
-        if (activeChapter === 'prologue') prologue.refreshObjectiveTracker();
-        else if (activeChapter === 'chapter2') chapter2?.refreshHubPanel();
-        else chapter1.refreshHubPanel();
-        performSave(true);
-        refreshUi();
-      }, 'gear');
-      return;
-    }
-
-    if (key === 'b') {
-      if (!prologue.state.character || (modalUi.hasOpenModal() && !modalUi.isCharacterSheetOpen())) return;
-      e.preventDefault();
-      modalUi.showCharacterSheet(() => {
-        engine.syncFromOstrzeState(prologue.state, prologue.data);
-        if (activeChapter === 'prologue') prologue.refreshObjectiveTracker();
-        else if (activeChapter === 'chapter2') chapter2?.refreshHubPanel();
-        else chapter1.refreshHubPanel();
-        performSave(true);
-        refreshUi();
-      }, 'bestiary');
-      return;
-    }
-
-    if (key === 'j') {
-      if (!prologue.state.character || (modalUi.hasOpenModal() && !modalUi.isCharacterSheetOpen())) return;
-      e.preventDefault();
-      modalUi.showCharacterSheet(() => {
-        engine.syncFromOstrzeState(prologue.state, prologue.data);
-        if (activeChapter === 'prologue') prologue.refreshObjectiveTracker();
-        else if (activeChapter === 'chapter2') chapter2?.refreshHubPanel();
-        else chapter1.refreshHubPanel();
-        performSave(true);
-        refreshUi();
-      }, 'journal');
+      openCharacterSheetModal(charSheetHotkeyTabs[key]);
       return;
     }
 
@@ -1299,16 +1227,7 @@ async function bootstrapOstrze(): Promise<void> {
       if (engine.combatState.active || modalUi.hasOpenModal()) return;
       if (!prologue.state.character && !isDevMode) return;
       e.preventDefault();
-      if (activeChapter === 'prologue') {
-        modalUi.showWorldMapPreview(
-          engine.activeCustomSceneId ?? 'brzezina_dziedziniec',
-          () => refreshUi()
-        );
-      } else if (activeChapter === 'chapter2') {
-        chapter2?.openTravelModal();
-      } else {
-        chapter1.openTravelModal();
-      }
+      openWorldMapOrTravel();
     }
   });
 
@@ -1352,13 +1271,10 @@ async function bootstrapOstrze(): Promise<void> {
   if (isDevMode) {
     engine.loadCustomScene('brzezina_dziedziniec');
     engine.addLog('Tryb deweloperski (?dev=1): załadowano scenę Brzezina — Dziedziniec.', 'info');
-  } else if (startChapter === '2') {
+  } else if (activeChapter !== 'prologue') {
     ensureDevTestCharacter();
-    const ch2 = await ensureChapter2();
-    ch2.enterGluszec();
-  } else if (startChapter === '1') {
-    ensureDevTestCharacter();
-    chapter1.enterWilczyBrod();
+    const targetDir = await ensureChapterDirector(activeChapter);
+    targetDir.enterDefaultScene?.();
   } else {
     const showWelcome = (): void => {
       const existingSave = loadOstrzeGame();

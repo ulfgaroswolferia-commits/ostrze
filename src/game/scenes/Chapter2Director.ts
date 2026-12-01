@@ -1356,6 +1356,9 @@ export class Chapter2Director {
   public restoreFromSave(sceneId: string): void {
     this.bindHooks();
     this.resetRuntimeState();
+    this.chapter2Completed = Boolean(
+      this.state.flags.akt3a_koniec || this.state.flags.akt2_ukonczony
+    );
     const targetScene = CHAPTER2_SCENES.has(sceneId) ? sceneId : 'gluszec';
     this.state.world.location = targetScene;
     if (targetScene === 'gluszec') {
@@ -1392,5 +1395,13 @@ export class Chapter2Director {
     );
     this.syncHeroTo25D();
     this.refreshHubPanel();
+  }
+
+  public refreshUiPanel(): void {
+    this.refreshHubPanel();
+  }
+
+  public enterDefaultScene(): void {
+    this.enterGluszec();
   }
 }

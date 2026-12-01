@@ -24,7 +24,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
-        manualChunks(id) {
+        manualChunks(id, { getModuleInfo }) {
           const normalizedId = id.replaceAll('\\', '/');
           if (normalizedId.includes('/node_modules/pixi.js/')) {
             return 'vendor-pixi';
@@ -50,7 +50,11 @@ export default defineConfig({
             return 'ostrze-travel-data';
           }
           if (normalizedId.includes('/origin/data/dialogues/')) {
-            return 'ostrze-dialogue-data';
+            const importers = getModuleInfo(id)?.importers ?? [];
+            const isEagerOriginDialogue = importers.some((imp) =>
+              imp.replaceAll('\\', '/').endsWith('/src/game/data/originData.ts')
+            );
+            return isEagerOriginDialogue ? 'ostrze-dialogue-data' : undefined;
           }
           if (normalizedId.includes('/origin/data/')) {
             return 'ostrze-rules-data';

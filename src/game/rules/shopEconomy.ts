@@ -6,6 +6,8 @@ import { getStats } from './stats';
 interface ShopRulesConfig {
   buyBase?: number;
   sellBase?: number;
+  buyHandelDiv?: number;
+  sellHandelDiv?: number;
   handelBuyDivisor?: number;
   handelSellDivisor?: number;
 }
@@ -36,7 +38,7 @@ export function getShopBuyPrice(
   const handel = state.character ? getStats(state, data).skills.handel : 0;
   const shopRules = (data.rules as { shop?: ShopRulesConfig }).shop;
   const buyBase = shopRules?.buyBase ?? 1.5;
-  const handelDiv = shopRules?.handelBuyDivisor ?? 200;
+  const handelDiv = shopRules?.buyHandelDiv ?? shopRules?.handelBuyDivisor ?? 200;
   let mult = Math.max(0.5, buyBase - handel / handelDiv);
 
   const mods = shop?.priceModifiers as
@@ -76,7 +78,7 @@ export function getShopSellPrice(
   const handel = state.character ? getStats(state, data).skills.handel : 0;
   const shopRules = (data.rules as { shop?: ShopRulesConfig }).shop;
   const sellBase = shopRules?.sellBase ?? 0.45;
-  const handelDiv = shopRules?.handelSellDivisor ?? 250;
+  const handelDiv = shopRules?.sellHandelDiv ?? shopRules?.handelSellDivisor ?? 400;
   let mult = Math.min(0.85, sellBase + handel / handelDiv);
 
   const mods = shop?.priceModifiers as

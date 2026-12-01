@@ -131,6 +131,7 @@ describe('Audit P0 regressions', () => {
     ch2.finishChapter2(false);
     expect((ch2 as unknown as { chapter2Completed: boolean }).chapter2Completed).toBe(true);
 
+    delete state.flags.akt3a_koniec;
     ch2.restoreFromSave('gluszec');
     expect((ch2 as unknown as { chapter2Completed: boolean }).chapter2Completed).toBe(false);
 

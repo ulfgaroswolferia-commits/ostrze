@@ -31,10 +31,10 @@ export const REQUIRED_PAINTERLY_PORTRAITS: readonly PainterlyPortraitSpec[] = [
 
   // Act I & Act II cast
   { id: 'portret_wszebor', label: 'Komendant Wszebor', pattern: /wszebor|komendant/i },
-  { id: 'portret_wrzosek', label: 'Karczmarz Wrzosek', pattern: /wrzosek|karczmarz/i },
+  { id: 'portret_wrzosek', label: 'Karczmarz Wrzosek', pattern: /wrzosek/i },
   { id: 'portret_szkarad', label: 'Rusznikarz Szkarad', pattern: /szkarad|rusznikarz/i },
-  { id: 'portret_ostromir', label: 'Kupiec Ostromir', pattern: /ostromir|kupiec/i },
-  { id: 'portret_kowal', label: 'Kowal Zbych', pattern: /zbych|kowal/i },
+  { id: 'portret_ostromir', label: 'Kupiec Ostromir', pattern: /ostromir/i },
+  { id: 'portret_kowal', label: 'Kowal Zbych', pattern: /zbych/i },
   { id: 'portret_zona_borka', label: 'Żona Borka', pattern: /żona borka|borkowa/i },
   { id: 'portret_corka', label: 'Córka Borka', pattern: /córka/i },
   { id: 'portret_lesniczy', label: 'Leśniczy', pattern: /leśnicz/i },

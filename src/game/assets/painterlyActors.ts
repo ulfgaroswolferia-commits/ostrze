@@ -143,7 +143,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     targetHeightPx: 88,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /kowal|zbych/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) => /zbych/i.test(`${a.id} ${a.name ?? ''}`)
   },
   {
     key: 'karczmarz',
@@ -151,7 +151,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     targetHeightPx: 86,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /wrzosek|karczmarz/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) => /wrzosek/i.test(`${a.id} ${a.name ?? ''}`)
   },
   {
     key: 'corka_borka',
@@ -159,7 +159,8 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     targetHeightPx: 72,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /corka|córka/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) =>
+      /corka_borka|corka_straznika|córka borka|córka strażnika/i.test(`${a.id} ${a.name ?? ''}`)
   },
   {
     key: 'skarimir',

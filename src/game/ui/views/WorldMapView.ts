@@ -4,6 +4,7 @@ import {
   getRegionForLocation,
   resolveExpeditionNodeId,
   WORLD_MAP_NODES,
+  WORLD_MAP_REGION_IDS,
   WORLD_MAP_REGIONS,
   WORLD_MAP_ROADS,
   type WorldMapNode,
@@ -264,11 +265,13 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
         `
         : '';
 
-    const questCountByRegion: Record<WorldMapRegionId, number> = { pogorze: 0, glusz: 0 };
+    const questCountByRegion = Object.fromEntries(
+      WORLD_MAP_REGION_IDS.map((regId) => [regId, 0])
+    ) as Record<WorldMapRegionId, number>;
     for (const [nodeId, list] of questPins.entries()) {
       if (list.length > 0) {
         const reg = getRegionForLocation(nodeId);
-        questCountByRegion[reg] += list.length;
+        questCountByRegion[reg] = (questCountByRegion[reg] ?? 0) + list.length;
       }
     }
 
@@ -336,7 +339,7 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
               </div>
             </div>
             <div class="ostrze-worldmap-tabs" role="tablist">
-              ${(['pogorze', 'glusz'] as WorldMapRegionId[])
+              ${WORLD_MAP_REGION_IDS
                 .map((regId) => {
                   const reg = WORLD_MAP_REGIONS[regId];
                   const qCount = questCountByRegion[regId];
