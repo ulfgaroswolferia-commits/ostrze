@@ -437,8 +437,8 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(isScreenPointOutsideCameraDeadzone(640, 680, 1280, 720)).toBe(true);
   });
 
-  it('matches all 19 Stage D painterly actor archetypes including dynamic hero weapon switching', () => {
-    expect(REQUIRED_PAINTERLY_ACTORS).toHaveLength(19);
+  it('matches all 25 Stage D + Stage E painterly actor archetypes including dynamic hero weapon switching', () => {
+    expect(REQUIRED_PAINTERLY_ACTORS).toHaveLength(25);
     const matchKey = (lookup: { id: string; name?: string; title?: string; isPlayer?: boolean; mainHand?: string }) =>
       REQUIRED_PAINTERLY_ACTORS.find((bp) => bp.matcher?.(lookup))?.key;
 
@@ -450,6 +450,13 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(matchKey({ id: 'npc_istota', name: 'Istota zza Gwiazd' })).toBe('istota');
     expect(matchKey({ id: 'npc_ragnoslawa', name: 'Ragnosława' })).toBe('wojowniczka');
     expect(matchKey({ id: 'npc_zona_borka', name: 'Żona Borka' })).toBe('kobieta_wies');
+    // Stage E Tier 1 unique story NPCs
+    expect(matchKey({ id: 'npc_kurier', name: 'Kurier w Czerwonym Płaszczu' })).toBe('kurier');
+    expect(matchKey({ id: 'npc_kowal_zbych', name: 'Kowal Zbych' })).toBe('kowal');
+    expect(matchKey({ id: 'npc_wrzosek', name: 'Karczmarz Wrzosek' })).toBe('karczmarz');
+    expect(matchKey({ id: 'npc_corka_borka', name: 'Córka Borka' })).toBe('corka_borka');
+    expect(matchKey({ id: 'npc_skarimir', name: 'Skarimir' })).toBe('skarimir');
+    expect(matchKey({ id: 'npc_wojmir', name: 'Wojmir' })).toBe('wojmir');
   });
 
   it('classifies weapon/beast attack VFX styles, grounded battle decal palettes, and ballistic arrow arcs', () => {

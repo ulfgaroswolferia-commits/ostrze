@@ -128,6 +128,56 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     matcher: (a) => Boolean(a.isPlayer)
   },
 
+  // 6 Stage E Unique Story NPCs (Tier 1 — auto-activate when baked, otherwise fall back to Stage D archetypes below)
+  {
+    key: 'kurier',
+    label: 'Kurier w Czerwonym Płaszczu',
+    targetHeightPx: 86,
+    anchorY: 0.89,
+    defaultFacing: 'right',
+    matcher: (a) => /kurier|goniec/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'kowal',
+    label: 'Kowal Zbych',
+    targetHeightPx: 88,
+    anchorY: 0.89,
+    defaultFacing: 'right',
+    matcher: (a) => /kowal|zbych/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'karczmarz',
+    label: 'Karczmarz Wrzosek',
+    targetHeightPx: 86,
+    anchorY: 0.89,
+    defaultFacing: 'right',
+    matcher: (a) => /wrzosek|karczmarz/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'corka_borka',
+    label: 'Córka Borka',
+    targetHeightPx: 72,
+    anchorY: 0.89,
+    defaultFacing: 'right',
+    matcher: (a) => /corka|córka/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'skarimir',
+    label: 'Skarimir (Adept · Miecz)',
+    targetHeightPx: 88,
+    anchorY: 0.89,
+    defaultFacing: 'right',
+    matcher: (a) => /skarimir/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'wojmir',
+    label: 'Wojmir (Adept · Pisarczyk)',
+    targetHeightPx: 84,
+    anchorY: 0.89,
+    defaultFacing: 'right',
+    matcher: (a) => /wojmir/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+
   // 8 Human & Unique NPC Archetypes
   {
     key: 'istota',
