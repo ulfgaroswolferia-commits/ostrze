@@ -4,9 +4,9 @@ Silnik, rejestry i automatyczne loadery WebP (`import.meta.glob`) są w 100% got
 - **Etap A (43 propy):** W 100% GOTOWY.
 - **Etap B (6 tekstur terenu):** W 100% GOTOWY (`teren_trawa`, `teren_trakt`, `teren_sciolka`, `teren_bruk`, `teren_lochy`, `teren_marmur`).
 - **Etap C (22 portrety olejne):** W 100% GOTOWY (wszystkie 22 portrety: 3 klasy bohatera, 8 Prologu, 11 Aktu I i II).
-- **Etap D (38 sprite'ów aktorów):** **9/38 GOTOWE** (`bohater_miecz` przód+tył, `bohater_wlocznia` przód+tył, `bohater_luk` przód+tył, `wilk_front`, `pies_front`, `dzik_front`). Zostało **29 grafik**.
+- **Etap D (38 sprite'ów aktorów):** **12/38 GOTOWE** (`bohater_miecz` przód+tył, `bohater_wlocznia` przód+tył, `bohater_luk` przód+tył, `wilk` przód+tył, `pies` przód+tył, `dzik` przód+tył). Zostało **26 grafik**.
 
-Po resecie limitu `generate_image` wystarczy wygenerować poniższe **29 grafik** Etapu D oraz **12 grafik** Etapu E (unikalni NPC fabularni Tier 1), wypalić je skryptem `scripts/bake-assets-webp.mjs` i po domknięciu Etapu E **usunąć ten plik `AGENTS.md`**.
+Po resecie limitu `generate_image` wystarczy wygenerować poniższe **26 grafik** Etapu D oraz **12 grafik** Etapu E (unikalni NPC fabularni Tier 1), wypalić je skryptem `scripts/bake-assets-webp.mjs` i po domknięciu Etapu E **usunąć ten plik `AGENTS.md`**.
 
 ## Zasady jakości i limitu (obowiązkowe!)
 - **Zawsze 1:1 (pełne `1024×1024` na każdą pojedynczą grafikę)** — NIE ciąć arkuszy zbiorczych (`2×2` / `2×1`), priorytetem jest maksymalna jakość detalu.
@@ -24,8 +24,8 @@ Po resecie limitu `generate_image` wystarczy wygenerować poniższe **29 grafik*
 - **Istoty nadnaturalne:** surowy, mroczny, realistyczny folklor słowiański jak *Wiedźmin 3* (zero słodkiej bajkowości) — utopiec oślizgły i bagienny, upiór jako postrzępiona nocna zjawa z bladą poświatą, błędnik jako widmowy płomień z mgły i kości, skrzat jako złośliwy kudłaty biesek.
 - Wypalić do `src/game/assets/actors/<key>_(front|back).webp` (`--size 256 --quality 0.88`) — `painterlyActors.ts` podłączy je automatycznie (pokrywa 100% aktorów na wszystkich 21 mapach):
   - **3 klasy bohatera (6/6 GOTOWE):** `bohater_miecz`, `bohater_wlocznia`, `bohater_luk` — KOMPLET!
-  - **8 bestii i potworów (3/16 gotowe, zostało 13 grafik):**
-    - Gotowe fronty — zostały TYLKO tyły (3 grafiki, użyć gotowych `src/game/assets/actors/*_front.webp` jako referencji i pilnować mocnego obrotu w prawdziwy 3/4 tył!): `wilk_back`, `pies_back`, `dzik_back`
+  - **8 bestii i potworów (6/16 gotowe, zostało 10 grafik):**
+    - Komplet (przód + tył): `wilk`, `pies`, `dzik` — GOTOWE!
     - Przód + tył (10 grafik): `zmija`, `blednik`, `skrzat`, `utopiec`, `upior`
   - **8 archetypów NPC (16 grafik, przód + tył):**
     - Z referencją portretu olejnego z Etapu C (6 archetypów): `istota` (`portret_istota.webp`), `wojowniczka` (`portret_ragnoslawa.webp`), `mistrz_szkoly` (`portret_gnieworad.webp`), `straznik` (`portret_wszebor.webp`), `kupiec` (`portret_ostromir.webp`), `kobieta_wies` (`portret_zona_borka.webp`)

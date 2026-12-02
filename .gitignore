@@ -7,3 +7,4 @@ __pycache__/
 *.local
 test-results/
 .playwright-results/
+docs/grafiki/

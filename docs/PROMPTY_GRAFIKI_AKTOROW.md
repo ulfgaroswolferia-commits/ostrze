@@ -1,6 +1,6 @@
 # Lista grafik do wygenerowania i gotowe prompty — Ostrze 2.5D (Etap D + Etap E)
 
-Łącznie do wygenerowania zostało **41 pojedynczych grafik** (29 z Etapu D + 12 z Etapu E).  
+Łącznie do wygenerowania zostało **38 pojedynczych grafik** (26 z Etapu D + 12 z Etapu E; `wilk_back`, `pies_back`, `dzik_back` są już ✅ wypalone i wdrożone!).  
 Wszystkie matchery i auto-loader `import.meta.glob` w `src/game/assets/painterlyActors.ts` są już w 100% gotowe — po wrzuceniu wypalonych plików `.webp` gra podłączy je automatycznie.
 
 ---
@@ -74,7 +74,7 @@ Consistent hand-painted 2D isometric dark-fantasy CRPG game sprite art style (Wa
 
 ## 3. Etap D — Bestie i potwory (13 grafik)
 
-### 3.1. Brakujące tyły do gotowych frontów (3 grafiki)
+### 3.1. Brakujące tyły do gotowych frontów (3 grafiki — ✅ GOTOWE I WDROŻONE!)
 
 #### 1. `wilk_back.webp`
 - **Plik docelowy:** `src/game/assets/actors/wilk_back.webp`
