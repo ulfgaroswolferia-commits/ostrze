@@ -27,6 +27,8 @@ import {
   type LabelRect
 } from '@ulf/renderer/sceneMotion';
 import {
+  IDLE_ALIVE_FRAME_COUNT,
+  synthesizeArticulatedActorAtlas,
   synthesizeArticulatedActorFrames,
   synthesizeSpriteNormalMap
 } from '@ulf/renderer/painterlySpriteAnimator';
@@ -450,5 +452,44 @@ describe('2.5D Living World & Combat Game Feel (sceneMotion)', () => {
 
     const normal = synthesizeSpriteNormalMap(quadFrames[1], w, h);
     expect(normal.length).toBe(src.length);
+  });
+
+  it('synthesizes layered living-idle and combat poses (wind-up, strike, hit recoil) for quadrupeds and humanoids', () => {
+    const w = 40;
+    const h = 40;
+    const src = new Uint8ClampedArray(w * h * 4);
+    for (let y = 8; y < 34; y++) {
+      for (let x = 8; x < 32; x++) {
+        const i = (y * w + x) * 4;
+        src[i] = 150;
+        src[i + 1] = 125;
+        src[i + 2] = 105;
+        src[i + 3] = 255;
+      }
+    }
+
+    const diffBuffers = (a: Uint8ClampedArray, b: Uint8ClampedArray): number => {
+      let sum = 0;
+      for (let i = 3; i < a.length; i += 4) {
+        sum += Math.abs(a[i] - b[i]);
+      }
+      return sum;
+    };
+
+    for (const archetype of ['quadruped', 'humanoid', 'slither', 'hover'] as const) {
+      const atlas = synthesizeArticulatedActorAtlas(src, w, h, archetype);
+      expect(atlas.walkFrames).toHaveLength(12);
+      expect(atlas.idleFrames).toHaveLength(IDLE_ALIVE_FRAME_COUNT);
+      expect(atlas.idleFrames[0]).toEqual(src);
+      expect(atlas.attackWindup.length).toBe(src.length);
+      expect(atlas.attackStrike.length).toBe(src.length);
+      expect(atlas.hitRecoil.length).toBe(src.length);
+
+      // Combat poses must visibly articulate away from neutral idle and from each other
+      expect(diffBuffers(atlas.attackWindup, src)).toBeGreaterThan(500);
+      expect(diffBuffers(atlas.attackStrike, src)).toBeGreaterThan(500);
+      expect(diffBuffers(atlas.hitRecoil, src)).toBeGreaterThan(500);
+      expect(diffBuffers(atlas.attackWindup, atlas.attackStrike)).toBeGreaterThan(500);
+    }
   });
 });
