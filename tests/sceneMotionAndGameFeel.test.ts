@@ -483,13 +483,16 @@ describe('2.5D Living World & Combat Game Feel (sceneMotion)', () => {
       expect(atlas.idleFrames[0]).toEqual(src);
       expect(atlas.attackWindup.length).toBe(src.length);
       expect(atlas.attackStrike.length).toBe(src.length);
+      expect(atlas.attackFollowThrough.length).toBe(src.length);
       expect(atlas.hitRecoil.length).toBe(src.length);
 
       // Combat poses must visibly articulate away from neutral idle and from each other
       expect(diffBuffers(atlas.attackWindup, src)).toBeGreaterThan(500);
       expect(diffBuffers(atlas.attackStrike, src)).toBeGreaterThan(500);
+      expect(diffBuffers(atlas.attackFollowThrough, src)).toBeGreaterThan(250);
       expect(diffBuffers(atlas.hitRecoil, src)).toBeGreaterThan(500);
       expect(diffBuffers(atlas.attackWindup, atlas.attackStrike)).toBeGreaterThan(500);
+      expect(diffBuffers(atlas.attackStrike, atlas.attackFollowThrough)).toBeGreaterThan(250);
     }
   });
 });
