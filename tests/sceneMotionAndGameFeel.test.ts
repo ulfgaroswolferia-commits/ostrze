@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   classifyCombatImpact,
+  computeActorLocomotionPose,
   computeArcanePulseScale,
   computeAttackLungeTransform,
   computeDeathCollapsePose,
@@ -10,13 +11,19 @@ import {
   computeHitRecoilTransform,
   computeHoverFloatTransform,
   computeIdleBreathingTransform,
+  computeIdleSecondarySway,
   computePropReactionTransform,
+  computeStopSettleTransform,
   computeTelegraphAnticipationPose,
+  computeTurnPivotScaleX,
   computeWalkStrideTransform,
   computeWindSwaySkew,
   isHoveringActor,
   isNpcNameCoveredBySpeechMarker,
+  resolveActorMotionArchetype,
   resolveNonOverlappingLabelPosition,
+  STOP_SETTLE_DURATION_SEC,
+  TURN_PIVOT_DURATION_SEC,
   type LabelRect
 } from '@ulf/renderer/sceneMotion';
 import { OstrzeEngineState } from '../src/engine-bridge/OstrzeEngineState';
@@ -283,5 +290,124 @@ describe('2.5D Living World & Combat Game Feel (sceneMotion)', () => {
     const howl = computeTelegraphAnticipationPose('terror_howl', 0.5, false);
     expect(cleave.scaleY).toBeLessThan(0.96);
     expect(howl.scaleY).toBeGreaterThan(1.04);
+  });
+
+  it('computes fluid 2.5D locomotion pose with forward lean, stop-settle, turn-pivot, and idle sway', () => {
+    // Walking right -> negative skewX leans upper body forward (+X)
+    const walkRight = computeActorLocomotionPose(1.0, 1.0, 1.0, false, true, false);
+    const walkLeft = computeActorLocomotionPose(1.0, -1.0, 1.0, false, true, false);
+    const walkBlendHalf = computeActorLocomotionPose(1.0, 1.0, 0.5, false, true, false);
+    const walkReduced = computeActorLocomotionPose(1.0, 1.0, 1.0, false, true, true);
+
+    expect(walkRight.skewX).toBeLessThan(0);
+    expect(walkLeft.skewX).toBeGreaterThan(0);
+    expect(Math.abs(walkRight.offsetX)).toBeGreaterThan(0.5);
+    expect(walkRight.offsetY).toBeLessThan(-2.5);
+    expect(Math.abs(walkBlendHalf.offsetY)).toBeLessThan(Math.abs(walkRight.offsetY));
+    expect(walkReduced).toEqual({
+      offsetX: 0,
+      offsetY: 0,
+      scaleX: 1,
+      scaleY: 1,
+      rotation: 0,
+      skewX: 0
+    });
+
+    // Stop-settle applies landing knee squash & forward inertia, then settles cleanly to neutral
+    const settleMid = computeStopSettleTransform(STOP_SETTLE_DURATION_SEC * 0.35, 1.0, false);
+    const settleDone = computeStopSettleTransform(STOP_SETTLE_DURATION_SEC, 1.0, false);
+    const settleReduced = computeStopSettleTransform(STOP_SETTLE_DURATION_SEC * 0.35, 1.0, true);
+    expect(settleMid.scaleY).toBeLessThan(0.99);
+    expect(settleMid.scaleX).toBeGreaterThan(1.01);
+    expect(settleMid.skewX).toBeLessThan(0);
+    expect(settleDone).toEqual({ offsetY: 0, scaleX: 1, scaleY: 1, skewX: 0 });
+    expect(settleReduced).toEqual({ offsetY: 0, scaleX: 1, scaleY: 1, skewX: 0 });
+
+    // Turn pivot squeezes horizontally on facing flip, settles to 1.0
+    const pivotStart = computeTurnPivotScaleX(0, false);
+    const pivotMid = computeTurnPivotScaleX(TURN_PIVOT_DURATION_SEC * 0.5, false);
+    const pivotDone = computeTurnPivotScaleX(TURN_PIVOT_DURATION_SEC, false);
+    expect(pivotStart).toBeCloseTo(0.64, 2);
+    expect(pivotMid).toBeGreaterThan(pivotStart);
+    expect(pivotDone).toBe(1.0);
+    expect(computeTurnPivotScaleX(0, true)).toBe(1.0);
+
+    // Idle secondary sway: alive weight shift in exploration, forward lean in combat/stealth
+    const idleCalm = computeIdleSecondarySway('hero', 0.9, false, false, 1, false);
+    const idleCombat = computeIdleSecondarySway('hero', 0.9, true, false, 1, false);
+    const idleStealth = computeIdleSecondarySway('hero', 0.9, false, true, 1, false);
+    expect(Math.abs(idleCalm.skewX)).toBeGreaterThan(0);
+    expect(idleCombat.skewX).toBeLessThan(0);
+    expect(idleStealth.skewX).toBeLessThan(-0.03);
+    expect(computeIdleSecondarySway('hero', 0.9, true, false, 1, true)).toEqual({
+      skewX: 0,
+      rotation: 0
+    });
+  });
+
+  it('carries step distance smoothly across tile boundaries with momentum ramp-up', () => {
+    const engine = new OstrzeEngineState();
+    engine.registerCustomScene(createBrzezinaYardScene({ sparingHostile: false }));
+    engine.loadCustomScene('brzezina_dziedziniec');
+
+    const startX = engine.player.tileX;
+    const startY = engine.player.tileY;
+    const targetX = startX + 3;
+    const targetY = startY;
+    const moved = engine.commandPlayerMoveTo(targetX, targetY);
+    expect(moved).toBe(true);
+    expect(engine.player.isMoving).toBe(true);
+
+    // Advance in realistic 60fps steps and verify momentum ramps up and reaches exact destination cleanly
+    let sawPartialMomentum = false;
+    let sawFullMomentum = false;
+    for (let i = 0; i < 120 && engine.player.isMoving; i++) {
+      engine.update(1 / 60);
+      const m = engine.player.moveMomentum ?? 0;
+      if (m > 0.5 && m < 0.95) sawPartialMomentum = true;
+      if (m >= 0.99) sawFullMomentum = true;
+    }
+
+    expect(sawPartialMomentum).toBe(true);
+    expect(sawFullMomentum).toBe(true);
+    expect(engine.player.isMoving).toBe(false);
+    expect(engine.player.tileX).toBe(targetX);
+    expect(engine.player.tileY).toBe(targetY);
+  });
+
+  it('classifies NPCs, beasts, monsters, spirits, and bosses into distinct locomotion archetypes', () => {
+    expect(resolveActorMotionArchetype('enemy_wilk_1', 'Dziki Wilk')).toBe('quadruped');
+    expect(resolveActorMotionArchetype('enemy_dzik_1', 'Odyniec')).toBe('quadruped');
+    expect(resolveActorMotionArchetype('npc_pies_burek', 'Burek')).toBe('quadruped');
+    expect(resolveActorMotionArchetype('enemy_zmija_1', 'Żmija Leśna')).toBe('slither');
+    expect(resolveActorMotionArchetype('enemy_skrzat_1', 'Skrzat Bagienny')).toBe('skitter');
+    expect(resolveActorMotionArchetype('enemy_utopiec_1', 'Utopiec')).toBe('shamble');
+    expect(resolveActorMotionArchetype('enemy_blednik_1', 'Błędnik')).toBe('hover');
+    expect(resolveActorMotionArchetype('npc_istota', 'Istota zza Gwiazd')).toBe('hover');
+    expect(
+      resolveActorMotionArchetype('enemy_herszt', 'Herszt Zbójów', { isBossOrElite: true })
+    ).toBe('heavy_boss');
+    expect(resolveActorMotionArchetype('npc_ostromir', 'Kupiec Ostromir')).toBe('humanoid');
+
+    // Slither stays glued to ground (offsetY === 0) with strong lateral wave
+    const viper = computeActorLocomotionPose(0.7, 1, 1, false, true, false, 'slither');
+    expect(viper.offsetY).toBe(0);
+    expect(Math.abs(viper.offsetX)).toBeGreaterThan(1.5);
+
+    // Skitter hops higher than heavy boss march
+    const skrzat = computeActorLocomotionPose(0.74, 1, 1, false, true, false, 'skitter');
+    const boss = computeActorLocomotionPose(1.25, 1, 1, false, true, false, 'heavy_boss');
+    expect(skrzat.offsetY).toBeLessThan(boss.offsetY);
+
+    // Heavy boss has heavier stop-settle squash than humanoid; slither has zero vertical squash
+    const bossSettle = computeStopSettleTransform(STOP_SETTLE_DURATION_SEC * 0.35, 1, false, 'heavy_boss');
+    const humanSettle = computeStopSettleTransform(STOP_SETTLE_DURATION_SEC * 0.35, 1, false, 'humanoid');
+    const viperSettle = computeStopSettleTransform(STOP_SETTLE_DURATION_SEC * 0.35, 1, false, 'slither');
+    expect(bossSettle.scaleY).toBeLessThan(humanSettle.scaleY);
+    expect(viperSettle.offsetY).toBe(0);
+
+    // Hovering spirits lean smoothly into their glide direction
+    const wispMovingRight = computeHoverFloatTransform('enemy_blednik_1', 0.9, true, false, 1);
+    expect(wispMovingRight.skewX).toBeLessThan(-0.05);
   });
 });
