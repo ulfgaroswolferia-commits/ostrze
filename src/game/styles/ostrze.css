@@ -8261,3 +8261,137 @@ button,
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
   }
 }
+
+/* ============================================================================
+   Slavic Obsidian & Parchment Loading Curtain (Boot / Chapter / Map Transition)
+   ============================================================================ */
+.ostrze-loading-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(196, 152, 78, 0.14), rgba(11, 13, 18, 0.96) 62%),
+    linear-gradient(180deg, #0b0d12 0%, #12100d 55%, #090b10 100%);
+  opacity: 1;
+  transition: opacity 0.22s ease-out;
+}
+
+.ostrze-loading-curtain[data-loading-mode='travel'] {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(196, 152, 78, 0.1), rgba(10, 12, 16, 0.9) 65%);
+}
+
+.ostrze-loading-curtain.is-fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ostrze-loading-curtain.is-hidden {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ostrze-loading-card {
+  width: min(460px, 100%);
+  padding: 28px 30px 24px;
+  border-radius: 12px;
+  border: 1px solid rgba(206, 162, 86, 0.42);
+  background:
+    linear-gradient(180deg, rgba(28, 23, 18, 0.94), rgba(16, 14, 12, 0.97));
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(246, 225, 180, 0.16);
+  text-align: center;
+  color: #f3e6cc;
+}
+
+.ostrze-loading-sigil {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 175, 55, 0.36);
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.16), rgba(16, 14, 12, 0.5));
+  color: #e4bd67;
+  animation: ostrze-sigil-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes ostrze-sigil-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 14px rgba(212, 175, 55, 0.18);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 24px rgba(212, 175, 55, 0.34);
+  }
+}
+
+.ostrze-loading-kicker {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.24em;
+  color: rgba(218, 178, 102, 0.78);
+  margin-bottom: 6px;
+}
+
+.ostrze-loading-title {
+  margin: 0 0 6px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(1.18rem, 2.5vw, 1.45rem);
+  font-weight: 700;
+  color: #f8e9c8;
+  letter-spacing: 0.04em;
+}
+
+.ostrze-loading-subtitle {
+  margin: 0 0 16px;
+  font-family: 'Lora', Georgia, serif;
+  font-size: 0.9rem;
+  color: rgba(226, 214, 190, 0.8);
+}
+
+.ostrze-loading-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.ostrze-loading-bar-fill {
+  width: 24%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a67c2e 0%, #f0c96c 65%, #fae3a8 100%);
+  box-shadow: 0 0 12px rgba(240, 201, 108, 0.45);
+  transition: width 0.25s ease-out;
+}
+
+.ostrze-loading-tip {
+  margin: 0;
+  font-family: 'Lora', Georgia, serif;
+  font-style: italic;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: rgba(212, 196, 166, 0.74);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ostrze-loading-curtain,
+  .ostrze-loading-bar-fill {
+    transition: none;
+  }
+  .ostrze-loading-sigil {
+    animation: none;
+  }
+}

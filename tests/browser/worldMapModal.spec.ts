@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test('Interactive world map opens with [M], switches regions, selects pins, and travels in Act II', async ({
   page
 }) => {
+  test.setTimeout(60_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -18,7 +19,8 @@ test('Interactive world map opens with [M], switches regions, selects pins, and 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/?chapter=2&phenomenon=mgla_ciszy');
   const introButton = page.locator('[data-action="narrative-next"]');
-  await expect(introButton).toBeVisible();
+  await expect(introButton).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-loading-curtain="visible"]')).toHaveCount(0);
   await introButton.click();
   await expect(page.locator('#viewport-container canvas')).toBeVisible();
 
@@ -39,8 +41,9 @@ test('Interactive world map opens with [M], switches regions, selects pins, and 
   await expect(detail).toBeVisible();
   await detail.locator('[data-travel-dest="kapliczka_rozstaje"]').click();
 
-  // Modal closes and we arrive at Kapliczka na Rozstajach
+  // Modal closes, travel curtain settles cleanly, and we arrive at Kapliczka na Rozstajach
   await expect(modal).toHaveCount(0);
+  await expect(page.locator('[data-loading-curtain="visible"]')).toHaveCount(0, { timeout: 5000 });
   await expect(page.locator('.ostrze-hub-bar')).toContainText('Kapliczka');
 
   // Re-open with [M] on mobile viewport and verify no horizontal overflow

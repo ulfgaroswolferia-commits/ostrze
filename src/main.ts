@@ -30,6 +30,7 @@ import {
   resolveChapterFromQuery,
   type IChapterDirector
 } from './game/scenes/chapterRegistry';
+import { ChapterPreloader } from './game/scenes/chapterPreloader';
 import { PrologueDirector, type ProloguePhase } from './game/scenes/PrologueDirector';
 import {
   clearOstrzeSave,
@@ -44,6 +45,7 @@ import {
   type OstrzeSavePayload
 } from './game/state/saveManager';
 import { OstrzeModalUi } from './game/ui/OstrzeModalUi';
+import { LoadingCurtainView } from './game/ui/loadingCurtainView';
 import { hasValidAuthSession, isServerAuthGateRequired } from './game/auth/authService';
 import { ChronicleUxController } from './game/ui/chronicleUxController';
 import { CombatFeelOverlay } from './game/ui/combatFeelOverlay';
@@ -77,7 +79,24 @@ async function bootstrapOstrze(): Promise<void> {
     isDevMode || params.get('devTeleport') === '1' || params.get('teleport') === '1';
   const startChapter = params.get('chapter');
   const startPhenomenon = params.get('phenomenon');
+  const initialBootChapter = resolveChapterFromQuery(startChapter);
 
+  const loadingCurtain = new LoadingCurtainView({ isDevFast: isDevMode });
+  const chapterPreloader = new ChapterPreloader();
+  let isDevTeleportInFlight = false;
+  let lastLoadedSceneId: string | null = null;
+
+  if (!isDevMode) {
+    const bootDesc = getChapterDescriptor(initialBootChapter);
+    loadingCurtain.show({
+      title: bootDesc.devLabel,
+      subtitle: 'Przygotowanie świata 2.5D…',
+      progress: 20,
+      mode: 'boot'
+    });
+  }
+
+  try {
   const engine = new OstrzeEngineState();
 
   let hud: HudOverlay | null = null;
@@ -311,7 +330,7 @@ async function bootstrapOstrze(): Promise<void> {
         waitUntilHour(prologue.state, hour, prologue.data);
         syncWorldLighting(prologue.state, prologue.data, engine);
         if (activeChapter === 'chapter1' && prologue.state.world.location === 'stary_mlyn') {
-          chapter1.enterStaryMlyn();
+          (directorCache.chapter1 as Chapter1DirectorType | undefined)?.enterStaryMlyn();
         } else {
           refreshActiveChapterUi();
         }
@@ -391,23 +410,18 @@ async function bootstrapOstrze(): Promise<void> {
 
   const baseOnSceneLoaded = engine.onSceneLoaded;
   engine.onSceneLoaded = (sceneId) => {
+    const isMapChange = lastLoadedSceneId !== null && lastLoadedSceneId !== sceneId;
+    lastLoadedSceneId = sceneId;
+    if (isMapChange && !isDevMode && !isDevTeleportInFlight && !loadingCurtain.isVisible()) {
+      const locMeta = OSTRZE_LOCATIONS.find((l) => l.id === sceneId);
+      loadingCurtain.pulseMapTransition(locMeta?.name ?? 'Szlak Ostrza', 'Podróż szlakiem…');
+    }
     baseOnSceneLoaded?.(sceneId);
     syncWorldLighting(prologue.state, prologue.data, engine);
   };
 
-  const { Chapter1Director } = await import('./game/scenes/Chapter1Director');
-  const chapter1 = new Chapter1Director({
-    engine,
-    state: prologue.state,
-    rng: prologue.rng,
-    ui: modalUi,
-    data: prologue.data,
-    onUiRefresh: refreshUi
-  });
-
   const directorCache: Partial<Record<ChapterId, IChapterDirector>> = {
-    prologue,
-    chapter1
+    prologue
   };
 
   const wireCommonDirectorCallbacks = (dir: IChapterDirector): void => {
@@ -419,7 +433,45 @@ async function bootstrapOstrze(): Promise<void> {
     dir.onDefeatToPrologue = returnToPrologueStart;
   };
 
+  type Chapter1DirectorType = import('./game/scenes/Chapter1Director').Chapter1Director;
   type Chapter2DirectorType = import('./game/scenes/Chapter2Director').Chapter2Director;
+
+  const ensureChapter1 = async (): Promise<Chapter1DirectorType> => {
+    const existing = directorCache.chapter1 as Chapter1DirectorType | undefined;
+    if (existing) return existing;
+    const { Chapter1Director } = await import('./game/scenes/Chapter1Director');
+    const ch1 = new Chapter1Director({
+      engine,
+      state: prologue.state,
+      rng: prologue.rng,
+      ui: modalUi,
+      data: prologue.data,
+      onUiRefresh: refreshUi
+    });
+    wireCommonDirectorCallbacks(ch1);
+    ch1.onChapter1Completed = () => {
+      void loadingCurtain.runWithTransition(
+        {
+          title: 'Akt II — Osada Głuszec',
+          subtitle: 'Przekraczanie Kamiennej Przełęczy…',
+          progress: 32,
+          mode: 'chapter'
+        },
+        async (updateProgress) => {
+          const ch2 = await ensureChapter2();
+          updateProgress(84, 'Przygotowanie Osady Głuszec…');
+          activeChapter = 'chapter2';
+          ch2.enterGluszec();
+          performSave(true);
+          refreshUi();
+          if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter2');
+        }
+      );
+    };
+    directorCache.chapter1 = ch1;
+    return ch1;
+  };
+
   const ensureChapter2 = async (): Promise<Chapter2DirectorType> => {
     const existing = directorCache.chapter2 as Chapter2DirectorType | undefined;
     if (existing) return existing;
@@ -442,11 +494,12 @@ async function bootstrapOstrze(): Promise<void> {
   const ensureChapterDirector = async (chapterId: ChapterId): Promise<IChapterDirector> => {
     const existing = directorCache[chapterId];
     if (existing) return existing;
+    if (chapterId === 'chapter1') return ensureChapter1();
     if (chapterId === 'chapter2') return ensureChapter2();
     return prologue;
   };
 
-  let activeChapter: ChapterId = resolveChapterFromQuery(startChapter);
+  let activeChapter: ChapterId = initialBootChapter;
 
   const getActiveDirector = (): IChapterDirector | undefined => directorCache[activeChapter];
   const refreshActiveChapterUi = (): void => {
@@ -502,26 +555,38 @@ async function bootstrapOstrze(): Promise<void> {
 
   const applyLoadedPayload = async (loaded: OstrzeSavePayload): Promise<boolean> => {
     try {
-      // Load lazy chapter module BEFORE mutating live game state so failures stay atomic.
-      const targetDirector = await ensureChapterDirector(loaded.chapter);
-      const clonedState = JSON.parse(JSON.stringify(loaded.state)) as typeof prologue.state;
-      Object.assign(prologue.state, clonedState);
-      prologue.rng.setState(clonedState.rngState);
-      modalUi.resetShopStock();
-      for (const dir of Object.values(directorCache)) {
-        dir?.resetRuntimeState?.();
-      }
-      activeChapter = loaded.chapter;
-      if (loaded.chapter === 'prologue') {
-        prologue.restoreFromSave(
-          (loaded.prologueStep as ProloguePhase) ?? 'brzezina_gnieworad',
-          loaded.sceneId
-        );
-      } else {
-        targetDirector.restoreFromSave(loaded.sceneId);
-        refreshUi();
-      }
-      return true;
+      return await loadingCurtain.runWithTransition(
+        {
+          title: getChapterDescriptor(loaded.chapter).devLabel,
+          subtitle: 'Wczytywanie zapisu kroniki…',
+          progress: 34,
+          mode: 'chapter'
+        },
+        async (updateProgress) => {
+          // Load lazy chapter module BEFORE mutating live game state so failures stay atomic.
+          const targetDirector = await ensureChapterDirector(loaded.chapter);
+          updateProgress(80, 'Odtwarzanie stanu świata…');
+          const clonedState = JSON.parse(JSON.stringify(loaded.state)) as typeof prologue.state;
+          Object.assign(prologue.state, clonedState);
+          prologue.rng.setState(clonedState.rngState);
+          modalUi.resetShopStock();
+          for (const dir of Object.values(directorCache)) {
+            dir?.resetRuntimeState?.();
+          }
+          activeChapter = loaded.chapter;
+          if (loaded.chapter === 'prologue') {
+            prologue.restoreFromSave(
+              (loaded.prologueStep as ProloguePhase) ?? 'brzezina_gnieworad',
+              loaded.sceneId
+            );
+          } else {
+            targetDirector.restoreFromSave(loaded.sceneId);
+            refreshUi();
+          }
+          if (!isDevMode) chapterPreloader.scheduleNextAfter(loaded.chapter);
+          return true;
+        }
+      );
     } catch (error) {
       console.error('Failed to restore loaded save payload:', error);
       modalUi.showToast('Nie udało się wczytać zapisu gry.', 'info');
@@ -590,7 +655,6 @@ async function bootstrapOstrze(): Promise<void> {
   };
 
   wireCommonDirectorCallbacks(prologue);
-  wireCommonDirectorCallbacks(chapter1);
 
   const ensureDevTestCharacter = (): void => {
     if (prologue.state.character) return;
@@ -628,6 +692,7 @@ async function bootstrapOstrze(): Promise<void> {
     modalUi.closeAll();
     if (!prologue.state.character) ensureDevTestCharacter();
 
+    isDevTeleportInFlight = true;
     void ensureChapterDirector(location.chapter)
       .then((targetDir) => {
         engine.syncFromOstrzeState(prologue.state, prologue.data);
@@ -647,6 +712,9 @@ async function bootstrapOstrze(): Promise<void> {
           `Nie udało się załadować ${getChapterDescriptor(location.chapter).shortLabel}.`,
           'info'
         );
+      })
+      .finally(() => {
+        isDevTeleportInFlight = false;
       });
   };
 
@@ -738,18 +806,23 @@ async function bootstrapOstrze(): Promise<void> {
   });
 
   prologue.onPrologueCompleted = () => {
-    activeChapter = 'chapter1';
-    chapter1.enterWilczyBrod();
-    performSave(true);
-  };
-
-  chapter1.onChapter1Completed = () => {
-    void ensureChapter2().then((ch2) => {
-      activeChapter = 'chapter2';
-      ch2.enterGluszec();
-      performSave(true);
-      refreshUi();
-    });
+    void loadingCurtain.runWithTransition(
+      {
+        title: 'Akt I — Wilczy Bród',
+        subtitle: 'Wkraczanie na Pogórze…',
+        progress: 34,
+        mode: 'chapter'
+      },
+      async (updateProgress) => {
+        const ch1 = await ensureChapter1();
+        updateProgress(84, 'Otwieranie Strażnicy Wilczy Bród…');
+        activeChapter = 'chapter1';
+        ch1.enterWilczyBrod();
+        performSave(true);
+        refreshUi();
+        if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter1');
+      }
+    );
   };
 
   const helpFab = document.createElement('button');
@@ -1272,8 +1345,10 @@ async function bootstrapOstrze(): Promise<void> {
     engine.loadCustomScene('brzezina_dziedziniec');
     engine.addLog('Tryb deweloperski (?dev=1): załadowano scenę Brzezina — Dziedziniec.', 'info');
   } else if (activeChapter !== 'prologue') {
+    loadingCurtain.setProgress(62, 'Wczytywanie rozdziału…');
     ensureDevTestCharacter();
     const targetDir = await ensureChapterDirector(activeChapter);
+    loadingCurtain.setProgress(90, 'Inicjalizacja sceny…');
     targetDir.enterDefaultScene?.();
   } else {
     const showWelcome = (): void => {
@@ -1414,6 +1489,12 @@ async function bootstrapOstrze(): Promise<void> {
   }, 7800);
 
   refreshUi();
+  if (!isDevMode) {
+    chapterPreloader.scheduleNextAfter(activeChapter);
+  }
+  } finally {
+    loadingCurtain.hide(isDevMode);
+  }
 }
 
 bootstrapOstrze().catch((err) => {

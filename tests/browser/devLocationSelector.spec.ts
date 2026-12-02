@@ -9,58 +9,76 @@ const SCREENSHOT_LOCATIONS = new Set([
   'bagna_szarej_wody'
 ]);
 
-test('DEV selector visits all 21 Prologue, Act I, and Act II maps with zero errors and no auto-save', async ({
-  page
-}, testInfo) => {
-  test.setTimeout(180_000);
-  const pageErrors: string[] = [];
-  const consoleErrors: string[] = [];
-  page.on('pageerror', (error) => pageErrors.push(error.message));
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') {
-      const txt = msg.text();
-      if (!txt.toLowerCase().includes('audiocontext')) {
-        consoleErrors.push(txt);
+const CHAPTER_GROUPS = [
+  { label: 'Prolog', prefix: 'Prolog' },
+  { label: 'Akt I', prefix: 'Akt I —' },
+  { label: 'Akt II', prefix: 'Akt II —' }
+] as const;
+
+for (const group of CHAPTER_GROUPS) {
+  test(`DEV selector visits all ${group.label} maps with zero errors and no auto-save`, async ({
+    page
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        const txt = msg.text();
+        if (!txt.toLowerCase().includes('audiocontext')) {
+          consoleErrors.push(txt);
+        }
       }
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/?dev=1');
+    const canvas = page.locator('#viewport-container canvas');
+    await expect(canvas).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-loading-curtain="visible"]')).toHaveCount(0);
+
+    await page.locator('[data-action="toggle-dev-selector"]').click();
+    const selector = page.locator('[data-action="dev-scene-select"]');
+    await expect(selector.locator('option')).toHaveCount(21);
+
+    const locations = await selector.locator('option').evaluateAll(
+      (options, prefix) =>
+        options
+          .filter((option) => (option.textContent ?? '').startsWith(prefix))
+          .map((option) => (option as HTMLOptionElement).value),
+      group.prefix
+    );
+    expect(locations.length).toBeGreaterThan(0);
+
+    let previousLocationId: string | null = null;
+    for (const locationId of locations) {
+      if (!(await selector.isVisible())) {
+        await page.locator('[data-action="toggle-dev-selector"]').click();
+      }
+      const activeSelector = page.locator('[data-action="dev-scene-select"]');
+      if (previousLocationId) await expect(activeSelector).toHaveValue(previousLocationId);
+      await activeSelector.selectOption(locationId);
+      await expect(page.locator('.ostrze-toast').filter({ hasText: 'DEV: teleport' }).last()).toBeVisible();
+      await expect(canvas).toBeVisible();
+      const box = await canvas.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThan(200);
+      expect(box?.height ?? 0).toBeGreaterThan(200);
+      await expect(page.locator('.ostrze-overlay')).toHaveCount(0);
+      await expect(page.locator('[data-loading-curtain="visible"]')).toHaveCount(0);
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('ostrze_25d_save_v1'))).toBeNull();
+
+      if (SCREENSHOT_LOCATIONS.has(locationId)) {
+        await page.waitForTimeout(250);
+        await page.screenshot({
+          path: testInfo.outputPath(`${locationId}.png`),
+          animations: 'disabled'
+        });
+      }
+      previousLocationId = locationId;
     }
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
   });
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/?dev=1');
-  const canvas = page.locator('#viewport-container canvas');
-  await expect(canvas).toBeVisible();
-
-  await page.locator('[data-action="toggle-dev-selector"]').click();
-  const selector = page.locator('[data-action="dev-scene-select"]');
-  await expect(selector.locator('option')).toHaveCount(21);
-
-  const locations = await selector.locator('option').evaluateAll((options) =>
-    options.map((option) => (option as HTMLOptionElement).value)
-  );
-
-  let previousLocationId: string | null = null;
-  for (const locationId of locations) {
-    if (!(await selector.isVisible())) {
-      await page.locator('[data-action="toggle-dev-selector"]').click();
-    }
-    const activeSelector = page.locator('[data-action="dev-scene-select"]');
-    if (previousLocationId) await expect(activeSelector).toHaveValue(previousLocationId);
-    await activeSelector.selectOption(locationId);
-    await expect(page.locator('.ostrze-toast').filter({ hasText: 'DEV: teleport' }).last()).toBeVisible();
-    await expect(canvas).toBeVisible();
-    const box = await canvas.boundingBox();
-    expect(box?.width ?? 0).toBeGreaterThan(200);
-    expect(box?.height ?? 0).toBeGreaterThan(200);
-    await expect(page.locator('.ostrze-overlay')).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('ostrze_25d_save_v1'))).toBeNull();
-
-    if (SCREENSHOT_LOCATIONS.has(locationId)) {
-      await page.waitForTimeout(350);
-      await page.screenshot({ path: testInfo.outputPath(`${locationId}.png`) });
-    }
-    previousLocationId = locationId;
-  }
-
-  expect(pageErrors).toEqual([]);
-  expect(consoleErrors).toEqual([]);
-});
+}
