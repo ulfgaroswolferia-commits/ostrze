@@ -26,6 +26,10 @@ import {
   TURN_PIVOT_DURATION_SEC,
   type LabelRect
 } from '@ulf/renderer/sceneMotion';
+import {
+  synthesizeArticulatedActorFrames,
+  synthesizeSpriteNormalMap
+} from '@ulf/renderer/painterlySpriteAnimator';
 import { OstrzeEngineState } from '../src/engine-bridge/OstrzeEngineState';
 import { createBrzezinaYardScene } from '../src/game/maps/prologueMaps';
 
@@ -409,5 +413,42 @@ describe('2.5D Living World & Combat Game Feel (sceneMotion)', () => {
     // Hovering spirits lean smoothly into their glide direction
     const wispMovingRight = computeHoverFloatTransform('enemy_blednik_1', 0.9, true, false, 1);
     expect(wispMovingRight.skewX).toBeLessThan(-0.05);
+  });
+
+  it('synthesizes 4 articulated limb-deformed animation frames for painterly sprites with untouched idle frame 0', () => {
+    const w = 32;
+    const h = 32;
+    const src = new Uint8ClampedArray(w * h * 4);
+    // Paint a solid body + front leg (lower-right) + hind leg (lower-left)
+    for (let y = 8; y < 30; y++) {
+      for (let x = 6; x < 26; x++) {
+        const i = (y * w + x) * 4;
+        src[i] = 140;
+        src[i + 1] = 120;
+        src[i + 2] = 100;
+        src[i + 3] = 255;
+      }
+    }
+
+    const quadFrames = synthesizeArticulatedActorFrames(src, w, h, 'quadruped');
+    expect(quadFrames).toHaveLength(12);
+    expect(quadFrames[0]).toEqual(src);
+
+    // Frame 3 (+π/2 extended leap) and Frame 9 (-π/2 compressed gather) must differ visibly in the leg region
+    let diff39 = 0;
+    for (let y = 18; y < 30; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = (y * w + x) * 4 + 3;
+        diff39 += Math.abs(quadFrames[3][idx] - quadFrames[9][idx]);
+      }
+    }
+    expect(diff39).toBeGreaterThan(2000);
+
+    const humanFrames = synthesizeArticulatedActorFrames(src, w, h, 'humanoid');
+    expect(humanFrames).toHaveLength(12);
+    expect(humanFrames[0]).toEqual(src);
+
+    const normal = synthesizeSpriteNormalMap(quadFrames[1], w, h);
+    expect(normal.length).toBe(src.length);
   });
 });

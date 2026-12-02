@@ -243,14 +243,17 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(REQUIRED_PAINTERLY_ACTORS.length).toBeGreaterThanOrEqual(12);
 
     // defaultFacing = 'right': N/NE/NW use back view, S/SE/SW/E/W use front view; W/SW/NW mirrorX
+    // True 2:1 diamond isometric screen mapping (screenDx = dx - dy, screenDy = dx + dy):
+    // 0=N (up-right), 1=NE (right), 2=E (down-right), 3=SE (down),
+    // 4=S (down-left), 5=SW (left), 6=W (up-left), 7=NW (up)
     expect(resolveActorSpriteOrientation(0, 'right')).toEqual({ view: 'back', mirrorX: false });
-    expect(resolveActorSpriteOrientation(1, 'right')).toEqual({ view: 'back', mirrorX: false });
+    expect(resolveActorSpriteOrientation(1, 'right')).toEqual({ view: 'front', mirrorX: false });
     expect(resolveActorSpriteOrientation(2, 'right')).toEqual({ view: 'front', mirrorX: false });
     expect(resolveActorSpriteOrientation(3, 'right')).toEqual({ view: 'front', mirrorX: false });
-    expect(resolveActorSpriteOrientation(4, 'right')).toEqual({ view: 'front', mirrorX: false });
+    expect(resolveActorSpriteOrientation(4, 'right')).toEqual({ view: 'front', mirrorX: true });
     expect(resolveActorSpriteOrientation(5, 'right')).toEqual({ view: 'front', mirrorX: true });
-    expect(resolveActorSpriteOrientation(6, 'right')).toEqual({ view: 'front', mirrorX: true });
-    expect(resolveActorSpriteOrientation(7, 'right')).toEqual({ view: 'back', mirrorX: true });
+    expect(resolveActorSpriteOrientation(6, 'right')).toEqual({ view: 'back', mirrorX: true });
+    expect(resolveActorSpriteOrientation(7, 'right')).toEqual({ view: 'back', mirrorX: false });
 
     try {
       registerCustomActorSprite({
