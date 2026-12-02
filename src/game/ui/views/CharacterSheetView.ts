@@ -20,6 +20,12 @@ import {
   summarizeBestiaryProgress
 } from '../../rules/bestiary';
 import {
+  formatUpgradedItemName,
+  getGearUpgradeTier,
+  isForgeMaterialItem
+} from '../../rules/blacksmithing';
+import { findEquipmentSetForItem, getActiveEquipmentSets } from '../../rules/equipmentSets';
+import {
   canPickPerk,
   getAvailablePerks,
   pickPerk,
@@ -484,14 +490,20 @@ export function renderCharacterSheetView(params: {
                 : `<button type="button" class="ostrze-hub-btn ostrze-belt-pin-btn" data-cs-belt-quickpin="${escapeHtml(entry.id)}" title="Przypnij do slotu pasa [${targetBeltSlot + 4}]">+ Pas [${targetBeltSlot + 4}]</button>`
               : '';
             const statPillsHtml = renderItemStatPillsHtml(item, state, data);
+            const upgradeTier = getGearUpgradeTier(state, entry.id);
+            const displayName = formatUpgradedItemName(item?.name ?? entry.id, upgradeTier);
+            const itemSet = findEquipmentSetForItem(entry.id);
+            const isForgeMat = isForgeMaterialItem(entry.id);
             return `
               <div class="ostrze-row ostrze-gear-row">
                 <div style="flex:1;min-width:0;">
                   <div class="ostrze-gear-item-line">
-                    <strong>${escapeHtml(item?.name ?? entry.id)}</strong>
+                    <strong>${escapeHtml(displayName)}</strong>
                     <span class="ostrze-shop-qty ostrze-num">×${entry.qty}</span>
                     ${isEquipped ? '<span class="ostrze-gear-equipped-tag">Założono</span>' : ''}
                     ${pinnedSlotIdx >= 0 ? `<span class="ostrze-gear-belt-tag">Pas ${pinnedSlotIdx + 4}</span>` : ''}
+                    ${itemSet ? `<span class="ostrze-gear-set-tag" title="Element zestawu: ${escapeHtml(itemSet.name)}">🛡️ ${escapeHtml(itemSet.name)}</span>` : ''}
+                    ${isForgeMat ? '<span class="ostrze-gear-forge-tag" title="Surowiec do Kuźni i polowego hartowania">⚒️ Kuźnia</span>' : ''}
                   </div>
                   ${statPillsHtml}
                 </div>
@@ -522,6 +534,42 @@ export function renderCharacterSheetView(params: {
     ...EQUIPMENT_SLOT_META,
     ...extraEquippedSlots
   ];
+  const activeSets = getActiveEquipmentSets(state, data);
+  const hasMasterGearPerk = ch.perks.includes('mistrz_rynsztunku');
+  const activeSetsHtml =
+    activeSets.length > 0
+      ? `
+        <div class="ostrze-sets-box" data-cs-equipment-sets="true">
+          <h4>🛡️ Zestawy ekwipunku</h4>
+          ${activeSets
+            .map((st) => {
+              const hasBonus = st.unlockedTiers.length > 0;
+              const tiersHtml = st.set.tiers
+                .map((tier) => {
+                  const unlocked = st.equippedCount >= tier.piecesRequired;
+                  return `<div class="ostrze-set-tier ${unlocked ? 'is-unlocked' : 'is-locked'}"><strong>(${tier.piecesRequired}/3)</strong> ${escapeHtml(tier.summary)}</div>`;
+                })
+                .join('');
+              return `
+                <div class="ostrze-set-card ${hasBonus ? 'is-active' : ''}">
+                  <div class="ostrze-set-head">
+                    <strong>${escapeHtml(st.set.name)}</strong>
+                    <span class="ostrze-num">${st.equippedCount}/3</span>
+                  </div>
+                  ${tiersHtml}
+                </div>
+              `;
+            })
+            .join('')}
+          ${
+            hasMasterGearPerk && activeSets.some((s) => s.unlockedTiers.length > 0)
+              ? '<div class="ostrze-set-perk-note">★ Mistrz Rynsztunku aktywny: +1 Pancerz, +6 maks. HP</div>'
+              : ''
+          }
+        </div>
+      `
+      : '';
+
   const equippedHtml = `
     <div class="ostrze-equip-slots-grid" data-cs-equip-slots="true">
       ${allEquipmentSlots
@@ -529,6 +577,8 @@ export function renderCharacterSheetView(params: {
           const itemId = state.inventory.equipped[slot];
           const hasItem = typeof itemId === 'string' && itemId.length > 0;
           const item = hasItem ? data.items.find((i) => i.id === itemId) : undefined;
+          const upgradeTier = hasItem ? getGearUpgradeTier(state, itemId) : 0;
+          const equipDisplayName = hasItem ? formatUpgradedItemName(item?.name ?? itemId, upgradeTier) : '';
           const pills = hasItem ? renderItemStatPillsHtml(item, null, data) : '';
           return `
             <div class="ostrze-equip-slot-card ${hasItem ? 'is-filled' : 'is-empty'}" data-equip-slot="${escapeHtml(slot)}">
@@ -536,14 +586,14 @@ export function renderCharacterSheetView(params: {
                 <span class="ostrze-equip-slot-badge">${renderSlavicIcon(icon)}<span>${escapeHtml(label)}</span></span>
                 ${
                   hasItem
-                    ? `<button type="button" class="ostrze-equip-unequip-btn" data-cs-unequip="${escapeHtml(slot)}" aria-label="Zdejmij ${escapeHtml(item?.name ?? itemId)}" title="Zdejmij ${escapeHtml(item?.name ?? itemId)}">Zdejmij</button>`
+                    ? `<button type="button" class="ostrze-equip-unequip-btn" data-cs-unequip="${escapeHtml(slot)}" aria-label="Zdejmij ${escapeHtml(equipDisplayName)}" title="Zdejmij ${escapeHtml(equipDisplayName)}">Zdejmij</button>`
                     : ''
                 }
               </div>
               <div class="ostrze-equip-slot-body">
                 ${
                   hasItem
-                    ? `<strong class="ostrze-equip-slot-name">${escapeHtml(item?.name ?? itemId)}</strong>${pills}`
+                    ? `<strong class="ostrze-equip-slot-name">${escapeHtml(equipDisplayName)}</strong>${pills}`
                     : `<span class="ostrze-equip-slot-empty">Pusty slot</span>`
                 }
               </div>
@@ -885,6 +935,7 @@ export function renderCharacterSheetView(params: {
             <div class="ostrze-panel ostrze-cs-col" data-preserve-scroll="cs-equipped">
               <h3>Założony ekwipunek</h3>
               ${equippedHtml}
+              ${activeSetsHtml}
             </div>
             <div class="ostrze-panel ostrze-cs-col" data-preserve-scroll="cs-bag">
               <h3>Plecak (${state.inventory.items.length})</h3>

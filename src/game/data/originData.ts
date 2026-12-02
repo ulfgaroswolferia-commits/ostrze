@@ -89,14 +89,66 @@ for (const ev of (travelJson as { events?: Array<{ scenes?: Array<{ id: string; 
   }
 }
 
+const CRAFTING_AND_FORGE_ITEMS: ItemDef[] = [
+  {
+    id: 'zlom_stalowy',
+    name: 'Złom stalowy',
+    type: 'material',
+    weight: 0.4,
+    value: 6,
+    description:
+      'Odzyskane z rozłożonego oręża sztabki i okucia. Podstawa hartowania broni i pancerzy w Kuźni oraz przy Ognisku.'
+  }
+];
+
+const CRAFTING_AND_ECONOMY_PERKS: PerkDef[] = [
+  {
+    id: 'kowal_polowy',
+    name: 'Kowal Polowy',
+    description:
+      'Znasz się na stali: usługi w Kuźni są o 25% tańsze, a polowe hartowanie +1 przy Ognisku wymaga wyłącznie złomu stalowego.',
+    requires: { attributes: { krzepa: 6 } },
+    modifiers: { armor: 1 }
+  },
+  {
+    id: 'alchemik_pogorza',
+    name: 'Alchemik Pogórza',
+    description:
+      'Zioła z Pogórza nie mają przed tobą tajemnic: 35% szansy na podwójną porcję (×2) podczas warzenia mikstur w Obozie oraz +10 do Medycyny.',
+    requires: { skills: { medycyna: 30 } },
+    modifiers: { medycyna: 10 }
+  },
+  {
+    id: 'lowca_trofeow',
+    name: 'Łowca Trofeów',
+    description:
+      'Wiesz, jak skórować i sprzedawać zdobycz: +15% wyższa cena sprzedaży trofeów u kupców oraz +1 dodatkowy Złom stalowy przy rozkładaniu sprzętu w Kuźni.',
+    requires: { attributes: { bystrosc: 6 } },
+    modifiers: { handel: 10 }
+  },
+  {
+    id: 'mistrz_rynsztunku',
+    name: 'Mistrz Rynsztunku',
+    description:
+      'Potrafisz wycisnąć maksimum ze zgranego ekwipunku: dowolny aktywny bonus zestawu (2/3 lub 3/3) daje dodatkowo +1 Pancerz i +6 maks. HP.',
+    requires: { level: 3 },
+    modifiers: { carry: 8 }
+  }
+];
+
 export const ORIGIN_DATA: OriginGameData = {
   attributes: attributesJson as unknown as AttributeDef[],
   classes: classesJson as unknown as ClassDef[],
   skills: skillsJson as unknown as SkillDef[],
-  perks: perksJson as unknown as PerkDef[],
+  perks: [...(perksJson as unknown as PerkDef[]), ...CRAFTING_AND_ECONOMY_PERKS],
   effects: effectsJson as unknown as EffectDef[],
   phenomena: phenomenaJson as unknown as PhenomenonDef[],
-  items: [...(itemsJson as unknown as ItemDef[]), ...PROLOGUE_COMPANION_ITEMS, ...RELIKTY_ITEMS],
+  items: [
+    ...(itemsJson as unknown as ItemDef[]),
+    ...PROLOGUE_COMPANION_ITEMS,
+    ...RELIKTY_ITEMS,
+    ...CRAFTING_AND_FORGE_ITEMS
+  ],
   enemies: enemiesJson as unknown as EnemyDef[],
   shops: shopsJson as unknown as ShopDef[],
   quests: questsJson as unknown as QuestDef[],

@@ -1,6 +1,7 @@
 import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
 import { evaluateCondition } from './conditions';
 import { classifyInventoryItem } from './inventoryFilter';
+import { STEEL_SCRAP_ITEM_ID } from './blacksmithing';
 import { getStats } from './stats';
 
 interface ShopRulesConfig {
@@ -129,7 +130,12 @@ export function canSellItemToShop(
     return { ok: false, price: 0, reason: 'Kupiec nie skupuje' };
   }
 
-  const price = getShopSellPrice(item.value ?? 1, shopId, state, data);
+  const basePrice = getShopSellPrice(item.value ?? 1, shopId, state, data);
+  const trophyBonus =
+    item.type === 'material' && state.character?.perks.includes('lowca_trofeow') ? 1.15 : 1;
+  const buyPrice = getShopBuyPrice(item.value ?? 1, shopId, state, data);
+  const boosted = Math.max(1, Math.round(basePrice * trophyBonus));
+  const price = buyPrice <= 1 ? 1 : Math.min(buyPrice - 1, boosted);
   return { ok: true, price };
 }
 
@@ -186,7 +192,7 @@ export function summarizeSellableTrophies(
   const itemIds: string[] = [];
 
   for (const entry of state.inventory.items) {
-    if (entry.qty <= 0) continue;
+    if (entry.qty <= 0 || entry.id === STEEL_SCRAP_ITEM_ID) continue;
     const item = data.items.find((i) => i.id === entry.id);
     if (!item || item.type === 'quest') continue;
     if (classifyInventoryItem(item) !== 'other') continue;

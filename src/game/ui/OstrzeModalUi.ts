@@ -22,6 +22,17 @@ import {
   summarizeSellableTrophies
 } from '../rules/shopEconomy';
 import {
+  canSalvageGearItem,
+  canUpgradeGear,
+  formatUpgradedItemName,
+  getGearUpgradeTier,
+  isSmithShop,
+  isUpgradeableGear,
+  salvageGearItem,
+  STEEL_SCRAP_ITEM_ID,
+  upgradeGearItem
+} from '../rules/blacksmithing';
+import {
   classifyInventoryItem,
   type InventoryCategoryFilter
 } from '../rules/inventoryFilter';
@@ -174,6 +185,7 @@ export class OstrzeModalUi {
   private activeDialogue: ActiveOstrzeDialogue | null = null;
   private activeShop: { shopId: string; onClosed?: () => void } | null = null;
   private activeShopCategoryFilter: InventoryCategoryFilter = 'all';
+  private activeShopTab: 'trade' | 'forge' = 'trade';
   private activeCharacterSheet: { onUpdated?: () => void } | null = null;
   private activeCharacterTab: CharacterSheetTab = 'stats';
   private characterSheetCloseGuard = false;
@@ -1105,6 +1117,109 @@ export class OstrzeModalUi {
       cb?.();
     };
 
+    const isForgeAvailable = isSmithShop(shopId);
+    if (!isForgeAvailable && this.activeShopTab === 'forge') {
+      this.activeShopTab = 'trade';
+    }
+    const steelScrapQty =
+      this.state.inventory.items.find((i) => i.id === STEEL_SCRAP_ITEM_ID)?.qty ?? 0;
+
+    const shopModeTabsHtml = isForgeAvailable
+      ? `
+        <div class="ostrze-shop-mode-tabs" role="tablist" aria-label="Tryb kramu i kuźni">
+          <button type="button" class="ostrze-gear-filter-btn ${this.activeShopTab === 'trade' ? 'is-active' : ''}" data-shop-mode="trade">
+            ${renderSlavicIcon('shop')}<span>Handel</span>
+          </button>
+          <button type="button" class="ostrze-gear-filter-btn ${this.activeShopTab === 'forge' ? 'is-active' : ''}" data-shop-mode="forge">
+            <span>⚒️ Kuźnia (+1/+2/+3)</span>
+            <span class="ostrze-gear-filter-count" title="Posiadany Złom stalowy">Złom: ${steelScrapQty}</span>
+          </button>
+        </div>
+      `
+      : '';
+
+    let forgeGridHtml = '';
+    if (isForgeAvailable && this.activeShopTab === 'forge') {
+      const ownedGearIds = Array.from(
+        new Set<string>([
+          ...Object.values(this.state.inventory.equipped).filter((id): id is string => Boolean(id)),
+          ...this.state.inventory.items.filter((e) => e.qty > 0).map((e) => e.id)
+        ])
+      ).filter((id) => isUpgradeableGear(this.data.items.find((i) => i.id === id)));
+
+      const upgradeRows = ownedGearIds
+        .map((itemId) => {
+          const item = this.data.items.find((i) => i.id === itemId)!;
+          const tier = getGearUpgradeTier(this.state, itemId);
+          const check = canUpgradeGear(itemId, this.state, this.data, 'smith');
+          const req = check.requirement;
+          const trophyNames =
+            req && req.acceptedTrophyIds.length > 0
+              ? req.acceptedTrophyIds
+                  .map((tid) => this.data.items.find((i) => i.id === tid)?.name ?? tid)
+                  .join(' / ')
+              : '';
+          const reqLine = req
+            ? `Koszt: <strong>${req.goldCost} gr</strong> · Złom ×${req.scrapQty}${trophyNames ? ` · ${this.escape(trophyNames)}` : ''}`
+            : 'Osiągnięto maksymalny poziom (+3 Runiczny).';
+          const btnLabel = req ? `⚒️ Wykuj +${req.nextTier}` : 'Maks. +3';
+          return `
+            <div class="ostrze-row ostrze-shop-row">
+              <div style="flex:1;min-width:0;">
+                <div class="ostrze-gear-item-line">
+                  <strong>${this.escape(formatUpgradedItemName(item.name, tier))}</strong>
+                </div>
+                <div class="ostrze-shop-desc">${reqLine}</div>
+                ${!check.ok && check.reason && req ? `<div class="ostrze-shop-desc" style="color:#f59e0b;">${this.escape(check.reason)}</div>` : ''}
+              </div>
+              <button type="button" class="ostrze-btn ostrze-shop-btn" data-forge-upgrade="${this.escape(itemId)}" ${check.ok ? '' : 'disabled'}>
+                ${btnLabel}
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      const salvageRows = this.state.inventory.items
+        .filter((e) => e.qty > 0 && isUpgradeableGear(this.data.items.find((i) => i.id === e.id)))
+        .map((entry) => {
+          const item = this.data.items.find((i) => i.id === entry.id)!;
+          const check = canSalvageGearItem(entry.id, this.state, this.data);
+          return `
+            <div class="ostrze-row ostrze-shop-row">
+              <div style="flex:1;min-width:0;">
+                <div class="ostrze-gear-item-line">
+                  <strong>${this.escape(formatUpgradedItemName(item.name, getGearUpgradeTier(this.state, entry.id)))}</strong>
+                  <span class="ostrze-shop-qty ostrze-num">×${entry.qty}</span>
+                </div>
+                <div class="ostrze-shop-desc">${
+                  check.ok
+                    ? `Odzysk: Złom stalowy ×${check.scrapYield}`
+                    : this.escape(check.reason ?? 'Niedostępne')
+                }</div>
+              </div>
+              <button type="button" class="ostrze-btn ostrze-shop-btn" data-forge-salvage="${this.escape(entry.id)}" ${check.ok ? '' : 'disabled'}>
+                🔧 Rozłóż (+${check.scrapYield})
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      forgeGridHtml = `
+        <div class="ostrze-shop-grid" data-forge-panel="true">
+          <div class="ostrze-panel ostrze-shop-col">
+            <h3>⚒️ Hartowanie i kucie (+1 / +2 / +3)</h3>
+            ${upgradeRows || '<p class="ostrze-subtitle" style="margin-bottom:0;">Brak broni ani pancerza do przekucia.</p>'}
+          </div>
+          <div class="ostrze-panel ostrze-shop-col">
+            <h3>🔧 Rozkładanie na Złom stalowy</h3>
+            ${salvageRows || '<p class="ostrze-subtitle" style="margin-bottom:0;">Brak zbędnego sprzętu do rozłożenia.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
     mountModalCard(
       this.root,
       'ostrze-card ostrze-shop-card',
@@ -1116,11 +1231,14 @@ export class OstrzeModalUi {
               <div class="ostrze-shop-meta">
                 <span class="ostrze-purse-pill ostrze-ico-pill">${renderSlavicIcon('coin')}<span>Sakiewka:</span> <strong class="ostrze-num">${money} gr</strong></span>
                 <span class="ostrze-shop-tag">Handel: ${handel}%</span>
+                ${isForgeAvailable ? `<span class="ostrze-shop-tag">⚒️ Złom stalowy: ${steelScrapQty}</span>` : ''}
               </div>
             </div>
             <button type="button" class="ostrze-modal-close-x" data-action="shop-close-top" aria-label="Zamknij" title="Zamknij [ESC]">×</button>
           </div>
 
+          ${shopModeTabsHtml}
+          ${this.activeShopTab === 'forge' && isForgeAvailable ? forgeGridHtml : `
           ${shopFiltersHtml}
 
           <div class="ostrze-shop-grid">
@@ -1136,14 +1254,58 @@ export class OstrzeModalUi {
               ${sellRows || '<p class="ostrze-subtitle" style="margin-bottom:0;">Brak przedmiotów w tej kategorii.</p>'}
             </div>
           </div>
+          `}
 
           <div class="ostrze-modal-footer">
-            <span class="ostrze-modal-footer-hint">Wyższy poziom umiejętności Handel obniża ceny zakupu i podnosi wycenę sprzedaży.</span>
+            <span class="ostrze-modal-footer-hint">${
+              this.activeShopTab === 'forge' && isForgeAvailable
+                ? 'Kucie w Kuźni jest w 100% pewne. Złom stalowy uzyskasz z rozkładania niepotrzebnej broni i pancerzy.'
+                : 'Wyższy poziom umiejętności Handel obniża ceny zakupu i podnosi wycenę sprzedaży.'
+            }</span>
             <button type="button" class="ostrze-btn ostrze-modal-close-btn" data-action="shop-close">Zamknij kram <kbd class="ostrze-kbd">ESC</kbd></button>
           </div>
       `,
       { onOverlayBackdropClick: closeShop }
     );
+
+    this.root.querySelectorAll<HTMLElement>('[data-shop-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.shopMode as 'trade' | 'forge' | undefined;
+        if (nextMode && nextMode !== this.activeShopTab) {
+          ostrzeAudio.playUiClick();
+          this.activeShopTab = nextMode;
+          this.render();
+        }
+      });
+    });
+
+    this.root.querySelectorAll<HTMLElement>('[data-forge-upgrade]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const itemId = btn.dataset.forgeUpgrade ?? '';
+        const res = upgradeGearItem(itemId, this.state, this.data, 'smith');
+        if (res.ok) {
+          this.showToast(`⚒️ ${res.message}`, 'gold');
+          ostrzeAudio.playShopCoin();
+          this.render();
+        } else {
+          this.showToast(res.message, 'info');
+        }
+      });
+    });
+
+    this.root.querySelectorAll<HTMLElement>('[data-forge-salvage]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const itemId = btn.dataset.forgeSalvage ?? '';
+        const res = salvageGearItem(itemId, this.state, this.data);
+        if (res.ok) {
+          this.showToast(`🔧 ${res.message}`, 'success');
+          ostrzeAudio.playUiClick();
+          this.render();
+        } else {
+          this.showToast(res.message, 'info');
+        }
+      });
+    });
 
     this.root.querySelectorAll<HTMLElement>('[data-shop-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {

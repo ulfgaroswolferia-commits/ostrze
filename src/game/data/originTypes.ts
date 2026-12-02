@@ -375,6 +375,8 @@ export interface OstrzeGameState {
     items: Array<{ id: string; qty: number }>;
     equipped: Record<string, string | null>;
     quickBelt?: Array<string | null>;
+    /** Forging / tempering tier per itemId (1 = Hartowany, 2 = Mistrzowski, 3 = Runiczny). */
+    gearUpgrades?: Record<string, number>;
   };
   time: {
     minutes: number;

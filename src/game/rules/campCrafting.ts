@@ -4,6 +4,12 @@ import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
 import type { SeededRng } from './dice';
 import { getStats } from './stats';
 import { advanceWorldTimeAndPhenomena } from './worldCycle';
+import {
+  canUpgradeGear,
+  getGearUpgradeTier,
+  isUpgradeableGear,
+  upgradeGearItem
+} from './blacksmithing';
 
 export interface CampRecipe {
   id: string;
@@ -73,6 +79,15 @@ export const CAMP_RECIPES: readonly CampRecipe[] = [
     ingredients: [{ itemId: 'loj_do_ostrza', qty: 1 }],
     resultEffectId: 'natluszczone_ostrze',
     durationMinutes: 20
+  },
+  {
+    id: 'camp_field_temper',
+    label: 'Polowe hartowanie sprzętu (+1 Hartowany)',
+    category: 'weapon',
+    description:
+      'Wzmocnij założoną broń lub zbroję do +1 przy żarze ogniska (Złom stalowy ×2 + trofeum; z perkiem Kowal Polowy sam złom).',
+    ingredients: [],
+    durationMinutes: 45
   },
   {
     id: 'camp_cook_meat',
@@ -171,12 +186,35 @@ function consumeItemQty(state: OstrzeGameState, itemId: string, qty: number): vo
   }
 }
 
+function findFieldTemperTargetItemId(
+  state: OstrzeGameState,
+  data: OriginGameData
+): string | null {
+  const prioritySlots = ['bron_glowna', 'tulow', 'glowa', 'rece', 'nogi', 'plaszcz', 'pas'];
+  for (const slot of prioritySlots) {
+    const itemId = state.inventory?.equipped?.[slot];
+    if (!itemId) continue;
+    const item = data.items.find((i) => i.id === itemId);
+    if (!isUpgradeableGear(item)) continue;
+    if (getGearUpgradeTier(state, itemId) === 0) return itemId;
+  }
+  return null;
+}
+
 export function canPerformCampRecipe(
   state: OstrzeGameState,
   data: OriginGameData,
   recipe: CampRecipe
 ): { ok: boolean; reason?: string } {
   if (!state.character) return { ok: false, reason: 'Brak postaci' };
+  if (recipe.id === 'camp_field_temper') {
+    const targetId = findFieldTemperTargetItemId(state, data);
+    if (!targetId) {
+      return { ok: false, reason: 'Założona broń i pancerz są już co najmniej +1' };
+    }
+    const check = canUpgradeGear(targetId, state, data, 'camp');
+    return { ok: check.ok, reason: check.reason };
+  }
   if (recipe.minMedycyna) {
     const med = getStats(state, data).skills.medycyna ?? 0;
     if (med < recipe.minMedycyna) {
@@ -227,10 +265,24 @@ export function performCampRecipe(params: {
   const ch = state.character;
   let message = '';
 
-  if ((recipe.category === 'alchemy' || recipe.category === 'cooking') && recipe.resultItemId) {
-    addItemQty(state, recipe.resultItemId, 1);
+  if (recipe.id === 'camp_field_temper') {
+    const targetId = findFieldTemperTargetItemId(state, data);
+    const res = targetId ? upgradeGearItem(targetId, state, data, 'camp') : null;
+    if (!res?.ok) {
+      return { ok: false, message: res?.message ?? 'Brak sprzętu do polowego hartowania.' };
+    }
+    message = `⚒️ Polowe hartowanie przy ognisku: ${res.message}`;
+  } else if ((recipe.category === 'alchemy' || recipe.category === 'cooking') && recipe.resultItemId) {
+    const isAlchemistProc =
+      recipe.category === 'alchemy' &&
+      ch.perks.includes('alchemik_pogorza') &&
+      rng.int(1, 100) <= 35;
+    const craftedQty = isAlchemistProc ? 2 : 1;
+    addItemQty(state, recipe.resultItemId, craftedQty);
     const outItem = data.items.find((i) => i.id === recipe.resultItemId);
-    message = `Przygotowano przy ognisku: ${outItem?.name ?? recipe.resultItemId}.`;
+    message = isAlchemistProc
+      ? `✨ Alchemik Pogórza! Przygotowano podwójną porcję: ${outItem?.name ?? recipe.resultItemId} ×2.`
+      : `Przygotowano przy ognisku: ${outItem?.name ?? recipe.resultItemId}.`;
   } else if (recipe.category === 'weapon' && recipe.resultEffectId) {
     ch.effects = ch.effects.filter((e) => e.id !== recipe.resultEffectId);
     ch.effects.push({ id: recipe.resultEffectId, stacks: 1, remainingHours: 2 });

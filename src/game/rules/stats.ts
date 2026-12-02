@@ -6,9 +6,11 @@ import type {
 } from '../data/originTypes';
 import { timeOfDay } from './time';
 import { getShrineBlessingByEffectId } from './slavicShrines';
+import { getGearUpgradeModifiers, getGearUpgradeTier } from './blacksmithing';
+import { getEquipmentSetSummaryModifiers } from './equipmentSets';
 
 export interface ModifierSource {
-  kind: 'class' | 'perk' | 'timeOfDay' | 'item' | 'effect' | 'phenomenon';
+  kind: 'class' | 'perk' | 'timeOfDay' | 'item' | 'upgrade' | 'set' | 'effect' | 'phenomenon';
   id: string;
   modifiers: Record<string, number>;
   permanent: boolean;
@@ -91,6 +93,25 @@ function collectSources(state: OstrzeGameState, data: OriginGameData): ModifierS
     if (item?.modifiers) {
       sources.push({ kind: 'item', id: item.id, modifiers: item.modifiers, permanent: false });
     }
+    if (item) {
+      const upgradeTier = getGearUpgradeTier(state, item.id);
+      if (upgradeTier > 0) {
+        const upMods = getGearUpgradeModifiers(item, upgradeTier);
+        if (Object.keys(upMods).length > 0) {
+          sources.push({
+            kind: 'upgrade',
+            id: `${item.id}_t${upgradeTier}`,
+            modifiers: upMods,
+            permanent: false
+          });
+        }
+      }
+    }
+  }
+
+  const setMods = getEquipmentSetSummaryModifiers(state, data);
+  if (Object.keys(setMods).length > 0) {
+    sources.push({ kind: 'set', id: 'equipment_sets', modifiers: setMods, permanent: false });
   }
 
   for (const eff of ch.effects) {

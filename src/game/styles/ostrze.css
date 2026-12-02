@@ -8395,3 +8395,93 @@ button,
     animation: none;
   }
 }
+
+/* ============================================================================
+   Equipment Sets & Blacksmith Forge Badges
+   ============================================================================ */
+.ostrze-shop-mode-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.ostrze-gear-set-tag,
+.ostrze-gear-forge-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ostrze-gear-set-tag {
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  background: rgba(212, 175, 55, 0.14);
+  color: #f6df9c;
+}
+
+.ostrze-gear-forge-tag {
+  border: 1px solid rgba(148, 163, 184, 0.36);
+  background: rgba(148, 163, 184, 0.12);
+  color: #cbd5e1;
+}
+
+.ostrze-sets-box {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(206, 162, 86, 0.22);
+}
+
+.ostrze-sets-box h4 {
+  margin: 0 0 8px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  color: #f0d084;
+}
+
+.ostrze-set-card {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(15, 13, 11, 0.6);
+  margin-bottom: 6px;
+}
+
+.ostrze-set-card.is-active {
+  border-color: rgba(212, 175, 55, 0.45);
+  background: linear-gradient(180deg, rgba(44, 34, 18, 0.55), rgba(18, 15, 11, 0.72));
+}
+
+.ostrze-set-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: #f8e9c8;
+  margin-bottom: 4px;
+}
+
+.ostrze-set-tier {
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.ostrze-set-tier.is-unlocked {
+  color: #86efac;
+}
+
+.ostrze-set-tier.is-locked {
+  color: rgba(212, 196, 166, 0.52);
+}
+
+.ostrze-set-perk-note {
+  margin-top: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #f5c451;
+}
