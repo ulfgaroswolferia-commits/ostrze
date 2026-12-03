@@ -1,23 +1,34 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><title>Podgląd sprite'ów</title>
+<html lang="pl"><head><meta charset="utf-8"><title>Podgląd sprite'ów — Bohater 3D (Miecz)</title>
 <style>
 body { font-family: sans-serif; background: #8c8f94; color: #111; margin: 16px; }
 .klip { display: inline-block; margin: 8px; text-align: center; vertical-align: top; }
 .kadr { background-repeat: no-repeat; image-rendering: auto; background-color: #a9adb2; }
 button { margin: 2px; }
 </style></head><body>
-<h1>Podgląd sprite'ów</h1>
+<h1>Podgląd sprite'ów — Bohater 3D (Miecz, 192×192)</h1>
 <div>Kierunek: <span id="kierunki"></span> &nbsp; Skala:
-<button onclick="ustawSkale(1)">1×</button><button onclick="ustawSkale(0)">docelowa</button></div>
+<button onclick="ustawSkale(1)">1×</button><button onclick="ustawSkale(0)">docelowa (88 px)</button></div>
 <div id="klipy"></div>
 <script>
-const KLIPY = [{"plik": "hero_ostrze_sword__Attack_Sword.webp", "json": {"model": "hero_ostrze_sword", "clip": "Attack_Sword", "fps": 24, "loop": false, "frames": 20, "frameW": 256, "frameH": 256, "columns": 16, "rowsPerDirection": 2, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.8301, "targetHeightPx": 88}, "skala": 0.4756756756756757}, {"plik": "hero_ostrze_sword__Death_Collapse.webp", "json": {"model": "hero_ostrze_sword", "clip": "Death_Collapse", "fps": 24, "loop": false, "frames": 24, "frameW": 256, "frameH": 256, "columns": 16, "rowsPerDirection": 2, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.8301, "targetHeightPx": 88}, "skala": 0.4756756756756757}, {"plik": "hero_ostrze_sword__Hit_Recoil.webp", "json": {"model": "hero_ostrze_sword", "clip": "Hit_Recoil", "fps": 24, "loop": false, "frames": 12, "frameW": 256, "frameH": 256, "columns": 12, "rowsPerDirection": 1, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.8301, "targetHeightPx": 88}, "skala": 0.4756756756756757}, {"plik": "hero_ostrze_sword__Idle_Explore.webp", "json": {"model": "hero_ostrze_sword", "clip": "Idle_Explore", "fps": 24, "loop": true, "frames": 48, "frameW": 256, "frameH": 256, "columns": 16, "rowsPerDirection": 3, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.8301, "targetHeightPx": 88}, "skala": 0.4756756756756757}, {"plik": "hero_ostrze_sword__Run.webp", "json": {"model": "hero_ostrze_sword", "clip": "Run", "fps": 24, "loop": true, "frames": 16, "frameW": 256, "frameH": 256, "columns": 16, "rowsPerDirection": 1, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.8301, "targetHeightPx": 88}, "skala": 0.4756756756756757}, {"plik": "hero_ostrze_sword__Walk.webp", "json": {"model": "hero_ostrze_sword", "clip": "Walk", "fps": 24, "loop": true, "frames": 24, "frameW": 256, "frameH": 256, "columns": 16, "rowsPerDirection": 2, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.8301, "targetHeightPx": 88}, "skala": 0.4756756756756757}];
+const BASE = '../../../../../src/game/assets/actors3d/hero_ostrze_sword/';
+const SKALA = 0.658559;
+const KLIPY = [
+  {plik: 'hero_ostrze_sword__Idle_Explore.webp', json: {clip: 'Idle_Explore', fps: 12, loop: true, frames: 24, frameW: 192, frameH: 192, columns: 12, rowsPerDirection: 2, directions: [0,1,2,3,4,5,6,7]}, skala: SKALA},
+  {plik: 'hero_ostrze_sword__Idle_Combat.webp', json: {clip: 'Idle_Combat', fps: 12, loop: true, frames: 16, frameW: 192, frameH: 192, columns: 16, rowsPerDirection: 1, directions: [0,1,2,3,4,5,6,7]}, skala: SKALA},
+  {plik: 'hero_ostrze_sword__Walk.webp', json: {clip: 'Walk', fps: 24, loop: true, frames: 24, frameW: 192, frameH: 192, columns: 12, rowsPerDirection: 2, directions: [0,1,2,3,4,5,6,7]}, skala: SKALA},
+  {plik: 'hero_ostrze_sword__Stealth_Walk.webp', json: {clip: 'Stealth_Walk', fps: 20, loop: true, frames: 24, frameW: 192, frameH: 192, columns: 12, rowsPerDirection: 2, directions: [0,1,2,3,4,5,6,7]}, skala: SKALA},
+  {plik: 'hero_ostrze_sword__Run.webp', json: {clip: 'Run', fps: 24, loop: true, frames: 16, frameW: 192, frameH: 192, columns: 16, rowsPerDirection: 1, directions: [0,1,2,3,4,5,6,7]}, skala: SKALA},
+  {plik: 'hero_ostrze_sword__Attack_Sword.webp', json: {clip: 'Attack_Sword', fps: 24, loop: false, frames: 20, frameW: 192, frameH: 192, columns: 10, rowsPerDirection: 2, directions: [0,1,2,3,4,5,6,7]}, skala: SKALA},
+  {plik: 'hero_ostrze_sword__Hit_Recoil.webp', json: {clip: 'Hit_Recoil', fps: 24, loop: false, frames: 12, frameW: 192, frameH: 192, columns: 12, rowsPerDirection: 1, directions: [0,1,2,3,4,5,6,7]}, skala: SKALA},
+  {plik: 'hero_ostrze_sword__Death_Collapse.webp', json: {clip: 'Death_Collapse', fps: 24, loop: false, frames: 24, frameW: 192, frameH: 192, columns: 12, rowsPerDirection: 2, directions: [0,1,2,3,4,5,6,7]}, skala: SKALA}
+];
 let kier = 0, skalaPelna = 1;
 const kontener = document.getElementById('klipy');
 const el = KLIPY.map(k => {
   const d = document.createElement('div'); d.className = 'klip';
   const kadr = document.createElement('div'); kadr.className = 'kadr';
-  kadr.style.backgroundImage = `url('../sprites/${k.plik}')`;
+  kadr.style.backgroundImage = `url('${BASE}${k.plik}')`;
   d.appendChild(kadr); d.appendChild(document.createTextNode(k.json.clip));
   kontener.appendChild(d);
   return {k, kadr, i: 0, t: 0};
