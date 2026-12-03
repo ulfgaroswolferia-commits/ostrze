@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Ostrze 2.5D — Demo Modeli 3D (Bohater + Wilki)</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0d0f12;
+        color: #ede6d6;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #demo-viewport {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0d0f12;
+      }
+      #demo-viewport canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .demo-hud {
+        position: fixed;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1200;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        max-width: calc(100vw - 16px);
+        pointer-events: none;
+      }
+      .demo-bar {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 5px;
+        padding: 6px 10px;
+        border-radius: 10px;
+        background: rgba(15, 17, 22, 0.88);
+        border: 1px solid rgba(198, 162, 100, 0.45);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(8px);
+      }
+      .demo-title {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #e6c785;
+        margin-right: 4px;
+        white-space: nowrap;
+      }
+      .demo-sep {
+        width: 1px;
+        height: 18px;
+        background: rgba(198, 162, 100, 0.28);
+        margin: 0 2px;
+      }
+      .demo-btn {
+        appearance: none;
+        border: 1px solid rgba(198, 162, 100, 0.32);
+        background: rgba(34, 38, 46, 0.92);
+        color: #f1ead8;
+        font-size: 12px;
+        line-height: 1.2;
+        padding: 5px 9px;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.14s, border-color 0.14s, transform 0.08s;
+      }
+      .demo-btn:hover {
+        background: rgba(54, 60, 72, 0.96);
+        border-color: rgba(230, 199, 133, 0.65);
+      }
+      .demo-btn:active {
+        transform: translateY(1px);
+      }
+      .demo-btn.is-active {
+        background: linear-gradient(180deg, rgba(140, 96, 42, 0.95), rgba(96, 62, 24, 0.95));
+        border-color: #ebc97f;
+        color: #fff8e6;
+        font-weight: 600;
+      }
+      .demo-hint {
+        position: fixed;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1100;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: rgba(14, 16, 20, 0.78);
+        border: 1px solid rgba(198, 162, 100, 0.28);
+        color: #cfc5b0;
+        font-size: 11px;
+        text-align: center;
+        pointer-events: none;
+        white-space: nowrap;
+        max-width: calc(100vw - 20px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .demo-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: radial-gradient(circle at 50% 42%, #1d2129, #0b0d11 72%);
+        color: #e6c785;
+        transition: opacity 0.35s ease;
+      }
+      .demo-loading.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .demo-loading h1 {
+        font-size: 20px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .demo-loading p {
+        font-size: 13px;
+        color: #bdb39e;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="demo-viewport"></div>
+    <div id="demo-hud" class="demo-hud"></div>
+    <div id="demo-hint" class="demo-hint">
+      Kliknij LPM aby chodzić · Kółko: zoom · [1/2/3] Klasa 3D · [G] Garda/Bieg · [C] Skradanie · [Spacja] Atak · [Q/E] Obrót kamery
+    </div>
+    <div id="demo-loading" class="demo-loading">
+      <h1>Ostrze 2.5D — Demo Modeli 3D</h1>
+      <p>Ładowanie modeli 3D Bohatera (Miecz / Włócznia / Łuk) i Watahy Wilków…</p>
+    </div>
+    <script type="module" src="/src/demo3d/demoMain.ts"></script>
+  </body>
+</html>
