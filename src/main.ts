@@ -5,6 +5,12 @@ import { IsoSceneView, isOutdoorMap, resolveCombatAttackVfxKind } from '@ulf/ren
 import { classifyCombatImpact } from '@ulf/renderer/sceneMotion';
 import { HudOverlay } from '@ulf/ui/hudOverlay';
 import { OstrzeEngineState } from './engine-bridge/OstrzeEngineState';
+import {
+  createModelShowcase3DScene,
+  createShowcaseChoreographyState,
+  MODEL_SHOWCASE_SCENE_ID,
+  stepModelShowcaseChoreography
+} from './game/maps/modelShowcaseMap';
 import { ostrzeAudio } from './game/audio/ostrzeAudio';
 import { ORIGIN_DATA } from './game/data/originData';
 import { tryOpenSecretCache } from './game/data/secretCachesAndRelics';
@@ -74,7 +80,9 @@ async function bootstrapOstrze(): Promise<void> {
   }
 
   const params = new URLSearchParams(window.location.search);
-  const isDevMode = params.get('dev') === '1';
+  const isShowcase3DMode =
+    params.get('showcase3d') === '1' || params.get('scene') === MODEL_SHOWCASE_SCENE_ID;
+  const isDevMode = params.get('dev') === '1' || isShowcase3DMode;
   const isDevTeleportEnabled =
     isDevMode || params.get('devTeleport') === '1' || params.get('teleport') === '1';
   const startChapter = params.get('chapter');
@@ -98,6 +106,7 @@ async function bootstrapOstrze(): Promise<void> {
 
   try {
   const engine = new OstrzeEngineState();
+  engine.registerCustomScene(createModelShowcase3DScene());
 
   let hud: HudOverlay | null = null;
   let inspector: { render(): void } | null = null;
@@ -681,12 +690,179 @@ async function bootstrapOstrze(): Promise<void> {
     prologue.state.flags.ukryte_insygnia = true;
   };
 
-  const devLocations = OSTRZE_LOCATIONS.map((location) => ({
-    id: location.id,
-    label: `${getChapterDescriptor(location.chapter).shortLabel} — ${location.name}`
-  }));
+  const devLocations = [
+    {
+      id: MODEL_SHOWCASE_SCENE_ID,
+      label: '🧪 DEV — Poligon Modeli 3D (Wilk / Blender)'
+    },
+    ...OSTRZE_LOCATIONS.map((location) => ({
+      id: location.id,
+      label: `${getChapterDescriptor(location.chapter).shortLabel} — ${location.name}`
+    }))
+  ];
+
+  let showcaseBarEl: HTMLElement | null = null;
+  const showcaseChoreography = createShowcaseChoreographyState();
+  let showcaseRafId: number | null = null;
+  let showcaseLastTs = 0;
+
+  const stopShowcaseChoreographyLoop = (): void => {
+    if (showcaseRafId !== null) {
+      cancelAnimationFrame(showcaseRafId);
+      showcaseRafId = null;
+    }
+  };
+
+  const startShowcaseChoreographyLoop = (): void => {
+    if (showcaseRafId !== null) return;
+    showcaseLastTs = performance.now();
+    const tick = (now: number): void => {
+      if (engine.activeCustomSceneId !== MODEL_SHOWCASE_SCENE_ID) {
+        showcaseRafId = null;
+        return;
+      }
+      const dtSec = Math.min(0.1, Math.max(0, (now - showcaseLastTs) / 1000));
+      showcaseLastTs = now;
+      stepModelShowcaseChoreography(engine.npcs, dtSec, showcaseChoreography, (attacker, defender) => {
+        sceneView.spawnCombatHitVfx(defender.x, defender.y, defender.z + 0.45, false, false);
+        sceneView.spawnSlashArc(
+          attacker.x,
+          attacker.y,
+          defender.x,
+          defender.y,
+          0xdc2626,
+          attacker.z + 0.45,
+          defender.z + 0.45,
+          1.1,
+          'claw'
+        );
+        sceneView.spawnGroundDecal(defender.x, defender.y, defender.z, 'blood', 1.15);
+      });
+      showcaseRafId = requestAnimationFrame(tick);
+    };
+    showcaseRafId = requestAnimationFrame(tick);
+  };
+
+  const syncShowcase3DBar = (): void => {
+    const isActive = engine.activeCustomSceneId === MODEL_SHOWCASE_SCENE_ID;
+    if (!isActive) {
+      stopShowcaseChoreographyLoop();
+      if (showcaseBarEl) showcaseBarEl.style.display = 'none';
+      return;
+    }
+    startShowcaseChoreographyLoop();
+    if (!showcaseBarEl) {
+      const bar = document.createElement('div');
+      bar.className = 'ostrze-showcase3d-bar';
+      bar.setAttribute('data-testid', 'showcase3d-bar');
+      bar.style.cssText =
+        'position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1200;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;padding:3px 7px;border-radius:8px;background:rgba(16,18,22,0.82);border:1px solid rgba(196,162,102,0.4);color:#ece5d5;font:11px/1.1 system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,0.4);backdrop-filter:blur(5px);';
+
+      const makeBtn = (label: string, title: string, onClick: () => void): HTMLButtonElement => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.title = title;
+        b.style.cssText =
+          'padding:2px 6px;border-radius:5px;border:1px solid rgba(196,162,102,0.3);background:rgba(38,42,48,0.9);color:#f3ebd8;cursor:pointer;font:11px/1.1 system-ui,sans-serif;white-space:nowrap;';
+        b.addEventListener('click', onClick);
+        return b;
+      };
+
+      let isCollapsed = true;
+      const controlsWrap = document.createElement('div');
+      controlsWrap.style.cssText = 'display:none;align-items:center;gap:4px;';
+
+      const toggleBtn = makeBtn('🐺 Poligon 3D ▾', 'Rozwiń / zwiń pasek Poligonu 3D', () => {
+        isCollapsed = !isCollapsed;
+        controlsWrap.style.display = isCollapsed ? 'none' : 'flex';
+        toggleBtn.textContent = isCollapsed ? '🐺 Poligon 3D ▾' : '🐺 3D ▴';
+      });
+      toggleBtn.style.fontWeight = '700';
+      toggleBtn.style.color = '#e5c07b';
+      bar.appendChild(toggleBtn);
+
+      controlsWrap.appendChild(
+        makeBtn('1×', 'Skala gry 1×', () => {
+          sceneView.targetZoom = 1.0;
+        })
+      );
+      controlsWrap.appendChild(
+        makeBtn('1.45×', 'Zbliżenie 1.45×', () => {
+          sceneView.targetZoom = 1.45;
+        })
+      );
+      controlsWrap.appendChild(
+        makeBtn('1.85×', 'Makro 1.85×', () => {
+          sceneView.targetZoom = 1.85;
+        })
+      );
+      controlsWrap.appendChild(
+        makeBtn('⟲', 'Obróć kamerę w lewo [Q]', () => {
+          sceneView.rotateCamera(-1);
+        })
+      );
+      controlsWrap.appendChild(
+        makeBtn('⟳', 'Obróć kamerę w prawo [E]', () => {
+          sceneView.rotateCamera(1);
+        })
+      );
+      controlsWrap.appendChild(
+        makeBtn('☀️', 'Światło dzienne', () => {
+          engine.ambientLightIntensity = 0.92;
+          refreshUi();
+        })
+      );
+      controlsWrap.appendChild(
+        makeBtn('🌆', 'Zmierzch', () => {
+          engine.ambientLightIntensity = 0.56;
+          refreshUi();
+        })
+      );
+      controlsWrap.appendChild(
+        makeBtn('🌙', 'Noc (światło ogniska)', () => {
+          engine.ambientLightIntensity = 0.3;
+          refreshUi();
+        })
+      );
+      controlsWrap.appendChild(
+        makeBtn('⊞', 'Pokaż / ukryj siatkę kafelków', () => {
+          sceneView.showGridInExploration = !sceneView.showGridInExploration;
+          refreshUi();
+        })
+      );
+      const duelToggleBtn = makeBtn('⏸️', 'Pauzuj / wznów walkę wilków', () => {
+        showcaseChoreography.paused = !showcaseChoreography.paused;
+        duelToggleBtn.textContent = showcaseChoreography.paused ? '▶️' : '⏸️';
+      });
+      controlsWrap.appendChild(duelToggleBtn);
+      controlsWrap.appendChild(
+        makeBtn('🎯', 'Wyśrodkuj kamerę na graczu', () => {
+          sceneView.centerCameraOnPlayer();
+        })
+      );
+
+      bar.appendChild(controlsWrap);
+      document.body.appendChild(bar);
+      showcaseBarEl = bar;
+    }
+    showcaseBarEl.style.display = 'flex';
+  };
 
   const switchToDevLocation = (locationId: string): void => {
+    if (locationId === MODEL_SHOWCASE_SCENE_ID) {
+      modalUi.closeAll();
+      if (!prologue.state.character) ensureDevTestCharacter();
+      engine.syncFromOstrzeState(prologue.state, prologue.data);
+      engine.registerCustomScene(createModelShowcase3DScene());
+      if (!engine.loadCustomScene(MODEL_SHOWCASE_SCENE_ID)) return;
+      sceneView.targetZoom = 1.35;
+      sceneView.centerCameraOnPlayer();
+      syncShowcase3DBar();
+      modalUi.showToast('Poligon Modeli 3D: Wilk — użyj zbliżenia [1.85×] i obrotu [Q]/[E].', 'info');
+      refreshUi();
+      return;
+    }
     const location = OSTRZE_LOCATIONS.find((candidate) => candidate.id === locationId);
     if (!location) return;
     modalUi.closeAll();
@@ -697,6 +873,7 @@ async function bootstrapOstrze(): Promise<void> {
       .then((targetDir) => {
         engine.syncFromOstrzeState(prologue.state, prologue.data);
         if (!engine.loadCustomScene(location.id)) return;
+        syncShowcase3DBar();
         activeChapter = location.chapter;
         prologue.state.world.location = location.id;
         targetDir.activateForDevTeleport();
@@ -1341,7 +1518,18 @@ async function bootstrapOstrze(): Promise<void> {
     prologue.state.vars.phenomenon_hours_left = 4;
   }
 
-  if (isDevMode) {
+  if (isShowcase3DMode) {
+    ensureDevTestCharacter();
+    engine.syncFromOstrzeState(prologue.state, prologue.data);
+    engine.loadCustomScene(MODEL_SHOWCASE_SCENE_ID);
+    sceneView.targetZoom = 1.35;
+    sceneView.centerCameraOnPlayer();
+    syncShowcase3DBar();
+    engine.addLog(
+      'Poligon Modeli 3D (?showcase3d=1): gotowy na podgląd modelu 3D Wilka z Blendera.',
+      'info'
+    );
+  } else if (isDevMode) {
     engine.loadCustomScene('brzezina_dziedziniec');
     engine.addLog('Tryb deweloperski (?dev=1): załadowano scenę Brzezina — Dziedziniec.', 'info');
   } else if (activeChapter !== 'prologue') {

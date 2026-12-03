@@ -40,7 +40,7 @@ for (const group of CHAPTER_GROUPS) {
 
     await page.locator('[data-action="toggle-dev-selector"]').click();
     const selector = page.locator('[data-action="dev-scene-select"]');
-    await expect(selector.locator('option')).toHaveCount(21);
+    await expect(selector.locator('option')).toHaveCount(22);
 
     const locations = await selector.locator('option').evaluateAll(
       (options, prefix) =>

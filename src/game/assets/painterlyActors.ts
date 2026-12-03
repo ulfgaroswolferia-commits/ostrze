@@ -3,6 +3,7 @@ import {
   registerCustomActorSprite,
   type CustomActorSpriteSpec
 } from '@ulf/renderer/isoSceneView';
+import { resolveBlender3DActorSpec } from './blender3dActors';
 import {
   isBlednikRecipe,
   isBoarRecipe,
@@ -276,14 +277,21 @@ for (const [filePath, url] of Object.entries(ACTOR_WEBP_MODULES)) {
   }
 }
 
+const BLENDER_3D_MODEL_BY_ACTOR_KEY: Record<string, string> = {
+  wilk: 'wolf_ostrze'
+};
+
 export function registerOstrzePainterlyActors(): void {
   for (const bp of REQUIRED_PAINTERLY_ACTORS) {
     const frontUrl = ACTOR_URLS_BY_FILE[`${bp.key}_front`];
-    if (!frontUrl) continue;
+    const blenderModelId = BLENDER_3D_MODEL_BY_ACTOR_KEY[bp.key];
+    const spriteSheet3D = blenderModelId ? resolveBlender3DActorSpec(blenderModelId) : null;
+    if (!frontUrl && !spriteSheet3D) continue;
     const backUrl = ACTOR_URLS_BY_FILE[`${bp.key}_back`];
     registerCustomActorSprite({
-      frontUrl,
+      frontUrl: frontUrl ?? spriteSheet3D?.clips.idle?.albedoUrl ?? '',
       backUrl,
+      spriteSheet3D: spriteSheet3D ?? undefined,
       anchorX: 0.5,
       anchorY: bp.anchorY,
       targetHeightPx: bp.targetHeightPx,
