@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Podgląd sprite'ów</title>
+<style>
+body { font-family: sans-serif; background: #8c8f94; color: #111; margin: 16px; }
+.klip { display: inline-block; margin: 8px; text-align: center; vertical-align: top; }
+.kadr { background-repeat: no-repeat; image-rendering: auto; background-color: #a9adb2; }
+button { margin: 2px; }
+</style></head><body>
+<h1>Podgląd sprite'ów</h1>
+<div>Kierunek: <span id="kierunki"></span> &nbsp; Skala:
+<button onclick="ustawSkale(1)">1×</button><button onclick="ustawSkale(0)">docelowa</button></div>
+<div id="klipy"></div>
+<script>
+const KLIPY = [{"plik": "wolf_ostrze__Attack_Bite_Pounce.webp", "json": {"model": "wolf_ostrze", "clip": "Attack_Bite_Pounce", "fps": 24, "loop": false, "frames": 20, "frameW": 256, "frameH": 256, "columns": 16, "rowsPerDirection": 2, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.6861, "targetHeightPx": 68}, "skala": 0.7083333333333334}, {"plik": "wolf_ostrze__Death_Collapse.webp", "json": {"model": "wolf_ostrze", "clip": "Death_Collapse", "fps": 24, "loop": false, "frames": 22, "frameW": 256, "frameH": 256, "columns": 16, "rowsPerDirection": 2, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.6861, "targetHeightPx": 68}, "skala": 0.7083333333333334}, {"plik": "wolf_ostrze__Hit_Recoil.webp", "json": {"model": "wolf_ostrze", "clip": "Hit_Recoil", "fps": 24, "loop": false, "frames": 12, "frameW": 256, "frameH": 256, "columns": 12, "rowsPerDirection": 1, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.6861, "targetHeightPx": 68}, "skala": 0.7083333333333334}, {"plik": "wolf_ostrze__Idle_Alert.webp", "json": {"model": "wolf_ostrze", "clip": "Idle_Alert", "fps": 24, "loop": true, "frames": 48, "frameW": 256, "frameH": 256, "columns": 16, "rowsPerDirection": 3, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.6861, "targetHeightPx": 68}, "skala": 0.7083333333333334}, {"plik": "wolf_ostrze__Run_Gallop.webp", "json": {"model": "wolf_ostrze", "clip": "Run_Gallop", "fps": 24, "loop": true, "frames": 14, "frameW": 256, "frameH": 256, "columns": 14, "rowsPerDirection": 1, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.6861, "targetHeightPx": 68}, "skala": 0.7083333333333334}, {"plik": "wolf_ostrze__Walk_Prowl.webp", "json": {"model": "wolf_ostrze", "clip": "Walk_Prowl", "fps": 24, "loop": true, "frames": 24, "frameW": 256, "frameH": 256, "columns": 16, "rowsPerDirection": 2, "directions": [0, 1, 2, 3, 4, 5, 6, 7], "anchorX": 0.5, "anchorY": 0.6861, "targetHeightPx": 68}, "skala": 0.7083333333333334}];
+let kier = 0, skalaPelna = 1;
+const kontener = document.getElementById('klipy');
+const el = KLIPY.map(k => {
+  const d = document.createElement('div'); d.className = 'klip';
+  const kadr = document.createElement('div'); kadr.className = 'kadr';
+  kadr.style.backgroundImage = `url('../sprites/${k.plik}')`;
+  d.appendChild(kadr); d.appendChild(document.createTextNode(k.json.clip));
+  kontener.appendChild(d);
+  return {k, kadr, i: 0, t: 0};
+});
+const kd = document.getElementById('kierunki');
+KLIPY[0].json.directions.forEach((k, i) => {
+  const b = document.createElement('button'); b.textContent = k; b.onclick = () => kier = i; kd.appendChild(b);
+});
+function ustawSkale(p) { skalaPelna = p; }
+let ost = performance.now();
+function rysuj(teraz) {
+  const dt = (teraz - ost) / 1000; ost = teraz;
+  for (const e of el) {
+    const j = e.k.json;
+    e.t += dt; const krok = 1 / j.fps;
+    while (e.t >= krok) { e.t -= krok; e.i = (e.i + 1) % j.frames; }
+    const s = skalaPelna ? 1 : e.k.skala;
+    const w = j.frameW * s;
+    const wiersz = kier * j.rowsPerDirection + Math.floor(e.i / j.columns), kol = e.i % j.columns;
+    e.kadr.style.width = e.kadr.style.height = w + 'px';
+    e.kadr.style.backgroundSize = (j.columns * w) + 'px auto';
+    e.kadr.style.backgroundPosition = `-${kol * w}px -${wiersz * w}px`;
+  }
+  requestAnimationFrame(rysuj);
+}
+requestAnimationFrame(rysuj);
+</script></body></html>

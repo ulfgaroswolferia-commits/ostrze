@@ -74,7 +74,7 @@ const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
  * Eliminates the ~6px vertical hop when turning between side profiles (dir 0/4) and diagonals.
  */
 const MODEL_ANCHOR_Y_BY_DIR: Record<string, readonly number[]> = {
-  wolf_ostrze: [0.715, 0.75, 0.754, 0.75, 0.715, 0.75, 0.758, 0.75]
+  wolf_ostrze: [0.711, 0.742, 0.746, 0.742, 0.711, 0.746, 0.75, 0.746]
 };
 
 /**

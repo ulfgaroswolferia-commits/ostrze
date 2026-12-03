@@ -724,19 +724,27 @@ async function bootstrapOstrze(): Promise<void> {
       const dtSec = Math.min(0.1, Math.max(0, (now - showcaseLastTs) / 1000));
       showcaseLastTs = now;
       stepModelShowcaseChoreography(engine.npcs, dtSec, showcaseChoreography, (attacker, defender) => {
-        sceneView.spawnCombatHitVfx(defender.x, defender.y, defender.z + 0.45, false, false);
+        sceneView.spawnCombatHitVfx(
+          defender.x,
+          defender.y,
+          defender.z + 0.72,
+          false,
+          false,
+          defender.x - attacker.x,
+          defender.y - attacker.y
+        );
         sceneView.spawnSlashArc(
           attacker.x,
           attacker.y,
           defender.x,
           defender.y,
-          0xdc2626,
-          attacker.z + 0.45,
-          defender.z + 0.45,
-          1.1,
+          0xd6c7b2,
+          attacker.z + 0.55,
+          defender.z + 0.55,
+          0.85,
           'claw'
         );
-        sceneView.spawnGroundDecal(defender.x, defender.y, defender.z, 'blood', 1.15);
+        sceneView.spawnGroundDecal(defender.x, defender.y, defender.z, 'blood', 0.65);
       });
       showcaseRafId = requestAnimationFrame(tick);
     };
