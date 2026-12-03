@@ -1,0 +1,24 @@
+{
+  "model": "hero_ostrze_spear",
+  "clip": "Run",
+  "fps": 24,
+  "loop": true,
+  "frames": 16,
+  "frameW": 192,
+  "frameH": 192,
+  "columns": 16,
+  "rowsPerDirection": 1,
+  "directions": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "anchorX": 0.5,
+  "anchorY": 0.8301,
+  "targetHeightPx": 88
+}

@@ -279,7 +279,9 @@ for (const [filePath, url] of Object.entries(ACTOR_WEBP_MODULES)) {
 
 const BLENDER_3D_MODEL_BY_ACTOR_KEY: Record<string, string> = {
   wilk: 'wolf_ostrze',
-  bohater_miecz: 'hero_ostrze_sword'
+  bohater_miecz: 'hero_ostrze_sword',
+  bohater_wlocznia: 'hero_ostrze_spear',
+  bohater_luk: 'hero_ostrze_bow'
 };
 
 export function registerOstrzePainterlyActors(): void {
