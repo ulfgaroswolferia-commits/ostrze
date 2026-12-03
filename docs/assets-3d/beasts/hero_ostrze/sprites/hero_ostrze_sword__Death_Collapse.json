@@ -1,0 +1,24 @@
+{
+  "model": "hero_ostrze_sword",
+  "clip": "Death_Collapse",
+  "fps": 24,
+  "loop": false,
+  "frames": 24,
+  "frameW": 256,
+  "frameH": 256,
+  "columns": 16,
+  "rowsPerDirection": 2,
+  "directions": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "anchorX": 0.5,
+  "anchorY": 0.8301,
+  "targetHeightPx": 88
+}

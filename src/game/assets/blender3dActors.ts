@@ -58,33 +58,40 @@ const CLIP_NAME_TO_ROLE: Record<string, SpriteSheet3DClipRole> = {
  * (matching `skala` in Blender's `podglad.html`: e.g. wolf body is ~96px inside 256px -> 68/96 = 0.7083).
  */
 const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
-  wolf_ostrze: 0.7083333333333334
+  wolf_ostrze: 0.7083333333333334,
+  hero_ostrze_sword: 0.4756756756756757
 };
 
 /**
  * Per-model vertical foot/paw grounding override inside the 256×256 cell
- * (ensures paws rest directly on `groundScrY` inside the contact shadow with zero floating).
+ * (ensures paws/boots rest directly on `groundScrY` inside the contact shadow with zero floating).
  */
 const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
-  wolf_ostrze: 0.75
+  wolf_ostrze: 0.75,
+  hero_ostrze_sword: 0.855
 };
 
 /**
- * Per-model, per-Blender-direction (0..7) pixel-measured paw contact Y (normalized 0..1).
- * Eliminates the ~6px vertical hop when turning between side profiles (dir 0/4) and diagonals.
+ * Per-model, per-Blender-direction (0..7) pixel-measured paw/boot contact Y (normalized 0..1).
+ * Eliminates the vertical hop when turning between side profiles (dir 0/4) and diagonals.
  */
 const MODEL_ANCHOR_Y_BY_DIR: Record<string, readonly number[]> = {
-  wolf_ostrze: [0.711, 0.742, 0.746, 0.742, 0.711, 0.746, 0.75, 0.746]
+  wolf_ostrze: [0.711, 0.742, 0.746, 0.742, 0.711, 0.746, 0.75, 0.746],
+  hero_ostrze_sword: [0.852, 0.848, 0.875, 0.879, 0.852, 0.852, 0.859, 0.863]
 };
 
 /**
  * Per-model physical stride lengths (tiles per full animation cycle), measured pixel-by-pixel
- * from paw stance displacement in the Blender sprite sheets to guarantee zero foot-sliding.
+ * from foot/paw stance displacement in the Blender sprite sheets to guarantee zero foot-sliding.
  */
 const MODEL_STRIDE_OVERRIDES: Record<string, { walkTilesPerCycle: number; runTilesPerCycle: number }> = {
   wolf_ostrze: {
     walkTilesPerCycle: 0.68,
     runTilesPerCycle: 1.82
+  },
+  hero_ostrze_sword: {
+    walkTilesPerCycle: 1.06,
+    runTilesPerCycle: 1.9
   }
 };
 

@@ -8,3 +8,5 @@ __pycache__/
 test-results/
 .playwright-results/
 docs/grafiki/
+debug.log
+docs/assets-3d/**/*.zip
