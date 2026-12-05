@@ -17,7 +17,6 @@ export const REQUIRED_PAINTERLY_PORTRAITS: readonly PainterlyPortraitSpec[] = [
   // Hero classes (Character Creator + Character Sheet)
   { id: 'hero_miecz', label: 'Adept Szkoły Ostrzy — Miecz' },
   { id: 'hero_wlocznia', label: 'Adept Szkoły Ostrzy — Włócznia' },
-  { id: 'hero_luk', label: 'Adept Szkoły Ostrzy — Łuk / Kusza' },
 
   // Prologue cast
   { id: 'portret_skarimir', label: 'Skarimir (Adept · Miecz)', pattern: /skarimir/i },

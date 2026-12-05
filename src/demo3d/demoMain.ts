@@ -4,7 +4,7 @@ import {
   registerCustomActorSprite,
   registerPropVisualTransform
 } from '@ulf/renderer/isoSceneView';
-import { CrpgGameState } from '@ulf/rpg/gameLoop';
+import { CrpgGameState, pickNextAttackVariant } from '@ulf/rpg/gameLoop';
 import { isWolfRecipe } from '../game/assets/beastSprites';
 import { resolveBlender3DActorSpec } from '../game/assets/blender3dActors';
 import { getPropVisualTransform } from '../game/assets/buildingScaling';
@@ -16,7 +16,7 @@ import {
 } from '../game/maps/modelShowcaseMap';
 import { createDemo3DShowcaseScene } from './demoShowcaseMap';
 
-type HeroClassKey = 'sword' | 'spear' | 'bow';
+type HeroClassKey = 'sword' | 'spear';
 type TimePreset = 'dzien' | 'zmierzch' | 'noc';
 
 const HERO_CLASS_CONFIG: Record<
@@ -30,16 +30,10 @@ const HERO_CLASS_CONFIG: Record<
     attackDur: 20 / 24
   },
   spear: {
-    label: '🔱 Włócznik [2]',
+    label: '🔱 Włóczniczka [2]',
     mainHand: 'spear_ash',
-    title: 'Włócznik · Włócznia 3D',
+    title: 'Włóczniczka · Włócznia 3D',
     attackDur: 20 / 24
-  },
-  bow: {
-    label: '🏹 Łucznik [3]',
-    mainHand: 'bow_yew',
-    title: 'Zwiadowca · Łuk 3D',
-    attackDur: 24 / 24
   }
 };
 
@@ -55,21 +49,6 @@ function registerOnly3DCharacterModels(): void {
       defaultFacing: 'right',
       keyOutWhiteBackground: false,
       matcher: (a) => isWolfRecipe(a)
-    });
-  }
-
-  const bow3d = resolveBlender3DActorSpec('hero_ostrze_bow');
-  if (bow3d) {
-    registerCustomActorSprite({
-      frontUrl: bow3d.clips.idle?.albedoUrl ?? '',
-      spriteSheet3D: bow3d,
-      anchorX: 0.5,
-      anchorY: 0.89,
-      targetHeightPx: 88,
-      defaultFacing: 'right',
-      keyOutWhiteBackground: false,
-      matcher: (a) =>
-        Boolean(a.isPlayer) && /bow|luk|łuk|kusza/i.test(`${a.mainHand ?? ''} ${a.title ?? ''}`)
     });
   }
 
@@ -267,16 +246,18 @@ async function bootDemo(): Promise<void> {
       [-1, -1]
     ];
     const [dx, dy] = dirAngles[game.player.direction] ?? [1, 0];
-    const tx = game.player.x + dx * (activeClass === 'bow' ? 3.2 : 1.25);
-    const ty = game.player.y + dy * (activeClass === 'bow' ? 3.2 : 1.25);
+    const tx = game.player.x + dx * 1.25;
+    const ty = game.player.y + dy * 1.25;
 
+    const nextVariant = pickNextAttackVariant(game.player.attackVariant);
+    game.player.attackVariant = nextVariant;
     game.player.attackAnimMaxTimer = cfg.attackDur;
     game.player.attackAnimTimer = cfg.attackDur;
     game.player.attackTargetX = tx;
     game.player.attackTargetY = ty;
 
     const vfxStyle = activeClass === 'sword' ? 'slash' : 'thrust';
-    const vfxColor = activeClass === 'bow' ? 0xf2d89b : activeClass === 'spear' ? 0xcfdce8 : 0xe4eaf2;
+    const vfxColor = activeClass === 'spear' ? 0xcfdce8 : 0xe4eaf2;
     sceneView.spawnSlashArc(
       game.player.x,
       game.player.y,
@@ -285,7 +266,7 @@ async function bootDemo(): Promise<void> {
       vfxColor,
       game.player.z + 0.95,
       game.player.z + 0.85,
-      activeClass === 'bow' ? 1.0 : 0.95,
+      0.95,
       vfxStyle
     );
   };
@@ -321,7 +302,7 @@ async function bootDemo(): Promise<void> {
   const setTimePreset = (preset: TimePreset): void => {
     activeTime = preset;
     sceneView.timeOfDay = preset;
-    game.ambientLightIntensity = preset === 'dzien' ? 0.94 : preset === 'zmierzch' ? 0.54 : 0.22;
+    game.ambientLightIntensity = preset === 'dzien' ? 0.94 : preset === 'zmierzch' ? 0.54 : 0.28;
     renderHud();
   };
 
@@ -386,7 +367,7 @@ async function bootDemo(): Promise<void> {
 
     if (!isCollapsed) {
       bar1.appendChild(makeSep());
-      (['sword', 'spear', 'bow'] as HeroClassKey[]).forEach((cls) => {
+      (['sword', 'spear'] as HeroClassKey[]).forEach((cls) => {
         bar1.appendChild(
           makeBtn(
             HERO_CLASS_CONFIG[cls].label,
@@ -475,7 +456,6 @@ async function bootDemo(): Promise<void> {
     const k = e.key.toLowerCase();
     if (k === '1') setHeroClass('sword');
     else if (k === '2') setHeroClass('spear');
-    else if (k === '3') setHeroClass('bow');
     else if (k === 'g') toggleCombatStance();
     else if (k === 'c') toggleStealth();
     else if (k === ' ' || e.code === 'Space') {

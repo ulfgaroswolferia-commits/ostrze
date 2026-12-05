@@ -46,8 +46,11 @@ const CLIP_NAME_TO_ROLE: Record<string, SpriteSheet3DClipRole> = {
   Attack_Bite_Pounce: 'attack',
   Attack_Primary: 'attack',
   Attack_Sword: 'attack',
+  Attack_Sword_2: 'attack_2',
+  Attack_Sword_3: 'attack_3',
   Attack_Spear: 'attack',
-  Attack_Bow: 'attack',
+  Attack_Spear_2: 'attack_2',
+  Attack_Spear_3: 'attack_3',
   Attack_Melee: 'attack',
   Hit_Recoil: 'hit',
   Death_Collapse: 'death',
@@ -61,8 +64,7 @@ const CLIP_NAME_TO_ROLE: Record<string, SpriteSheet3DClipRole> = {
 const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
   wolf_ostrze: 0.7083333333333334,
   hero_ostrze_sword: 0.654275,
-  hero_ostrze_spear: 0.634806,
-  hero_ostrze_bow: 0.656716
+  hero_ostrze_spear: 0.634806
 };
 
 /**
@@ -72,8 +74,7 @@ const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
 const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
   wolf_ostrze: 0.75,
   hero_ostrze_sword: 0.857,
-  hero_ostrze_spear: 0.856,
-  hero_ostrze_bow: 0.854
+  hero_ostrze_spear: 0.856
 };
 
 /**
@@ -83,8 +84,7 @@ const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
 const MODEL_ANCHOR_Y_BY_DIR: Record<string, readonly number[]> = {
   wolf_ostrze: [0.711, 0.742, 0.746, 0.742, 0.711, 0.746, 0.75, 0.746],
   hero_ostrze_sword: [0.849, 0.844, 0.875, 0.875, 0.849, 0.844, 0.854, 0.865],
-  hero_ostrze_spear: [0.849, 0.844, 0.875, 0.875, 0.849, 0.833, 0.854, 0.865],
-  hero_ostrze_bow: [0.849, 0.844, 0.87, 0.875, 0.849, 0.833, 0.854, 0.859]
+  hero_ostrze_spear: [0.849, 0.844, 0.875, 0.875, 0.849, 0.833, 0.854, 0.865]
 };
 
 /**
@@ -101,10 +101,6 @@ const MODEL_STRIDE_OVERRIDES: Record<string, { walkTilesPerCycle: number; runTil
     runTilesPerCycle: 1.9
   },
   hero_ostrze_spear: {
-    walkTilesPerCycle: 1.06,
-    runTilesPerCycle: 1.9
-  },
-  hero_ostrze_bow: {
     walkTilesPerCycle: 1.06,
     runTilesPerCycle: 1.9
   }

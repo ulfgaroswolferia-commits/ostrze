@@ -387,7 +387,7 @@ export function createDemo3DShowcaseScene(): Demo3DSceneConfig {
   const map: IsometricWorldMap = {
     id: 'forest_clearing' as MapId,
     name: 'Ostrze 2.5D — Poligon Modeli 3D (Demo)',
-    subtitle: 'Bohater 3D (Miecz / Włócznia / Łuk) + Wataha Wilków 3D · 8 kierunków + Normal Mapy',
+    subtitle: 'Bohater 3D (Miecz / Włócznia) + Wataha Wilków 3D · 8 kierunków + Normal Mapy',
     width,
     height,
     maxElevation: 2,

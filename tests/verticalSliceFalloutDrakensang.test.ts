@@ -217,13 +217,12 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
   });
 
   it('resolves Stage C painterly WebP portraits by explicit id, speaker pattern, and hero class with fallback', () => {
-    expect(REQUIRED_PAINTERLY_PORTRAITS.length).toBeGreaterThanOrEqual(22);
+    expect(REQUIRED_PAINTERLY_PORTRAITS.length).toBeGreaterThanOrEqual(21);
     expect(resolvePainterlyPortraitUrl('Skarimir')).toContain('portret_skarimir.webp');
     expect(resolvePainterlyPortraitUrl('Mistrz Gnieworad')).toContain('portret_gnieworad.webp');
     expect(resolvePainterlyPortraitUrl('Istota zza Gwiazd')).toContain('portret_istota.webp');
     expect(resolveHeroPortraitUrl('miecz')).toContain('hero_miecz.webp');
     expect(resolveHeroPortraitUrl('wlocznia')).toContain('hero_wlocznia.webp');
-    expect(resolveHeroPortraitUrl('luk')).toContain('hero_luk.webp');
     expect(resolvePainterlyPortraitUrl('Zupełnie Nieznana Postać')).toBeNull();
     try {
       registerRuntimePainterlyPortrait('portret_skarimir', '/override/portret_skarimir.webp');
@@ -440,12 +439,11 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(isScreenPointOutsideCameraDeadzone(640, 680, 1280, 720)).toBe(true);
   });
 
-  it('matches all 25 Stage D + Stage E painterly actor archetypes including dynamic hero weapon switching', () => {
-    expect(REQUIRED_PAINTERLY_ACTORS).toHaveLength(25);
+  it('matches all 24 Stage D + Stage E painterly actor archetypes including dynamic hero weapon switching', () => {
+    expect(REQUIRED_PAINTERLY_ACTORS).toHaveLength(24);
     const matchKey = (lookup: { id: string; name?: string; title?: string; isPlayer?: boolean; mainHand?: string }) =>
       REQUIRED_PAINTERLY_ACTORS.find((bp) => bp.matcher?.(lookup))?.key;
 
-    expect(matchKey({ id: 'player', isPlayer: true, mainHand: 'weapon_hunting_bow' })).toBe('bohater_luk');
     expect(matchKey({ id: 'player', isPlayer: true, mainHand: 'weapon_astral_staff' })).toBe('bohater_wlocznia');
     expect(matchKey({ id: 'player', isPlayer: true, mainHand: 'weapon_sunblade_longsword' })).toBe('bohater_miecz');
     expect(matchKey({ id: 'enemy_bagna_utopiec_1', name: 'Utopiec' })).toBe('utopiec');

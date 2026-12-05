@@ -99,20 +99,10 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     matcher: (a) => /upior|upiór|zmora|zjawa|widmo/i.test(`${a.id} ${a.name ?? ''}`)
   },
 
-  // 3 Hero Weapon Classes (switches dynamically based on equipped weapon / class)
-  {
-    key: 'bohater_luk',
-    label: 'Bohater — Zwiadowca / Łuk',
-    targetHeightPx: 88,
-    anchorY: 0.89,
-    defaultFacing: 'right',
-    matcher: (a) =>
-      Boolean(a.isPlayer) &&
-      (/bow|luk|łuk|kusza/i.test(`${a.mainHand ?? ''} ${a.title ?? ''}`))
-  },
+  // 2 Hero Weapon Classes (Sword & Spear; bow is a secondary ranged weapon for both classes)
   {
     key: 'bohater_wlocznia',
-    label: 'Bohater — Włócznik',
+    label: 'Bohater — Włóczniczka',
     targetHeightPx: 88,
     anchorY: 0.89,
     defaultFacing: 'right',
@@ -280,8 +270,7 @@ for (const [filePath, url] of Object.entries(ACTOR_WEBP_MODULES)) {
 const BLENDER_3D_MODEL_BY_ACTOR_KEY: Record<string, string> = {
   wilk: 'wolf_ostrze',
   bohater_miecz: 'hero_ostrze_sword',
-  bohater_wlocznia: 'hero_ostrze_spear',
-  bohater_luk: 'hero_ostrze_bow'
+  bohater_wlocznia: 'hero_ostrze_spear'
 };
 
 export function registerOstrzePainterlyActors(): void {
