@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import {
+  registerAmbientCrow3DSpec,
   registerCustomActorSprite,
   type CustomActorSpriteSpec
 } from '@ulf/renderer/isoSceneView';
@@ -292,4 +293,7 @@ export function registerOstrzePainterlyActors(): void {
       matcher: bp.matcher
     });
   }
+
+  // Automatically upgrade ambient perched fence crows to the 3D `kruk_ostrze` pack once baked
+  registerAmbientCrow3DSpec(resolveBlender3DActorSpec('kruk_ostrze'));
 }

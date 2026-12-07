@@ -963,6 +963,22 @@ class OstrzeAudioManager {
   }
 
   /**
+   * Raspy raven caw + rapid wing-flap rustle when a perched fence crow takes flight.
+   */
+  public playCrowTakeoff(): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('sfx') <= 0.001) return;
+    const jitter = 0.92 + Math.random() * 0.16;
+    // Rapid wing-flap noise bursts
+    this.playNoiseBurst(0.085, 'bandpass', 420 * jitter, 1.4, 0.032, 0.0);
+    this.playNoiseBurst(0.08, 'bandpass', 390 * jitter, 1.4, 0.026, 0.11);
+    this.playNoiseBurst(0.075, 'bandpass', 360 * jitter, 1.5, 0.02, 0.22);
+    // Raspy double raven caw
+    this.playTone(640 * jitter, 0.14, 'sawtooth', 0.022, 0.03, 460 * jitter);
+    this.playTone(610 * jitter, 0.16, 'sawtooth', 0.018, 0.21, 410 * jitter);
+  }
+
+  /**
    * Gentle Slavic shrine chime & wind shimmer when lighting a brazier or receiving a deity blessing.
    */
   public playShrineBlessingSfx(): void {

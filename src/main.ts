@@ -153,6 +153,7 @@ async function bootstrapOstrze(): Promise<void> {
   sceneView.getTelegraphedIntent = (actorId) => engine.getTelegraphedIntent(actorId);
   sceneView.getActorStatuses = (actorId) => engine.getActorVisualStatuses(actorId);
   sceneView.onWeatherFlash = (kind) => ostrzeAudio.playWeatherFlashSfx(kind);
+  sceneView.onCrowSpooked = () => ostrzeAudio.playCrowTakeoff();
   engine.addCombatAttackListener((evt) => {
     const vfxKind = resolveCombatAttackVfxKind(
       {
