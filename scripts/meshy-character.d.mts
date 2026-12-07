@@ -12,6 +12,7 @@ export interface MeshyCliOptions {
   heightMeters: number;
   skeletonTemplate: string;
   texturePrompt: string;
+  tier: string;
   frameSize: number;
   targetHeightPx: number;
   outDir: string;

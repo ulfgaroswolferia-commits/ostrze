@@ -46,8 +46,8 @@ def normalne_kamery(normalne_swiat, alfa, u):
     return wynik
 
 
-def zapisz_webp(rgba, sciezka, dane):
-    """Zapis WebP przez save_render (quality 100). rgba: HxWx4 premultiplied, wiersz 0 = góra.
+def zapisz_webp(rgba, sciezka, dane, quality=100):
+    """Zapis WebP przez save_render. rgba: HxWx4 premultiplied, wiersz 0 = góra.
 
     dane=False: kolor liniowy, widok Standard (paleta sRGB bez przekłamań).
     dane=True: wartości zapisywane wprost (Non-Color, widok Raw) — normal mapa.
@@ -64,7 +64,7 @@ def zapisz_webp(rgba, sciezka, dane):
         f.media_type = 'IMAGE'
         f.file_format = 'WEBP'
         f.color_mode = 'RGBA'
-        f.quality = 100
+        f.quality = int(quality)
         s.view_settings.view_transform = 'Raw' if dane else 'Standard'
         try:
             img.save_render(sciezka, scene=s)
@@ -102,8 +102,8 @@ def wypal_arkusz(arm, model, klip, kadr, u, katalog, meta):
         shutil.rmtree(katalog_tmp, ignore_errors=True)
 
     baza = os.path.join(katalog, f'{model}__{klip.nazwa}')
-    zapisz_webp(kolor, baza + '.webp', dane=False)
-    zapisz_webp(normal, baza + '__normal.webp', dane=True)
+    zapisz_webp(kolor, baza + '.webp', dane=False, quality=u.webp_quality)
+    zapisz_webp(normal, baza + '__normal.webp', dane=True, quality=u.normal_quality)
     ax, ay = kamera.kotwica(kadr, u)
     dane_json = {'model': model, 'clip': klip.nazwa, 'fps': u.fps, 'loop': klip.petla, 'frames': n,
                  'frameW': rozm, 'frameH': rozm, 'columns': kolumny, 'rowsPerDirection': wiersze_kier,

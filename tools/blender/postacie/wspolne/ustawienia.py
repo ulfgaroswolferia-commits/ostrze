@@ -18,3 +18,5 @@ class Ustawienia:
     slonce_moc: float = 3.0
     swiat_kolor: str = '#8C8F94'
     swiat_moc: float = 0.45
+    webp_quality: int = 100           # jakość WebP albedo (Meshy AA: 84)
+    normal_quality: int = 100         # jakość WebP normal mapy (Meshy AA: 82)

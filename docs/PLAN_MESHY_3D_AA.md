@@ -2,7 +2,26 @@
 
 Dokument roboczy i mistrzowska specyfikacja pełnego przejścia wszystkich postaci, bestii, bossów, kluczowych NPC, żywej fauny (w tym kruków na płotach) oraz wybranych „Hero Props” na **modele 3D klasy AA** (styl: *Pillars of Eternity* / *Diablo II: Resurrected* / *Wiedźmin 3*), wypalane automatycznie do 8-kierunkowych sprite sheetów WebP z mapami normalnych (`__normal.webp`).
 
-> **Status:** Potok techniczny (`scripts/meshy-character.mjs` + `tools/blender/import_meshy.py`) jest **w 100% gotowy i przetestowany**. Czekamy na klucz `MESHY_API_KEY` (plan Meshy Pro) w lokalnym `.env`. Do tego czasu przygotowujemy spójne koncepty 2D w A-pose w `docs/assets-3d/concepts/<modelId>/`.
+> **Status:** Potok techniczny (`scripts/meshy-character.mjs` + `tools/blender/import_meshy.py`) oraz mechanika kruków na płotach (`AmbientCrowSystem`) są **w 100% gotowe i przetestowane**. Czekamy na klucz `MESHY_API_KEY` (plan Meshy Pro) w lokalnym `.env` i powrót pojemności wbudowanego generatora 2D.
+
+---
+
+## 0. Zatwierdzone Decyzje Architektoniczne (`/grill-me`)
+
+1. **Podział na Tiery rozdzielczości i kompresji (`--tier S|A|B|C`, waga całej gry ~75–90 MB zamiast ~450 MB):**
+   - **Tier S (`--tier S`):** Bohaterowie + 5 Bossów — `256×256 px`, pełne zestawy klipów (6–10), 8 kierunków, WebP `quality = 84` (albedo) / `82` (normal).
+   - **Tier A (`--tier A`):** 8 Bestii + towarzysze walczący — `192×192 px`, 6 klipów bojowych, 8 kierunków, WebP `84/82`.
+   - **Tier B (`--tier B`):** NPC cywilni (miasta/wsie) — `192×192 px`, **tylko 2 klipy** (`Idle_Explore` + `Walk`), 8 kierunków, WebP `84/82`.
+   - **Tier C (`--tier C`):** Żywa fauna (kruk, szczur, kura, sarna) — `128×128 px`, 3 klipy, 8 kierunków, WebP `84/82`.
+2. **Animacje — model hybrydowy:**
+   - Darmowa, raz pobrana biblioteka mocapów **Mixamo (`.fbx` In-Place)** dla wszystkich humanoidów (**0 kredytów Meshy**).
+   - Dla bestii i fauny: Meshy Animation API lub nasz dedykowany rig w Blenderze.
+3. **Koncepty 2D wejściowe (bez wyjątków):**
+   - Ścisłe pary `front.png` + `back.png` (A-pose, puste dłonie, `#FFFFFF`, referencja portretu z Etapu C) dla **każdego ze wszystkich ~40 modeli**, zatwierdzane okiem przed wysłaniem do Meshy.
+4. **Twarda bramka Pilotażu (Partia 1):**
+   - Najpierw dopieszczamy **Partię 1 (`hero_ostrze_sword`, `hero_ostrze_spear` + 4 bronie 3D)** aż potwierdzimy w `/demo/` „TO JEST AA” — dopiero wtedy ruszamy seryjnie Partie 2–6 (łącznie ~1500 kr. ≈ 1.5–2 mies. planu Pro).
+5. **Profil wizualny AA (`Painted PBR` — styl *Pillars of Eternity* / *Diablo II: Resurrected*):**
+   - Ostre detale 3D z 30k poly bez rozmywania twarzy (bez mocnego filtra Kuwahara), zmatowione tkaniny i skóra (`Roughness 0.54..0.96`), wpieczone `Ambient Occlusion` w fałdy, subtelny chłodny **rim light** (`_dodaj_rim_light`) i pełne normal mapy pod dynamiczne pochodnie/ogniska.
 
 ---
 

@@ -98,7 +98,8 @@ export function parseCliArgs(argv) {
     heightMeters: 1.75,
     skeletonTemplate: 'mixamo',
     texturePrompt: '',
-    frameSize: 256,
+    tier: 'S',
+    frameSize: 0,
     targetHeightPx: 88,
     outDir: '',
     previewDir: '',
@@ -157,6 +158,9 @@ export function parseCliArgs(argv) {
         break;
       case '--texture-prompt':
         opts.texturePrompt = next();
+        break;
+      case '--tier':
+        opts.tier = next().toUpperCase();
         break;
       case '--frame-size':
         opts.frameSize = Number(next());
@@ -344,13 +348,16 @@ export function buildBlenderImportArgs(opts, riggedGlbPath, clipsDir, rootDir = 
     previewDir,
     '--height',
     String(opts.heightMeters),
-    '--frame-size',
-    String(opts.frameSize),
+    '--tier',
+    opts.tier,
     '--target-height',
     String(opts.targetHeightPx),
     '--weapon',
     opts.weapon
   ];
+  if (opts.frameSize > 0) {
+    args.push('--frame-size', String(opts.frameSize));
+  }
   if (clipsDir) {
     args.push('--clips-dir', clipsDir);
   }

@@ -42,6 +42,15 @@ class KlipMeta:
     petla: bool
 
 
+# Presety Tierów z decyzji /grill-me (jakość AA vs waga /dist/ ~75-90 MB)
+TIER_PRESETS = {
+    'S': {'frame_size': 256, 'webp_quality': 84, 'normal_quality': 82},  # Bohaterowie + 5 Bossów
+    'A': {'frame_size': 192, 'webp_quality': 84, 'normal_quality': 82},  # Bestie + towarzysze bojowi
+    'B': {'frame_size': 192, 'webp_quality': 84, 'normal_quality': 82},  # NPC cywilni (Idle_Explore + Walk)
+    'C': {'frame_size': 128, 'webp_quality': 84, 'normal_quality': 82},  # Fauna ambientowa (kruk/szczur/kura)
+}
+
+
 def _parsuj_arg(argv):
     p = argparse.ArgumentParser(description='Import Meshy GLB + AA lookdev + 8-dir sprite bake')
     p.add_argument('--id', required=True, help='ID modelu w silniku (np. hero_ostrze_sword)')
@@ -49,10 +58,14 @@ def _parsuj_arg(argv):
     p.add_argument('--clips-dir', default='', help='Katalog z dodatkowymi klipami .glb/.fbx')
     p.add_argument('--out-dir', required=True, help='Katalog wyjściowy na .webp/.json')
     p.add_argument('--preview-dir', default='', help='Katalog na contact_sheet.png i podgląd HTML')
+    p.add_argument('--tier', default='S', choices=['S', 'A', 'B', 'C'],
+                   help='Tier rozdzielczości (S=256px, A/B=192px, C=128px)')
     p.add_argument('--height', type=float, default=1.75, help='Docelowa wysokość postaci w metrach')
     p.add_argument('--yaw-deg', type=float, default=0.0, help='Korekta obrotu wokół Z (stopnie)')
-    p.add_argument('--frame-size', type=int, default=256, help='Bok klatki sprite sheetu (px)')
+    p.add_argument('--frame-size', type=int, default=0, help='Nadpisanie boku klatki (0 = wg --tier)')
     p.add_argument('--target-height', type=int, default=88, help='Docelowa wysokość sylwetki w grze (px)')
+    p.add_argument('--webp-quality', type=int, default=0, help='Nadpisanie jakości WebP albedo (0 = wg --tier)')
+    p.add_argument('--normal-quality', type=int, default=0, help='Nadpisanie jakości WebP normal (0 = wg --tier)')
     p.add_argument('--weapon', default='none', choices=['none', 'sword', 'spear'],
                    help='Proceduralna ostra broń (gdy brak --weapon-glb)')
     p.add_argument('--weapon-glb', default='', help='Opcjonalny osobny plik .glb z bronią')
@@ -383,10 +396,29 @@ def zbierz_punkty_wiele(korzen, arm, siatki, klipy, u):
     return punkty
 
 
+def _dodaj_rim_light():
+    """Subtelny chłodny rim light (Painted PBR) z tyłu-prawej dla wyraźnej sylwetki w lochach i w nocy."""
+    az, el = math.radians(-140.0), math.radians(32.0)
+    od_swiatla = Vector((-math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
+    rim = bpy.data.lights.new('rim_light_aa', 'SUN')
+    rim.color = scena.hex_na_rgb('#C9DCF5')
+    rim.energy = 0.65
+    obj = bpy.data.objects.new('rim_light_aa', rim)
+    obj.rotation_euler = (-od_swiatla).to_track_quat('-Z', 'Y').to_euler()
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
 def zbuduj_z_meshy(args):
+    preset = TIER_PRESETS[args.tier]
+    frame_size = args.frame_size if args.frame_size > 0 else preset['frame_size']
+    webp_q = args.webp_quality if args.webp_quality > 0 else preset['webp_quality']
+    normal_q = args.normal_quality if args.normal_quality > 0 else preset['normal_quality']
     u = Ustawienia(
-        klatka=args.frame_size,
+        klatka=frame_size,
         kierunki=(0, 2, 6) if args.szybko else (0, 1, 2, 3, 4, 5, 6, 7),
+        webp_quality=webp_q,
+        normal_quality=normal_q,
     )
     scena.wyczysc()
     scena.ustaw_scene(u)
@@ -420,6 +452,7 @@ def zbuduj_z_meshy(args):
     wszystkie = zbierz_punkty_wiele(korzen, arm, wszystkie_siatki, klipy, u)
     kadr = kamera.kadr_dla_wysokosci(spoczynek, wszystkie, u, args.target_height)
     kamera.zbuduj_kamere(kadr, u)
+    _dodaj_rim_light()
 
     meta = {'targetHeightPx': args.target_height}
     os.makedirs(args.out_dir, exist_ok=True)
@@ -440,10 +473,10 @@ def zbuduj_z_meshy(args):
         podglad.strona_html(
             args.out_dir,
             os.path.join(args.preview_dir, 'index.html'),
-            skala_docelowa=args.target_height / float(args.frame_size),
+            skala_docelowa=args.target_height / float(frame_size),
         )
 
-    print(f'[import_meshy] OK: wypalono {len(klipy)} klipów dla "{args.id}" -> {args.out_dir}')
+    print(f'[import_meshy] OK: wypalono {len(klipy)} klipów (Tier {args.tier}, {frame_size}px, WebP q={webp_q}/{normal_q}) dla "{args.id}" -> {args.out_dir}')
     return arkusze_json
 
 
