@@ -12,6 +12,7 @@
     "test:browser": "node scripts/test-browser.mjs",
     "test:browser:install": "playwright install chromium",
     "bake:props": "node scripts/bake-assets-webp.mjs",
+    "concept:generate": "node scripts/generate-concept.mjs",
     "meshy:character": "node scripts/meshy-character.mjs",
     "commit:all": "node scripts/commit-sync.mjs"
   },
