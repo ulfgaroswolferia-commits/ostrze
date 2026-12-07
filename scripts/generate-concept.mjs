@@ -16,11 +16,10 @@ import { loadLocalEnv } from './meshy-character.mjs';
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const DEFAULT_MODELS = [
-  'gemini-2.5-flash-image',
+  'gemini-3-pro-image',
+  'gemini-nano-banana-2.1',
   'gemini-3.1-flash-image',
-  'gemini-3.1-flash-image-preview',
-  'gemini-3.1-flash-lite-image',
-  'gemini-3-pro-image'
+  'gemini-2.5-flash-image'
 ];
 
 function mimeForFile(filePath) {
@@ -83,7 +82,7 @@ async function listImageModels(apiKey) {
   const data = await res.json();
   return (data.models || [])
     .map((m) => String(m.name || '').replace(/^models\//, ''))
-    .filter((name) => /image|imagen/i.test(name));
+    .filter((name) => /image|imagen|banana|nano/i.test(name));
 }
 
 async function generateWithModel(apiKey, model, prompt, refs) {
