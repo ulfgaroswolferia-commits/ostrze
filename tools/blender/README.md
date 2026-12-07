@@ -49,13 +49,22 @@ Domyślna ścieżka Blendera w `tools/blender/run.ps1`:
   - `Idle_Alert` (48f @ 24 fps, loop), `Walk_Prowl` (24f @ 24 fps, loop), `Run_Gallop` (14f @ 24 fps, loop)
   - `Attack_Bite_Pounce` (20f @ 24 fps, no-loop), `Hit_Recoil` (12f @ 24 fps, no-loop), `Death_Collapse` (22f @ 24 fps, no-loop)
 
-## 4. Zapamiętane opcje na później: integracja z Meshy.ai
+## 4. Potok AA z Meshy.ai (`scripts/meshy-character.mjs` + `tools/blender/import_meshy.py`)
 
-Gdy wrócimy do tematu podniesienia jakości geometrii i tekstur przez **Meshy.ai**, dostępne są dwie ścieżki łączące Meshy z naszym rendererem w Blenderze:
+Potok łączy **Meshy REST API v2** (geometria PBR + Auto-Rig `mixamo` + animacje) z naszym malarskim lookdevem AA i wypalaczem 8-kierunkowych sprite sheetów w Blenderze (`256×256`, normal mapy, zmatowione tkaniny, wpieczone AO, osobna ostra broń na kości dłoni).
 
-1. **Opcja A — pełna automatyzacja przez Meshy REST API v2 (`https://api.meshy.ai`)**:
-   - Wymaga klucza `MESHY_API_KEY` (w lokalnym `.env` / zmiennej środowiskowej, poza Gitem).
-   - Potok: `POST /openapi/v2/image-to-3d` (na bazie naszych ilustracji/portretów z `src/game/assets/`) lub `text-to-3d` → `POST /openapi/v2/rigging` (szkielet zgodny z Mixamo dla humanoidów/czworonogów) → pobranie `.glb` → retargeting animacji i automatyczne wypalanie 8-kierunkowych sprite sheetów w Blenderze.
-2. **Opcja B — bez klucza API (ręczny eksport `.glb` z `meshy.ai`)**:
-   - Model (z opcjonalnym Auto-Rig w A-pose/T-pose) generowany w przeglądarce i zapisywany np. w `tools/blender/assets-3d/meshy/<nazwa>.glb`.
-   - Skrypt w `tools/blender/` importuje `.glb`, normalizuje skalę/osie (`Z = 0`, `-Y`), retargetuje nasze animacje i wypala gotową paczkę `.webp` + `__normal.webp` + `.json` prosto do `src/game/assets/actors3d/<modelId>/`.
+### Konfiguracja klucza API (plan Meshy Pro lub wyższy)
+1. Skopiuj `.env.example` do `.env` (plik `.env` jest w `.gitignore`) i wpisz `MESHY_API_KEY=...`.
+2. Podgląd planu bez wydawania kredytów (`--dry-run`):
+   ```powershell
+   npm run meshy:character -- --id hero_ostrze_sword --front front.png --back back.png --weapon sword --dry-run
+   ```
+3. Pełne uruchomienie (z cache'owaniem `task_id` w `.cache/meshy/<id>/state.json`, więc ponowienie nie marnuje kredytów):
+   ```powershell
+   npm run meshy:character -- --id hero_ostrze_sword --front front.png --back back.png --weapon sword --clips-dir tools/blender/assets-3d/mixamo_sword
+   ```
+4. Tryb lokalny / darmowy plan Meshy (ręcznie pobrany `.glb` z `meshy.ai`):
+   ```powershell
+   npm run meshy:character -- --id hero_ostrze_sword --local-glb tools/blender/assets-3d/meshy/hero_rigged.glb --clips-dir tools/blender/assets-3d/mixamo_sword --weapon sword
+   ```
+5. Podgląd wyniku: `tools/blender/out/meshy_preview/<id>/contact_sheet.png` oraz `index.html`.
