@@ -17,7 +17,6 @@ import {
 import { createDemo3DShowcaseScene } from './demoShowcaseMap';
 
 type HeroClassKey = 'sword' | 'spear';
-type TimePreset = 'dzien' | 'zmierzch' | 'noc';
 
 const HERO_CLASS_CONFIG: Record<
   HeroClassKey,
@@ -153,8 +152,6 @@ async function bootDemo(): Promise<void> {
   game.loadDemoScene();
 
   let activeClass: HeroClassKey = 'sword';
-  let activeTime: TimePreset = 'dzien';
-  let isCollapsed = false;
   const choreography = createShowcaseChoreographyState();
 
   let renderHud = (): void => {};
@@ -299,38 +296,7 @@ async function bootDemo(): Promise<void> {
     renderHud();
   };
 
-  const setTimePreset = (preset: TimePreset): void => {
-    activeTime = preset;
-    sceneView.timeOfDay = preset;
-    game.ambientLightIntensity = preset === 'dzien' ? 0.94 : preset === 'zmierzch' ? 0.54 : 0.28;
-    renderHud();
-  };
-
-  const teleportHero = (tx: number, ty: number): void => {
-    const cx = Math.max(1, Math.min(game.map.width - 2, tx));
-    const cy = Math.max(1, Math.min(game.map.height - 2, ty));
-    game.player.tileX = cx;
-    game.player.tileY = cy;
-    game.player.x = cx + 0.5;
-    game.player.y = cy + 0.5;
-    game.player.z = game.map.tiles[cy][cx].z;
-    game.player.path = [];
-    game.player.isMoving = false;
-    sceneView.centerCameraOnPlayer();
-  };
-
-  const resetArena = (): void => {
-    const savedClass = activeClass;
-    const savedTime = activeTime;
-    game.combatState.active = false;
-    game.isStealthActive = false;
-    game.loadDemoScene();
-    setHeroClass(savedClass);
-    setTimePreset(savedTime);
-    sceneView.centerCameraOnPlayer();
-  };
-
-  // Build interactive HUD
+  // Build minimal model-switcher HUD (ONLY Miecznik / Włóczniczka 3D showcase)
   const makeBtn = (label: string, title: string, active: boolean, onClick: () => void): HTMLButtonElement => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -341,111 +307,25 @@ async function bootDemo(): Promise<void> {
     return b;
   };
 
-  const makeSep = (): HTMLSpanElement => {
-    const s = document.createElement('span');
-    s.className = 'demo-sep';
-    return s;
-  };
-
   renderHud = (): void => {
     hudRoot.innerHTML = '';
 
-    // Row 1: Class Switcher + Hero Animation Controls
-    const bar1 = document.createElement('div');
-    bar1.className = 'demo-bar';
-    const title = document.createElement('span');
-    title.className = 'demo-title';
-    title.textContent = 'OSTRZE 3D DEMO';
-    bar1.appendChild(title);
+    const bar = document.createElement('div');
+    bar.className = 'demo-bar';
+    bar.setAttribute('data-testid', 'showcase3d-model-bar');
 
-    bar1.appendChild(
-      makeBtn(isCollapsed ? 'Rozwiń ▾' : 'Zwiń ▴', 'Zwiń lub rozwiń panel sterowania', false, () => {
-        isCollapsed = !isCollapsed;
-        renderHud();
-      })
-    );
-
-    if (!isCollapsed) {
-      bar1.appendChild(makeSep());
-      (['sword', 'spear'] as HeroClassKey[]).forEach((cls) => {
-        bar1.appendChild(
-          makeBtn(
-            HERO_CLASS_CONFIG[cls].label,
-            `Przełącz model 3D Bohatera: ${HERO_CLASS_CONFIG[cls].title}`,
-            activeClass === cls,
-            () => setHeroClass(cls)
-          )
-        );
-      });
-
-      bar1.appendChild(makeSep());
-      bar1.appendChild(
+    (['sword', 'spear'] as HeroClassKey[]).forEach((cls) => {
+      bar.appendChild(
         makeBtn(
-          game.combatState.active ? '🛡️ Garda/Bieg: ON [G]' : '🚶 Chód/Spokój [G]',
-          'Przełącz tryb bojowy (Idle_Combat + Run) vs eksploracja (Idle_Explore + Walk)',
-          game.combatState.active,
-          toggleCombatStance
+          HERO_CLASS_CONFIG[cls].label,
+          `Przełącz model 3D postaci: ${HERO_CLASS_CONFIG[cls].title}`,
+          activeClass === cls,
+          () => setHeroClass(cls)
         )
       );
-      bar1.appendChild(
-        makeBtn(
-          '🥷 Skradanie [C]',
-          'Przełącz animację skradania (Stealth_Walk)',
-          game.isStealthActive,
-          toggleStealth
-        )
-      );
-      bar1.appendChild(makeBtn('⚔️ Atak [Spacja]', 'Wykonaj animację ataku aktywnej klasy 3D', false, triggerHeroAttack));
-      bar1.appendChild(makeBtn('💥 Odrzut [H]', 'Odtwórz animację Hit_Recoil', false, triggerHeroHit));
-      bar1.appendChild(
-        makeBtn(
-          game.player.isFallenCorpse ? '✨ Wstań [X]' : '💀 Upadek [X]',
-          'Przełącz pozę śmierci (Death_Collapse)',
-          Boolean(game.player.isFallenCorpse),
-          toggleHeroDeath
-        )
-      );
-    }
-    hudRoot.appendChild(bar1);
+    });
 
-    if (!isCollapsed) {
-      // Row 2: Camera, Dynamic Lighting (Normal Maps!), Wolf Controls & Scenic Teleport Zones
-      const bar2 = document.createElement('div');
-      bar2.className = 'demo-bar';
-
-      bar2.appendChild(makeBtn('⟲ [Q]', 'Obróć kamerę w lewo', false, () => sceneView.rotateCamera(-1)));
-      bar2.appendChild(makeBtn('⟳ [E]', 'Obróć kamerę w prawo', false, () => sceneView.rotateCamera(1)));
-      bar2.appendChild(makeSep());
-
-      bar2.appendChild(makeBtn('☀️ Dzień', 'Światło dzienne', activeTime === 'dzien', () => setTimePreset('dzien')));
-      bar2.appendChild(makeBtn('🌅 Zmierzch', 'Ciepły zmierzch + ogniska', activeTime === 'zmierzch', () => setTimePreset('zmierzch')));
-      bar2.appendChild(
-        makeBtn('🌙 Noc (Normal Mapy)', 'Noc — test dynamicznych pochodni i kryształów na 3D Normal Mapach!', activeTime === 'noc', () => setTimePreset('noc'))
-      );
-      bar2.appendChild(makeSep());
-
-      bar2.appendChild(makeBtn('🐺 Poligon', 'Wróć na centralny poligon wilków', false, () => teleportHero(18, 18)));
-      bar2.appendChild(makeBtn('🏰 Dziedziniec', 'Dwór Szkoły Ostrzy, Karczma i Kuźnia (Płn)', false, () => teleportHero(18, 8)));
-      bar2.appendChild(makeBtn('🔮 Sanktuarium', 'Marmurowy ołtarz i kryształy runiczne (Wsch)', false, () => teleportHero(30, 18)));
-      bar2.appendChild(makeBtn('🌾 Stary Młyn', 'Las, Stary Młyn i obóz zwiadowców (Zach)', false, () => teleportHero(7, 18)));
-      bar2.appendChild(makeBtn('⛩️ Brama', 'Południowy trakt i wieża strażnicza (Płd)', false, () => teleportHero(18, 31)));
-      bar2.appendChild(makeSep());
-
-      bar2.appendChild(
-        makeBtn(
-          choreography.paused ? '▶ Wznów Wilki' : '⏸ Pauza Wilków',
-          'Wstrzymaj/wznów choreografię walczących wilków',
-          choreography.paused,
-          () => {
-            choreography.paused = !choreography.paused;
-            renderHud();
-          }
-        )
-      );
-      bar2.appendChild(makeBtn('♻️ Reset', 'Zresetuj poligon i wilki', false, resetArena));
-
-      hudRoot.appendChild(bar2);
-    }
+    hudRoot.appendChild(bar);
   };
 
   renderHud();

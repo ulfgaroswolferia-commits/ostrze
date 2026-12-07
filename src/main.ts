@@ -82,19 +82,19 @@ async function bootstrapOstrze(): Promise<void> {
   const params = new URLSearchParams(window.location.search);
   const isShowcase3DMode =
     params.get('showcase3d') === '1' || params.get('scene') === MODEL_SHOWCASE_SCENE_ID;
-  const isDevMode = params.get('dev') === '1' || isShowcase3DMode;
+  const isDevMode = params.get('dev') === '1';
   const isDevTeleportEnabled =
     isDevMode || params.get('devTeleport') === '1' || params.get('teleport') === '1';
   const startChapter = params.get('chapter');
   const startPhenomenon = params.get('phenomenon');
   const initialBootChapter = resolveChapterFromQuery(startChapter);
 
-  const loadingCurtain = new LoadingCurtainView({ isDevFast: isDevMode });
+  const loadingCurtain = new LoadingCurtainView({ isDevFast: isDevMode || isShowcase3DMode });
   const chapterPreloader = new ChapterPreloader();
   let isDevTeleportInFlight = false;
   let lastLoadedSceneId: string | null = null;
 
-  if (!isDevMode) {
+  if (!isDevMode && !isShowcase3DMode) {
     const bootDesc = getChapterDescriptor(initialBootChapter);
     loadingCurtain.show({
       title: bootDesc.devLabel,
@@ -230,6 +230,7 @@ async function bootstrapOstrze(): Promise<void> {
     '.ostrze-combat-target-card',
     '.ostrze-phenomenon-badge',
     '.ostrze-dev-phenomenon-bar',
+    '.ostrze-showcase3d-bar',
     '.ostrze-help-fab',
     '.ostrze-highlight-fab',
     '.ostrze-recenter-fab',
@@ -693,7 +694,7 @@ async function bootstrapOstrze(): Promise<void> {
   const devLocations = [
     {
       id: MODEL_SHOWCASE_SCENE_ID,
-      label: '🧪 DEV — Poligon Modeli 3D (Wilk / Blender)'
+      label: '🐺 Pokazówka 3D (Miecznik / Włóczniczka + Wilki)'
     },
     ...OSTRZE_LOCATIONS.map((location) => ({
       id: location.id,
@@ -701,10 +702,47 @@ async function bootstrapOstrze(): Promise<void> {
     }))
   ];
 
+  type ShowcaseHeroModelKey = 'sword' | 'spear';
+  let showcaseHeroModel: ShowcaseHeroModelKey = 'sword';
   let showcaseBarEl: HTMLElement | null = null;
+  let showcaseSwordBtn: HTMLButtonElement | null = null;
+  let showcaseSpearBtn: HTMLButtonElement | null = null;
   const showcaseChoreography = createShowcaseChoreographyState();
   let showcaseRafId: number | null = null;
   let showcaseLastTs = 0;
+
+  const updateShowcaseModelButtons = (): void => {
+    const applyBtnStyle = (btn: HTMLButtonElement | null, active: boolean): void => {
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.style.background = active
+        ? 'linear-gradient(180deg, rgba(140, 96, 42, 0.95), rgba(96, 62, 24, 0.95))'
+        : 'rgba(34, 38, 46, 0.92)';
+      btn.style.borderColor = active ? '#ebc97f' : 'rgba(198, 162, 100, 0.32)';
+      btn.style.color = active ? '#fff8e6' : '#f1ead8';
+      btn.style.fontWeight = active ? '600' : '400';
+    };
+    applyBtnStyle(showcaseSwordBtn, showcaseHeroModel === 'sword');
+    applyBtnStyle(showcaseSpearBtn, showcaseHeroModel === 'spear');
+  };
+
+  const setShowcaseHeroModel = (model: ShowcaseHeroModelKey): void => {
+    showcaseHeroModel = model;
+    if (prologue.state.character) {
+      prologue.state.character.classId = model === 'sword' ? 'miecz' : 'wlocznia';
+      delete prologue.state.inventory.equipped.bron;
+      delete prologue.state.inventory.equipped.bron_druga;
+      delete prologue.state.inventory.equipped.tarcza;
+      engine.syncFromOstrzeState(prologue.state, prologue.data);
+    } else {
+      engine.player.recipe.equipment.mainHand =
+        model === 'sword' ? 'weapon_sunblade_longsword' : 'weapon_astral_staff';
+      engine.player.recipe.equipment.offHand = null;
+      engine.player.recipe.title =
+        model === 'sword' ? 'Szermierz · Miecz 3D' : 'Włóczniczka · Włócznia 3D';
+    }
+    updateShowcaseModelButtons();
+  };
 
   const stopShowcaseChoreographyLoop = (): void => {
     if (showcaseRafId !== null) {
@@ -756,104 +794,50 @@ async function bootstrapOstrze(): Promise<void> {
     if (!isActive) {
       stopShowcaseChoreographyLoop();
       if (showcaseBarEl) showcaseBarEl.style.display = 'none';
+      inspectorRoot.style.display = '';
+      hudRoot.style.display = '';
       return;
     }
     startShowcaseChoreographyLoop();
+    inspectorRoot.style.display = 'none';
+    if (isShowcase3DMode) {
+      hudRoot.style.display = 'none';
+    }
     if (!showcaseBarEl) {
       const bar = document.createElement('div');
       bar.className = 'ostrze-showcase3d-bar';
       bar.setAttribute('data-testid', 'showcase3d-bar');
       bar.style.cssText =
-        'position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1200;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;padding:3px 7px;border-radius:8px;background:rgba(16,18,22,0.82);border:1px solid rgba(196,162,102,0.4);color:#ece5d5;font:11px/1.1 system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,0.4);backdrop-filter:blur(5px);';
+        'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:1200;display:flex;align-items:center;gap:6px;flex-wrap:nowrap;padding:6px 10px;border-radius:10px;background:rgba(15,17,22,0.88);border:1px solid rgba(198,162,100,0.45);color:#ece5d5;font:12px/1.2 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.55);backdrop-filter:blur(8px);';
 
-      const makeBtn = (label: string, title: string, onClick: () => void): HTMLButtonElement => {
+      const makeModelBtn = (label: string, title: string, onClick: () => void): HTMLButtonElement => {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = label;
         b.title = title;
         b.style.cssText =
-          'padding:2px 6px;border-radius:5px;border:1px solid rgba(196,162,102,0.3);background:rgba(38,42,48,0.9);color:#f3ebd8;cursor:pointer;font:11px/1.1 system-ui,sans-serif;white-space:nowrap;';
+          'padding:5px 10px;border-radius:6px;border:1px solid rgba(198,162,100,0.32);background:rgba(34,38,46,0.92);color:#f1ead8;cursor:pointer;font:12px/1.2 system-ui,sans-serif;white-space:nowrap;';
         b.addEventListener('click', onClick);
         return b;
       };
 
-      let isCollapsed = true;
-      const controlsWrap = document.createElement('div');
-      controlsWrap.style.cssText = 'display:none;align-items:center;gap:4px;';
-
-      const toggleBtn = makeBtn('🐺 Poligon 3D ▾', 'Rozwiń / zwiń pasek Poligonu 3D', () => {
-        isCollapsed = !isCollapsed;
-        controlsWrap.style.display = isCollapsed ? 'none' : 'flex';
-        toggleBtn.textContent = isCollapsed ? '🐺 Poligon 3D ▾' : '🐺 3D ▴';
-      });
-      toggleBtn.style.fontWeight = '700';
-      toggleBtn.style.color = '#e5c07b';
-      bar.appendChild(toggleBtn);
-
-      controlsWrap.appendChild(
-        makeBtn('1×', 'Skala gry 1×', () => {
-          sceneView.targetZoom = 1.0;
-        })
+      showcaseSwordBtn = makeModelBtn(
+        '⚔️ Miecznik [1]',
+        'Przełącz model 3D postaci: Miecznik',
+        () => setShowcaseHeroModel('sword')
       );
-      controlsWrap.appendChild(
-        makeBtn('1.45×', 'Zbliżenie 1.45×', () => {
-          sceneView.targetZoom = 1.45;
-        })
-      );
-      controlsWrap.appendChild(
-        makeBtn('1.85×', 'Makro 1.85×', () => {
-          sceneView.targetZoom = 1.85;
-        })
-      );
-      controlsWrap.appendChild(
-        makeBtn('⟲', 'Obróć kamerę w lewo [Q]', () => {
-          sceneView.rotateCamera(-1);
-        })
-      );
-      controlsWrap.appendChild(
-        makeBtn('⟳', 'Obróć kamerę w prawo [E]', () => {
-          sceneView.rotateCamera(1);
-        })
-      );
-      controlsWrap.appendChild(
-        makeBtn('☀️', 'Światło dzienne', () => {
-          engine.ambientLightIntensity = 0.92;
-          refreshUi();
-        })
-      );
-      controlsWrap.appendChild(
-        makeBtn('🌆', 'Zmierzch', () => {
-          engine.ambientLightIntensity = 0.56;
-          refreshUi();
-        })
-      );
-      controlsWrap.appendChild(
-        makeBtn('🌙', 'Noc (światło ogniska)', () => {
-          engine.ambientLightIntensity = 0.3;
-          refreshUi();
-        })
-      );
-      controlsWrap.appendChild(
-        makeBtn('⊞', 'Pokaż / ukryj siatkę kafelków', () => {
-          sceneView.showGridInExploration = !sceneView.showGridInExploration;
-          refreshUi();
-        })
-      );
-      const duelToggleBtn = makeBtn('⏸️', 'Pauzuj / wznów walkę wilków', () => {
-        showcaseChoreography.paused = !showcaseChoreography.paused;
-        duelToggleBtn.textContent = showcaseChoreography.paused ? '▶️' : '⏸️';
-      });
-      controlsWrap.appendChild(duelToggleBtn);
-      controlsWrap.appendChild(
-        makeBtn('🎯', 'Wyśrodkuj kamerę na graczu', () => {
-          sceneView.centerCameraOnPlayer();
-        })
+      showcaseSpearBtn = makeModelBtn(
+        '🔱 Włóczniczka [2]',
+        'Przełącz model 3D postaci: Włóczniczka',
+        () => setShowcaseHeroModel('spear')
       );
 
-      bar.appendChild(controlsWrap);
+      bar.appendChild(showcaseSwordBtn);
+      bar.appendChild(showcaseSpearBtn);
       document.body.appendChild(bar);
       showcaseBarEl = bar;
     }
+    updateShowcaseModelButtons();
     showcaseBarEl.style.display = 'flex';
   };
 
@@ -861,13 +845,12 @@ async function bootstrapOstrze(): Promise<void> {
     if (locationId === MODEL_SHOWCASE_SCENE_ID) {
       modalUi.closeAll();
       if (!prologue.state.character) ensureDevTestCharacter();
-      engine.syncFromOstrzeState(prologue.state, prologue.data);
+      setShowcaseHeroModel(showcaseHeroModel);
       engine.registerCustomScene(createModelShowcase3DScene());
       if (!engine.loadCustomScene(MODEL_SHOWCASE_SCENE_ID)) return;
       sceneView.targetZoom = 1.35;
       sceneView.centerCameraOnPlayer();
       syncShowcase3DBar();
-      modalUi.showToast('Poligon Modeli 3D: Wilk — użyj zbliżenia [1.85×] i obrotu [Q]/[E].', 'info');
       refreshUi();
       return;
     }
@@ -1232,12 +1215,13 @@ async function bootstrapOstrze(): Promise<void> {
       }
     });
 
-    const hideFab = engine.combatState.active || modalUi.hasOpenModal();
+    const isPureShowcase = isShowcase3DMode && engine.activeCustomSceneId === MODEL_SHOWCASE_SCENE_ID;
+    const hideFab = isPureShowcase || engine.combatState.active || modalUi.hasOpenModal();
     helpFab.style.display = hideFab ? 'none' : 'inline-flex';
     highlightFab.style.display = hideFab ? 'none' : 'inline-flex';
     highlightFab.classList.toggle('is-active', sceneView.isHighlightPinned);
     highlightFab.setAttribute('aria-pressed', sceneView.isHighlightPinned ? 'true' : 'false');
-    recenterFab.style.display = modalUi.hasOpenModal() ? 'none' : 'inline-flex';
+    recenterFab.style.display = isPureShowcase || modalUi.hasOpenModal() ? 'none' : 'inline-flex';
     const canFullscreen = Boolean(document.fullscreenEnabled && document.documentElement.requestFullscreen);
     fullscreenFab.style.display = !hideFab && canFullscreen ? 'inline-flex' : 'none';
     const isFs = Boolean(document.fullscreenElement);
@@ -1428,6 +1412,22 @@ async function bootstrapOstrze(): Promise<void> {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     const key = e.key.toLowerCase();
 
+    if (engine.activeCustomSceneId === MODEL_SHOWCASE_SCENE_ID && !modalUi.hasOpenModal()) {
+      if (key === '1') {
+        e.preventDefault();
+        setShowcaseHeroModel('sword');
+        return;
+      }
+      if (key === '2') {
+        e.preventDefault();
+        setShowcaseHeroModel('spear');
+        return;
+      }
+      if (isShowcase3DMode) {
+        return;
+      }
+    }
+
     if (e.key === 'F1' || e.key === '?') {
       e.preventDefault();
       if (modalUi.isHelpModalOpen()) {
@@ -1528,15 +1528,12 @@ async function bootstrapOstrze(): Promise<void> {
 
   if (isShowcase3DMode) {
     ensureDevTestCharacter();
-    engine.syncFromOstrzeState(prologue.state, prologue.data);
+    setShowcaseHeroModel('sword');
     engine.loadCustomScene(MODEL_SHOWCASE_SCENE_ID);
     sceneView.targetZoom = 1.35;
     sceneView.centerCameraOnPlayer();
     syncShowcase3DBar();
-    engine.addLog(
-      'Poligon Modeli 3D (?showcase3d=1): gotowy na podgląd modelu 3D Wilka z Blendera.',
-      'info'
-    );
+    refreshUi();
   } else if (isDevMode) {
     engine.loadCustomScene('brzezina_dziedziniec');
     engine.addLog('Tryb deweloperski (?dev=1): załadowano scenę Brzezina — Dziedziniec.', 'info');

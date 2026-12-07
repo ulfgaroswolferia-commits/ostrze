@@ -10,3 +10,5 @@ test-results/
 docs/grafiki/
 debug.log
 docs/assets-3d/**/*.zip
+tools/blender/out/
+tools/blender/assets-3d/
