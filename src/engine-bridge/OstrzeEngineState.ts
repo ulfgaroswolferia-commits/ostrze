@@ -1,13 +1,24 @@
 import { registerCustomCharacterBaker } from '@ulf/assets/characterBakery';
 import { FovGridState } from '@ulf/core/fov';
-import { deltaToDirection8 } from '@ulf/core/pathfinding';
+import { deltaToDirection8, findPathAStar3D } from '@ulf/core/pathfinding';
 import { IsometricWorldMap, MapId } from '@ulf/core/worldMap';
-import { registerPropVisualTransform } from '@ulf/renderer/isoSceneView';
+import {
+  type CombatEnemyHoverPreview,
+  type CombatHudActionPreview,
+  type CombatMoveTilePreview,
+  getTelegraphThreatTiles,
+  registerPropVisualTransform
+} from '@ulf/renderer/isoSceneView';
 import { DIALOGUE_TREES, DialogueNode } from '@ulf/rpg/dialogueSystem';
-import type { CombatAttackMode, CombatantSnapshot } from '@ulf/rpg/combatSystem';
+import {
+  computeAttackPreview,
+  type CombatAttackMode,
+  type CombatantSnapshot
+} from '@ulf/rpg/combatSystem';
 import {
   ActorEntity,
   CrpgGameState,
+  direction8ToVector,
   EnemyAiAttackDecision,
   EnemyAiMovePlan,
   LogSeverity
@@ -44,6 +55,14 @@ import {
   OIL_BARREL_BLAST_RADIUS,
   type TacticalCoverInfo
 } from '../game/rules/combatArenaTactics';
+import {
+  buildBarrelBlastPreview,
+  buildEnemyHoverPreview,
+  buildManeuverSpatialPreview,
+  buildMoveTilePreview,
+  collectCompactSynergyIcons,
+  type CombatHudHoverAction
+} from '../game/rules/combatTacticalPreview';
 import {
   computeKnockbackTile,
   resolveActiveWeaponManeuver,
@@ -1711,6 +1730,298 @@ export class OstrzeEngineState extends CrpgGameState {
       this.map.props,
       this.detonatedOilBarrelIds
     );
+  }
+
+  public getCombatMoveTilePreview(
+    destX: number,
+    destY: number,
+    moveApCost: number
+  ): CombatMoveTilePreview | null {
+    if (!this.combatState.active || !this.player.combat?.isAlive) return null;
+    const playerSnap = this.getActorCombatant(this.player);
+    const mode = this.combatState.selectedAttackMode;
+    const attackApCost =
+      mode === 'power'
+        ? playerSnap.derived.weaponProfile.baseApCost + 1
+        : playerSnap.derived.weaponProfile.baseApCost;
+    const dangerTiles: Array<{ x: number; y: number }> = [];
+    for (const npc of this.npcs) {
+      if (!npc.combat?.isHostile || !npc.combat.isAlive) continue;
+      const intent = this.getTelegraphedIntent(npc.id);
+      if (!intent) continue;
+      const tiles = getTelegraphThreatTiles(
+        npc.tileX,
+        npc.tileY,
+        intent,
+        this.map.width,
+        this.map.height
+      );
+      for (const t of tiles) dangerTiles.push(t);
+    }
+
+    return buildMoveTilePreview({
+      destX,
+      destY,
+      moveApCost,
+      availableAp: this.player.combat.ap,
+      attackApCost,
+      weaponMaxRange: playerSnap.derived.weaponProfile.maxRange,
+      enemies: this.npcs.map((n) => ({
+        id: n.id,
+        name: n.recipe.name,
+        tileX: n.tileX,
+        tileY: n.tileY,
+        isHostile: Boolean(n.combat?.isHostile),
+        isAlive: Boolean(n.combat?.isAlive)
+      })),
+      props: this.map.props,
+      detonatedBarrelIds: this.detonatedOilBarrelIds,
+      telegraphDangerTiles: dangerTiles,
+      checkFlankFromDest: (dx, dy, enemySnap) => {
+        const enemy = this.npcs.find((n) => n.id === enemySnap.id);
+        if (!enemy) return false;
+        const fwd = direction8ToVector(enemy.direction);
+        const vx = dx - enemy.tileX;
+        const vy = dy - enemy.tileY;
+        const len = Math.hypot(vx, vy);
+        if (len < 0.01) return false;
+        const dot = (vx / len) * fwd.x + (vy / len) * fwd.y;
+        return dot <= -0.34;
+      }
+    });
+  }
+
+  public getCombatEnemyHoverPreview(
+    enemyId: string,
+    modeOverride?: CombatAttackMode
+  ): CombatEnemyHoverPreview | null {
+    if (!this.combatState.active || !this.player.combat?.isAlive) return null;
+    const target = this.npcs.find(
+      (n) => n.id === enemyId && n.combat?.isHostile && n.combat.isAlive
+    );
+    if (!target || !target.combat) return null;
+
+    const mode = modeOverride ?? this.combatState.selectedAttackMode;
+    const playerSnap = this.getActorCombatant(this.player);
+    const enemySnap = this.getActorCombatant(target);
+    const dist = Math.hypot(target.tileX - this.player.tileX, target.tileY - this.player.tileY);
+    const maxRange = playerSnap.derived.weaponProfile.maxRange;
+    const inRange = dist <= maxRange + 0.35;
+
+    const basePreview = computeAttackPreview(
+      playerSnap,
+      enemySnap,
+      inRange ? dist : Math.min(dist, maxRange),
+      mode
+    );
+
+    const originId = resolveEnemyOriginId(target.id, target.recipe.name);
+    const damageType = resolvePlayerWeaponDamageType(this.activeOstrzeState, ORIGIN_DATA);
+    const typeMult = getEnemyDamageMultiplier(originId, damageType, ORIGIN_DATA);
+    const isMelee = maxRange <= 1.8;
+    const guardBreak = evaluateGuardBreak({
+      targetDefending: Boolean(target.combat.defending),
+      attackMode: mode
+    });
+    const synergies = evaluateStatusSynergies({
+      targetBleeding: this.getEnemyBleedTurns(target.id) > 0,
+      targetBurning: this.getEnemyBurnTurns(target.id) > 0,
+      targetDazedOrCrippled:
+        (target.combat.dazedHeadTurns ?? 0) > 0 || (target.combat.crippledLegsTurns ?? 0) > 0,
+      isMeleeAttack: isMelee,
+      isHeavyOrManeuver: mode === 'power'
+    });
+    const momentum = evaluateMomentumBonus(this.combatMomentum);
+    const execution = evaluateExecutionBonus(target.combat.hp, target.combat.maxHp);
+    const flanking = this.evaluatePlayerFlanking(target);
+    const totalMult =
+      typeMult *
+      guardBreak.damageMultiplier *
+      synergies.damageMultiplier *
+      momentum.damageMultiplier *
+      execution.damageMultiplier;
+    const minDamage = Math.max(
+      1,
+      Math.round(basePreview.estimatedMinDamage * totalMult) + synergies.bonusFireDamage
+    );
+    const maxDamage = Math.max(
+      minDamage,
+      Math.round(basePreview.estimatedMaxDamage * totalMult) + synergies.bonusFireDamage
+    );
+    const hitChancePct = Math.max(
+      5,
+      Math.min(
+        95,
+        basePreview.hitChancePct +
+          synergies.hitBonusPct +
+          momentum.hitBonusPct +
+          (flanking.active ? 10 : 0)
+      )
+    );
+
+    const synergyIcons = collectCompactSynergyIcons({
+      executable: execution.isExecutable,
+      guardBreak: guardBreak.triggered,
+      bleedSynergy: this.getEnemyBleedTurns(target.id) > 0 && isMelee,
+      burnFlare: this.getEnemyBurnTurns(target.id) > 0 && mode === 'power',
+      exposedSynergy:
+        (target.combat.dazedHeadTurns ?? 0) > 0 || (target.combat.crippledLegsTurns ?? 0) > 0,
+      flanking: inRange && flanking.active
+    });
+
+    let approachTile: { x: number; y: number } | null = null;
+    let approachApCost = 0;
+    if (!inRange) {
+      const apPerStep = this.player.combat.crippledLegsTurns > 0 ? 2 : 1;
+      const searchR = Math.max(1, Math.ceil(maxRange));
+      const candidates: Array<{ x: number; y: number; distToPlayer: number }> = [];
+      for (let dy = -searchR; dy <= searchR; dy++) {
+        for (let dx = -searchR; dx <= searchR; dx++) {
+          const cx = target.tileX + dx;
+          const cy = target.tileY + dy;
+          if (cx < 0 || cy < 0 || cx >= this.map.width || cy >= this.map.height) continue;
+          if (Math.hypot(cx - target.tileX, cy - target.tileY) > maxRange + 0.35) continue;
+          if (!this.isTileWalkable(cx, cy, this.player.id)) continue;
+          candidates.push({
+            x: cx,
+            y: cy,
+            distToPlayer: Math.hypot(cx - this.player.tileX, cy - this.player.tileY)
+          });
+        }
+      }
+      candidates.sort((a, b) => a.distToPlayer - b.distToPlayer);
+      let bestPathLen = Infinity;
+      for (const cand of candidates.slice(0, 6)) {
+        const path = findPathAStar3D(
+          {
+            width: this.map.width,
+            height: this.map.height,
+            isWalkable: (tx, ty) => this.isTileWalkable(tx, ty, this.player.id),
+            getElevation: (tx, ty) => this.map.tiles[ty][tx].z
+          },
+          { x: this.player.tileX, y: this.player.tileY },
+          { x: cand.x, y: cand.y }
+        ).slice(1);
+        if (path.length > 0 && path.length < bestPathLen) {
+          bestPathLen = path.length;
+          approachTile = { x: cand.x, y: cand.y };
+        }
+      }
+      if (approachTile && bestPathLen < Infinity) {
+        approachApCost = bestPathLen * apPerStep;
+      }
+    }
+
+    const modeLabel =
+      modeOverride === 'quick'
+        ? '[1] Szybki'
+        : modeOverride === 'power'
+          ? '[2] Silny'
+          : undefined;
+
+    return buildEnemyHoverPreview({
+      inRange,
+      hitChancePct,
+      minDamage,
+      maxDamage,
+      attackApCost: basePreview.apCost,
+      availableAp: this.player.combat.ap,
+      approachTile,
+      approachApCost,
+      synergyIcons,
+      modeLabel
+    });
+  }
+
+  public buildCombatHudActionPreview(
+    action: CombatHudHoverAction | null
+  ): CombatHudActionPreview | null {
+    if (!action || !this.combatState.active || !this.player.combat?.isAlive) return null;
+
+    if (action.kind === 'attack_mode') {
+      const targetId =
+        this.combatState.selectedTargetId ??
+        this.npcs.find((n) => n.combat?.isHostile && n.combat.isAlive)?.id;
+      if (!targetId) return null;
+      return { kind: 'attack_mode', mode: action.mode, targetId };
+    }
+
+    if (action.kind === 'barrel') {
+      const barrel =
+        this.map.props.find(
+          (p) => p.id === action.barrelId && !this.detonatedOilBarrelIds.has(p.id)
+        ) ?? this.findNearbyOilBarrel();
+      if (!barrel) return null;
+      const blast = buildBarrelBlastPreview({
+        barrel,
+        playerPos: { x: this.player.tileX, y: this.player.tileY },
+        actors: this.npcs.map((n) => ({
+          id: n.id,
+          name: n.recipe.name,
+          tileX: n.tileX,
+          tileY: n.tileY,
+          isHostile: Boolean(n.combat?.isHostile),
+          isAlive: Boolean(n.combat?.isAlive)
+        }))
+      });
+      return {
+        kind: 'barrel',
+        ...blast
+      };
+    }
+
+    if (action.kind === 'maneuver') {
+      const target = this.npcs.find(
+        (n) => n.id === action.targetId && n.combat?.isHostile && n.combat.isAlive
+      );
+      if (!target) return null;
+      const st = this.getWeaponManeuverState(target.id);
+      const spatial = buildManeuverSpatialPreview({
+        maneuver: st.maneuver,
+        canUse: st.canUse,
+        playerPos: { x: this.player.tileX, y: this.player.tileY },
+        target: {
+          id: target.id,
+          name: target.recipe.name,
+          tileX: target.tileX,
+          tileY: target.tileY,
+          isHostile: true,
+          isAlive: true
+        },
+        enemies: this.npcs.map((n) => ({
+          id: n.id,
+          name: n.recipe.name,
+          tileX: n.tileX,
+          tileY: n.tileY,
+          isHostile: Boolean(n.combat?.isHostile),
+          isAlive: Boolean(n.combat?.isAlive)
+        })),
+        isTileFree: (tx, ty) => this.isTileWalkable(tx, ty)
+      });
+      const weaponId = this.activeOstrzeState?.inventory?.equipped?.bron;
+      const weapon = weaponId ? ORIGIN_DATA.items.find((it) => it.id === weaponId) : undefined;
+      const minEst = Math.max(1, Math.round((weapon?.damage?.[0] ?? 4) * st.maneuver.damageMultiplier));
+      const maxEst = Math.max(
+        minEst,
+        Math.round((weapon?.damage?.[1] ?? 7) * st.maneuver.damageMultiplier)
+      );
+      const badgeText = st.canUse
+        ? `${st.maneuver.icon} ${st.maneuver.shortLabel} · ${minEst}–${maxEst} obr. · ${st.maneuver.apCost} AP`
+        : `${st.maneuver.icon} ${st.maneuver.shortLabel} · ${st.reason ?? 'niedostępny'}`;
+      return {
+        kind: 'maneuver',
+        targetId: target.id,
+        label: st.maneuver.shortLabel,
+        apCost: st.maneuver.apCost,
+        inRange: spatial.inRange,
+        canUse: st.canUse,
+        secondaryTargetId: spatial.secondaryTargetId,
+        knockbackTile: spatial.knockbackTile,
+        badgeText
+      };
+    }
+
+    return null;
   }
 
   public getWeaponManeuverState(targetId?: string | null): {

@@ -22,6 +22,7 @@ import {
   evaluateExecutionBonus,
   MAX_COMBAT_MOMENTUM
 } from '../rules/combatMomentum';
+import type { CombatHudHoverAction } from '../rules/combatTacticalPreview';
 import { escapeHtml } from './escapeHtml';
 
 /**
@@ -39,12 +40,14 @@ export class CombatTargetOverlay {
   private disposed = false;
 
   private selectedEnemyId: string | null = null;
+  private hoveredEnemyId: string | null = null;
   private wasCombatActive = false;
   private lastSeenLogHead: string | null = null;
   private critFlashUntil = 0;
   private lastRenderedKey: string | null = null;
   public onRequestManeuver?: (targetId: string) => void;
   public onUiMutated?: () => void;
+  public onHudActionHover?: (action: CombatHudHoverAction | null) => void;
 
   constructor(engine: OstrzeEngineState, data: OriginGameData) {
     this.engine = engine;
@@ -104,6 +107,58 @@ export class CombatTargetOverlay {
       },
       { signal: this.abortController.signal }
     );
+
+    let lastEmittedHoverKey = '';
+    const emitHoverAction = (action: CombatHudHoverAction | null): void => {
+      const key = action
+        ? action.kind === 'barrel'
+          ? `barrel:${action.barrelId}`
+          : action.kind === 'maneuver'
+            ? `maneuver:${action.targetId}`
+            : `mode:${action.mode}`
+        : '';
+      if (key === lastEmittedHoverKey) return;
+      lastEmittedHoverKey = key;
+      this.onHudActionHover?.(action);
+    };
+
+    this.root.addEventListener?.(
+      'pointerover',
+      (e) => {
+        const el = e.target as HTMLElement | null;
+        if (!el) return;
+        const barrelBtn = el.closest<HTMLElement>('[data-combat-barrel]');
+        if (barrelBtn && barrelBtn.dataset.combatBarrel) {
+          emitHoverAction({ kind: 'barrel', barrelId: barrelBtn.dataset.combatBarrel });
+          return;
+        }
+        const maneuverBtn = el.closest<HTMLElement>('[data-combat-maneuver]');
+        if (maneuverBtn) {
+          const targetId =
+            this.hoveredEnemyId ?? this.selectedEnemyId ?? this.engine.combatState.selectedTargetId;
+          if (targetId) {
+            emitHoverAction({ kind: 'maneuver', targetId });
+          }
+          return;
+        }
+        emitHoverAction(null);
+      },
+      { signal: this.abortController.signal }
+    );
+
+    this.root.addEventListener?.(
+      'pointerleave',
+      () => {
+        emitHoverAction(null);
+      },
+      { signal: this.abortController.signal }
+    );
+  }
+
+  public setHoveredEnemyId(enemyId: string | null): void {
+    if (this.disposed || this.hoveredEnemyId === enemyId) return;
+    this.hoveredEnemyId = enemyId;
+    this.sync();
   }
 
   public destroy(): void {
@@ -154,7 +209,9 @@ export class CombatTargetOverlay {
       }
       ostrzeAudio.restoreExplorationMusic();
       this.selectedEnemyId = null;
+      this.hoveredEnemyId = null;
       this.critFlashUntil = 0;
+      this.onHudActionHover?.(null);
     }
     this.wasCombatActive = isActive;
 
@@ -193,9 +250,14 @@ export class CombatTargetOverlay {
       this.selectedEnemyId = (selectedTarget ?? activeTurnEnemy ?? livingEnemies[0]).id;
     }
 
-    const target = livingEnemies.find((e) => e.id === this.selectedEnemyId) ?? livingEnemies[0];
+    const hoveredTarget = this.hoveredEnemyId
+      ? livingEnemies.find((e) => e.id === this.hoveredEnemyId) ?? null
+      : null;
+    const isHoverPreview = Boolean(hoveredTarget && hoveredTarget.id !== this.selectedEnemyId);
+    const target = hoveredTarget ?? livingEnemies.find((e) => e.id === this.selectedEnemyId) ?? livingEnemies[0];
     if (!this.engine.combatState.selectedTargetId) {
-      this.engine.combatState.selectedTargetId = target.id;
+      this.engine.combatState.selectedTargetId =
+        livingEnemies.find((e) => e.id === this.selectedEnemyId)?.id ?? target.id;
     }
     const c = target.combat!;
     const isCritFlash = Date.now() < this.critFlashUntil;
@@ -221,6 +283,7 @@ export class CombatTargetOverlay {
     const flanking = this.engine.evaluatePlayerFlanking(target);
     const stateKey = [
       target.id,
+      isHoverPreview ? 'hover' : 'locked',
       target.recipe.name,
       c.hp,
       c.maxHp,
@@ -566,6 +629,7 @@ export class CombatTargetOverlay {
           <div class="ostrze-combat-target-info">
             <div class="ostrze-combat-target-name">
               <span class="ostrze-combat-target-title">${this.escape(target.recipe.name)}</span>
+              ${isHoverPreview ? '<span class="ostrze-combat-pill is-status" title="Tymczasowy podgląd celu pod kursorem">👁️ Podgląd</span>' : ''}
               <span class="ostrze-combat-archetype">${archetypeLabels[archetype]}</span>
             </div>
             <div class="ostrze-hp-bar ostrze-combat-hp-bar">

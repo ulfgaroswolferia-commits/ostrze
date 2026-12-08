@@ -169,6 +169,43 @@ async function bootstrapOstrze(): Promise<void> {
   const sceneView = new IsoSceneView(engine, refreshUi);
   sceneView.getTelegraphedIntent = (actorId) => engine.getTelegraphedIntent(actorId);
   sceneView.getActorStatuses = (actorId) => engine.getActorVisualStatuses(actorId);
+  sceneView.getCombatMoveTilePreview = (destX, destY, moveApCost) =>
+    engine.getCombatMoveTilePreview(destX, destY, moveApCost);
+  sceneView.getCombatEnemyHoverPreview = (enemyId, modeOverride) =>
+    engine.getCombatEnemyHoverPreview(enemyId, modeOverride);
+  sceneView.onCombatEnemyHoverChange = (enemyId) => {
+    combatTargetOverlay.setHoveredEnemyId(enemyId);
+  };
+  combatTargetOverlay.onHudActionHover = (action) => {
+    sceneView.setCombatHudActionPreview(engine.buildCombatHudActionPreview(action));
+  };
+  let lastHudQuickStrikeHover: 'quick' | 'power' | null = null;
+  hudRoot.addEventListener('pointerover', (e) => {
+    if (!engine.combatState.active) {
+      if (lastHudQuickStrikeHover !== null) {
+        lastHudQuickStrikeHover = null;
+        sceneView.setCombatHudActionPreview(null);
+      }
+      return;
+    }
+    const el = e.target as HTMLElement | null;
+    const btn = el?.closest<HTMLElement>('[data-quick-strike]');
+    const rawMode = btn?.dataset.quickStrike;
+    const mode: 'quick' | 'power' | null =
+      rawMode === 'quick' || rawMode === 'power' ? rawMode : null;
+    if (mode !== lastHudQuickStrikeHover) {
+      lastHudQuickStrikeHover = mode;
+      sceneView.setCombatHudActionPreview(
+        mode ? engine.buildCombatHudActionPreview({ kind: 'attack_mode', mode }) : null
+      );
+    }
+  });
+  hudRoot.addEventListener('pointerleave', () => {
+    if (lastHudQuickStrikeHover !== null) {
+      lastHudQuickStrikeHover = null;
+      sceneView.setCombatHudActionPreview(null);
+    }
+  });
   sceneView.onWeatherFlash = (kind) => ostrzeAudio.playWeatherFlashSfx(kind);
   sceneView.onHoverActionChange = (info) => {
     if (!info || modalUi.hasOpenModal()) {
