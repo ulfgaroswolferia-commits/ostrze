@@ -268,6 +268,8 @@ export class CombatTargetOverlay {
     const selectedMode = this.engine.combatState.selectedAttackMode;
     const targetBurnTurns = this.engine.getEnemyBurnTurns(target.id);
     const targetBleedTurns = this.engine.getEnemyBleedTurns(target.id);
+    const targetPanicTurns = this.engine.getEnemyPanicTurns(target.id);
+    const targetPackActive = this.engine.isEnemyPackTacticsActive(target);
     const playerStatuses = this.engine.getPlayerActiveStatusTurns();
     const playerDefending = Boolean(this.engine.player.combat?.defending);
     const playerRiposteReady = this.engine.isPlayerRiposteReady();
@@ -299,6 +301,8 @@ export class CombatTargetOverlay {
       c.defending ? 1 : 0,
       targetBurnTurns,
       targetBleedTurns,
+      targetPanicTurns,
+      targetPackActive ? 1 : 0,
       targetCover.hasCover ? 1 : 0,
       playerCover.hasCover ? 1 : 0,
       flanking.kind,
@@ -348,6 +352,12 @@ export class CombatTargetOverlay {
     }
     if (targetBurnTurns > 0) {
       statusPills.push(`<span class="ostrze-combat-pill is-weak">🔥 Podpalony (${targetBurnTurns} t.)</span>`);
+    }
+    if (targetPanicTurns > 0) {
+      statusPills.push(`<span class="ostrze-combat-pill is-weak" title="Złamane morale: -2 AP, bez Gardy, cofa się">😱 Panika (${targetPanicTurns} t.)</span>`);
+    }
+    if (targetPackActive) {
+      statusPills.push(`<span class="ostrze-combat-pill is-status" title="2+ drapieżniki przy Tobie: +15% obrażeń — rozbij szyk!">🐺 Wataha (+15% obr.)</span>`);
     }
     if (c.dazedHeadTurns > 0) {
       statusPills.push(`<span class="ostrze-combat-pill is-status">💫 Oszołomiony (${c.dazedHeadTurns})</span>`);

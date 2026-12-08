@@ -53,6 +53,7 @@ export interface CombatAiSessionState {
   telegraphCooldownUntilRound: Record<string, number>;
   phase2TriggeredByEnemy: Record<string, boolean>;
   bonusNextTurnApByEnemy: Record<string, number>;
+  panickedTurnsByEnemy: Record<string, number>;
 }
 
 export function createCombatAiSessionState(): CombatAiSessionState {
@@ -60,8 +61,139 @@ export function createCombatAiSessionState(): CombatAiSessionState {
     telegraphedIntentByEnemy: {},
     telegraphCooldownUntilRound: {},
     phase2TriggeredByEnemy: {},
-    bonusNextTurnApByEnemy: {}
+    bonusNextTurnApByEnemy: {},
+    panickedTurnsByEnemy: {}
   };
+}
+
+export const PACK_TACTICS_RADIUS_TILES = 2.25;
+export const PACK_TACTICS_DAMAGE_MULT = 1.15;
+export const PACK_TACTICS_HIT_BONUS_PCT = 10;
+export const MORALE_PANIC_AP_PENALTY = 2;
+export const MORALE_LAST_STAND_HP_RATIO = 0.25;
+
+/**
+ * Smart human enemies avoid standing next to undetonated oil barrels.
+ * Wild beasts (wolves, boars, vipers) do not understand barrels and can be baited.
+ */
+export function isHumanSmartEnemy(
+  originId: string | null,
+  name: string,
+  archetype: EnemyArchetype
+): boolean {
+  if (archetype === 'predator') return false;
+  const low = `${originId ?? ''} ${name}`.toLowerCase();
+  if (
+    low.includes('wilk') ||
+    low.includes('basior') ||
+    low.includes('dzik') ||
+    low.includes('pies') ||
+    low.includes('zmija') ||
+    low.includes('żmija') ||
+    low.includes('utopiec') ||
+    low.includes('topielec') ||
+    low.includes('upior') ||
+    low.includes('upiór') ||
+    low.includes('zmora') ||
+    low.includes('blednik') ||
+    low.includes('błędnik') ||
+    low.includes('skrzat')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Undead/spectral folklore creatures, bosses, and the Prologue instructor never panic or rout.
+ */
+export function isMoraleImmuneEnemy(
+  originId: string | null,
+  name: string,
+  isBoss: boolean
+): boolean {
+  if (isBoss) return true;
+  const low = `${originId ?? ''} ${name}`.toLowerCase();
+  if (
+    low.includes('instruktor') ||
+    low.includes('upior') ||
+    low.includes('upiór') ||
+    low.includes('zmora') ||
+    low.includes('blednik') ||
+    low.includes('błędnik') ||
+    low.includes('utopiec') ||
+    low.includes('topielec') ||
+    low.includes('istota') ||
+    low.includes('skrzat')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export interface PackTacticsResult {
+  active: boolean;
+  packCount: number;
+  damageMultiplier: number;
+  hitBonusPct: number;
+}
+
+export function evaluatePackTacticsBonus(params: {
+  archetype: EnemyArchetype;
+  playerPos: GridPoint;
+  livingPredatorPositions: readonly GridPoint[];
+}): PackTacticsResult {
+  if (params.archetype !== 'predator') {
+    return { active: false, packCount: 0, damageMultiplier: 1, hitBonusPct: 0 };
+  }
+  let nearCount = 0;
+  for (const pos of params.livingPredatorPositions) {
+    if (Math.hypot(pos.x - params.playerPos.x, pos.y - params.playerPos.y) <= PACK_TACTICS_RADIUS_TILES) {
+      nearCount++;
+    }
+  }
+  if (nearCount >= 2) {
+    return {
+      active: true,
+      packCount: nearCount,
+      damageMultiplier: PACK_TACTICS_DAMAGE_MULT,
+      hitBonusPct: PACK_TACTICS_HIT_BONUS_PCT
+    };
+  }
+  return { active: false, packCount: nearCount, damageMultiplier: 1, hitBonusPct: 0 };
+}
+
+export function findBestRetreatTile(params: {
+  enemyPos: GridPoint;
+  playerPos: GridPoint;
+  mapWidth: number;
+  mapHeight: number;
+  maxSteps: number;
+  isWalkable: (x: number, y: number) => boolean;
+}): GridPoint | null {
+  const { enemyPos, playerPos, mapWidth, mapHeight, maxSteps, isWalkable } = params;
+  if (maxSteps <= 0) return null;
+  const currentDist = Math.hypot(playerPos.x - enemyPos.x, playerPos.y - enemyPos.y);
+  let best: { x: number; y: number; score: number } | null = null;
+  const minX = Math.max(0, enemyPos.x - maxSteps);
+  const maxX = Math.min(mapWidth - 1, enemyPos.x + maxSteps);
+  const minY = Math.max(0, enemyPos.y - maxSteps);
+  const maxY = Math.min(mapHeight - 1, enemyPos.y + maxSteps);
+
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const stepDist = Math.abs(x - enemyPos.x) + Math.abs(y - enemyPos.y);
+      if (stepDist <= 0 || stepDist > maxSteps) continue;
+      if (!isWalkable(x, y)) continue;
+      const distPlayer = Math.hypot(playerPos.x - x, playerPos.y - y);
+      if (distPlayer <= currentDist + 0.35) continue;
+      const score = distPlayer * 2.0 - stepDist * 0.2;
+      if (!best || score > best.score) {
+        best = { x, y, score };
+      }
+    }
+  }
+  return best ? { x: best.x, y: best.y } : null;
 }
 
 export function resolveEnemyArchetype(
@@ -133,8 +265,10 @@ export function findBestKiteTile(params: {
   mapHeight: number;
   maxSteps: number;
   isWalkable: (x: number, y: number) => boolean;
+  hasCoverAtTile?: (x: number, y: number) => boolean;
+  isNearOilBarrel?: (x: number, y: number) => boolean;
 }): GridPoint | null {
-  const { enemyPos, playerPos, mapWidth, mapHeight, maxSteps, isWalkable } = params;
+  const { enemyPos, playerPos, mapWidth, mapHeight, maxSteps, isWalkable, hasCoverAtTile, isNearOilBarrel } = params;
   if (maxSteps <= 0) return null;
 
   const currentDist = Math.hypot(playerPos.x - enemyPos.x, playerPos.y - enemyPos.y);
@@ -157,13 +291,61 @@ export function findBestKiteTile(params: {
 
       // Ideal range is ~3.5 tiles: safely out of melee, comfortably within bow range
       const idealPenalty = Math.abs(distToPlayer - 3.6);
-      const score = distToPlayer * 2.0 - idealPenalty * 1.5 - stepDist * 0.25;
+      const coverBonus = hasCoverAtTile?.(x, y) ? 2.4 : 0;
+      const barrelPenalty = isNearOilBarrel?.(x, y) ? 4.5 : 0;
+      const score = distToPlayer * 2.0 - idealPenalty * 1.5 - stepDist * 0.25 + coverBonus - barrelPenalty;
       if (!best || score > best.score) {
         best = { x, y, score };
       }
     }
   }
 
+  return best ? { x: best.x, y: best.y } : null;
+}
+
+/**
+ * Finds a nearby cover tile (within 2 steps) for an archer already in bow range.
+ */
+export function findBestArcherCoverTile(params: {
+  enemyPos: GridPoint;
+  playerPos: GridPoint;
+  mapWidth: number;
+  mapHeight: number;
+  maxSteps: number;
+  isWalkable: (x: number, y: number) => boolean;
+  hasCoverAtTile: (x: number, y: number) => boolean;
+  isNearOilBarrel?: (x: number, y: number) => boolean;
+}): GridPoint | null {
+  const { enemyPos, playerPos, mapWidth, mapHeight, maxSteps, isWalkable, hasCoverAtTile, isNearOilBarrel } = params;
+  if (maxSteps <= 0) return null;
+  if (hasCoverAtTile(enemyPos.x, enemyPos.y) && !isNearOilBarrel?.(enemyPos.x, enemyPos.y)) {
+    return null;
+  }
+
+  let best: { x: number; y: number; score: number } | null = null;
+  const minX = Math.max(0, enemyPos.x - maxSteps);
+  const maxX = Math.min(mapWidth - 1, enemyPos.x + maxSteps);
+  const minY = Math.max(0, enemyPos.y - maxSteps);
+  const maxY = Math.min(mapHeight - 1, enemyPos.y + maxSteps);
+
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (x === enemyPos.x && y === enemyPos.y) continue;
+      const stepDist = Math.abs(x - enemyPos.x) + Math.abs(y - enemyPos.y);
+      if (stepDist > maxSteps) continue;
+      if (!isWalkable(x, y)) continue;
+      if (!hasCoverAtTile(x, y)) continue;
+      if (isNearOilBarrel?.(x, y)) continue;
+
+      const distToPlayer = Math.hypot(playerPos.x - x, playerPos.y - y);
+      if (distToPlayer < 2.1 || distToPlayer > 5.3) continue;
+
+      const score = 3.0 - stepDist * 0.9 - Math.abs(distToPlayer - 3.8) * 0.4;
+      if (!best || score > best.score) {
+        best = { x, y, score };
+      }
+    }
+  }
   return best ? { x: best.x, y: best.y } : null;
 }
 
@@ -176,8 +358,10 @@ export function findBestRangedApproachTile(params: {
   mapWidth: number;
   mapHeight: number;
   isWalkable: (x: number, y: number) => boolean;
+  hasCoverAtTile?: (x: number, y: number) => boolean;
+  isNearOilBarrel?: (x: number, y: number) => boolean;
 }): GridPoint | null {
-  const { enemyPos, playerPos, mapWidth, mapHeight, isWalkable } = params;
+  const { enemyPos, playerPos, mapWidth, mapHeight, isWalkable, hasCoverAtTile, isNearOilBarrel } = params;
   let best: { x: number; y: number; score: number } | null = null;
 
   const minX = Math.max(0, playerPos.x - 5);
@@ -191,7 +375,9 @@ export function findBestRangedApproachTile(params: {
       const distToPlayer = Math.hypot(playerPos.x - x, playerPos.y - y);
       if (distToPlayer < 2.5 || distToPlayer > 4.8) continue;
       const distFromEnemy = Math.hypot(enemyPos.x - x, enemyPos.y - y);
-      const score = -distFromEnemy - Math.abs(distToPlayer - 4.0) * 0.6;
+      const coverBonus = hasCoverAtTile?.(x, y) ? 2.2 : 0;
+      const barrelPenalty = isNearOilBarrel?.(x, y) ? 4.5 : 0;
+      const score = -distFromEnemy - Math.abs(distToPlayer - 4.0) * 0.6 + coverBonus - barrelPenalty;
       if (!best || score > best.score) {
         best = { x, y, score };
       }
@@ -203,7 +389,7 @@ export function findBestRangedApproachTile(params: {
 
 /**
  * Finds an adjacent walkable tile around the player that maximizes flanking separation
- * from other living allied enemies.
+ * from other living allied enemies (and avoids oil barrels for smart human enemies).
  */
 export function findBestFlankAdjacentTile(params: {
   enemyPos: GridPoint;
@@ -212,8 +398,9 @@ export function findBestFlankAdjacentTile(params: {
   mapWidth: number;
   mapHeight: number;
   isWalkable: (x: number, y: number) => boolean;
+  isNearOilBarrel?: (x: number, y: number) => boolean;
 }): GridPoint | null {
-  const { enemyPos, playerPos, allyPositions, mapWidth, mapHeight, isWalkable } = params;
+  const { enemyPos, playerPos, allyPositions, mapWidth, mapHeight, isWalkable, isNearOilBarrel } = params;
   let best: { x: number; y: number; score: number } | null = null;
 
   for (let dy = -1; dy <= 1; dy++) {
@@ -231,8 +418,9 @@ export function findBestFlankAdjacentTile(params: {
           ...allyPositions.map((a) => Math.hypot(a.x - tx, a.y - ty))
         );
       }
-      // Prefer spreading around the player while avoiding huge detours
-      const score = minAllySep * 1.4 - distFromEnemy * 0.85;
+      const barrelPenalty = isNearOilBarrel?.(tx, ty) ? 4.2 : 0;
+      // Prefer spreading around the player while avoiding huge detours and oil barrels
+      const score = minAllySep * 1.4 - distFromEnemy * 0.85 - barrelPenalty;
       if (!best || score > best.score) {
         best = { x: tx, y: ty, score };
       }

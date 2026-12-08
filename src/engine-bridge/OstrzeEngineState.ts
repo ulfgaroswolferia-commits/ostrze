@@ -51,6 +51,7 @@ import {
 import {
   computeActorTacticalCover,
   findDetonatableOilBarrel,
+  isOilBarrelProp,
   OIL_BARREL_AP_COST,
   OIL_BARREL_BLAST_RADIUS,
   type TacticalCoverInfo
@@ -104,9 +105,16 @@ import {
 } from '../game/rules/bossEncounters';
 import {
   createCombatAiSessionState,
+  evaluatePackTacticsBonus,
+  findBestArcherCoverTile,
   findBestFlankAdjacentTile,
   findBestKiteTile,
   findBestRangedApproachTile,
+  findBestRetreatTile,
+  isHumanSmartEnemy,
+  isMoraleImmuneEnemy,
+  MORALE_LAST_STAND_HP_RATIO,
+  MORALE_PANIC_AP_PENALTY,
   pickBossTelegraphIntent,
   resolveEnemyArchetype,
   resolveEnemyTacticalTier,
@@ -428,6 +436,64 @@ export class OstrzeEngineState extends CrpgGameState {
 
   public getTelegraphedIntent(enemyId: string): BossTelegraphKind | null {
     return this.combatAiSession.telegraphedIntentByEnemy[enemyId] ?? null;
+  }
+
+  public getEnemyPanicTurns(enemyId: string): number {
+    return Math.max(0, this.combatAiSession.panickedTurnsByEnemy[enemyId] ?? 0);
+  }
+
+  public isEnemyPackTacticsActive(enemy: ActorEntity): boolean {
+    if (!this.combatState.active || !enemy.combat?.isHostile || !enemy.combat.isAlive) return false;
+    const originId = resolveEnemyOriginId(enemy.id, enemy.recipe.name);
+    const enemyDef = originId ? ORIGIN_DATA.enemies.find((e) => e.id === originId) : undefined;
+    const archetype = resolveEnemyArchetype(originId, enemyDef, enemy.combat.difficulty);
+    if (archetype !== 'predator') return false;
+    const predatorPositions = this.npcs
+      .filter((n) => {
+        if (!n.combat?.isHostile || !n.combat.isAlive) return false;
+        const oid = resolveEnemyOriginId(n.id, n.recipe.name);
+        const def = oid ? ORIGIN_DATA.enemies.find((e) => e.id === oid) : undefined;
+        return resolveEnemyArchetype(oid, def, n.combat.difficulty) === 'predator';
+      })
+      .map((n) => ({ x: n.tileX, y: n.tileY }));
+    return evaluatePackTacticsBonus({
+      archetype,
+      playerPos: { x: this.player.tileX, y: this.player.tileY },
+      livingPredatorPositions: predatorPositions
+    }).active;
+  }
+
+  private isTileNearActiveOilBarrel(x: number, y: number): boolean {
+    for (const prop of this.map.props) {
+      if (this.detonatedOilBarrelIds.has(prop.id)) continue;
+      if (!isOilBarrelProp(prop)) continue;
+      if (Math.hypot(prop.x - x, prop.y - y) <= OIL_BARREL_BLAST_RADIUS) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private tryRoutLastPanickedEnemy(enemy: ActorEntity): boolean {
+    if (!enemy.combat?.isHostile || !enemy.combat.isAlive) return false;
+    const originId = resolveEnemyOriginId(enemy.id, enemy.recipe.name);
+    const enemyDef = originId ? ORIGIN_DATA.enemies.find((e) => e.id === originId) : undefined;
+    const archetype = resolveEnemyArchetype(originId, enemyDef, enemy.combat.difficulty);
+    const isBoss = resolveBossArchetypeId(enemy.id, enemy.recipe.name, originId) !== null;
+    if (isMoraleImmuneEnemy(originId, enemy.recipe.name, isBoss)) return false;
+    if (!isHumanSmartEnemy(originId, enemy.recipe.name, archetype)) return false;
+    const livingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+    if (livingHostiles.length !== 1 || livingHostiles[0].id !== enemy.id) return false;
+    const hpRatio = enemy.combat.maxHp > 0 ? enemy.combat.hp / enemy.combat.maxHp : 1;
+    if (hpRatio > MORALE_LAST_STAND_HP_RATIO) return false;
+
+    enemy.combat.hp = 0;
+    enemy.combat.isAlive = false;
+    this.checkAndRecordEnemyKill(enemy, originId);
+    this.addCombatLog(`🏃 ${enemy.recipe.name} rzuca broń i ucieka w panice z pola bitwy!`);
+    this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 2.1, '🏃 UCIECZKA!', 0xfbbf24);
+    this.completeCombatVictory(`Zwycięstwo! ${enemy.recipe.name} uciekł w popłochu.`);
+    return true;
   }
 
   public getActiveBossStatus(): {
@@ -1380,6 +1446,36 @@ export class OstrzeEngineState extends CrpgGameState {
     const enemyDef = originId ? ORIGIN_DATA.enemies.find((e) => e.id === originId) : undefined;
     const archetype = resolveEnemyArchetype(originId, enemyDef, ec.difficulty);
     const isWalkable = (x: number, y: number) => this.isTileWalkable(x, y, enemy.id);
+    const smartHuman = isHumanSmartEnemy(originId, enemy.recipe.name, archetype);
+    const hasCoverAtTile = (x: number, y: number) =>
+      computeActorTacticalCover(x, y, this.map.props, this.detonatedOilBarrelIds).hasCover;
+    const isNearOilBarrel = smartHuman
+      ? (x: number, y: number) => this.isTileNearActiveOilBarrel(x, y)
+      : undefined;
+
+    // Panicked enemy: last wounded human routs cleanly; otherwise retreats up to 2 tiles
+    if (this.getEnemyPanicTurns(enemy.id) > 0) {
+      if (this.tryRoutLastPanickedEnemy(enemy)) {
+        return null;
+      }
+      const retreatSteps = Math.min(2, Math.floor(ec.ap / moveApCost));
+      const retreatTile = findBestRetreatTile({
+        enemyPos: { x: enemy.tileX, y: enemy.tileY },
+        playerPos: { x: this.player.tileX, y: this.player.tileY },
+        mapWidth: this.map.width,
+        mapHeight: this.map.height,
+        maxSteps: retreatSteps,
+        isWalkable
+      });
+      if (retreatTile) {
+        return {
+          targetTile: retreatTile,
+          maxSteps: retreatSteps,
+          logMessage: `😱 ${enemy.recipe.name} cofa się w panice!`
+        };
+      }
+      return null;
+    }
 
     if (archetype === 'ranged_kiter') {
       if (dist <= 1.55) {
@@ -1390,13 +1486,18 @@ export class OstrzeEngineState extends CrpgGameState {
           mapWidth: this.map.width,
           mapHeight: this.map.height,
           maxSteps: maxKiteSteps,
-          isWalkable
+          isWalkable,
+          hasCoverAtTile,
+          isNearOilBarrel
         });
         if (kiteTile) {
+          const intoCover = hasCoverAtTile(kiteTile.x, kiteTile.y);
           return {
             targetTile: kiteTile,
             maxSteps: maxKiteSteps,
-            logMessage: `🏹 ${enemy.recipe.name} odskakuje na dystans!`
+            logMessage: intoCover
+              ? `🧱 ${enemy.recipe.name} odskakuje za osłonę!`
+              : `🏹 ${enemy.recipe.name} odskakuje na dystans!`
           };
         }
         return null;
@@ -1408,10 +1509,36 @@ export class OstrzeEngineState extends CrpgGameState {
           playerPos: { x: this.player.tileX, y: this.player.tileY },
           mapWidth: this.map.width,
           mapHeight: this.map.height,
-          isWalkable
+          isWalkable,
+          hasCoverAtTile,
+          isNearOilBarrel
         });
         if (approachTile) {
           return { targetTile: approachTile };
+        }
+      } else if (ec.ap >= eSnap.derived.weaponProfile.baseApCost + moveApCost) {
+        // Already in bow range -> duck behind nearby cover if affordable while keeping shot AP
+        const maxCoverSteps = Math.min(
+          2,
+          Math.floor((ec.ap - eSnap.derived.weaponProfile.baseApCost) / moveApCost)
+        );
+        const coverTile = findBestArcherCoverTile({
+          enemyPos: { x: enemy.tileX, y: enemy.tileY },
+          playerPos: { x: this.player.tileX, y: this.player.tileY },
+          mapWidth: this.map.width,
+          mapHeight: this.map.height,
+          maxSteps: maxCoverSteps,
+          isWalkable,
+          hasCoverAtTile,
+          isNearOilBarrel
+        });
+        if (coverTile) {
+          this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 2.0, '🧱 ZA OSŁONĄ!', 0x93c5fd);
+          return {
+            targetTile: coverTile,
+            maxSteps: maxCoverSteps,
+            logMessage: `🧱 ${enemy.recipe.name} zajmuje pozycję za osłoną!`
+          };
         }
       }
       return null;
@@ -1428,7 +1555,8 @@ export class OstrzeEngineState extends CrpgGameState {
         allyPositions,
         mapWidth: this.map.width,
         mapHeight: this.map.height,
-        isWalkable
+        isWalkable,
+        isNearOilBarrel
       });
       if (flankTile) {
         return { targetTile: flankTile };
@@ -1477,6 +1605,15 @@ export class OstrzeEngineState extends CrpgGameState {
     if (attacksThisTurn === 0 && (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) > 0) {
       ec.ap += this.combatAiSession.bonusNextTurnApByEnemy[enemy.id]!;
       this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] = 0;
+    }
+
+    // Apply Panic AP penalty on first action of the turn (and rout if last wounded human)
+    if (attacksThisTurn === 0 && this.getEnemyPanicTurns(enemy.id) > 0) {
+      if (this.tryRoutLastPanickedEnemy(enemy)) {
+        return { kind: 'stop' };
+      }
+      ec.ap = Math.max(0, ec.ap - MORALE_PANIC_AP_PENALTY);
+      ec.defending = false;
     }
 
     // Handle pending telegraphed boss intent on first action of the turn
@@ -1671,6 +1808,18 @@ export class OstrzeEngineState extends CrpgGameState {
       mode = archetype === 'boss' ? 'power' : 'aimed_torso';
     }
 
+    if (archetype === 'predator' && this.isEnemyPackTacticsActive(enemy)) {
+      return {
+        kind: 'attack',
+        mode,
+        damageRangeOverride: [
+          Math.max(2, Math.round(eSnap.derived.minDamage * 1.15)),
+          Math.max(3, Math.round(eSnap.derived.maxDamage * 1.15))
+        ],
+        labelOverride: 'Atak Watahy 🐺'
+      };
+    }
+
     return {
       kind: 'attack',
       mode,
@@ -1706,6 +1855,28 @@ export class OstrzeEngineState extends CrpgGameState {
     if (willGuard && ec.defending && (archetype === 'melee_cautious' || lowHp)) {
       this.addCombatLog(`🛡️ ${enemy.recipe.name} przechodzi w gardę (+20% Unik, +15% DR).`);
       this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.9, '🛡️ GARDA', 0x4da6ff);
+    }
+
+    // Tick panic duration or trigger panic on last wounded human enemy
+    const curPanic = this.getEnemyPanicTurns(enemy.id);
+    if (curPanic > 0) {
+      this.combatAiSession.panickedTurnsByEnemy[enemy.id] = Math.max(0, curPanic - 1);
+    } else {
+      const livingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+      const isBoss = resolveBossArchetypeId(enemy.id, enemy.recipe.name, originId) !== null;
+      const hpRatio = ec.maxHp > 0 ? ec.hp / ec.maxHp : 1;
+      if (
+        livingHostiles.length === 1 &&
+        livingHostiles[0].id === enemy.id &&
+        hpRatio <= MORALE_LAST_STAND_HP_RATIO &&
+        isHumanSmartEnemy(originId, enemy.recipe.name, archetype) &&
+        !isMoraleImmuneEnemy(originId, enemy.recipe.name, isBoss)
+      ) {
+        this.combatAiSession.panickedTurnsByEnemy[enemy.id] = 2;
+        ec.defending = false;
+        this.addCombatLog(`😱 ${enemy.recipe.name} załamuje się („Zostałem sam... dość!”) — w następnej turze ucieknie!`);
+        this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 2.0, '😱 PANIKA!', 0xfbbf24);
+      }
     }
 
     const bossArchetypeId = resolveBossArchetypeId(enemy.id, enemy.recipe.name, originId);
@@ -2817,6 +2988,26 @@ export class OstrzeEngineState extends CrpgGameState {
       this.addCombatLog(
         `🎯 Wiedza Łowiecka odblokowana (${enemy.recipe.name}): stałe +1 obrażeń przeciwko temu gatunkowi!`
       );
+    }
+
+    // Morale break: killing a boss/leader panics living non-immune retinue for 2 rounds
+    if (resolveBossArchetypeId(enemy.id, enemy.recipe.name, originId) !== null) {
+      let panickedCount = 0;
+      for (const ally of this.npcs) {
+        if (ally.id === enemy.id || !ally.combat?.isHostile || !ally.combat.isAlive) continue;
+        const allyOrigin = resolveEnemyOriginId(ally.id, ally.recipe.name);
+        const allyIsBoss = resolveBossArchetypeId(ally.id, ally.recipe.name, allyOrigin) !== null;
+        if (isMoraleImmuneEnemy(allyOrigin, ally.recipe.name, allyIsBoss)) continue;
+        this.combatAiSession.panickedTurnsByEnemy[ally.id] = 2;
+        ally.combat.defending = false;
+        this.pushFloatingCombatText(ally.x, ally.y, ally.z + 2.05, '😱 PANIKA!', 0xfbbf24);
+        panickedCount++;
+      }
+      if (panickedCount > 0) {
+        this.addCombatLog(
+          `😱 Śmierć ${enemy.recipe.name} łamie morale obstawy (${panickedCount})! „Herszt padł! Ratuj się kto może!”`
+        );
+      }
     }
   }
 
