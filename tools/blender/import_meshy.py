@@ -322,7 +322,8 @@ def podepnij_bron(arm, typ_broni='none', sciezka_glb=''):
         nowe, _ = _importuj_plik(sciezka_glb)
         bron_obj = [o for o in nowe if o.type == 'MESH']
         dl_docelowa = 2.15 if typ_broni == 'spear' else 1.10
-        _normalizuj_bron_glb(bron_obj, dlugosc_docelowa=dl_docelowa, uchwyt_ulamek=0.16)
+        uchwyt = 0.42 if typ_broni == 'spear' else 0.16
+        _normalizuj_bron_glb(bron_obj, dlugosc_docelowa=dl_docelowa, uchwyt_ulamek=uchwyt)
     elif typ_broni != 'none':
         b = _utworz_bron_proceduralna(typ_broni)
         if b:

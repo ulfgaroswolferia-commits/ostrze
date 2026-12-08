@@ -4,9 +4,9 @@
   "fps": 24,
   "loop": false,
   "frames": 20,
-  "frameW": 192,
-  "frameH": 192,
-  "columns": 10,
+  "frameW": 256,
+  "frameH": 256,
+  "columns": 16,
   "rowsPerDirection": 2,
   "directions": [
     0,
@@ -19,6 +19,6 @@
     7
   ],
   "anchorX": 0.5,
-  "anchorY": 0.8301,
+  "anchorY": 0.7921,
   "targetHeightPx": 88
 }
