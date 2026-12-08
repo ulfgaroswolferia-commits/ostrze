@@ -103,9 +103,9 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 | # | `modelId` | Opis & Rola w świecie | Wys. (m) | `targetHeightPx` | Klipy animacji | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|---|
 | 2.1 | `kruk_ostrze` | **Kruk siedzący na płotach / słupkach / ruinach** (czarne upierzenie z granatowym połyskiem, ostry dziób) | 0.42 | 34 | `Idle_Perch` (rozglądanie, stroszenie), `Takeoff` (zryw skrzydeł), `Fly_Away` (lot w górę po łuku) | [x] | [ ] |
-| 2.2 | `szczur_lochy` | Szczur z Kopalni, Krypt i Piwnic | 0.25 | 24 | `Idle_Sniff`, `Scurry_Run` | [~] (`front.png`) | [ ] |
-| 2.3 | `kura_wies` | Kura / kogut na podwórzach Brzeziny i Osady Głuszec | 0.38 | 30 | `Idle_Peck`, `Walk_Scratch`, `Scatter_Flap` | [ ] | [ ] |
-| 2.4 | `jelonek_las` | Sarna / Jeleń na obrzeżach polan i Traktu | 1.15 | 66 | `Idle_Graze`, `Alert_HeadUp`, `Bound_Flee` | [ ] | [ ] |
+| 2.2 | `szczur_lochy` | Szczur z Kopalni, Krypt i Piwnic | 0.25 | 24 | `Idle_Sniff`, `Scurry_Run` | [x] | [ ] |
+| 2.3 | `kura_wies` | Kura / kogut na podwórzach Brzeziny i Osady Głuszec | 0.38 | 30 | `Idle_Peck`, `Walk_Scratch`, `Scatter_Flap` | [x] | [ ] |
+| 2.4 | `jelonek_las` | Sarna / Jeleń na obrzeżach polan i Traktu | 1.15 | 66 | `Idle_Graze`, `Alert_HeadUp`, `Bound_Flee` | [x] | [ ] |
 
 #### Specyfikacja techniczna mechaniki „Kruki na płotach” (`AmbientCrowSystem` w `engine/`):
 - **Rozmieszczanie:** automatyczne osadzanie 2–4 kruków na wybranych kafelkach z propami `wood_fence` (`plot_pleciony`), `graveyard_fence` (`plot_cmentarny`), `signpost` (`drogowskaz`) i `perched_crow` (`ruiny_kruk` — w tym zachowanie interaktywności kruka z Ruin Strażnicy!).
@@ -125,14 +125,14 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 | # | `modelId` | Klucz w `painterlyActors.ts` | Opis słowiański (zero bajkowości — styl *Wiedźmin 3*) | Wys. (m) | `targetHeightPx` | Rig | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|---|---|
-| 3.1 | `wilk_aa` | `wilk` | Szary leśny wilk, gęsta skołtuniona sierść, blizny na pysku | 0.85 | 68 | quadruped | [ ] | [ ] |
-| 3.2 | `pies_aa` | `pies` | Pies pasterski / ogar myśliwski (skórzana obroża z ćwiekami) | 0.78 | 62 | quadruped | [ ] | [ ] |
-| 3.3 | `dzik_aa` | `dzik` | Masywny odyniec z zakrzywionymi szablami i błotem na szczecinie | 0.90 | 66 | quadruped | [ ] | [ ] |
-| 3.4 | `zmija_aa` | `zmija` | Gruba żmija leśna o zygzakowatej łusce, uniesiony przód do ataku | 0.55 | 54 | spine chain | [ ] | [ ] |
-| 3.5 | `skrzat_aa` | `skrzat` | Złośliwy kudłaty biesek domowy/leśny, szpiczaste uszy, łachmany | 1.05 | 58 | mixamo (short) | [ ] | [ ] |
-| 3.6 | `utopiec_aa` | `utopiec` | Oślizgły, sinobłękitny topielec bagienny z płetwami grzbietowymi i pazurami | 1.68 | 84 | mixamo | [ ] | [ ] |
-| 3.7 | `blednik_aa` | `blednik` | Widmowy ognik bagienny: ciemny rdzeń z kości, korzeni i porwanych szmat + bursztynowo-cyjanowa poświata | 1.55 | 76 | hover rig | [ ] | [ ] |
-| 3.8 | `upior_aa` | `upior` | Upiór Nocy: postrzępiony ciemny całun, kościane dłonie, pusta kapturowa czaszka, zimna poświata | 1.85 | 90 | mixamo + float | [ ] | [ ] |
+| 3.1 | `wilk_aa` | `wilk` | Szary leśny wilk, gęsta skołtuniona sierść, blizny na pysku | 0.85 | 68 | quadruped | [x] | [ ] |
+| 3.2 | `pies_aa` | `pies` | Pies pasterski / ogar myśliwski (skórzana obroża z ćwiekami) | 0.78 | 62 | quadruped | [x] | [ ] |
+| 3.3 | `dzik_aa` | `dzik` | Masywny odyniec z zakrzywionymi szablami i błotem na szczecinie | 0.90 | 66 | quadruped | [x] | [ ] |
+| 3.4 | `zmija_aa` | `zmija` | Gruba żmija leśna o zygzakowatej łusce, uniesiony przód do ataku | 0.55 | 54 | spine chain | [x] | [ ] |
+| 3.5 | `skrzat_aa` | `skrzat` | Złośliwy kudłaty biesek domowy/leśny, szpiczaste uszy, łachmany | 1.05 | 58 | mixamo (short) | [x] | [ ] |
+| 3.6 | `utopiec_aa` | `utopiec` | Oślizgły, sinobłękitny topielec bagienny z płetwami grzbietowymi i pazurami | 1.68 | 84 | mixamo | [x] | [ ] |
+| 3.7 | `blednik_aa` | `blednik` | Widmowy ognik bagienny: ciemny rdzeń z kości, korzeni i porwanych szmat + bursztynowo-cyjanowa poświata | 1.55 | 76 | hover rig | [x] | [ ] |
+| 3.8 | `upior_aa` | `upior` | Upiór Nocy: postrzępiony ciemny całun, kościane dłonie, pusta kapturowa czaszka, zimna poświata | 1.85 | 90 | mixamo + float | [x] | [ ] |
 
 **Zestaw klipów bestii (6 klipów, 8 kierunków):**
 `Idle_Alert`, `Walk_Prowl`, `Run_Gallop`, `Attack_Primary`, `Hit_Recoil`, `Death_Collapse`.
@@ -144,11 +144,11 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 | # | `modelId` | Boss w mapach (`chapter1Maps.ts` / `chapter2Maps.ts`) | Unikalny design AA | Wys. (m) | `targetHeightPx` | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|---|
-| 4.1 | `boss_basior` | **Basior z Wąwozu** (Akt I) | Ogromny, czarny alfa-wilk z białą grzywą blizn i złamaną strzałą w barku | 1.10 | 82 | [ ] | [ ] |
-| 4.2 | `boss_herszt` | **Herszt Zbójców** (Ruiny Strażnicy / Bór) | Potężny wojownik: ciężki szyszak z kolczugą, lamelka, poszarpany karmazynowy płaszcz, topór + tarcza | 1.92 | 98 | [ ] | [ ] |
-| 4.3 | `boss_pradawny_topielec` | **Pradawny Topielec** (Bagna Szarej Wody) | Zgarbiony bagienny kolos porośnięty wodorostami, żebrami i rozbitym łańcuchem | 2.05 | 102 | [ ] | [ ] |
-| 4.4 | `boss_dowodca_oblawy` | **Herszt Dowódca Obławy** (Oficer Cesarskiej Obławy) | Bogato zdobiony szyszak z końskim włosiem, ciężki pancerz lamelkowy, długa peleryna oficerska | 1.95 | 100 | [ ] | [ ] |
-| 4.5 | `boss_zmora_kopalni` | **Zmora z Kopalni** (Kopalnia Gwiezdnego Żelaza) | Lewitujący koszmar: korona z czarnych odłamków gwiezdnego metalu, rozerwany całun, długie szpony | 2.10 | 106 | [ ] | [ ] |
+| 4.1 | `boss_basior` | **Basior z Wąwozu** (Akt I) | Ogromny, czarny alfa-wilk z białą grzywą blizn i złamaną strzałą w barku | 1.10 | 82 | [x] | [ ] |
+| 4.2 | `boss_herszt` | **Herszt Zbójców** (Ruiny Strażnicy / Bór) | Potężny wojownik: ciężki szyszak z kolczugą, lamelka, poszarpany karmazynowy płaszcz, topór + tarcza | 1.92 | 98 | [x] | [ ] |
+| 4.3 | `boss_pradawny_topielec` | **Pradawny Topielec** (Bagna Szarej Wody) | Zgarbiony bagienny kolos porośnięty wodorostami, żebrami i rozbitym łańcuchem | 2.05 | 102 | [x] | [ ] |
+| 4.4 | `boss_dowodca_oblawy` | **Herszt Dowódca Obławy** (Oficer Cesarskiej Obławy) | Bogato zdobiony szyszak z końskim włosiem, ciężki pancerz lamelkowy, długa peleryna oficerska | 1.95 | 100 | [x] | [ ] |
+| 4.5 | `boss_zmora_kopalni` | **Zmora z Kopalni** (Kopalnia Gwiezdnego Żelaza) | Lewitujący koszmar: korona z czarnych odłamków gwiezdnego metalu, rozerwany całun, długie szpony | 2.10 | 106 | [x] | [ ] |
 
 ---
 
@@ -157,15 +157,15 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 | # | `modelId` | Postać | Referencja portretu | Atrybut / Broń w Blenderze | Wys. (m) | `targetHeightPx` | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|---|---|
-| 5.1 | `istota_aa` | **Istota zza Gwiazd** | `portret_istota.webp` | Posągowa, nieludzka poza, twarz z czarnego szkła, starożytne szaty | 1.98 | 96 | [ ] | [ ] |
-| 5.2 | `wojowniczka_aa` | **Ragnosława** (Adeptka) | `portret_ragnoslawa.webp` | `weapon_spear_aiel` | 1.74 | 86 | [ ] | [ ] |
-| 5.3 | `mistrz_szkoly_aa` | **Mistrz Gnieworad / Radogost** | `portret_gnieworad.webp` | `weapon_sword_ostrze` (starszy mistrz, płaszcz z futrem) | 1.84 | 90 | [ ] | [ ] |
-| 5.4 | `skarimir_aa` | **Skarimir** (Adept · Miecz) | `portret_skarimir.webp` | `weapon_sword_ostrze` | 1.80 | 88 | [ ] | [ ] |
-| 5.5 | `wojmir_aa` | **Wojmir** (Adept · Pisarczyk) | `portret_wojmir.webp` | Zwój / torba skryby | 1.72 | 84 | [ ] | [ ] |
-| 5.6 | `kurier_aa` | **Kurier w Czerwonym Płaszczu** | `portret_kurier.webp` | Charakterystyczny karmazynowy płaszcz z kapturem + tuba na listy | 1.76 | 86 | [ ] | [ ] |
-| 5.7 | `kowal_aa` | **Kowal Zbych** | `portret_kowal.webp` | Ciężki skórzany fartuch + `weapon_hammer_smith` | 1.82 | 88 | [ ] | [ ] |
-| 5.8 | `karczmarz_aa` | **Karczmarz Wrzosek** | `portret_wrzosek.webp` | Krępa sylwetka, fartuch karczmarza, pas z kluczami | 1.74 | 86 | [ ] | [ ] |
-| 5.9 | `corka_borka_aa` | **Córka Borka** | `portret_corka.webp` | Młoda dziewczyna, lniana sukienka, chusta, koszyk | 1.48 | 72 | [ ] | [ ] |
+| 5.1 | `istota_aa` | **Istota zza Gwiazd** | `portret_istota.webp` | Posągowa, nieludzka poza, twarz z czarnego szkła, starożytne szaty | 1.98 | 96 | [x] | [ ] |
+| 5.2 | `wojowniczka_aa` | **Ragnosława** (Adeptka) | `portret_ragnoslawa.webp` | `weapon_spear_aiel` | 1.74 | 86 | [x] | [ ] |
+| 5.3 | `mistrz_szkoly_aa` | **Mistrz Gnieworad / Radogost** | `portret_gnieworad.webp` | `weapon_sword_ostrze` (starszy mistrz, płaszcz z futrem) | 1.84 | 90 | [x] | [ ] |
+| 5.4 | `skarimir_aa` | **Skarimir** (Adept · Miecz) | `portret_skarimir.webp` | `weapon_sword_ostrze` | 1.80 | 88 | [x] | [ ] |
+| 5.5 | `wojmir_aa` | **Wojmir** (Adept · Pisarczyk) | `portret_wojmir.webp` | Zwój / torba skryby | 1.72 | 84 | [x] | [ ] |
+| 5.6 | `kurier_aa` | **Kurier w Czerwonym Płaszczu** | `portret_kurier.webp` | Charakterystyczny karmazynowy płaszcz z kapturem + tuba na listy | 1.76 | 86 | [x] | [ ] |
+| 5.7 | `kowal_aa` | **Kowal Zbych** | `portret_kowal.webp` | Ciężki skórzany fartuch + `weapon_hammer_smith` | 1.82 | 88 | [x] | [ ] |
+| 5.8 | `karczmarz_aa` | **Karczmarz Wrzosek** | `portret_wrzosek.webp` | Krępa sylwetka, fartuch karczmarza, pas z kluczami | 1.74 | 86 | [x] | [ ] |
+| 5.9 | `corka_borka_aa` | **Córka Borka** | `portret_corka.webp` | Młoda dziewczyna, lniana sukienka, chusta, koszyk | 1.48 | 72 | [x] | [ ] |
 
 ---
 
@@ -175,20 +175,20 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 **6A. Archetypy NPC (6 modeli — pokrywają wszystkich pozostałych mieszkańców i wrogów):**
 | # | `modelId` | Pokrywa | Referencja portretu | Warianty broni w Blenderze | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|
-| 6.1 | `straznik_aa` | Komendant Wszebor, Strażnicy, Wartownicy, Gajowy | `portret_wszebor.webp` | włócznia / miecz + tarcza | [ ] | [ ] |
-| 6.2 | `bandyta_aa` | Bandyci, Maruderzy, Kłusownicy, Łucznicy | — (ciemna przeszywanica, kaptur/chusta) | topór / łuk (`weapon_bow_hunter`) | [ ] | [ ] |
-| 6.3 | `kupiec_aa` | Kupiec Ostromir, Kwatermistrz, Rusznikarz | `portret_ostromir.webp` | bogaty kaftan, sakwy, kostur | [ ] | [ ] |
-| 6.4 | `kobieta_wies_aa` | Żona Borka, Zielarka, Wieśniaczki | `portret_zona_borka.webp` | chusta, lniany strój, kosz/zioła | [ ] | [ ] |
-| 6.5 | `wiesniak_aa` | Osadnicy, Górnicy, Drwale, Pielgrzymi | `portret_pielgrzym.webp` | gruba koszula, kamizelka, laska/kilof | [ ] | [ ] |
-| 6.6 | `zwiadowca_aa` | Zwiadowcy, Leśniczy, Wędrowcy | `portret_zwiadowcy.webp` | płaszcz leśny, kaptur, kołczan | [ ] | [ ] |
+| 6.1 | `straznik_aa` | Komendant Wszebor, Strażnicy, Wartownicy, Gajowy | `portret_wszebor.webp` | włócznia / miecz + tarcza | [x] | [ ] |
+| 6.2 | `bandyta_aa` | Bandyci, Maruderzy, Kłusownicy, Łucznicy | — (ciemna przeszywanica, kaptur/chusta) | topór / łuk (`weapon_bow_hunter`) | [x] | [ ] |
+| 6.3 | `kupiec_aa` | Kupiec Ostromir, Kwatermistrz, Rusznikarz | `portret_ostromir.webp` | bogaty kaftan, sakwy, kostur | [x] | [ ] |
+| 6.4 | `kobieta_wies_aa` | Żona Borka, Zielarka, Wieśniaczki | `portret_zona_borka.webp` | chusta, lniany strój, kosz/zioła | [x] | [ ] |
+| 6.5 | `wiesniak_aa` | Osadnicy, Górnicy, Drwale, Pielgrzymi | `portret_pielgrzym.webp` | gruba koszula, kamizelka, laska/kilof | [x] | [ ] |
+| 6.6 | `zwiadowca_aa` | Zwiadowcy, Leśniczy, Wędrowcy | `portret_zwiadowcy.webp` | płaszcz leśny, kaptur, kołczan | [x] | [ ] |
 
 **6B. Wybrane „Hero Props 3D” (obiekty zasługujące na rzeźbę 3D + normal mapy reagujące na pochodnie):**
 | # | `modelId` | Gdzie w grze | Dlaczego warto w 3D | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|
-| 6.7 | `prop_oltarz_runiczny` | Ołtarze Gwiezdnego Żelaza / Kapliczki | Centralny obiekt fabularny; rzeźbiony słowiański idol + normal mapa daje magiczną głębię pod pochodniami | [ ] | [ ] |
-| 6.8 | `prop_brama_szlaku` | Trakt, Bród, wejścia do lokacji | Monumentalny słup/brama graniczna w 4 kierunkach | [ ] | [ ] |
-| 6.9 | `prop_manekin_treningowy` | Dziedziniec Szkoły Ostrzy | Z prostą animacją kołysania po uderzeniu! | [ ] | [ ] |
-| 6.10 | `prop_woz_kupiecki` | Huby (Bród, Głuszec, Trakt) | Duży, wieloplanowy obiekt centralny (koła, beczki, plandeka) — w 3D wygląda bez porównania lepiej niż płaski prop | [ ] | [ ] |
+| 6.7 | `prop_oltarz_runiczny` | Ołtarze Gwiezdnego Żelaza / Kapliczki | Centralny obiekt fabularny; rzeźbiony słowiański idol + normal mapa daje magiczną głębię pod pochodniami | [x] | [ ] |
+| 6.8 | `prop_brama_szlaku` | Trakt, Bród, wejścia do lokacji | Monumentalny słup/brama graniczna w 4 kierunkach | [x] | [ ] |
+| 6.9 | `prop_manekin_treningowy` | Dziedziniec Szkoły Ostrzy | Z prostą animacją kołysania po uderzeniu! | [x] | [ ] |
+| 6.10 | `prop_woz_kupiecki` | Huby (Bród, Głuszec, Trakt) | Duży, wieloplanowy obiekt centralny (koła, beczki, plandeka) — w 3D wygląda bez porównania lepiej niż płaski prop | [x] | [ ] |
 
 ---
 

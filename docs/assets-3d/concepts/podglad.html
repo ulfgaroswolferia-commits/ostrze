@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8" />
-  <title>Ostrze — Podgląd gotowych konceptów 2D pod Meshy 3D</title>
+  <title>Ostrze — Podgląd wszystkich 44 modeli (82 koncepty 2D pod Meshy 3D)</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -13,10 +13,27 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
     h1 { margin: 0 0 6px; font-size: 22px; color: #f3d9a4; }
-    p.sub { margin: 0 0 24px; color: #a8a39a; font-size: 14px; }
+    p.sub { margin: 0 0 18px; color: #a8a39a; font-size: 14px; }
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .nav a {
+      color: #e6d3ab;
+      text-decoration: none;
+      background: #1f1f27;
+      border: 1px solid #353543;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .nav a:hover { border-color: #d6b87c; color: #fff; }
     h2 {
-      margin: 28px 0 12px;
-      font-size: 16px;
+      margin: 30px 0 12px;
+      font-size: 15px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: #d6b87c;
@@ -26,13 +43,13 @@
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 18px;
+      gap: 16px;
     }
     .card {
       background: #1d1d24;
       border: 1px solid #2f2f39;
       border-radius: 10px;
-      padding: 14px;
+      padding: 12px;
     }
     .card-header {
       display: flex;
@@ -40,7 +57,7 @@
       align-items: baseline;
       margin-bottom: 10px;
     }
-    .card-title { font-weight: 700; font-size: 15px; color: #fff; }
+    .card-title { font-weight: 700; font-size: 14px; color: #fff; }
     .badge {
       font-size: 11px;
       padding: 2px 8px;
@@ -49,11 +66,10 @@
       color: #8ee5b1;
       font-weight: 600;
     }
-    .badge.partial { background: #4a3a1d; color: #f5cd79; }
     .pair {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 8px;
     }
     .pair.single { grid-template-columns: 1fr; }
     .shot {
@@ -73,8 +89,8 @@
     .caption {
       background: #24242d;
       color: #c8c3b8;
-      font-size: 12px;
-      padding: 5px 8px;
+      font-size: 11px;
+      padding: 4px 6px;
       font-family: ui-monospace, Consolas, monospace;
     }
     #lightbox {
@@ -99,140 +115,151 @@
   </style>
 </head>
 <body>
-  <h1>Ostrze — Gotowe koncepty 2D pod Meshy 3D (11 grafik)</h1>
-  <p class="sub">Kliknij dowolną grafikę, aby powiększyć 1:1 (1024×1024). Sprawdź: poza A-pose, puste dłonie, czyste tło #FFFFFF bez cienia oraz zgodność przód ↔ tył.</p>
-
-  <h2>Partia 1 — Bohaterowie &amp; Zbrojownia (8/8 — Komplet)</h2>
-  <div class="grid">
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">1.1 hero_ostrze_sword</span>
-        <span class="badge">2/2 GOTOWE</span>
-      </div>
-      <div class="pair">
-        <div class="shot">
-          <img src="./hero_ostrze_sword/front.png" alt="hero_ostrze_sword front" />
-          <div class="caption">front.png</div>
-        </div>
-        <div class="shot">
-          <img src="./hero_ostrze_sword/back.png" alt="hero_ostrze_sword back" />
-          <div class="caption">back.png</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">1.2 hero_ostrze_spear</span>
-        <span class="badge">2/2 GOTOWE</span>
-      </div>
-      <div class="pair">
-        <div class="shot">
-          <img src="./hero_ostrze_spear/front.png" alt="hero_ostrze_spear front" />
-          <div class="caption">front.png</div>
-        </div>
-        <div class="shot">
-          <img src="./hero_ostrze_spear/back.png" alt="hero_ostrze_spear back" />
-          <div class="caption">back.png</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">1.3 weapon_sword_ostrze</span>
-        <span class="badge">1/1 GOTOWE</span>
-      </div>
-      <div class="pair single">
-        <div class="shot">
-          <img src="./weapon_sword_ostrze/front.png" alt="weapon_sword_ostrze front" />
-          <div class="caption">front.png</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">1.4 weapon_spear_aiel</span>
-        <span class="badge">1/1 GOTOWE</span>
-      </div>
-      <div class="pair single">
-        <div class="shot">
-          <img src="./weapon_spear_aiel/front.png" alt="weapon_spear_aiel front" />
-          <div class="caption">front.png</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">1.5 weapon_axe_slavic</span>
-        <span class="badge">1/1 GOTOWE</span>
-      </div>
-      <div class="pair single">
-        <div class="shot">
-          <img src="./weapon_axe_slavic/front.png" alt="weapon_axe_slavic front" />
-          <div class="caption">front.png</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">1.6 weapon_shield_round</span>
-        <span class="badge">1/1 GOTOWE</span>
-      </div>
-      <div class="pair single">
-        <div class="shot">
-          <img src="./weapon_shield_round/front.png" alt="weapon_shield_round front" />
-          <div class="caption">front.png</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <h2>Partia 2 — Żywa Fauna Otoczenia (3/8)</h2>
-  <div class="grid">
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">2.1 kruk_ostrze</span>
-        <span class="badge">2/2 GOTOWE</span>
-      </div>
-      <div class="pair">
-        <div class="shot">
-          <img src="./kruk_ostrze/front.png" alt="kruk_ostrze front" />
-          <div class="caption">front.png</div>
-        </div>
-        <div class="shot">
-          <img src="./kruk_ostrze/back.png" alt="kruk_ostrze back" />
-          <div class="caption">back.png</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">2.2 szczur_lochy</span>
-        <span class="badge partial">1/2 (brak back.png)</span>
-      </div>
-      <div class="pair single">
-        <div class="shot">
-          <img src="./szczur_lochy/front.png" alt="szczur_lochy front" />
-          <div class="caption">front.png</div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <h1>Ostrze — Komplet konceptów 2D pod Meshy 3D AA (44 modele · 82 grafiki PNG 1024×1024)</h1>
+  <p class="sub">Kliknij dowolną grafikę, aby powiększyć 1:1. Wszystkie 82 pliki zweryfikowane jako czyste PNG 1024×1024.</p>
+  <nav class="nav" id="nav"></nav>
+  <main id="app"></main>
 
   <div id="lightbox" onclick="this.classList.remove('open')">
     <img id="lightbox-img" src="" alt="" />
   </div>
   <script>
-    document.querySelectorAll('.shot img').forEach((img) => {
-      img.addEventListener('click', () => {
-        document.getElementById('lightbox-img').src = img.src;
-        document.getElementById('lightbox').classList.add('open');
-      });
+    const BATCHES = [
+      {
+        id: 'p1',
+        title: 'Partia 1 — Bohaterowie & Zbrojownia (6 modeli · 8 grafik)',
+        items: [
+          ['1.1 hero_ostrze_sword', ['front.png', 'back.png']],
+          ['1.2 hero_ostrze_spear', ['front.png', 'back.png']],
+          ['1.3 weapon_sword_ostrze', ['front.png']],
+          ['1.4 weapon_spear_aiel', ['front.png']],
+          ['1.5 weapon_axe_slavic', ['front.png']],
+          ['1.6 weapon_shield_round', ['front.png']]
+        ]
+      },
+      {
+        id: 'p2',
+        title: 'Partia 2 — Żywa Fauna Otoczenia (4 modele · 8 grafik)',
+        items: [
+          ['2.1 kruk_ostrze', ['front.png', 'back.png']],
+          ['2.2 szczur_lochy', ['front.png', 'back.png']],
+          ['2.3 kura_wies', ['front.png', 'back.png']],
+          ['2.4 jelonek_las', ['front.png', 'back.png']]
+        ]
+      },
+      {
+        id: 'p3',
+        title: 'Partia 3 — 8 Bestii i Potworów Podstawowych (8 modeli · 16 grafik)',
+        items: [
+          ['3.1 wilk_aa', ['front.png', 'back.png']],
+          ['3.2 pies_aa', ['front.png', 'back.png']],
+          ['3.3 dzik_aa', ['front.png', 'back.png']],
+          ['3.4 zmija_aa', ['front.png', 'back.png']],
+          ['3.5 skrzat_aa', ['front.png', 'back.png']],
+          ['3.6 utopiec_aa', ['front.png', 'back.png']],
+          ['3.7 blednik_aa', ['front.png', 'back.png']],
+          ['3.8 upior_aa', ['front.png', 'back.png']]
+        ]
+      },
+      {
+        id: 'p4',
+        title: 'Partia 4 — 5 Unikalnych Bossów Fabularnych (5 modeli · 10 grafik)',
+        items: [
+          ['4.1 boss_basior', ['front.png', 'back.png']],
+          ['4.2 boss_herszt', ['front.png', 'back.png']],
+          ['4.3 boss_pradawny_topielec', ['front.png', 'back.png']],
+          ['4.4 boss_dowodca_oblawy', ['front.png', 'back.png']],
+          ['4.5 boss_zmora_kopalni', ['front.png', 'back.png']]
+        ]
+      },
+      {
+        id: 'p5',
+        title: 'Partia 5 — 9 Kluczowych NPC Fabularnych Tier 1 & Istota (9 modeli · 18 grafik)',
+        items: [
+          ['5.1 istota_aa', ['front.png', 'back.png']],
+          ['5.2 wojowniczka_aa', ['front.png', 'back.png']],
+          ['5.3 mistrz_szkoly_aa', ['front.png', 'back.png']],
+          ['5.4 skarimir_aa', ['front.png', 'back.png']],
+          ['5.5 wojmir_aa', ['front.png', 'back.png']],
+          ['5.6 kurier_aa', ['front.png', 'back.png']],
+          ['5.7 kowal_aa', ['front.png', 'back.png']],
+          ['5.8 karczmarz_aa', ['front.png', 'back.png']],
+          ['5.9 corka_borka_aa', ['front.png', 'back.png']]
+        ]
+      },
+      {
+        id: 'p6a',
+        title: 'Partia 6A — 6 Archetypów NPC Świata (6 modeli · 12 grafik)',
+        items: [
+          ['6.1 straznik_aa', ['front.png', 'back.png']],
+          ['6.2 bandyta_aa', ['front.png', 'back.png']],
+          ['6.3 kupiec_aa', ['front.png', 'back.png']],
+          ['6.4 kobieta_wies_aa', ['front.png', 'back.png']],
+          ['6.5 wiesniak_aa', ['front.png', 'back.png']],
+          ['6.6 zwiadowca_aa', ['front.png', 'back.png']]
+        ]
+      },
+      {
+        id: 'p6b',
+        title: 'Partia 6B — 2 Dodatkowe Bronie + 4 Hero Props 3D (6 modeli · 10 grafik)',
+        items: [
+          ['6.6c weapon_hammer_smith', ['front.png']],
+          ['6.6d weapon_bow_hunter', ['front.png']],
+          ['6.7 prop_oltarz_runiczny', ['front.png', 'back.png']],
+          ['6.8 prop_brama_szlaku', ['front.png', 'back.png']],
+          ['6.9 prop_manekin_treningowy', ['front.png', 'back.png']],
+          ['6.10 prop_woz_kupiecki', ['front.png', 'back.png']]
+        ]
+      }
+    ];
+
+    const nav = document.getElementById('nav');
+    const app = document.getElementById('app');
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lightbox-img');
+
+    for (const batch of BATCHES) {
+      const a = document.createElement('a');
+      a.href = '#' + batch.id;
+      a.textContent = batch.title.split('—')[0].trim();
+      nav.appendChild(a);
+
+      const h2 = document.createElement('h2');
+      h2.id = batch.id;
+      h2.textContent = batch.title;
+      app.appendChild(h2);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+
+      for (const [label, files] of batch.items) {
+        const dir = label.split(' ').slice(1).join(' ');
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-header">
+            <span class="card-title">${label}</span>
+            <span class="badge">${files.length}/${files.length} GOTOWE</span>
+          </div>
+          <div class="pair ${files.length === 1 ? 'single' : ''}">
+            ${files.map((f) => `
+              <div class="shot">
+                <img loading="lazy" src="./${dir}/${f}" alt="${dir} ${f}" />
+                <div class="caption">${f}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+      app.appendChild(grid);
+    }
+
+    app.addEventListener('click', (e) => {
+      const img = e.target.closest('.shot img');
+      if (!img) return;
+      lbImg.src = img.src;
+      lb.classList.add('open');
     });
   </script>
 </body>
