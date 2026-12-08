@@ -124,7 +124,8 @@ export class PrologueDirector {
     onContinue: () => void,
     subtitle?: string,
     buttonLabel?: string,
-    stepLabel?: string
+    stepLabel?: string,
+    skipOpts?: { skipLabel?: string; onSkip: () => void }
   ): void {
     const scene = this.getStoryScene(sceneId);
     if (!this.ui || !scene.text) {
@@ -138,7 +139,9 @@ export class PrologueDirector {
       artId: scene.art,
       text: scene.text,
       buttonLabel,
-      onContinue
+      onContinue,
+      skipLabel: skipOpts?.skipLabel,
+      onSkip: skipOpts?.onSkip
     });
   }
 
@@ -175,6 +178,10 @@ export class PrologueDirector {
     this.engine.loadCustomScene('brzezina_dziedziniec');
     markOstrzeLocationVisited(this.state, 'brzezina_dziedziniec');
     ostrzeAudio.setAmbience('dawn');
+    const skipToCreator = (): void => {
+      advanceMinutes(this.state, 30, this.data);
+      this.openCreator();
+    };
     this.showNarrativeScene(
       'prolog_wstep',
       () => {
@@ -192,12 +199,14 @@ export class PrologueDirector {
           },
           'Brzezina — Pogórze',
           'Dalej',
-          'Prolog · II / III'
+          'Prolog · II / III',
+          { skipLabel: 'Pomiń wstęp → Kreator', onSkip: skipToCreator }
         );
       },
       'Voided: na przekór gwiazdom',
       'Dalej',
-      'Prolog · I / III'
+      'Prolog · I / III',
+      { skipLabel: 'Pomiń wstęp → Kreator', onSkip: skipToCreator }
     );
   }
 
@@ -354,40 +363,50 @@ export class PrologueDirector {
     const statusLine = `${ch?.name ?? 'Adept'} · Poz. ${ch?.level ?? 1} · HP ${ch?.hp ?? 0}/${hpMax} · ${ch?.money ?? 0} gr · ${this.formatClock()}`;
 
     let questsLine = '';
+    let focusTargetId: string | undefined;
 
     switch (this.phase) {
       case 'brzezina_gnieworad':
         questsLine = 'Cel: Podejdź na dziedzińcu do Mistrza Gnieworada (❗) i porozmawiaj.';
+        focusTargetId = 'npc_gnieworad';
         break;
       case 'brzezina_sparing_talk':
         questsLine = 'Cel: Podejdź do Instruktora Radogosta (⚔️) na środku placu, aby stoczyć sparing.';
+        focusTargetId = 'npc_radogost';
         break;
       case 'brzezina_sparing_fight':
         questsLine = 'Walka ćwiczebna z Instruktorem Radogostem w toku!';
+        focusTargetId = 'npc_radogost';
         break;
       case 'brzezina_kurier':
         questsLine = 'Cel: Podejdź do Cesarskiego Kuriera w czerwonym płaszczu (❗) i porozmawiaj.';
+        focusTargetId = 'npc_kurier';
         break;
       case 'brzezina_delegacja':
         questsLine = 'Cel: Wróć do Mistrza Gnieworada (❗) po decyzję w sprawie delegacji.';
+        focusTargetId = 'npc_gnieworad';
         break;
       case 'brzezina_towarzysze':
         questsLine = 'Cel: Porozmawiaj z towarzyszami przy bramie (Skarimir, Ragnosława, Wojmir) lub zajrzyj do kramu Dobrogosta.';
+        focusTargetId = 'npc_skarimir';
         break;
       case 'brzezina_gotowy_do_wymarszu':
         questsLine = 'Cel: Dokończ sprawy w Brzezinie lub kliknij podświetloną Bramę na Trakt na południu dziedzińca, by ruszyć w drogę.';
+        focusTargetId = 'brzezina_drogowskaz';
         break;
       case 'trakt_bandyci':
         questsLine = 'Cel: Zasadzka na gościńcu! Podejdź do bandytów (⚔️) i odeprzyj atak.';
         break;
       case 'trakt_ognisko':
         questsLine = 'Cel: Porozmawiaj z towarzyszami przy ognisku, a gdy będziesz gotów, kliknij Ognisko (❗), by ruszyć dalej przed zmrokiem.';
+        focusTargetId = 'trakt_ognisko';
         break;
       case 'noc_upiory':
         questsLine = 'Noc Upiorów! Broń obozu przed Upiorami Nocy.';
         break;
       case 'noc_istota':
         questsLine = 'Cel: Podejdź do tajemniczej Istoty przy wygasłym ognisku (❗).';
+        focusTargetId = 'npc_istota';
         break;
       case 'pobojowisko':
         questsLine = 'Cel: Pożegnaj poległych towarzyszy (🕯️) i zbadaj porzucony tobół przewodnika (❗).';
@@ -403,6 +422,7 @@ export class PrologueDirector {
       title: 'Prolog: Cień Szkoły',
       statusLine,
       questsLine,
+      focusTargetId,
       actions: []
     });
   }

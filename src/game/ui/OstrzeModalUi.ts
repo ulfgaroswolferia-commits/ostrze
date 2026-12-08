@@ -107,6 +107,8 @@ export interface NarrativeCardData {
   text: string;
   buttonLabel?: string;
   onContinue: () => void;
+  skipLabel?: string;
+  onSkip?: () => void;
 }
 
 export interface TravelDestinationEntry {
@@ -121,6 +123,7 @@ export interface HubPanelData {
   title: string;
   statusLine: string;
   questsLine: string;
+  focusTargetId?: string;
   actions: Array<{ id: string; label: string; disabled?: boolean; alert?: boolean; onClick: () => void }>;
 }
 
@@ -209,6 +212,7 @@ export class OstrzeModalUi {
   private lastEscapeClosedAt = 0;
   public onOpenCampfire?: () => void;
   public onOpenLevelUp?: () => void;
+  public onFocusObjectiveTarget?: (targetId: string) => void;
   private readonly shopBoughtCounts = new Map<string, number>();
   private onDialogueClosed: (() => void) | null = null;
   private onDialogueFocusChange: ((speakerOrId: string | null) => void) | null = null;
@@ -918,7 +922,11 @@ export class OstrzeModalUi {
             : `
               ${hasAtmoPills ? `<div class="ostrze-atmo-strip">${phenomPillHtml}${effectPillsHtml}</div>` : ''}
               <div class="ostrze-hub-meta">${this.escape(this.hubPanel.statusLine)}</div>
-              <div class="ostrze-hub-quests">${this.escape(this.hubPanel.questsLine)}</div>
+              ${
+                this.hubPanel.focusTargetId && this.onFocusObjectiveTarget
+                  ? `<button type="button" class="ostrze-hub-quests is-focusable" data-hub-focus="${this.escape(this.hubPanel.focusTargetId)}" title="Kliknij, aby wycentrować kamerę na celu"><span>${this.escape(this.hubPanel.questsLine)}</span><span class="ostrze-hub-focus-pill">⌖ Pokaż</span></button>`
+                  : `<div class="ostrze-hub-quests">${this.escape(this.hubPanel.questsLine)}</div>`
+              }
               ${levelUpBtnHtml || btns ? `<div class="ostrze-hub-actions">${levelUpBtnHtml}${btns}</div>` : ''}
             `
         }
@@ -947,6 +955,13 @@ export class OstrzeModalUi {
     });
 
     if (!this.hubCollapsed) {
+      this.hubRoot.querySelector<HTMLElement>('[data-hub-focus]')?.addEventListener('click', (e) => {
+        const targetId = (e.currentTarget as HTMLElement).dataset.hubFocus;
+        if (targetId && this.onFocusObjectiveTarget) {
+          ostrzeAudio.playUiClick();
+          this.onFocusObjectiveTarget(targetId);
+        }
+      });
       this.hubPanel.actions.forEach((act) => {
         this.hubRoot
           .querySelector(`[data-hub-act="${act.id}"]`)
@@ -1386,6 +1401,11 @@ export class OstrzeModalUi {
               <button type="button" class="ostrze-btn ostrze-narrative-btn" data-action="narrative-next">
                 ${this.escape(card.buttonLabel ?? 'Dalej')}
               </button>
+              ${
+                card.onSkip
+                  ? `<button type="button" class="ostrze-hub-btn ostrze-narrative-skip-btn" data-action="narrative-skip">${this.escape(card.skipLabel ?? 'Pomiń wstęp')}</button>`
+                  : ''
+              }
               <span class="ostrze-shortcut-hint"><kbd class="ostrze-kbd">Enter</kbd> / <kbd class="ostrze-kbd">Spacja</kbd></span>
             </div>
           </div>
@@ -1402,6 +1422,18 @@ export class OstrzeModalUi {
           this.render();
         }
       });
+    if (card.onSkip) {
+      this.root
+        .querySelector('[data-action="narrative-skip"]')
+        ?.addEventListener('click', () => {
+          const skipCb = card.onSkip;
+          this.activeNarrative = null;
+          skipCb?.();
+          if (!this.hasOpenModal()) {
+            this.render();
+          }
+        });
+    }
   }
 
   private renderCreator(): void {

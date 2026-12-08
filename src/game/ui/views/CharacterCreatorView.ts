@@ -54,6 +54,70 @@ export function getRemainingCreatorAttrPoints(
   return basePool - spent;
 }
 
+const QUICK_START_ATTR_PRIORITY: Record<string, readonly AttributeId[]> = {
+  miecz: ['sila', 'krzepa', 'zrecznosc', 'bystrosc', 'oglada', 'rozum', 'fart'],
+  wlocznia: ['zrecznosc', 'bystrosc', 'krzepa', 'sila', 'oglada', 'rozum', 'fart']
+};
+
+const QUICK_START_SKILL_PRIORITY: Record<string, readonly SkillId[]> = {
+  miecz: ['medycyna', 'wymowa', 'skradanie', 'handel', 'strzelecka'],
+  wlocznia: ['skradanie', 'medycyna', 'strzelecka', 'wymowa', 'handel']
+};
+
+/**
+ * Applies a balanced, class-optimal attribute and tagged-skill preset to a creator draft
+ * so new players can jump straight into Brzezina in 1 click while keeping full manual editing available.
+ */
+export function applyQuickStartPreset(
+  draft: CharacterCreatorDraftState,
+  data: OriginGameData
+): CharacterCreatorDraftState {
+  const c = data.rules.creator;
+  const cls = data.classes.find((cl) => cl.id === draft.classId) ?? data.classes[0];
+  const nextAttrs = buildInitialCreatorAttrs(data);
+  const priority =
+    QUICK_START_ATTR_PRIORITY[cls.id] ?? QUICK_START_ATTR_PRIORITY.miecz;
+
+  let remaining = getRemainingCreatorAttrPoints(data, nextAttrs);
+  let cursor = 0;
+  let guard = 0;
+  while (remaining > 0 && guard < 128) {
+    const attrId = priority[cursor % priority.length];
+    const maxVal = c.attributeMax + (c.gifts[attrId] ?? 0);
+    if (nextAttrs[attrId] < maxVal) {
+      nextAttrs[attrId] += 1;
+      remaining -= 1;
+    }
+    cursor += 1;
+    guard += 1;
+  }
+
+  const validSkillIds = new Set(data.skills.map((s) => s.id));
+  const nextTagged: SkillId[] = [cls.taggedSkill];
+  const skillPriority =
+    QUICK_START_SKILL_PRIORITY[cls.id] ?? QUICK_START_SKILL_PRIORITY.miecz;
+  for (const skId of skillPriority) {
+    if (nextTagged.length >= c.taggedCount) break;
+    if (validSkillIds.has(skId) && !nextTagged.includes(skId)) {
+      nextTagged.push(skId);
+    }
+  }
+  for (const sk of data.skills) {
+    if (nextTagged.length >= c.taggedCount) break;
+    if (!nextTagged.includes(sk.id)) {
+      nextTagged.push(sk.id);
+    }
+  }
+
+  draft.attrs = nextAttrs;
+  draft.tagged = nextTagged;
+  if (draft.name.trim().length < c.nameMin) {
+    draft.name = 'Mściwój';
+  }
+  draft.error = null;
+  return draft;
+}
+
 /**
  * Pure non-mutating live preview of derived combat stats for the current creator draft.
  */
@@ -280,9 +344,27 @@ export function renderCharacterCreatorView(params: {
             ${initialStatus.canSubmit ? renderSlavicIcon('check') : ''}
             <span>${escapeHtml(initialStatus.hint)}</span>
           </div>
-          <button type="button" class="ostrze-btn ostrze-creator-submit" data-action="creator-submit" ${initialStatus.canSubmit ? '' : 'disabled'}>
-            Wejdź do gry
-          </button>
+          <div class="ostrze-creator-footer-actions">
+            <button
+              type="button"
+              class="ostrze-hub-btn ostrze-creator-preset-btn"
+              data-action="creator-preset"
+              title="Wypełnij optymalny rozkład atrybutów i umiejętności dla wybranej klasy (możesz go potem zmienić)"
+            >
+              Zalecany rozkład
+            </button>
+            <button
+              type="button"
+              class="ostrze-hub-btn ostrze-creator-quickstart-btn"
+              data-action="creator-quickstart"
+              title="Ustaw zalecany rozkład dla wybranej klasy i od razu wejdź do gry"
+            >
+              ⚡ Szybki start
+            </button>
+            <button type="button" class="ostrze-btn ostrze-creator-submit" data-action="creator-submit" ${initialStatus.canSubmit ? '' : 'disabled'}>
+              Wejdź do gry
+            </button>
+          </div>
         </div>
   `;
 
@@ -369,7 +451,7 @@ export function renderCharacterCreatorView(params: {
     });
   });
 
-  root.querySelector('[data-action="creator-submit"]')?.addEventListener('click', () => {
+  const submitCreator = (): void => {
     try {
       setOstrzeDifficulty(state, activeDifficulty);
       createCharacter(
@@ -389,5 +471,17 @@ export function renderCharacterCreatorView(params: {
       draft.error = err instanceof Error ? err.message : String(err);
       onRerender();
     }
+  };
+
+  root.querySelector('[data-action="creator-preset"]')?.addEventListener('click', () => {
+    applyQuickStartPreset(draft, data);
+    rerenderKeepingFocus('[data-action="creator-submit"]');
   });
+
+  root.querySelector('[data-action="creator-quickstart"]')?.addEventListener('click', () => {
+    applyQuickStartPreset(draft, data);
+    submitCreator();
+  });
+
+  root.querySelector('[data-action="creator-submit"]')?.addEventListener('click', submitCreator);
 }

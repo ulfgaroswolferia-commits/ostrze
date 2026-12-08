@@ -56,6 +56,7 @@ import { hasValidAuthSession, isServerAuthGateRequired } from './game/auth/authS
 import { ChronicleUxController } from './game/ui/chronicleUxController';
 import { CombatFeelOverlay } from './game/ui/combatFeelOverlay';
 import { CombatTargetOverlay } from './game/ui/combatTargetOverlay';
+import { OnboardingController } from './game/ui/onboardingController';
 import { PhenomenonOverlay } from './game/ui/phenomenonOverlay';
 
 async function bootstrapOstrze(): Promise<void> {
@@ -116,6 +117,22 @@ async function bootstrapOstrze(): Promise<void> {
   const combatTargetOverlay = new CombatTargetOverlay(engine, ORIGIN_DATA);
   const combatFeelOverlay = new CombatFeelOverlay();
   const phenomenonOverlay = new PhenomenonOverlay();
+  const onboarding = new OnboardingController(hudRoot);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Alt') {
+      onboarding.completeTip('yard_controls');
+    } else if (e.code === 'KeyK') {
+      onboarding.completeTip('first_loot');
+      onboarding.completeTip('first_levelup');
+    } else if (e.code === 'Space' && engine.combatState.active) {
+      onboarding.completeTip('first_combat');
+    }
+  });
+
+  const hoverActionPill = document.createElement('div');
+  hoverActionPill.className = 'ostrze-hover-pill';
+  hoverActionPill.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(hoverActionPill);
 
   const statusVignette = document.createElement('div');
   statusVignette.className = 'ostrze-status-vignette';
@@ -153,6 +170,18 @@ async function bootstrapOstrze(): Promise<void> {
   sceneView.getTelegraphedIntent = (actorId) => engine.getTelegraphedIntent(actorId);
   sceneView.getActorStatuses = (actorId) => engine.getActorVisualStatuses(actorId);
   sceneView.onWeatherFlash = (kind) => ostrzeAudio.playWeatherFlashSfx(kind);
+  sceneView.onHoverActionChange = (info) => {
+    if (!info || modalUi.hasOpenModal()) {
+      hoverActionPill.classList.remove('is-visible');
+      return;
+    }
+    hoverActionPill.innerHTML = `<span class="ostrze-hover-pill-name">${info.name.replace(/[<>&"]/g, '')}</span><span class="ostrze-hover-pill-sep">·</span><span class="ostrze-hover-pill-act">${info.action}</span>`;
+    const left = Math.min(window.innerWidth - 220, Math.max(12, info.clientX + 16));
+    const top = Math.min(window.innerHeight - 44, Math.max(12, info.clientY - 34));
+    hoverActionPill.style.left = `${left}px`;
+    hoverActionPill.style.top = `${top}px`;
+    hoverActionPill.classList.add('is-visible');
+  };
   sceneView.onCrowSpooked = () => ostrzeAudio.playCrowTakeoff();
   engine.addCombatAttackListener((evt) => {
     const vfxKind = resolveCombatAttackVfxKind(
@@ -353,7 +382,16 @@ async function bootstrapOstrze(): Promise<void> {
     });
   };
   modalUi.onOpenCampfire = openCampfirePanel;
-  modalUi.onOpenLevelUp = () => openCharacterSheetModal('stats');
+  modalUi.onOpenLevelUp = () => {
+    onboarding.completeTip('first_levelup');
+    onboarding.completeTip('first_loot');
+    openCharacterSheetModal('stats');
+  };
+  modalUi.onFocusObjectiveTarget = (targetId) => {
+    if (!sceneView.focusCameraOnTarget(targetId)) {
+      sceneView.centerCameraOnPlayer();
+    }
+  };
 
   engine.onFallbackPropInteract = (propId) => {
     const cacheRes = tryOpenSecretCache(propId, prologue.state, prologue.data);
@@ -928,6 +966,21 @@ async function bootstrapOstrze(): Promise<void> {
       onOpenKey: () => openSaveKeyModal(),
       onOpenHelp: () => modalUi.showHelpModal('controls', () => refreshUi()),
       onOpenCredits: () => modalUi.showCreditsModal('credits', () => refreshUi()),
+      onboardingTipsEnabled: onboarding.isEnabled(),
+      onToggleOnboardingTips: () => {
+        const next = onboarding.toggleEnabled();
+        modalUi.showToast(
+          next ? 'Podpowiedzi dla początkujących włączone.' : 'Podpowiedzi dla początkujących wyłączone.',
+          'info'
+        );
+        refreshUi();
+        return next;
+      },
+      onResetOnboardingTips: () => {
+        onboarding.resetTips();
+        modalUi.showToast('Zresetowano podpowiedzi dla początkujących.', 'info');
+        refreshUi();
+      },
       onToggleMute: toggleUnifiedAudio,
       onNewGame: startNewGame,
       onClosed: () => refreshUi()
@@ -1268,6 +1321,19 @@ async function bootstrapOstrze(): Promise<void> {
     mobileDrawerBackdrop
       .querySelector<HTMLButtonElement>('[data-mobile-drawer-action="fullscreen"]')
       ?.classList.toggle('is-active', Boolean(document.fullscreenElement));
+
+    const hasLootedItems = prologue.state.inventory.items.some((item) => item.qty > 0);
+    onboarding.sync({
+      visible: !isPureShowcase && !modalUi.hasOpenModal() && !isDevMode,
+      inCombat: engine.combatState.active,
+      hasCharacter: Boolean(prologue.state.character),
+      hasPendingLevelUp: pendingLvlPts > 0,
+      hasLootedItems,
+      isFirstYard: engine.activeCustomSceneId === 'brzezina_dziedziniec'
+    });
+    if (modalUi.hasOpenModal()) {
+      hoverActionPill.classList.remove('is-visible');
+    }
 
     if (
       engine.combatState.active &&

@@ -14,6 +14,9 @@ export interface PauseMenuOptions {
   onOpenKey: () => void;
   onOpenHelp?: () => void;
   onOpenCredits?: () => void;
+  onboardingTipsEnabled?: boolean;
+  onToggleOnboardingTips?: () => boolean;
+  onResetOnboardingTips?: () => void;
   onToggleMute: () => boolean;
   onNewGame: () => void;
   onClosed?: () => void;
@@ -90,6 +93,22 @@ export function renderPauseMenuView(params: {
           ${pm.onOpenCredits ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-credits"><span class="ostrze-ico-title">${renderSlavicIcon('book')}<span>Licencja &amp; Credits</span></span></button>` : ''}
           <div class="ostrze-pause-divider"></div>
           ${pm.onCycleDifficulty ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-diff"><span class="ostrze-ico-title">${renderSlavicIcon('weapon')}<span>Trudność</span></span><strong>${escapeHtml(pm.difficultyLabel ?? 'Klasyczny')}</strong></button>` : ''}
+          ${
+            pm.onToggleOnboardingTips
+              ? `
+                <div class="ostrze-pause-row-2">
+                  <button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-tips">
+                    <span class="ostrze-ico-title">${renderSlavicIcon('help')}<span>Podpowiedzi</span></span><strong>${pm.onboardingTipsEnabled ? 'Włączone' : 'Wyłączone'}</strong>
+                  </button>
+                  ${
+                    pm.onResetOnboardingTips
+                      ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-tips-reset"><span class="ostrze-ico-title">${renderSlavicIcon('refresh')}<span>Resetuj podpowiedzi</span></span></button>`
+                      : ''
+                  }
+                </div>
+              `
+              : ''
+          }
           <button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-mute"><span class="ostrze-ico-title">${renderSlavicIcon(pm.isMuted ? 'soundOff' : 'soundOn')}<span>Dźwięk</span></span><strong>${pm.isMuted ? 'Wyciszony' : 'Włączony'}</strong></button>
           <div class="ostrze-pause-mixer" style="display:grid;gap:6px;padding:6px 4px 2px;">
             ${(
@@ -144,6 +163,19 @@ export function renderPauseMenuView(params: {
       if (pm.onCycleDifficulty) {
         pm.difficultyLabel = pm.onCycleDifficulty();
         draw('#ostrze-pm-diff');
+      }
+    });
+    root.querySelector('#ostrze-pm-tips')?.addEventListener('click', () => {
+      if (pm.onToggleOnboardingTips) {
+        pm.onboardingTipsEnabled = pm.onToggleOnboardingTips();
+        draw('#ostrze-pm-tips');
+      }
+    });
+    root.querySelector('#ostrze-pm-tips-reset')?.addEventListener('click', () => {
+      if (pm.onResetOnboardingTips) {
+        pm.onResetOnboardingTips();
+        pm.onboardingTipsEnabled = true;
+        draw('#ostrze-pm-tips');
       }
     });
     root.querySelector('#ostrze-pm-mute')?.addEventListener('click', () => {
