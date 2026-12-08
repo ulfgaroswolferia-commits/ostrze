@@ -192,6 +192,26 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 ---
 
+### PARTIA 7 — Różnorodność Świata & Brakujący Portretowi NPC (Zero „klonów” w hubach i zasadzkach)
+*Szacowany koszt: ~350 kredytów (10 postaci + 2 bronie; po wypaleniu uzupełnione darmowym recolorowaniem w Blenderze dla wariantów kolorystycznych).*
+
+| # | `modelId` | Rola / Pokrywa | Referencja portretu | Koncept 2D | Model 3D |
+|---|---|---|---|---|---|
+| 7.1 | `radogost_aa` | Instruktor Radogost (Brzezina — osobny od Gnieworada) | `portret_instruktor.webp` | [ ] | [ ] |
+| 7.2 | `szkarad_aa` | Rusznikarz Szkarad (Wilczy Bród — osobny od Ostromira) | `portret_szkarad.webp` | [ ] | [ ] |
+| 7.3 | `dobrogost_aa` | Kwatermistrz Dobrogost (Brzezina) | `portret_kwatermistrz.webp` | [ ] | [ ] |
+| 7.4 | `wiesniak_mlody_aa` | Młody parobek / pomocnik Gniewosz / młodzi osadnicy | — | [ ] | [ ] |
+| 7.5 | `gornik_drwal_aa` | Górnicy, kopacze, drwale, młynarze (Ostap, Radosz, Jerzy) | — | [ ] | [ ] |
+| 7.6 | `kramarz_aa` | Kramarz z Brodu, Kramarz Wędrowny, Furman Sieciech | — | [ ] | [ ] |
+| 7.7 | `zielarka_aa` | Siostra Halina, Bagienna Zielarka, Znachorka | — | [ ] | [ ] |
+| 7.8 | `bandyta_lucznik_aa` | Kłusownicy Łucznicy / Zbójcy Łucznicy (5 osobnych wrogów) | — | [ ] | [ ] |
+| 7.9 | `soltys_aa` | Sołtys (Starosta Osady Głuszec) | — | [ ] | [ ] |
+| 7.10 | `maruder_ciezki_aa` | Ciężcy Maruderzy, Najemnicy, Zbirowie w hełmach | — | [ ] | [ ] |
+| 7.11 | `weapon_club_bandit` | Okuta pałka / maczuga rozbójnika | prop dłoni | [ ] | [ ] |
+| 7.12 | `weapon_pickaxe_miner` | Kilof górniczy | prop dłoni | [ ] | [ ] |
+
+---
+
 ## 4. Szablon Promptu 2D (do generowania konceptów w `docs/assets-3d/concepts/`)
 
 ### Przód (`front.png`):
