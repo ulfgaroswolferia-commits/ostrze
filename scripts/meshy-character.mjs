@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Meshy.ai REST API v2 + Blender AA Sprite Pipeline CLI for Ostrze 2.5D.
  *

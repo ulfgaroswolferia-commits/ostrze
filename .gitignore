@@ -16,3 +16,5 @@ tools/blender/assets-3d/
 .env.*
 !.env.example
 .cache/
+preview-3d-share/
+preview-3d.html

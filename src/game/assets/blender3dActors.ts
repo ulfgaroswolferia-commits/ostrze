@@ -34,6 +34,7 @@ const SHEET_JSON_MODULES = import.meta.glob<BlenderClipJson>('./actors3d/*/*.jso
 const CLIP_NAME_TO_ROLE: Record<string, SpriteSheet3DClipRole> = {
   Idle_Alert: 'idle',
   Idle_Explore: 'idle',
+  Idle_Fidget: 'idle_fidget',
   Idle_Combat: 'idle_combat',
   Idle_Stand: 'idle',
   Idle_Perch: 'idle',
@@ -66,7 +67,7 @@ const CLIP_NAME_TO_ROLE: Record<string, SpriteSheet3DClipRole> = {
  */
 const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
   wolf_ostrze: 0.7083333333333334,
-  hero_ostrze_sword: 0.654275,
+  hero_ostrze_sword: 0.555985,
   hero_ostrze_spear: 0.634806
 };
 
@@ -76,7 +77,7 @@ const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
  */
 const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
   wolf_ostrze: 0.75,
-  hero_ostrze_sword: 0.857,
+  hero_ostrze_sword: 0.847,
   hero_ostrze_spear: 0.856
 };
 
@@ -86,7 +87,7 @@ const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
  */
 const MODEL_ANCHOR_Y_BY_DIR: Record<string, readonly number[]> = {
   wolf_ostrze: [0.711, 0.742, 0.746, 0.742, 0.711, 0.746, 0.75, 0.746],
-  hero_ostrze_sword: [0.849, 0.844, 0.875, 0.875, 0.849, 0.844, 0.854, 0.865],
+  hero_ostrze_sword: [0.84, 0.844, 0.863, 0.852, 0.824, 0.836, 0.855, 0.863],
   hero_ostrze_spear: [0.849, 0.844, 0.875, 0.875, 0.849, 0.833, 0.854, 0.865]
 };
 

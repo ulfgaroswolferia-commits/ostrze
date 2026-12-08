@@ -13,6 +13,10 @@ from dataclasses import dataclass, replace
 import bpy
 from mathutils import Euler, Matrix, Vector
 
+_BLENDER_TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _BLENDER_TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _BLENDER_TOOLS_DIR)
+
 from postacie.wspolne import kamera, podglad, scena, sprite
 from postacie.wspolne.animacja import krzywe, ustaw_akcje
 from postacie.wspolne.ustawienia import Ustawienia
@@ -110,9 +114,13 @@ def _granice_siatek(siatki):
 
 def normalizuj_postac(korzen, siatki, wys_docelowa=1.75, yaw_deg=0.0):
     """Normalizuje skalę do `wys_docelowa`, centruje XY na (0,0) i osadza stopy na Z=0."""
+    # glTF 2.0 importuje armatury jako QUATERNION — przełączamy na XYZ, aby obrót kierunków w sprite.py działał!
+    if korzen.rotation_mode != 'XYZ':
+        q = korzen.rotation_quaternion.copy() if korzen.rotation_mode == 'QUATERNION' else korzen.rotation_euler.to_quaternion()
+        korzen.rotation_mode = 'XYZ'
+        korzen.rotation_euler = q.to_euler('XYZ')
     bpy.context.view_layer.update()
     if abs(yaw_deg) > 1e-4:
-        korzen.rotation_mode = 'XYZ'
         korzen.rotation_euler.z += math.radians(yaw_deg)
         bpy.context.view_layer.update()
 
@@ -283,6 +291,28 @@ def _utworz_bron_proceduralna(typ):
     return bron
 
 
+def _normalizuj_bron_glb(bron_obj, dlugosc_docelowa=1.10, uchwyt_ulamek=0.16):
+    """Normalizuje zaimportowaną broń 3D: długość w metrach, rękojeść w (0,0,0), ostrze w +Z."""
+    if not bron_obj:
+        return
+    bpy.context.view_layer.update()
+    mins, maxs = _granice_siatek(bron_obj)
+    rozmiar = maxs - mins
+    dl = max(1e-4, rozmiar.z, rozmiar.x, rozmiar.y)
+    skala = dlugosc_docelowa / dl
+    cx = 0.5 * (mins.x + maxs.x)
+    cy = 0.5 * (mins.y + maxs.y)
+    cz = mins.z + uchwyt_ulamek * rozmiar.z
+    for b in bron_obj:
+        me = b.data
+        m = b.matrix_world.copy()
+        for v in me.vertices:
+            p = m @ v.co
+            v.co = Vector(((p.x - cx) * skala, (p.y - cy) * skala, (p.z - cz) * skala))
+        me.update()
+        b.matrix_world = Matrix.Identity(4)
+
+
 def podepnij_bron(arm, typ_broni='none', sciezka_glb=''):
     kosc = _znajdz_kosc(arm, KOSCI_DLONI_R)
     if not kosc:
@@ -291,25 +321,50 @@ def podepnij_bron(arm, typ_broni='none', sciezka_glb=''):
     if sciezka_glb and os.path.exists(sciezka_glb):
         nowe, _ = _importuj_plik(sciezka_glb)
         bron_obj = [o for o in nowe if o.type == 'MESH']
+        dl_docelowa = 2.15 if typ_broni == 'spear' else 1.10
+        _normalizuj_bron_glb(bron_obj, dlugosc_docelowa=dl_docelowa, uchwyt_ulamek=0.16)
     elif typ_broni != 'none':
         b = _utworz_bron_proceduralna(typ_broni)
         if b:
             bron_obj = [b]
 
+    # Socket przypięty do HEAD kości dłoni (ignoruje dowolną długość ogona kości liścia z glTF i skalę 0.01 armatury!)
+    socket = bpy.data.objects.new('socket_bron', None)
+    bpy.context.scene.collection.objects.link(socket)
+    c_loc = socket.constraints.new('COPY_LOCATION')
+    c_loc.target = arm
+    c_loc.subtarget = kosc
+    c_loc.head_tail = 0.0
+    c_rot = socket.constraints.new('COPY_ROTATION')
+    c_rot.target = arm
+    c_rot.subtarget = kosc
+
     for b in bron_obj:
-        b.parent = arm
-        b.parent_type = 'BONE'
-        b.parent_bone = kosc
+        b.parent = socket
         b.matrix_parent_inverse = Matrix.Identity(4)
-        b.location = (0.0, 0.06, 0.0)
+        b.scale = (1.0, 1.0, 1.0)
+        b.location = (0.0, 0.06, -0.02)
         b.rotation_euler = Euler((math.radians(-85.0), 0.0, 0.0), 'XYZ')
     return bron_obj
 
 
 def _wyzeruj_root_xy(akcja, arm):
-    """Zeruje przesunięcie XY kości bioder/korzenia, aby cykle ruchu były idealnie w miejscu (In Place)."""
+    """Zeruje przesunięcie XY kości bioder/korzenia oraz usuwa krzywe obiektowe (scale/rot/loc armatury)."""
+    if akcja is None:
+        return
+    # Usuń krzywe obiektowe (np. scale=(1,1,1) z glTF, które psułyby normalizację skali 0.01 armatury!)
+    for warstwa in getattr(akcja, 'layers', ()):
+        for pas in warstwa.strips:
+            for slot in akcja.slots:
+                cb = pas.channelbag(slot)
+                if not cb:
+                    continue
+                do_usuniecia = [fc for fc in cb.fcurves if not fc.data_path.startswith('pose.bones[')]
+                for fc in do_usuniecia:
+                    cb.fcurves.remove(fc)
+
     kosc_root = _znajdz_kosc(arm, KOSCI_ROOT_XY)
-    if not kosc_root or akcja is None:
+    if not kosc_root:
         return
     sciezka = f'pose.bones["{kosc_root}"].location'
     for fc in krzywe(akcja):
@@ -425,7 +480,20 @@ def zbuduj_z_meshy(args):
 
     nowe_obj, _ = _importuj_plik(args.glb)
     arm = next((o for o in nowe_obj if o.type == 'ARMATURE'), None)
-    siatki = [o for o in nowe_obj if o.type == 'MESH']
+    wszystkie_meshe = [o for o in nowe_obj if o.type == 'MESH']
+    if arm is not None:
+        # Odfiltruj pomocnicze siatki kształtów kości tworzone przez importer glTF (np. Icosphere bez rodzica/ARMATURE)
+        siatki = [
+            o for o in wszystkie_meshe
+            if o.parent == arm or any(m.type == 'ARMATURE' for m in o.modifiers)
+        ]
+        for smiec in wszystkie_meshe:
+            if smiec not in siatki:
+                bpy.data.objects.remove(smiec, do_unlink=True)
+        if not siatki:
+            siatki = [o for o in wszystkie_meshe if o.name in bpy.data.objects]
+    else:
+        siatki = wszystkie_meshe
     if not siatki:
         raise RuntimeError(f'Plik {args.glb} nie zawiera żadnej siatki (MESH).')
 
@@ -447,10 +515,12 @@ def zbuduj_z_meshy(args):
 
     klipy = wczytaj_klipy(arm, args.clips_dir)
 
-    # Kadr oparty o wysokość stojącej postaci (klip 0, klatka 0) — spójna skala jak w reszcie Ostrza
-    spoczynek = zbierz_punkty_wiele(korzen, arm, siatki, [klipy[0]], replace(u, kierunki=(2,)))
+    # Kadr z supersamplingiem (~64% wysokości klatki, np. ~164px w 256px) oparty o stojący klip Idle
+    wysokosc_render_px = max(args.target_height, int(round(frame_size * 0.64)))
+    klip_bazowy = next((k for k in klipy if k.nazwa.lower().startswith('idle')), klipy[0])
+    spoczynek = zbierz_punkty_wiele(korzen, arm, siatki, [klip_bazowy], replace(u, kierunki=(2,)))
     wszystkie = zbierz_punkty_wiele(korzen, arm, wszystkie_siatki, klipy, u)
-    kadr = kamera.kadr_dla_wysokosci(spoczynek, wszystkie, u, args.target_height)
+    kadr = kamera.kadr_dla_wysokosci(spoczynek, wszystkie, u, wysokosc_render_px)
     kamera.zbuduj_kamere(kadr, u)
     _dodaj_rim_light()
 
