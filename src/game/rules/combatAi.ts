@@ -1,4 +1,9 @@
 import type { EnemyDef } from '../data/originTypes';
+import {
+  BOSS_PROFILES,
+  BOSS_TELEGRAPH_META,
+  type BossArchetypeId
+} from './bossEncounters';
 
 export type EnemyArchetype = 'melee_cautious' | 'predator' | 'ranged_kiter' | 'boss';
 export type EnemyTacticalTier = 'early' | 'mid' | 'boss';
@@ -35,17 +40,27 @@ export const TACTICAL_BUDGETS: Record<EnemyTacticalTier, TacticalBudget> = {
   }
 };
 
-export type BossTelegraphKind = 'heavy_cleave' | 'terror_howl';
+export type BossTelegraphKind =
+  | 'heavy_cleave'
+  | 'terror_howl'
+  | 'predator_leap'
+  | 'bog_surge'
+  | 'rally_order'
+  | 'astral_rift';
 
 export interface CombatAiSessionState {
   telegraphedIntentByEnemy: Record<string, BossTelegraphKind | undefined>;
   telegraphCooldownUntilRound: Record<string, number>;
+  phase2TriggeredByEnemy: Record<string, boolean>;
+  bonusNextTurnApByEnemy: Record<string, number>;
 }
 
 export function createCombatAiSessionState(): CombatAiSessionState {
   return {
     telegraphedIntentByEnemy: {},
-    telegraphCooldownUntilRound: {}
+    telegraphCooldownUntilRound: {},
+    phase2TriggeredByEnemy: {},
+    bonusNextTurnApByEnemy: {}
   };
 }
 
@@ -244,13 +259,14 @@ export function shouldCautiousEnemyHoldForGuard(params: {
 export function pickBossTelegraphIntent(params: {
   enemyId: string;
   originId: string | null;
+  bossArchetypeId?: BossArchetypeId | null;
   archetype: EnemyArchetype;
   tier: EnemyTacticalTier;
   dazedHeadTurns: number;
   currentRound: number;
   session: CombatAiSessionState;
 }): { kind: BossTelegraphKind; logMessage: string; floatingText: string } | null {
-  const { enemyId, originId, archetype, tier, dazedHeadTurns, currentRound, session } = params;
+  const { enemyId, originId, bossArchetypeId, archetype, tier, dazedHeadTurns, currentRound, session } = params;
   const budget = TACTICAL_BUDGETS[tier];
   if (archetype !== 'boss' || !budget.allowBossTelegraph) return null;
   if (dazedHeadTurns > 0) return null;
@@ -259,9 +275,24 @@ export function pickBossTelegraphIntent(params: {
   const cooldownUntil = session.telegraphCooldownUntilRound[enemyId] ?? 0;
   if (currentRound < cooldownUntil) return null;
 
+  const isPhase2 = Boolean(session.phase2TriggeredByEnemy[enemyId]);
+  if (bossArchetypeId && BOSS_PROFILES[bossArchetypeId]) {
+    const profile = BOSS_PROFILES[bossArchetypeId];
+    const kind = isPhase2 ? profile.phase2Telegraph : profile.primaryTelegraph;
+    const meta = BOSS_TELEGRAPH_META[kind];
+    const cd = isPhase2 ? profile.phase2CooldownRounds : profile.phase1CooldownRounds;
+    session.telegraphedIntentByEnemy[enemyId] = kind;
+    session.telegraphCooldownUntilRound[enemyId] = currentRound + cd;
+    return {
+      kind,
+      floatingText: meta.floatingText,
+      logMessage: meta.logMessage
+    };
+  }
+
   if (originId === 'upior_nocy') {
     session.telegraphedIntentByEnemy[enemyId] = 'terror_howl';
-    session.telegraphCooldownUntilRound[enemyId] = currentRound + 3;
+    session.telegraphCooldownUntilRound[enemyId] = currentRound + (isPhase2 ? 2 : 3);
     return {
       kind: 'terror_howl',
       floatingText: '⚠️ ZBIERA SIŁY DO WYCIA!',
@@ -270,7 +301,7 @@ export function pickBossTelegraphIntent(params: {
   }
 
   session.telegraphedIntentByEnemy[enemyId] = 'heavy_cleave';
-  session.telegraphCooldownUntilRound[enemyId] = currentRound + 3;
+  session.telegraphCooldownUntilRound[enemyId] = currentRound + (isPhase2 ? 2 : 3);
   return {
     kind: 'heavy_cleave',
     floatingText: '⚠️ BIERZE ZAMACH!',

@@ -4,6 +4,7 @@ import { getPixArtMeta } from '../assets/pixArt';
 import { ostrzeAudio } from '../audio/ostrzeAudio';
 import type { OriginGameData } from '../data/originTypes';
 import { resolveEnemyArchetype } from '../rules/combatAi';
+import { BOSS_TELEGRAPH_META } from '../rules/bossEncounters';
 import { resolveQuickBeltSlots } from '../rules/combatConsumables';
 import {
   classifyCombatLogEvent,
@@ -281,9 +282,13 @@ export class CombatTargetOverlay {
     const momentumBonus = this.engine.getCombatMomentumBonus();
     const executionBonus = evaluateExecutionBonus(c.hp, c.maxHp);
     const flanking = this.engine.evaluatePlayerFlanking(target);
+    const activeBoss = this.engine.getActiveBossStatus();
     const stateKey = [
       target.id,
       isHoverPreview ? 'hover' : 'locked',
+      activeBoss
+        ? `${activeBoss.id}:${activeBoss.hp}/${activeBoss.maxHp}:p${activeBoss.phase}:${activeBoss.telegraphKind ?? ''}`
+        : 'noboss',
       target.recipe.name,
       c.hp,
       c.maxHp,
@@ -500,12 +505,10 @@ export class CombatTargetOverlay {
         ? `<div class="ostrze-combat-tactical-tip" data-combat-tactical-tip="true">💡 <kbd class="ostrze-kbd">2</kbd> Silny cios lub <kbd class="ostrze-kbd">R</kbd> → ${this.escape(tacticalHints.join(' · '))}</div>`
         : '';
 
-    const telegraphHtml =
-      telegraph === 'heavy_cleave'
-        ? `<div class="ostrze-combat-telegraph" data-combat-telegraph="heavy_cleave">⚠️ BIERZE ZAMACH — użyj Gardy <kbd class="ostrze-kbd">3</kbd> lub ogłusz <kbd class="ostrze-kbd">R</kbd>!</div>`
-        : telegraph === 'terror_howl'
-          ? `<div class="ostrze-combat-telegraph" data-combat-telegraph="terror_howl">⚠️ ZBIERA SIŁY DO WYCIA — ogłusz go <kbd class="ostrze-kbd">R</kbd> lub Garda <kbd class="ostrze-kbd">3</kbd>!</div>`
-          : '';
+    const telegraphMeta = telegraph ? BOSS_TELEGRAPH_META[telegraph] : null;
+    const telegraphHtml = telegraphMeta
+      ? `<div class="ostrze-combat-telegraph" data-combat-telegraph="${this.escape(telegraphMeta.kind)}">⚠️ ${this.escape(telegraphMeta.title)} — ${this.escape(telegraphMeta.counterHint)}</div>`
+      : '';
 
     const playerPills: string[] = [];
     const beltSlots = ostrzeState
@@ -620,7 +623,34 @@ export class CombatTargetOverlay {
 
     const oddsClass = estHitPct >= 75 ? 'is-high' : estHitPct >= 50 ? 'is-mid' : 'is-low';
 
+    const bossBarHtml = activeBoss
+      ? (() => {
+          const bossHpPct = Math.min(
+            100,
+            Math.max(0, Math.round((activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100))
+          );
+          const bossTelegraphStrip = activeBoss.telegraphTitle
+            ? `<div class="ostrze-boss-telegraph">⚠️ <strong>${this.escape(activeBoss.telegraphTitle)}</strong> — ${this.escape(activeBoss.telegraphCounterHint ?? '')}</div>`
+            : '';
+          return `
+            <section class="ostrze-boss-bar ${activeBoss.phase === 2 ? 'is-phase-2' : ''}" data-boss-bar="true" data-boss-phase="${activeBoss.phase}">
+              <div class="ostrze-boss-bar-head">
+                <span class="ostrze-boss-bar-name">👑 ${this.escape(activeBoss.name)} <span class="ostrze-boss-bar-title">· ${this.escape(activeBoss.title)}</span></span>
+                <span class="ostrze-boss-phase-badge ${activeBoss.phase === 2 ? 'is-phase-2' : ''}">${activeBoss.phase === 2 ? '🔥 FAZA II' : 'FAZA I'}</span>
+              </div>
+              <div class="ostrze-boss-hp-track">
+                <div class="ostrze-boss-hp-fill" style="width:${bossHpPct}%"></div>
+                <span class="ostrze-boss-hp-notch" title="Próg Fazy II (50% HP)"></span>
+                <span class="ostrze-boss-hp-text ostrze-num">${activeBoss.hp} / ${activeBoss.maxHp} HP</span>
+              </div>
+              ${bossTelegraphStrip}
+            </section>
+          `;
+        })()
+      : '';
+
     this.root.innerHTML = `
+      ${bossBarHtml}
       <aside class="ostrze-combat-target-card ${isCritFlash ? 'is-crit-flash' : ''} ${executionBonus.isExecutable ? 'is-executable' : ''}">
         ${tabsHtml}
         ${telegraphHtml}

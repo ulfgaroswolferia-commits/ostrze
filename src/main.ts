@@ -234,6 +234,18 @@ async function bootstrapOstrze(): Promise<void> {
     ostrzeAudio.playWeaponAttackSfx(vfxKind, classifyCombatImpact(evt.outcome));
   });
   engine.onPropReaction = (propId, kind) => sceneView.triggerPropReaction(propId, kind);
+  engine.onBossPhase2Triggered = (info) => {
+    ostrzeAudio.playCombatSfx('start');
+    combatFeelOverlay.triggerFlash('fire');
+    combatFeelOverlay.showCallout(
+      `🔥 FAZA II: ${info.phase2Name}`,
+      `${info.bossName} — ${info.summary}`,
+      'fire'
+    );
+    sceneView.hitStopTimer = Math.max(sceneView.hitStopTimer, 0.08);
+    sceneView.triggerScreenShake(280, 6.2);
+    triggerCameraZoomPunch(0.06);
+  };
   sceneView.organicTerrainBlending = true;
   sceneView.showGridInExploration = isDevMode;
   sceneView.zoom = 0.88;

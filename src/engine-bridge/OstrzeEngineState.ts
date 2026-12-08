@@ -91,6 +91,18 @@ import { ostrzeAudio } from '../game/audio/ostrzeAudio';
 import { ORIGIN_DATA } from '../game/data/originData';
 import type { OriginGameData, OstrzeGameState } from '../game/data/originTypes';
 import {
+  BOSS_PROFILES,
+  BOSS_REINFORCEMENT_HP_RATIO,
+  BOSS_TELEGRAPH_META,
+  computeTopielecPhase2Heal,
+  findBossPhaseShiftTile,
+  findBossReinforcementTiles,
+  getReinforcementSpawnCount,
+  resolveBossArchetypeId,
+  shouldTriggerBossPhase2,
+  type BossArchetypeId
+} from '../game/rules/bossEncounters';
+import {
   createCombatAiSessionState,
   findBestFlankAdjacentTile,
   findBestKiteTile,
@@ -99,7 +111,8 @@ import {
   resolveEnemyArchetype,
   resolveEnemyTacticalTier,
   shouldCautiousEnemyHoldForGuard,
-  TACTICAL_BUDGETS
+  TACTICAL_BUDGETS,
+  type BossTelegraphKind
 } from '../game/rules/combatAi';
 import {
   getDamageTypeLabel,
@@ -209,6 +222,13 @@ export class OstrzeEngineState extends CrpgGameState {
   public onJuicyImpact?: (isBigImpact: boolean) => void;
   public onCombatFeedback?: (event: CombatFeedbackEvent) => void;
   public onPropReaction?: (propId: string, kind: 'rock' | 'pop') => void;
+  public onBossPhase2Triggered?: (info: {
+    bossId: BossArchetypeId;
+    bossName: string;
+    phase2Name: string;
+    bark: string;
+    summary: string;
+  }) => void;
   private readonly persistentMarkers = new Map<string, string>();
   private activeOstrzeState: OstrzeGameState | null = null;
   private combatAiSession = createCombatAiSessionState();
@@ -264,6 +284,9 @@ export class OstrzeEngineState extends CrpgGameState {
             shakeMs: 110,
             shakeIntensity: 2.6
           });
+        }
+        if (event.outcome.hit && event.outcome.damageDealt > 0 && event.target.combat?.isAlive) {
+          this.checkAndTriggerBossPhase2(event.target);
         }
       }
       if (event.target.id === this.player.id && event.attacker.id !== this.player.id) {
@@ -403,8 +426,205 @@ export class OstrzeEngineState extends CrpgGameState {
     return this.activeOstrzeState;
   }
 
-  public getTelegraphedIntent(enemyId: string) {
+  public getTelegraphedIntent(enemyId: string): BossTelegraphKind | null {
     return this.combatAiSession.telegraphedIntentByEnemy[enemyId] ?? null;
+  }
+
+  public getActiveBossStatus(): {
+    id: string;
+    bossId: BossArchetypeId;
+    name: string;
+    title: string;
+    hp: number;
+    maxHp: number;
+    phase: 1 | 2;
+    telegraphKind: BossTelegraphKind | null;
+    telegraphTitle: string | null;
+    telegraphCounterHint: string | null;
+  } | null {
+    if (!this.combatState.active) return null;
+    for (const npc of this.npcs) {
+      if (!npc.combat?.isHostile || !npc.combat.isAlive) continue;
+      const originId = resolveEnemyOriginId(npc.id, npc.recipe.name);
+      const bossId = resolveBossArchetypeId(npc.id, npc.recipe.name, originId);
+      if (!bossId) continue;
+      const profile = BOSS_PROFILES[bossId];
+      const phase: 1 | 2 = this.combatAiSession.phase2TriggeredByEnemy[npc.id] ? 2 : 1;
+      const telegraphKind = this.getTelegraphedIntent(npc.id);
+      const meta = telegraphKind ? BOSS_TELEGRAPH_META[telegraphKind] : null;
+      return {
+        id: npc.id,
+        bossId,
+        name: npc.recipe.name,
+        title: profile.title,
+        hp: npc.combat.hp,
+        maxHp: npc.combat.maxHp,
+        phase,
+        telegraphKind,
+        telegraphTitle: meta?.title ?? null,
+        telegraphCounterHint: meta?.counterHint ?? null
+      };
+    }
+    return null;
+  }
+
+  public checkAndTriggerBossPhase2(enemy: ActorEntity): boolean {
+    if (!this.combatState.active || !enemy.combat?.isHostile || !enemy.combat.isAlive) {
+      return false;
+    }
+    const originId = resolveEnemyOriginId(enemy.id, enemy.recipe.name);
+    const bossId = resolveBossArchetypeId(enemy.id, enemy.recipe.name, originId);
+    if (
+      !shouldTriggerBossPhase2({
+        bossId,
+        hp: enemy.combat.hp,
+        maxHp: enemy.combat.maxHp,
+        alreadyTriggered: Boolean(this.combatAiSession.phase2TriggeredByEnemy[enemy.id])
+      }) ||
+      !bossId
+    ) {
+      return false;
+    }
+
+    this.combatAiSession.phase2TriggeredByEnemy[enemy.id] = true;
+    const profile = BOSS_PROFILES[bossId];
+    this.addCombatLog(`🔥 FAZA II — ${enemy.recipe.name} (${profile.phase2Name}): ${profile.phase2Bark}`);
+    this.pushFloatingCombatText(
+      enemy.x,
+      enemy.y,
+      enemy.z + 2.35,
+      `🔥 FAZA II: ${profile.phase2Name}!`,
+      0xf59e0b
+    );
+
+    if (bossId === 'basior') {
+      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
+        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
+      this.spawnBossReinforcements(enemy, 'wilk');
+    } else if (bossId === 'herszt_zbojcow') {
+      enemy.combat.defending = true;
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.9, '🛡️ ŻELAZNA GARDA', 0x4da6ff);
+    } else if (bossId === 'pradawny_topielec') {
+      const isBurning = this.getEnemyBurnTurns(enemy.id) > 0;
+      const heal = computeTopielecPhase2Heal(enemy.combat.maxHp, isBurning);
+      enemy.combat.hp = Math.min(enemy.combat.maxHp, enemy.combat.hp + heal);
+      this.addCombatLog(
+        isBurning
+          ? `🔥 Podpalenie osłabia Regenerację Mułu Topielca (tylko +${heal} HP)!`
+          : `🌿 Pradawny Topielec wchłania bagno (+${heal} HP)!`
+      );
+      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, `+${heal} HP`, 0x4ade80);
+    } else if (bossId === 'dowodca_oblawy') {
+      enemy.combat.defending = true;
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      this.spawnBossReinforcements(enemy, 'zwiadowca');
+    } else if (bossId === 'zmora_kopalni') {
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      const blinkDest = findBossPhaseShiftTile({
+        bossPos: { x: enemy.tileX, y: enemy.tileY },
+        playerPos: { x: this.player.tileX, y: this.player.tileY },
+        mapWidth: this.map.width,
+        mapHeight: this.map.height,
+        isWalkable: (tx, ty) => this.isTileWalkable(tx, ty, enemy.id)
+      });
+      if (blinkDest) {
+        enemy.tileX = blinkDest.x;
+        enemy.tileY = blinkDest.y;
+        enemy.x = blinkDest.x + 0.5;
+        enemy.y = blinkDest.y + 0.5;
+        enemy.z = this.map.tiles[blinkDest.y]?.[blinkDest.x]?.z ?? enemy.z;
+        this.addCombatLog('👻 Zmora przenika przez cień Gwiezdnego Żelaza, zrywając zwarcie!');
+        this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 2.0, '👻 PRZESKOK!', 0xc084fc);
+      }
+    }
+
+    this.onBossPhase2Triggered?.({
+      bossId,
+      bossName: enemy.recipe.name,
+      phase2Name: profile.phase2Name,
+      bark: profile.phase2Bark,
+      summary: profile.phase2Summary
+    });
+    return true;
+  }
+
+  private spawnBossReinforcements(boss: ActorEntity, kind: 'wilk' | 'zwiadowca'): void {
+    const count = getReinforcementSpawnCount(getOstrzeDifficulty(this.activeOstrzeState));
+    const tiles = findBossReinforcementTiles({
+      count,
+      bossPos: { x: boss.tileX, y: boss.tileY },
+      playerPos: { x: this.player.tileX, y: this.player.tileY },
+      mapWidth: this.map.width,
+      mapHeight: this.map.height,
+      isWalkable: (tx, ty) => this.isTileWalkable(tx, ty)
+    });
+    if (tiles.length === 0) return;
+
+    const baseDef = ORIGIN_DATA.enemies.find((e) =>
+      kind === 'wilk' ? e.id === 'wilk' : e.id === 'bandyta' || e.id === 'klusownik'
+    );
+    const maxHp = Math.max(8, Math.round((baseDef?.hp ?? 18) * BOSS_REINFORCEMENT_HP_RATIO));
+    const maxAp = baseDef?.ap ?? 6;
+
+    for (let i = 0; i < tiles.length; i++) {
+      const tile = tiles[i];
+      const spawnId = `enemy_posilek_${kind}_${this.combatState.round}_${i + 1}`;
+      if (this.npcs.some((n) => n.id === spawnId)) continue;
+      const name = kind === 'wilk' ? 'Młody Wilk (Posiłek)' : 'Zwiadowca Obławy (Posiłek)';
+      const z = this.map.tiles[tile.y]?.[tile.x]?.z ?? 0;
+      const newActor: ActorEntity = {
+        ...boss,
+        id: spawnId,
+        x: tile.x + 0.5,
+        y: tile.y + 0.5,
+        z,
+        tileX: tile.x,
+        tileY: tile.y,
+        direction: deltaToDirection8(this.player.tileX - tile.x, this.player.tileY - tile.y),
+        path: [],
+        attackAnimTimer: 0,
+        hitRecoilTimer: 0,
+        damageFlashTimer: 0,
+        recipe: {
+          ...boss.recipe,
+          id: spawnId,
+          name,
+          equipment: {
+            ...boss.recipe.equipment,
+            mainHand: kind === 'wilk' ? 'none' : 'sword'
+          }
+        },
+        combat: {
+          ...boss.combat!,
+          isHostile: true,
+          isAlive: true,
+          hp: maxHp,
+          maxHp,
+          ap: 0,
+          maxAp,
+          defending: false,
+          dazedHeadTurns: 0,
+          crippledLegsTurns: 0,
+          difficulty: 'easy',
+          xpReward: Math.round((baseDef?.xp ?? 20) * 0.6),
+          lootTable: []
+        }
+      };
+      this.npcs.push(newActor);
+      this.pushFloatingCombatText(
+        newActor.x,
+        newActor.y,
+        newActor.z + 2.0,
+        kind === 'wilk' ? '🐺 POSIŁEK!' : '🏹 POSIŁEK!',
+        0xfbbf24
+      );
+    }
+    this.addCombatLog(
+      kind === 'wilk'
+        ? `🐺 ${tiles.length === 1 ? 'Z lasu wybiega wilk' : 'Z lasu wybiegają 2 wilki'} (ruszą od następnej rundy)!`
+        : `🏹 ${tiles.length === 1 ? 'Przybywa zwiadowca obławy' : 'Przybywa 2 zwiadowców obławy'} (ruszą od następnej rundy)!`
+    );
   }
 
   public resetCombatTacticalSessions(): void {
@@ -1253,6 +1473,12 @@ export class OstrzeEngineState extends CrpgGameState {
       return { kind: 'stop' };
     }
 
+    // Grant any Phase II / Rally bonus AP on first action of the turn
+    if (attacksThisTurn === 0 && (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) > 0) {
+      ec.ap += this.combatAiSession.bonusNextTurnApByEnemy[enemy.id]!;
+      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] = 0;
+    }
+
     // Handle pending telegraphed boss intent on first action of the turn
     if (attacksThisTurn === 0 && this.combatAiSession.telegraphedIntentByEnemy[enemy.id]) {
       const intent = this.combatAiSession.telegraphedIntentByEnemy[enemy.id]!;
@@ -1273,13 +1499,11 @@ export class OstrzeEngineState extends CrpgGameState {
           apCost: 4,
           execute: (rng) => {
             this.addCombatLog(`👻 ${enemy.recipe.name} wydaje mrożące krew w żyłach Wycie!`);
-            this.pushFloatingCombatText(
-              enemy.x,
-              enemy.y,
-              enemy.z + 2.0,
-              '👻 WYCIE!',
-              0xce93d8
-            );
+            this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 2.0, '👻 WYCIE!', 0xce93d8);
+            if (dist > 2.6) {
+              this.addCombatLog('🛡️ Uniknąłeś zasięgu Wycia Otchłani!');
+              return;
+            }
             const res = tryApplyPlayerCombatStatus({
               state: this.activeOstrzeState,
               session: this.combatStatusSession,
@@ -1305,6 +1529,104 @@ export class OstrzeEngineState extends CrpgGameState {
               this.addCombatLog('🛡️ Oparłeś się grozie Wycia!');
             }
           }
+        };
+      } else if (intent === 'predator_leap' && dist <= 3.5 && ec.ap >= 4) {
+        // Leap adjacent to player if currently > 1.5 tiles away
+        if (dist > 1.55) {
+          const leapTile = findBestFlankAdjacentTile({
+            enemyPos: { x: enemy.tileX, y: enemy.tileY },
+            playerPos: { x: this.player.tileX, y: this.player.tileY },
+            allyPositions: [],
+            mapWidth: this.map.width,
+            mapHeight: this.map.height,
+            isWalkable: (tx, ty) => this.isTileWalkable(tx, ty, enemy.id)
+          });
+          if (leapTile) {
+            enemy.tileX = leapTile.x;
+            enemy.tileY = leapTile.y;
+            enemy.x = leapTile.x + 0.5;
+            enemy.y = leapTile.y + 0.5;
+            enemy.z = this.map.tiles[leapTile.y]?.[leapTile.x]?.z ?? enemy.z;
+          }
+        }
+        const scale = playerSnap.combat.defending ? 0.65 : 1.25;
+        if (playerSnap.combat.defending) {
+          this.addCombatLog('🛡️ Twoja Garda amortyzuje Skok z Rozszarpaniem Basiora!');
+        }
+        return {
+          kind: 'attack',
+          mode: 'power',
+          apCostOverride: 4,
+          damageRangeOverride: [
+            Math.max(2, Math.round(eSnap.derived.minDamage * scale)),
+            Math.max(4, Math.round(eSnap.derived.maxDamage * scale))
+          ],
+          labelOverride: 'Skok z Rozszarpaniem'
+        };
+      } else if (intent === 'bog_surge' && ec.ap >= 4) {
+        return {
+          kind: 'special',
+          apCost: 4,
+          execute: (rng) => {
+            this.addCombatLog(`☠️ ${enemy.recipe.name} uwalnia trującą Bagienną Falę!`);
+            this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 2.0, '☠️ BAGIENNA FALA!', 0x4ade80);
+            if (dist > 2.4) {
+              this.addCombatLog('🛡️ Wyszłaś/Wyszedłeś poza zasięg Bagiennej Fali!');
+              return;
+            }
+            const rawDmg = playerSnap.combat.defending ? 4 : 7;
+            if (this.player.combat) {
+              this.player.combat.hp = Math.max(1, this.player.combat.hp - rawDmg);
+              this.player.combat.crippledLegsTurns = Math.max(this.player.combat.crippledLegsTurns, 1);
+            }
+            this.pushFloatingCombatText(this.player.x, this.player.y, this.player.z + 2.1, `-${rawDmg} ☠️`, 0x4ade80);
+            const res = tryApplyPlayerCombatStatus({
+              state: this.activeOstrzeState,
+              session: this.combatStatusSession,
+              statusId: 'zatrucie',
+              chancePct: 80,
+              currentRound: this.combatState.round,
+              allowStatusEffects: true,
+              sourceName: enemy.recipe.name,
+              rng
+            });
+            if (res.applied && res.logMessage) {
+              this.addCombatLog(res.logMessage);
+            }
+          }
+        };
+      } else if (intent === 'rally_order' && ec.ap >= 3) {
+        return {
+          kind: 'special',
+          apCost: 3,
+          execute: () => {
+            let buffed = 0;
+            for (const ally of this.npcs) {
+              if (!ally.combat?.isHostile || !ally.combat.isAlive) continue;
+              this.combatAiSession.bonusNextTurnApByEnemy[ally.id] =
+                (this.combatAiSession.bonusNextTurnApByEnemy[ally.id] ?? 0) + 2;
+              if (ally.id !== enemy.id) buffed++;
+            }
+            this.addCombatLog(
+              `🎺 ${enemy.recipe.name} wydaje Rozkaz Natarcia (+2 AP w kolejnej turze dla oddziału: ${buffed + 1})!`
+            );
+            this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 2.1, '🎺 NATARCIE (+2 AP)!', 0xfbbf24);
+          }
+        };
+      } else if (intent === 'astral_rift' && dist <= 2.6 && ec.ap >= 4) {
+        const scale = playerSnap.combat.defending ? 0.75 : 1.4;
+        if (playerSnap.combat.defending) {
+          this.addCombatLog('🛡️ Garda częściowo tłumi Widmowe Rozdarcie!');
+        }
+        return {
+          kind: 'attack',
+          mode: 'power',
+          apCostOverride: 4,
+          damageRangeOverride: [
+            Math.max(4, Math.round(eSnap.derived.minDamage * scale)),
+            Math.max(7, Math.round(eSnap.derived.maxDamage * scale))
+          ],
+          labelOverride: 'Widmowe Rozdarcie'
         };
       } else if (intent === 'heavy_cleave' && dist <= eSnap.derived.weaponProfile.maxRange + 0.45 && ec.ap >= 4) {
         const scale = playerSnap.combat.defending ? 0.65 : 1.25;
@@ -1386,11 +1708,13 @@ export class OstrzeEngineState extends CrpgGameState {
       this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.9, '🛡️ GARDA', 0x4da6ff);
     }
 
+    const bossArchetypeId = resolveBossArchetypeId(enemy.id, enemy.recipe.name, originId);
     const telegraph = pickBossTelegraphIntent({
       enemyId: enemy.id,
       originId,
-      archetype,
-      tier,
+      bossArchetypeId,
+      archetype: bossArchetypeId ? 'boss' : archetype,
+      tier: bossArchetypeId ? 'boss' : tier,
       dazedHeadTurns: ec.dazedHeadTurns,
       currentRound: this.combatState.round,
       session: this.combatAiSession
@@ -2173,6 +2497,8 @@ export class OstrzeEngineState extends CrpgGameState {
     target.combat.hp = Math.max(0, target.combat.hp - finalDmg);
     if (target.combat.hp <= 0) {
       target.combat.isAlive = false;
+    } else {
+      this.checkAndTriggerBossPhase2(target);
     }
     this.checkAndRecordEnemyKill(target, originId);
 
