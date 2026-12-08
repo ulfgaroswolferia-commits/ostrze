@@ -85,12 +85,12 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 | # | `modelId` | Rola / Referencja portretu | Wys. (m) | `targetHeightPx` | Broń osobna | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|---|
-| 1.1 | `hero_ostrze_sword` | Adept Szkoły Ostrzy (Miecz) · `hero_miecz.webp` | 1.78 | 90 | `weapon_sword_ostrze` | [ ] | [ ] |
-| 1.2 | `hero_ostrze_spear` | Adeptka Włóczniczka (Aiel Maiden) · `hero_wlocznia.webp` | 1.72 | 88 | `weapon_spear_aiel` | [ ] | [ ] |
-| 1.3 | `weapon_sword_ostrze` | Długi miecz Szkoły Ostrzy (stal + skórzana rękojeść) | 1.10 | — | prop dłoni | [ ] | [ ] |
-| 1.4 | `weapon_spear_aiel` | Smukła włócznia bojowa z liściastym grotem i skórzanym oplotem | 2.15 | — | prop dłoni | [ ] | [ ] |
-| 1.5 | `weapon_axe_slavic` | Słowiański topór bojowy (dla hersztów/bandytów/straży) | 0.95 | — | prop dłoni | [ ] | [ ] |
-| 1.6 | `weapon_shield_round` | Drewniana tarcza okrągła okuta żelazem z umbem | 0.72 | — | prop lewej dłoni | [ ] | [ ] |
+| 1.1 | `hero_ostrze_sword` | Adept Szkoły Ostrzy (Miecz) · `hero_miecz.webp` | 1.78 | 90 | `weapon_sword_ostrze` | [x] | [ ] |
+| 1.2 | `hero_ostrze_spear` | Adept Włócznik · `hero_wlocznia.webp` | 1.78 | 88 | `weapon_spear_aiel` | [x] | [ ] |
+| 1.3 | `weapon_sword_ostrze` | Długi miecz Szkoły Ostrzy (stal + skórzana rękojeść) | 1.10 | — | prop dłoni | [x] | [ ] |
+| 1.4 | `weapon_spear_aiel` | Smukła włócznia bojowa z liściastym grotem i skórzanym oplotem | 2.15 | — | prop dłoni | [x] | [ ] |
+| 1.5 | `weapon_axe_slavic` | Słowiański topór bojowy (dla hersztów/bandytów/straży) | 0.95 | — | prop dłoni | [x] | [ ] |
+| 1.6 | `weapon_shield_round` | Drewniana tarcza okrągła okuta żelazem z umbem | 0.72 | — | prop lewej dłoni | [x] | [ ] |
 
 **Zestaw klipów (10 klipów, 8 kierunków, Mixamo In-Place):**
 `Idle_Explore`, `Idle_Combat`, `Walk`, `Stealth_Walk`, `Run`, `Attack_<Broń>` (`_1`, `_2`, `_3`), `Hit_Recoil`, `Death_Collapse`.
@@ -102,8 +102,8 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 | # | `modelId` | Opis & Rola w świecie | Wys. (m) | `targetHeightPx` | Klipy animacji | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|---|
-| 2.1 | `kruk_ostrze` | **Kruk siedzący na płotach / słupkach / ruinach** (czarne upierzenie z granatowym połyskiem, ostry dziób) | 0.42 | 34 | `Idle_Perch` (rozglądanie, stroszenie), `Takeoff` (zryw skrzydeł), `Fly_Away` (lot w górę po łuku) | [ ] | [ ] |
-| 2.2 | `szczur_lochy` | Szczur z Kopalni, Krypt i Piwnic | 0.25 | 24 | `Idle_Sniff`, `Scurry_Run` | [ ] | [ ] |
+| 2.1 | `kruk_ostrze` | **Kruk siedzący na płotach / słupkach / ruinach** (czarne upierzenie z granatowym połyskiem, ostry dziób) | 0.42 | 34 | `Idle_Perch` (rozglądanie, stroszenie), `Takeoff` (zryw skrzydeł), `Fly_Away` (lot w górę po łuku) | [x] | [ ] |
+| 2.2 | `szczur_lochy` | Szczur z Kopalni, Krypt i Piwnic | 0.25 | 24 | `Idle_Sniff`, `Scurry_Run` | [~] (`front.png`) | [ ] |
 | 2.3 | `kura_wies` | Kura / kogut na podwórzach Brzeziny i Osady Głuszec | 0.38 | 30 | `Idle_Peck`, `Walk_Scratch`, `Scatter_Flap` | [ ] | [ ] |
 | 2.4 | `jelonek_las` | Sarna / Jeleń na obrzeżach polan i Traktu | 1.15 | 66 | `Idle_Graze`, `Alert_HeadUp`, `Bound_Flee` | [ ] | [ ] |
 
