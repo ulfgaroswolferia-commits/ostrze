@@ -7,6 +7,7 @@ Użycie:
 import argparse
 import math
 import os
+import re
 import sys
 from dataclasses import dataclass, replace
 
@@ -73,8 +74,9 @@ def _parsuj_arg(argv):
     p.add_argument('--weapon', default='none', choices=['none', 'sword', 'spear'],
                    help='Proceduralna ostra broń (gdy brak --weapon-glb)')
     p.add_argument('--weapon-glb', default='', help='Opcjonalny osobny plik .glb z bronią')
-    p.add_argument('--fauna-preset', default='', choices=['', 'crow', 'rat', 'chicken', 'deer'],
-                   help='Proceduralny rig i klipy dla 3D fauny (Tier C)')
+    p.add_argument('--fauna-preset', default='',
+                   choices=['', 'crow', 'rat', 'chicken', 'deer', 'quadruped_combat', 'viper_combat', 'wisp_combat'],
+                   help='Proceduralny rig i klipy dla 3D fauny (Tier C) i bestii niehumanoidalnych (Tier A)')
     p.add_argument('--szybko', action='store_true', help='Tryb szybki (kierunki 0, 2, 6)')
     p.add_argument('--no-ao', action='store_true', help='Pomiń wpiekanie AO w shaderze')
     return p.parse_args(argv)
@@ -351,6 +353,51 @@ def podepnij_bron(arm, typ_broni='none', sciezka_glb=''):
     return bron_obj
 
 
+def _norm_kosc(nazwa):
+    n = nazwa.lower()
+    for pref in ('mixamorig:', 'mixamorig_'):
+        if n.startswith(pref):
+            n = n[len(pref):]
+    n = re.sub(r'spine0(\d)', r'spine\1', n)
+    return n
+
+
+def _dopasuj_nazwy_kosci_akcji(akcja, arm):
+    """Mapuje ścieżki FCurve (np. `Hips`/`Spine01`) na rzeczywiste nazwy kości armatury (`mixamorig:Hips`/`mixamorig:Spine1`).
+    Przy cross-rig transferze usuwa krzywe `.location` i `.scale` kości (zostawia wyłącznie rotacje),
+    aby różnice skali/spoczynku szkieletów nie wyrzucały postaci poza kadr."""
+    if akcja is None or arm is None:
+        return
+    istniejace = set(arm.data.bones.keys())
+    mapa = {_norm_kosc(b): b for b in istniejace}
+    wzor = re.compile(r'^pose\.bones\["([^"]+)"\](.*)$')
+    zmapowano = False
+    for fc in krzywe(akcja):
+        m = wzor.match(fc.data_path)
+        if not m:
+            continue
+        kosc, reszta = m.group(1), m.group(2)
+        if kosc in istniejace:
+            continue
+        cel = mapa.get(_norm_kosc(kosc))
+        if cel:
+            fc.data_path = f'pose.bones["{cel}"]{reszta}'
+            zmapowano = True
+    if zmapowano:
+        for warstwa in getattr(akcja, 'layers', ()):
+            for pas in warstwa.strips:
+                for slot in akcja.slots:
+                    cb = pas.channelbag(slot)
+                    if not cb:
+                        continue
+                    do_usuniecia = [
+                        fc for fc in cb.fcurves
+                        if fc.data_path.endswith('.location') or fc.data_path.endswith('.scale')
+                    ]
+                    for fc in do_usuniecia:
+                        cb.fcurves.remove(fc)
+
+
 def _wyzeruj_root_xy(akcja, arm):
     """Zeruje przesunięcie XY kości bioder/korzenia oraz usuwa krzywe obiektowe (scale/rot/loc armatury)."""
     if akcja is None:
@@ -406,6 +453,7 @@ def wczytaj_klipy(arm, katalog_klipow):
             nowe_obj, nowe_akcje = _importuj_plik(sciezka)
             if nowe_akcje:
                 akcja = nowe_akcje[0]
+                _dopasuj_nazwy_kosci_akcji(akcja, arm)
                 _wyzeruj_root_xy(akcja, arm)
                 klatki = min(48, max(2, _dlugosc_akcji(akcja)))
                 klipy.append(_zarejestruj_akcje(akcja, nazwa, klatki, nazwa.lower() in KLIPY_PETLA))

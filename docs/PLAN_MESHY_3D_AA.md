@@ -2,7 +2,7 @@
 
 Dokument roboczy i mistrzowska specyfikacja pełnego przejścia wszystkich postaci, bestii, bossów, kluczowych NPC, żywej fauny (w tym kruków na płotach) oraz wybranych „Hero Props” na **modele 3D klasy AA** (styl: *Pillars of Eternity* / *Diablo II: Resurrected* / *Wiedźmin 3*), wypalane automatycznie do 8-kierunkowych sprite sheetów WebP z mapami normalnych (`__normal.webp`).
 
-> **Status:** Potok techniczny (`scripts/meshy-character.mjs` + `tools/blender/import_meshy.py`), mechanika kruków i żywej fauny (`AmbientCrowSystem` + `AmbientFaunaSystem`), wszystkie koncepty 2D (Partie 1–7), **Partia 1 (Pilotaż Bohaterów & Zbrojownia)** oraz **Partia 2 (Żywa Fauna Otoczenia)** są **ukończone**. Następny krok: **Partia 3 (8 Bestii i Potworów Podstawowych)** i kolejne partie 4–7.
+> **Status:** Potok techniczny (`scripts/meshy-character.mjs` + `tools/blender/import_meshy.py`), mechanika kruków i żywej fauny (`AmbientCrowSystem` + `AmbientFaunaSystem`), wszystkie koncepty 2D (Partie 1–7), **Partia 1 (Pilotaż Bohaterów & Zbrojownia)**, **Partia 2 (Żywa Fauna Otoczenia)** oraz **Partia 3 (8 Bestii i Potworów Podstawowych)** są **ukończone**. Następny krok: **Partia 4 (5 Unikalnych Bossów Fabularnych)** i kolejne partie 5–7.
 
 ---
 
@@ -125,14 +125,14 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 | # | `modelId` | Klucz w `painterlyActors.ts` | Opis słowiański (zero bajkowości — styl *Wiedźmin 3*) | Wys. (m) | `targetHeightPx` | Rig | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|---|---|
-| 3.1 | `wilk_aa` | `wilk` | Szary leśny wilk, gęsta skołtuniona sierść, blizny na pysku | 0.85 | 68 | quadruped | [x] | [ ] |
-| 3.2 | `pies_aa` | `pies` | Pies pasterski / ogar myśliwski (skórzana obroża z ćwiekami) | 0.78 | 62 | quadruped | [x] | [ ] |
-| 3.3 | `dzik_aa` | `dzik` | Masywny odyniec z zakrzywionymi szablami i błotem na szczecinie | 0.90 | 66 | quadruped | [x] | [ ] |
-| 3.4 | `zmija_aa` | `zmija` | Gruba żmija leśna o zygzakowatej łusce, uniesiony przód do ataku | 0.55 | 54 | spine chain | [x] | [ ] |
-| 3.5 | `skrzat_aa` | `skrzat` | Złośliwy kudłaty biesek domowy/leśny, szpiczaste uszy, łachmany | 1.05 | 58 | mixamo (short) | [x] | [ ] |
-| 3.6 | `utopiec_aa` | `utopiec` | Oślizgły, sinobłękitny topielec bagienny z płetwami grzbietowymi i pazurami | 1.68 | 84 | mixamo | [x] | [ ] |
-| 3.7 | `blednik_aa` | `blednik` | Widmowy ognik bagienny: ciemny rdzeń z kości, korzeni i porwanych szmat + bursztynowo-cyjanowa poświata | 1.55 | 76 | hover rig | [x] | [ ] |
-| 3.8 | `upior_aa` | `upior` | Upiór Nocy: postrzępiony ciemny całun, kościane dłonie, pusta kapturowa czaszka, zimna poświata | 1.85 | 90 | mixamo + float | [x] | [ ] |
+| 3.1 | `wilk_aa` | `wilk` | Szary leśny wilk, gęsta skołtuniona sierść, blizny na pysku | 0.85 | 68 | quadruped | [x] | [x] |
+| 3.2 | `pies_aa` | `pies` | Pies pasterski / ogar myśliwski (skórzana obroża z ćwiekami) | 0.78 | 62 | quadruped | [x] | [x] |
+| 3.3 | `dzik_aa` | `dzik` | Masywny odyniec z zakrzywionymi szablami i błotem na szczecinie | 0.90 | 66 | quadruped | [x] | [x] |
+| 3.4 | `zmija_aa` | `zmija` | Gruba żmija leśna o zygzakowatej łusce, uniesiony przód do ataku | 0.55 | 54 | spine chain | [x] | [x] |
+| 3.5 | `skrzat_aa` | `skrzat` | Złośliwy kudłaty biesek domowy/leśny, szpiczaste uszy, łachmany | 1.05 | 58 | mixamo (short) | [x] | [x] |
+| 3.6 | `utopiec_aa` | `utopiec` | Oślizgły, sinobłękitny topielec bagienny z płetwami grzbietowymi i pazurami | 1.68 | 84 | mixamo | [x] | [x] |
+| 3.7 | `blednik_aa` | `blednik` | Widmowy ognik bagienny: ciemny rdzeń z kości, korzeni i porwanych szmat + bursztynowo-cyjanowa poświata | 1.55 | 76 | hover rig | [x] | [x] |
+| 3.8 | `upior_aa` | `upior` | Upiór Nocy: postrzępiony ciemny całun, kościane dłonie, pusta kapturowa czaszka, zimna poświata | 1.85 | 90 | mixamo + float | [x] | [x] |
 
 **Zestaw klipów bestii (6 klipów, 8 kierunków):**
 `Idle_Alert`, `Walk_Prowl`, `Run_Gallop`, `Attack_Primary`, `Hit_Recoil`, `Death_Collapse`.

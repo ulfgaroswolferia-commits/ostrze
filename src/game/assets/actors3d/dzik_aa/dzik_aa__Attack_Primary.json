@@ -1,0 +1,24 @@
+{
+  "model": "dzik_aa",
+  "clip": "Attack_Primary",
+  "fps": 24,
+  "loop": false,
+  "frames": 14,
+  "frameW": 192,
+  "frameH": 192,
+  "columns": 14,
+  "rowsPerDirection": 1,
+  "directions": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "anchorX": 0.5,
+  "anchorY": 0.68,
+  "targetHeightPx": 66
+}

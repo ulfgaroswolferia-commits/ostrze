@@ -14,9 +14,10 @@ Statyczne sprite'y 2.5D aktorów (dawne Etapy D i E) zostały **zastąpione peł
   - `hero_ostrze_sword`, `hero_ostrze_spear` + 4 bronie 3D (`weapon_sword_ostrze`, `weapon_spear_aiel`, `weapon_axe_slavic`, `weapon_shield_round`).
 - **Partia 2 — Żywa Fauna Otoczenia (GOTOWA):**
   - `kruk_ostrze`, `szczur_lochy`, `kura_wies`, `jelonek_las` (Tier C `128×128`, 8 kierunków + `AmbientCrowSystem` & `AmbientFaunaSystem`).
+- **Partia 3 — 8 Bestii i Potworów Podstawowych (GOTOWA):**
+  - `wilk_aa`, `pies_aa`, `dzik_aa`, `zmija_aa`, `skrzat_aa`, `utopiec_aa`, `blednik_aa`, `upior_aa` (Tier A `192×192`, 6 klipów bojowych, 8 kierunków).
 
 ## Kolejka pozostałych partii 3D AA (szczegóły w `docs/PLAN_MESHY_3D_AA.md`)
-- **Partia 3 — 8 Bestii i Potworów Podstawowych (Tier A, `192×192`, 6 klipów):** `wilk_aa`, `pies_aa`, `dzik_aa`, `zmija_aa`, `skrzat_aa`, `utopiec_aa`, `blednik_aa`, `upior_aa`.
 - **Partia 4 — 5 Unikalnych Bossów Fabularnych (Tier S, `256×256`):** `boss_basior`, `boss_herszt`, `boss_pradawny_topielec`, `boss_dowodca_oblawy`, `boss_zmora_kopalni`.
 - **Partia 5 — 9 Kluczowych NPC Fabularnych Tier 1 & Istota:** `istota_aa`, `wojowniczka_aa`, `mistrz_szkoly_aa`, `skarimir_aa`, `wojmir_aa`, `kurier_aa`, `kowal_aa`, `karczmarz_aa`, `corka_borka_aa`.
 - **Partia 6 — Archetypy Świata & Hero Props 3D:** 6 archetypów NPC (`straznik_aa`, `bandyta_aa`, `kupiec_aa`, `kobieta_wies_aa`, `wiesniak_aa`, `zwiadowca_aa`) + 4 Hero Props (`prop_oltarz_runiczny`, `prop_brama_szlaku`, `prop_manekin_treningowy`, `prop_woz_kupiecki`).

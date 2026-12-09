@@ -270,7 +270,14 @@ for (const [filePath, url] of Object.entries(ACTOR_WEBP_MODULES)) {
 }
 
 const BLENDER_3D_MODEL_BY_ACTOR_KEY: Record<string, string> = {
-  wilk: 'wolf_ostrze',
+  wilk: 'wilk_aa',
+  pies: 'pies_aa',
+  dzik: 'dzik_aa',
+  zmija: 'zmija_aa',
+  skrzat: 'skrzat_aa',
+  utopiec: 'utopiec_aa',
+  blednik: 'blednik_aa',
+  upior: 'upior_aa',
   bohater_miecz: 'hero_ostrze_sword',
   bohater_wlocznia: 'hero_ostrze_spear'
 };

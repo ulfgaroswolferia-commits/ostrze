@@ -305,8 +305,7 @@ async function meshyFetch(apiKey, endpoint, init = {}) {
 
 async function pollTask(apiKey, endpoint, taskId, pollIntervalMs, timeoutMs) {
   const started = Date.now();
-  const pollBase =
-    endpoint === '/openapi/v2/multi-image-to-3d' ? '/openapi/v1/multi-image-to-3d' : endpoint;
+  const pollBase = endpoint.replace(/^\/openapi\/v2\//, '/openapi/v1/');
   const statusUrl = `${pollBase}/${taskId}`;
   while (Date.now() - started < timeoutMs) {
     const data = await meshyFetch(apiKey, statusUrl, { method: 'GET' });

@@ -80,7 +80,15 @@ const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
   kruk_ostrze: 0.435897,
   szczur_lochy: 0.521739,
   kura_wies: 0.384615,
-  jelonek_las: 0.835443
+  jelonek_las: 0.835443,
+  wilk_aa: 0.85,
+  pies_aa: 0.696629,
+  dzik_aa: 0.709677,
+  zmija_aa: 0.915254,
+  skrzat_aa: 0.487395,
+  utopiec_aa: 0.705882,
+  blednik_aa: 0.915663,
+  upior_aa: 0.75
 };
 
 /**
@@ -94,7 +102,15 @@ const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
   kruk_ostrze: 0.828,
   szczur_lochy: 0.696,
   kura_wies: 0.82,
-  jelonek_las: 0.824
+  jelonek_las: 0.824,
+  wilk_aa: 0.776,
+  pies_aa: 0.844,
+  dzik_aa: 0.776,
+  zmija_aa: 0.714,
+  skrzat_aa: 0.854,
+  utopiec_aa: 0.844,
+  blednik_aa: 0.726,
+  upior_aa: 0.849
 };
 
 /**
@@ -108,7 +124,15 @@ const MODEL_ANCHOR_Y_BY_DIR: Record<string, readonly number[]> = {
   kruk_ostrze: [0.805, 0.828, 0.812, 0.828, 0.805, 0.859, 0.914, 0.859],
   szczur_lochy: [0.609, 0.688, 0.711, 0.688, 0.609, 0.703, 0.758, 0.703],
   kura_wies: [0.82, 0.828, 0.82, 0.828, 0.82, 0.797, 0.781, 0.797],
-  jelonek_las: [0.812, 0.82, 0.82, 0.828, 0.812, 0.875, 0.922, 0.898]
+  jelonek_las: [0.812, 0.82, 0.82, 0.828, 0.812, 0.875, 0.922, 0.898],
+  wilk_aa: [0.724, 0.781, 0.792, 0.781, 0.724, 0.771, 0.823, 0.771],
+  pies_aa: [0.786, 0.844, 0.849, 0.844, 0.786, 0.844, 0.844, 0.844],
+  dzik_aa: [0.74, 0.776, 0.766, 0.776, 0.74, 0.802, 0.802, 0.802],
+  zmija_aa: [0.667, 0.714, 0.729, 0.714, 0.667, 0.719, 0.766, 0.714],
+  skrzat_aa: [0.875, 0.854, 0.854, 0.875, 0.854, 0.818, 0.833, 0.854],
+  utopiec_aa: [0.859, 0.844, 0.844, 0.87, 0.854, 0.797, 0.807, 0.844],
+  blednik_aa: [0.729, 0.734, 0.729, 0.729, 0.724, 0.724, 0.724, 0.724],
+  upior_aa: [0.865, 0.854, 0.865, 0.87, 0.844, 0.807, 0.823, 0.844]
 };
 
 /**
@@ -127,7 +151,15 @@ const MODEL_STRIDE_OVERRIDES: Record<string, { walkTilesPerCycle: number; runTil
   hero_ostrze_spear: {
     walkTilesPerCycle: 1.06,
     runTilesPerCycle: 1.9
-  }
+  },
+  wilk_aa: { walkTilesPerCycle: 0.72, runTilesPerCycle: 1.85 },
+  pies_aa: { walkTilesPerCycle: 0.68, runTilesPerCycle: 1.75 },
+  dzik_aa: { walkTilesPerCycle: 0.66, runTilesPerCycle: 1.65 },
+  zmija_aa: { walkTilesPerCycle: 0.58, runTilesPerCycle: 1.35 },
+  skrzat_aa: { walkTilesPerCycle: 0.72, runTilesPerCycle: 1.4 },
+  utopiec_aa: { walkTilesPerCycle: 0.98, runTilesPerCycle: 1.8 },
+  blednik_aa: { walkTilesPerCycle: 0.9, runTilesPerCycle: 1.6 },
+  upior_aa: { walkTilesPerCycle: 1.05, runTilesPerCycle: 1.88 }
 };
 
 /**
