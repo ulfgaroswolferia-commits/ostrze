@@ -170,17 +170,18 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 ---
 
 ### PARTIA 6 — Archetypy Świata & Hero Props 3D (Domknięcie 100% gry)
-*Szacowany koszt: ~300 kredytów (6 archetypów NPC + 4 Hero Props + 4 brakujące bronie/narzędzia).*
+*Szacowany koszt w Meshy: ~330 kredytów (6 archetypów NPC = 210 kr. + 4 Hero Props = 120 kr.).*
+> **UWAGA — Zaległość Meshy (reset puli: 8.01.2027, 20:41 PL):** Wszystkie 6 archetypów z Partii 6A oznaczono `[~]` — są obecnie wypalone i aktywne w grze jako **tymczasowe recolorowane warianty 3D z Blendera** (0 kredytów, własna broń 3D i paleta), aby pokryć 100% NPC w 3D AA. Po odnowieniu kredytów Meshy należy wygenerować dla nich właściwe modele z gotowych konceptów 2D.
 
 **6A. Archetypy NPC (6 modeli — pokrywają wszystkich pozostałych mieszkańców i wrogów):**
 | # | `modelId` | Pokrywa | Referencja portretu | Warianty broni w Blenderze | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|
-| 6.1 | `straznik_aa` | Komendant Wszebor, Strażnicy, Wartownicy, Gajowy | `portret_wszebor.webp` | włócznia / miecz + tarcza | [x] | [ ] |
-| 6.2 | `bandyta_aa` | Bandyci, Maruderzy, Kłusownicy, Łucznicy | — (ciemna przeszywanica, kaptur/chusta) | topór / łuk (`weapon_bow_hunter`) | [x] | [ ] |
-| 6.3 | `kupiec_aa` | Kupiec Ostromir, Kwatermistrz, Rusznikarz | `portret_ostromir.webp` | bogaty kaftan, sakwy, kostur | [x] | [ ] |
-| 6.4 | `kobieta_wies_aa` | Żona Borka, Zielarka, Wieśniaczki | `portret_zona_borka.webp` | chusta, lniany strój, kosz/zioła | [x] | [ ] |
-| 6.5 | `wiesniak_aa` | Osadnicy, Górnicy, Drwale, Pielgrzymi | `portret_pielgrzym.webp` | gruba koszula, kamizelka, laska/kilof | [x] | [ ] |
-| 6.6 | `zwiadowca_aa` | Zwiadowcy, Leśniczy, Wędrowcy | `portret_zwiadowcy.webp` | płaszcz leśny, kaptur, kołczan | [x] | [ ] |
+| 6.1 | `straznik_aa` | Komendant Wszebor, Strażnicy, Wartownicy | `portret_wszebor.webp` | włócznia (`weapon_spear_aiel`) | [x] | [~] *(tymcz. recolor)* |
+| 6.2 | `bandyta_aa` | Bandyci, Maruderzy, Kłusownicy, Łucznicy | — (ciemna przeszywanica, kaptur/chusta) | topór (`weapon_axe_slavic`) | [x] | [~] *(tymcz. recolor)* |
+| 6.3 | `kupiec_aa` | Kupiec Ostromir, Kwatermistrz, Rusznikarz | `portret_ostromir.webp` | bogaty kaftan, sakwy | [x] | [~] *(tymcz. recolor)* |
+| 6.4 | `kobieta_wies_aa` | Żona Borka, Zielarka, Wieśniaczki | `portret_zona_borka.webp` | chusta, lniany strój | [x] | [~] *(tymcz. recolor)* |
+| 6.5 | `wiesniak_aa` | Osadnicy, Górnicy, Drwale, Pielgrzymi | `portret_pielgrzym.webp` | gruba koszula, kamizelka | [x] | [~] *(tymcz. recolor)* |
+| 6.6 | `zwiadowca_aa` | Zwiadowcy, Leśniczy, Gajowy, Wędrowcy | `portret_zwiadowcy.webp` | miecz (`weapon_sword_ostrze`), zielony płaszcz | [x] | [~] *(tymcz. recolor)* |
 
 **6B. Wybrane „Hero Props 3D” (obiekty zasługujące na rzeźbę 3D + normal mapy reagujące na pochodnie):**
 | # | `modelId` | Gdzie w grze | Dlaczego warto w 3D | Koncept 2D | Model 3D |

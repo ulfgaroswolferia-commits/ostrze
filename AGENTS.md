@@ -21,9 +21,14 @@ Statyczne sprite'y 2.5D aktorów (dawne Etapy D i E) zostały **zastąpione peł
 - **Partia 5 — 9 Kluczowych NPC Fabularnych Tier 1 & Istota (GOTOWA):**
   - `istota_aa`, `wojowniczka_aa`, `mistrz_szkoly_aa`, `skarimir_aa`, `wojmir_aa`, `kurier_aa`, `kowal_aa`, `karczmarz_aa`, `corka_borka_aa` (Tier A `192×192` z mieczem/włócznią 3D dla walczących + Tier B `Idle+Walk` dla cywilnych NPC).
 
-## Kolejka pozostałych partii 3D AA (szczegóły w `docs/PLAN_MESHY_3D_AA.md`)
-- **Partia 6 — Archetypy Świata & Hero Props 3D:** 6 archetypów NPC (`straznik_aa`, `bandyta_aa`, `kupiec_aa`, `kobieta_wies_aa`, `wiesniak_aa`, `zwiadowca_aa`) + 4 Hero Props (`prop_oltarz_runiczny`, `prop_brama_szlaku`, `prop_manekin_treningowy`, `prop_woz_kupiecki`).
-- **Partia 7 — Różnorodność Świata & Brakujący Portretowi NPC:** 10 postaci (`radogost_aa`, `szkarad_aa`, `dobrogost_aa`, `wiesniak_mlody_aa`, `gornik_drwal_aa`, `kramarz_aa`, `zielarka_aa`, `bandyta_lucznik_aa`, `soltys_aa`, `maruder_ciezki_aa`) + 2 bronie (`weapon_club_bandit`, `weapon_pickaxe_miner`).
+## Kolejka zaległości i pozostałych partii 3D AA (szczegóły w `docs/PLAN_MESHY_3D_AA.md`)
+> **Limit kredytów Meshy.ai:** na koncie zostało `16` kredytów; miesięczny reset puli wypada **8 stycznia 2027 o godz. 20:41 (czasu polskiego)** (lub wcześniej po ręcznym doładowaniu).
+- **Partia 6A — 6 Archetypów NPC (TYMCZASOWE RECOLORY 3D Z BLENDERA — ZALEGŁOŚĆ DO PODMIANY W MESHY):**
+  - `straznik_aa`, `bandyta_aa`, `zwiadowca_aa`, `kupiec_aa`, `kobieta_wies_aa`, `wiesniak_aa` są obecnie wypalone i podpięte w 100% w 8-kierunkowym 3D AA z mapami normalnych jako darmowe warianty recolorowane w Blenderze (z podmienioną bronią 3D), dzięki czemu gra ma 100% pokrycia 3D. **Po odnowieniu kredytów Meshy należy wygenerować dla nich dedykowane meshe 3D z konceptów w `docs/assets-3d/concepts/` i wypalić je na nowo!** (~210 kr.)
+- **Partia 6B — 4 Hero Props 3D (DO WYGENEROWANIA W MESHY):**
+  - `prop_oltarz_runiczny`, `prop_brama_szlaku`, `prop_manekin_treningowy`, `prop_woz_kupiecki` (~120 kr.).
+- **Partia 7 — Różnorodność Świata & Brakujący Portretowi NPC (DO WYGENEROWANIA W MESHY):**
+  - 10 postaci (`radogost_aa`, `szkarad_aa`, `dobrogost_aa`, `wiesniak_mlody_aa`, `gornik_drwal_aa`, `kramarz_aa`, `zielarka_aa`, `bandyta_lucznik_aa`, `soltys_aa`, `maruder_ciezki_aa`) + 2 bronie (`weapon_club_bandit`, `weapon_pickaxe_miner`) (~410 kr.).
 
 ## Zasady pracy nad partiami 3D AA
 - **Przed rozpoczęciem sesji:** sprawdzić `git pull --rebase origin main`.

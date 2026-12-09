@@ -79,6 +79,11 @@ def _parsuj_arg(argv):
                    help='Proceduralny rig i klipy dla 3D fauny (Tier C) i bestii niehumanoidalnych (Tier A)')
     p.add_argument('--szybko', action='store_true', help='Tryb szybki (kierunki 0, 2, 6)')
     p.add_argument('--no-ao', action='store_true', help='Pomiń wpiekanie AO w shaderze')
+    p.add_argument('--hue-shift', type=float, default=0.5, help='Przesunięcie barwy HSV (0.5 = bez zmian)')
+    p.add_argument('--sat-mult', type=float, default=1.0, help='Mnożnik nasycenia HSV (1.0 = bez zmian)')
+    p.add_argument('--val-mult', type=float, default=1.0, help='Mnożnik jasności HSV (1.0 = bez zmian)')
+    p.add_argument('--tint', default='', help='Opcjonalny tint hex #RRGGBB (mnożony z Base Color)')
+    p.add_argument('--tint-strength', type=float, default=0.35, help='Siła tintu 0..1 (domyślnie 0.35)')
     return p.parse_args(argv)
 
 
@@ -144,12 +149,28 @@ def normalizuj_postac(korzen, siatki, wys_docelowa=1.75, yaw_deg=0.0):
     return skala
 
 
-def zastosuj_shader_aa(siatki, uzyj_ao=True):
+def _parsuj_hex_rgb(hex_str):
+    s = (hex_str or '').strip().lstrip('#')
+    if len(s) != 6:
+        return None
+    try:
+        r = int(s[0:2], 16) / 255.0
+        g = int(s[2:4], 16) / 255.0
+        b = int(s[4:6], 16) / 255.0
+        # sRGB -> linear approximation for Blender shader input
+        return (r ** 2.2, g ** 2.2, b ** 2.2, 1.0)
+    except ValueError:
+        return None
+
+
+def zastosuj_shader_aa(siatki, uzyj_ao=True, hue_shift=0.5, sat_mult=1.0, val_mult=1.0, tint_hex='', tint_strength=0.35):
     """Malarski lookdev AA (styl Pillars of Eternity / Diablo II: Resurrected):
     - zmatowienie tkanin i skóry (zero plastikowego połysku PBR),
     - wpieczenie Ambient Occlusion w kolor bazowy dla głębi fałd,
-    - lekka korekta kontrastu i obniżenie Specular IOR Level dla niemetalicznych materiałów.
+    - lekka korekta kontrastu i obniżenie Specular IOR Level dla niemetalicznych materiałów,
+    - opcjonalny recolor HSV + tint (darmowe warianty postaci).
     """
+    tint_rgba = _parsuj_hex_rgb(tint_hex)
     przetworzone = set()
     for s in siatki:
         for slot in s.material_slots:
@@ -185,13 +206,14 @@ def zastosuj_shader_aa(siatki, uzyj_ao=True):
                 else:
                     r_in.default_value = max(0.68, float(r_in.default_value))
 
-            # 3. Malarskie Ambient Occlusion + subtelne nasycenie w Base Color
+            # 3. Malarskie Ambient Occlusion + subtelne nasycenie + opcjonalny recolor w Base Color
             bc_in = bsdf.inputs.get('Base Color')
             if bc_in is not None and uzyj_ao:
                 hsv = nodes.new('ShaderNodeHueSaturation')
-                hsv.location = (bsdf.location.x - 420, bsdf.location.y + 180)
-                hsv.inputs['Saturation'].default_value = 1.08
-                hsv.inputs['Value'].default_value = 0.96
+                hsv.location = (bsdf.location.x - 540, bsdf.location.y + 180)
+                hsv.inputs['Hue'].default_value = float(hue_shift)
+                hsv.inputs['Saturation'].default_value = 1.08 * float(sat_mult)
+                hsv.inputs['Value'].default_value = 0.96 * float(val_mult)
 
                 if bc_in.is_linked:
                     orig_bc = bc_in.links[0].from_socket
@@ -200,18 +222,29 @@ def zastosuj_shader_aa(siatki, uzyj_ao=True):
                 else:
                     hsv.inputs['Color'].default_value = tuple(bc_in.default_value)
 
+                color_out = hsv.outputs['Color']
+                if tint_rgba is not None and tint_strength > 0.0:
+                    mix_tint = nodes.new('ShaderNodeMix')
+                    mix_tint.data_type = 'RGBA'
+                    mix_tint.blend_type = 'MULTIPLY'
+                    mix_tint.location = (bsdf.location.x - 360, bsdf.location.y + 180)
+                    mix_tint.inputs['Factor'].default_value = max(0.0, min(1.0, float(tint_strength)))
+                    mix_tint.inputs['B'].default_value = tint_rgba
+                    links.new(color_out, mix_tint.inputs['A'])
+                    color_out = mix_tint.outputs['Result']
+
                 ao = nodes.new('ShaderNodeAmbientOcclusion')
                 ao.samples = 16
-                ao.location = (bsdf.location.x - 420, bsdf.location.y + 360)
+                ao.location = (bsdf.location.x - 360, bsdf.location.y + 360)
                 ao.inputs['Distance'].default_value = 0.32
 
                 mix_ao = nodes.new('ShaderNodeMix')
                 mix_ao.data_type = 'RGBA'
                 mix_ao.blend_type = 'MULTIPLY'
-                mix_ao.location = (bsdf.location.x - 200, bsdf.location.y + 220)
+                mix_ao.location = (bsdf.location.x - 180, bsdf.location.y + 220)
                 mix_ao.inputs['Factor'].default_value = 0.42
 
-                links.new(hsv.outputs['Color'], mix_ao.inputs['A'])
+                links.new(color_out, mix_ao.inputs['A'])
                 links.new(ao.outputs['AO'], mix_ao.inputs['B'])
                 links.new(mix_ao.outputs['Result'], bc_in)
 
@@ -559,7 +592,15 @@ def zbuduj_z_meshy(args):
                 s.parent = korzen
 
     normalizuj_postac(korzen, siatki, wys_docelowa=args.height, yaw_deg=args.yaw_deg)
-    zastosuj_shader_aa(siatki, uzyj_ao=not args.no_ao)
+    zastosuj_shader_aa(
+        siatki,
+        uzyj_ao=not args.no_ao,
+        hue_shift=args.hue_shift,
+        sat_mult=args.sat_mult,
+        val_mult=args.val_mult,
+        tint_hex=args.tint,
+        tint_strength=args.tint_strength,
+    )
 
     if args.fauna_preset and arm is None:
         arm, fauna_h = fauna_anim.zbuduj_rig_fauny(siatki, korzen, args.fauna_preset)

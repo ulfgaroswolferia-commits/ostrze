@@ -102,7 +102,13 @@ const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
   kurier_aa: 0.693548,
   kowal_aa: 0.709677,
   karczmarz_aa: 0.693548,
-  corka_borka_aa: 0.580645
+  corka_borka_aa: 0.580645,
+  straznik_aa: 1.08642,
+  bandyta_aa: 0.834951,
+  zwiadowca_aa: 0.868687,
+  kupiec_aa: 0.693548,
+  kobieta_wies_aa: 0.66129,
+  wiesniak_aa: 0.677419
 };
 
 /**
@@ -138,7 +144,13 @@ const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
   kurier_aa: 0.8,
   kowal_aa: 0.802,
   karczmarz_aa: 0.8,
-  corka_borka_aa: 0.794
+  corka_borka_aa: 0.794,
+  straznik_aa: 0.839,
+  bandyta_aa: 0.836,
+  zwiadowca_aa: 0.836,
+  kupiec_aa: 0.8,
+  kobieta_wies_aa: 0.794,
+  wiesniak_aa: 0.8
 };
 
 /**
@@ -174,7 +186,13 @@ const MODEL_ANCHOR_Y_BY_DIR: Record<string, readonly number[]> = {
   kurier_aa: [0.792, 0.802, 0.823, 0.807, 0.771, 0.776, 0.797, 0.812],
   kowal_aa: [0.797, 0.802, 0.823, 0.807, 0.776, 0.781, 0.802, 0.818],
   karczmarz_aa: [0.797, 0.792, 0.823, 0.807, 0.776, 0.781, 0.802, 0.818],
-  corka_borka_aa: [0.792, 0.812, 0.823, 0.797, 0.76, 0.781, 0.792, 0.797]
+  corka_borka_aa: [0.792, 0.812, 0.823, 0.797, 0.76, 0.781, 0.792, 0.797],
+  straznik_aa: [0.849, 0.839, 0.839, 0.854, 0.844, 0.818, 0.823, 0.839],
+  bandyta_aa: [0.844, 0.833, 0.839, 0.854, 0.833, 0.802, 0.818, 0.839],
+  zwiadowca_aa: [0.849, 0.833, 0.833, 0.854, 0.839, 0.812, 0.818, 0.839],
+  kupiec_aa: [0.797, 0.792, 0.823, 0.807, 0.776, 0.781, 0.802, 0.818],
+  kobieta_wies_aa: [0.792, 0.812, 0.823, 0.797, 0.76, 0.781, 0.792, 0.797],
+  wiesniak_aa: [0.792, 0.802, 0.823, 0.802, 0.766, 0.781, 0.797, 0.807]
 };
 
 /**
@@ -215,7 +233,13 @@ const MODEL_STRIDE_OVERRIDES: Record<string, { walkTilesPerCycle: number; runTil
   kurier_aa: { walkTilesPerCycle: 1.04, runTilesPerCycle: 1.85 },
   kowal_aa: { walkTilesPerCycle: 1.02, runTilesPerCycle: 1.78 },
   karczmarz_aa: { walkTilesPerCycle: 0.98, runTilesPerCycle: 1.72 },
-  corka_borka_aa: { walkTilesPerCycle: 0.88, runTilesPerCycle: 1.55 }
+  corka_borka_aa: { walkTilesPerCycle: 0.88, runTilesPerCycle: 1.55 },
+  straznik_aa: { walkTilesPerCycle: 1.06, runTilesPerCycle: 1.9 },
+  bandyta_aa: { walkTilesPerCycle: 1.04, runTilesPerCycle: 1.88 },
+  zwiadowca_aa: { walkTilesPerCycle: 1.04, runTilesPerCycle: 1.88 },
+  kupiec_aa: { walkTilesPerCycle: 0.98, runTilesPerCycle: 1.72 },
+  kobieta_wies_aa: { walkTilesPerCycle: 0.94, runTilesPerCycle: 1.65 },
+  wiesniak_aa: { walkTilesPerCycle: 1.0, runTilesPerCycle: 1.75 }
 };
 
 /**

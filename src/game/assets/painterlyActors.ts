@@ -253,13 +253,21 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     matcher: (a) => /gnieworad|radogost|instruktor|mistrz/i.test(`${a.id} ${a.name ?? ''}`)
   },
   {
+    key: 'zwiadowca',
+    label: 'Zwiadowca / Leśniczy / Gajowy',
+    targetHeightPx: 86,
+    anchorY: 0.89,
+    defaultFacing: 'right',
+    matcher: (a) => /zwiadowc|lesniczy|leśnicz|gajow|trakt_ognisko/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
     key: 'straznik',
-    label: 'Strażnik / Komendant Wszebor / Skarimir / Gajowy',
+    label: 'Strażnik / Komendant Wszebor / Wartownik',
     targetHeightPx: 88,
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|lesniczy|leśnicz|zwiadowc|kurier|trakt_ognisko/i.test(
+      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|kurier/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
@@ -337,7 +345,13 @@ const BLENDER_3D_MODEL_BY_ACTOR_KEY: Record<string, string> = {
   kurier: 'kurier_aa',
   kowal: 'kowal_aa',
   karczmarz: 'karczmarz_aa',
-  corka_borka: 'corka_borka_aa'
+  corka_borka: 'corka_borka_aa',
+  straznik: 'straznik_aa',
+  bandyta: 'bandyta_aa',
+  zwiadowca: 'zwiadowca_aa',
+  kupiec: 'kupiec_aa',
+  kobieta_wies: 'kobieta_wies_aa',
+  wiesniak: 'wiesniak_aa'
 };
 
 export function registerOstrzePainterlyActors(): void {

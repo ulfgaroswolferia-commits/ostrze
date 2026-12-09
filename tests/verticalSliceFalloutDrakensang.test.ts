@@ -439,8 +439,8 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(isScreenPointOutsideCameraDeadzone(640, 680, 1280, 720)).toBe(true);
   });
 
-  it('matches all 29 painterly/3D actor archetypes (5 bosses + Stage D + Stage E) including dynamic hero weapon switching', () => {
-    expect(REQUIRED_PAINTERLY_ACTORS).toHaveLength(29);
+  it('matches all 30 painterly/3D actor archetypes (5 bosses + Stage D + Stage E + Batch 6A) including dynamic hero weapon switching', () => {
+    expect(REQUIRED_PAINTERLY_ACTORS).toHaveLength(30);
     const matchKey = (lookup: { id: string; name?: string; title?: string; isPlayer?: boolean; mainHand?: string }) =>
       REQUIRED_PAINTERLY_ACTORS.find((bp) => bp.matcher?.(lookup))?.key;
 
@@ -463,6 +463,12 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(matchKey({ id: 'npc_corka_borka', name: 'Córka Borka' })).toBe('corka_borka');
     expect(matchKey({ id: 'npc_skarimir', name: 'Skarimir' })).toBe('skarimir');
     expect(matchKey({ id: 'npc_wojmir', name: 'Wojmir' })).toBe('wojmir');
+    // Batch 6A world archetypes
+    expect(matchKey({ id: 'npc_wszebor', name: 'Komendant Wszebor' })).toBe('straznik');
+    expect(matchKey({ id: 'enemy_bandyta_1', name: 'Bandyta z Traktu' })).toBe('bandyta');
+    expect(matchKey({ id: 'npc_zwiadowca_1', name: 'Zwiadowca Leśny' })).toBe('zwiadowca');
+    expect(matchKey({ id: 'npc_ostromir', name: 'Kupiec Ostromir' })).toBe('kupiec');
+    expect(matchKey({ id: 'npc_osadnik_1', name: 'Osadnik z Głuszca' })).toBe('wiesniak');
   });
 
   it('classifies weapon/beast attack VFX styles, grounded battle decal palettes, and ballistic arrow arcs', () => {
