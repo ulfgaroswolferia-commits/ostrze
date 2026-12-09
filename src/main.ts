@@ -126,6 +126,49 @@ async function bootstrapOstrze(): Promise<void> {
       onboarding.completeTip('first_levelup');
     } else if (e.code === 'Space' && engine.combatState.active) {
       onboarding.completeTip('first_combat');
+      if (engine.isSequentialEnemyTurnActive && !modalUi.hasOpenModal() && !combatFeelOverlay.isTimedStrikeActive()) {
+        engine.isEnemyTurnFastForwardHeld = true;
+        combatFeelOverlay.setFastForwardHint(engine.getAliveHostileCount() >= 3, true);
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' && engine.isEnemyTurnFastForwardHeld) {
+      engine.isEnemyTurnFastForwardHeld = false;
+      combatFeelOverlay.setFastForwardHint(
+        engine.combatState.active &&
+          engine.isSequentialEnemyTurnActive &&
+          engine.getAliveHostileCount() >= 3,
+        false
+      );
+    }
+  });
+  window.addEventListener('pointerdown', (e) => {
+    if (
+      e.button === 2 &&
+      engine.combatState.active &&
+      engine.isSequentialEnemyTurnActive &&
+      !modalUi.hasOpenModal()
+    ) {
+      engine.isEnemyTurnFastForwardHeld = true;
+      combatFeelOverlay.setFastForwardHint(engine.getAliveHostileCount() >= 3, true);
+    }
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (e.button === 2 && engine.isEnemyTurnFastForwardHeld) {
+      engine.isEnemyTurnFastForwardHeld = false;
+      combatFeelOverlay.setFastForwardHint(
+        engine.combatState.active &&
+          engine.isSequentialEnemyTurnActive &&
+          engine.getAliveHostileCount() >= 3,
+        false
+      );
+    }
+  });
+  window.addEventListener('blur', () => {
+    if (engine.isEnemyTurnFastForwardHeld) {
+      engine.isEnemyTurnFastForwardHeld = false;
+      combatFeelOverlay.setFastForwardHint(false, false);
     }
   });
 
@@ -157,6 +200,17 @@ async function bootstrapOstrze(): Promise<void> {
     if (!engine.combatState.active && combatFeelOverlay.isTimedStrikeActive()) {
       combatFeelOverlay.cancelTimedStrike();
     }
+    if (!engine.isSequentialEnemyTurnActive && engine.isEnemyTurnFastForwardHeld) {
+      engine.isEnemyTurnFastForwardHeld = false;
+    }
+    const animLocked = engine.combatState.active && engine.isCombatAnimationLocked();
+    document.body.classList.toggle('ostrze-combat-anim-locked', animLocked);
+    combatFeelOverlay.setFastForwardHint(
+      engine.combatState.active &&
+        engine.isSequentialEnemyTurnActive &&
+        engine.getAliveHostileCount() >= 3,
+      engine.isEnemyTurnFastForwardHeld
+    );
     hud?.render();
     inspector?.render();
     chronicleUx.sync();
@@ -1010,6 +1064,15 @@ async function bootstrapOstrze(): Promise<void> {
         refreshUi();
         return profile.label;
       },
+      enemyTurnSpeedLabel:
+        engine.getEnemyTurnSpeedMode() === 'fast' ? 'Szybkie 1.5x' : 'Filmowe 1x',
+      onToggleEnemyTurnSpeed: () => {
+        const nextMode = engine.toggleEnemyTurnSpeedMode();
+        const label = nextMode === 'fast' ? 'Szybkie 1.5x' : 'Filmowe 1x';
+        modalUi.showToast(`⏩ Tempo tury wrogów: ${label}.`, 'info');
+        refreshUi();
+        return label;
+      },
       onSave: () => performSave(false),
       onLoad: performLoad,
       onOpenKey: () => openSaveKeyModal(),
@@ -1425,6 +1488,7 @@ async function bootstrapOstrze(): Promise<void> {
       modalUi.hasOpenModal() ||
       combatFeelOverlay.isTimedStrikeActive() ||
       engine.isSequentialEnemyTurnActive ||
+      engine.isCombatAnimationLocked() ||
       engine.combatState.activeTurnActorId !== engine.player.id
     ) {
       return false;
@@ -1463,6 +1527,7 @@ async function bootstrapOstrze(): Promise<void> {
       modalUi.hasOpenModal() ||
       combatFeelOverlay.isTimedStrikeActive() ||
       engine.isSequentialEnemyTurnActive ||
+      engine.isCombatAnimationLocked() ||
       engine.combatState.activeTurnActorId !== engine.player.id
     ) {
       return;

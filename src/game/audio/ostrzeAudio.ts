@@ -991,6 +991,84 @@ class OstrzeAudioManager {
     this.playNoiseBurst(0.45, 'bandpass', 620, 1.8, 0.016, 0.04);
   }
 
+  /**
+   * Weapon swing / anticipation sound fired at frame 0 of a 3D attack animation (before the Impact Frame).
+   */
+  public playWeaponSwing(
+    kind: 'sword' | 'spear' | 'axe' | 'bow' | 'beast',
+    heavy = false
+  ): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('sfx') <= 0.001) return;
+    const jitter = 0.94 + Math.random() * 0.12;
+    const gainMult = heavy ? 1.22 : 1.0;
+    if (kind === 'bow') {
+      // Taut bowstring twang + arrow release whistle
+      this.playTone(230 * jitter, 0.13, 'triangle', 0.048 * gainMult, 0, 140 * jitter);
+      this.playNoiseBurst(0.11, 'highpass', 2400 * jitter, 2.2, 0.028 * gainMult, 0.02);
+      return;
+    }
+    if (kind === 'spear') {
+      // Crisp shaft whoosh cutting air linearly
+      this.playNoiseBurst(0.14, 'bandpass', 1480 * jitter, 2.4, 0.038 * gainMult, 0.02);
+      this.playTone(340 * jitter, 0.09, 'sine', 0.018 * gainMult, 0.03, 195 * jitter);
+      return;
+    }
+    if (kind === 'axe') {
+      // Heavy low-pitched wind cleave
+      this.playNoiseBurst(0.22, 'bandpass', 620 * jitter, 1.5, 0.052 * gainMult, 0.02);
+      this.playTone(145 * jitter, 0.15, 'triangle', 0.028 * gainMult, 0.02, 82 * jitter);
+      return;
+    }
+    if (kind === 'beast') {
+      // Snarling lunge rush
+      this.playNoiseBurst(0.16, 'bandpass', 780 * jitter, 1.8, 0.042 * gainMult, 0);
+      this.playTone(165 * jitter, 0.14, 'sawtooth', 0.026 * gainMult, 0.01, 95 * jitter);
+      return;
+    }
+    // Sword slash whoosh
+    this.playNoiseBurst(heavy ? 0.2 : 0.15, 'bandpass', (heavy ? 1120 : 1380) * jitter, 1.9, 0.042 * gainMult, 0.02);
+    this.playTone((heavy ? 240 : 310) * jitter, 0.1, 'triangle', 0.02 * gainMult, 0.02, 145 * jitter);
+  }
+
+  /**
+   * Metallic steel-on-steel clang for parries and full armor blocks at the Impact Frame.
+   */
+  public playParryClang(heavy = false): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('sfx') <= 0.001) return;
+    const jitter = 0.94 + Math.random() * 0.12;
+    const g = heavy ? 1.2 : 1.0;
+    this.playTone(1420 * jitter, 0.24, 'triangle', 0.055 * g, 0, 1180 * jitter);
+    this.playTone(2340 * jitter, 0.18, 'sine', 0.038 * g, 0.01, 1890 * jitter);
+    this.playNoiseBurst(0.085, 'highpass', 3100 * jitter, 2.0, 0.042 * g, 0);
+  }
+
+  /**
+   * Light air-slip rustle for clean dodges / misses (no hitstop).
+   */
+  public playDodgeWhoosh(): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('sfx') <= 0.001) return;
+    const jitter = 0.92 + Math.random() * 0.16;
+    this.playNoiseBurst(0.13, 'bandpass', 1750 * jitter, 2.6, 0.034, 0);
+    this.playTone(280 * jitter, 0.08, 'sine', 0.014, 0, 165 * jitter);
+  }
+
+  /**
+   * Weighty cinematic sub-bass thump + steel ring for critical hits and lethal executions.
+   */
+  public playFinisherImpact(isKill: boolean): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('sfx') <= 0.001) return;
+    const g = isKill ? 1.25 : 1.0;
+    this.playTone(96, 0.28, 'sine', 0.085 * g, 0, 42);
+    this.playNoiseBurst(0.14, 'bandpass', 980, 1.4, 0.06 * g, 0);
+    if (isKill) {
+      this.playTone(196, 0.34, 'triangle', 0.042, 0.04, 110);
+    }
+  }
+
   public stopAmbience(): void {
     this.currentMood = 'none';
     this.clearAmbienceNodes();

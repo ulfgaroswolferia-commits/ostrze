@@ -88,8 +88,8 @@ test('Live combat HUD redesign, Timed Strike [2]/[R], Space capture, Momentum & 
   await page.waitForTimeout(160);
   await page.screenshot({ path: shotPath('audit-combat-timed-strike.png') });
 
-  // Wait for first strike to settle, then test [R] Maneuver + immediate Space lock-in (must NOT end turn!)
-  await page.waitForTimeout(450);
+  // Wait for first 1:1 3D strike animation (~830ms) to settle, then test [R] Maneuver + immediate Space lock-in (must NOT end turn!)
+  await page.waitForTimeout(1050);
   await page.keyboard.press('r');
   await page.waitForTimeout(220);
   await page.keyboard.press('Space');

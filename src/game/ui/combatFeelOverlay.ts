@@ -31,6 +31,7 @@ export class CombatFeelOverlay {
   private readonly flashEl: HTMLElement;
   private readonly calloutEl: HTMLElement;
   private readonly timedRoot: HTMLElement;
+  private readonly fastForwardEl: HTMLElement;
   private readonly abortController = new AbortController();
   private disposed = false;
 
@@ -45,6 +46,7 @@ export class CombatFeelOverlay {
     document.getElementById('ostrze-combat-flash-layer')?.remove();
     document.getElementById('ostrze-combat-callout')?.remove();
     document.getElementById('ostrze-timed-strike-root')?.remove();
+    document.getElementById('ostrze-ff-hint')?.remove();
 
     this.flashEl = document.createElement('div');
     this.flashEl.id = 'ostrze-combat-flash-layer';
@@ -62,6 +64,13 @@ export class CombatFeelOverlay {
     this.timedRoot.id = 'ostrze-timed-strike-root';
     this.timedRoot.className = 'ostrze-timed-strike-root';
     document.body.appendChild(this.timedRoot);
+
+    this.fastForwardEl = document.createElement('div');
+    this.fastForwardEl.id = 'ostrze-ff-hint';
+    this.fastForwardEl.className = 'ostrze-ff-hint';
+    this.fastForwardEl.setAttribute('aria-hidden', 'true');
+    this.fastForwardEl.innerHTML = `<kbd>Spacja</kbd> / <kbd>PPM</kbd> Przyspiesz turę`;
+    document.body.appendChild(this.fastForwardEl);
 
     window.addEventListener(
       'keydown',
@@ -307,6 +316,23 @@ export class CombatFeelOverlay {
     this.cursorEl = null;
   }
 
+  public setFastForwardHint(visible: boolean, active: boolean): void {
+    if (this.disposed) return;
+    if (visible) {
+      this.fastForwardEl.classList.add('is-visible');
+    } else {
+      this.fastForwardEl.classList.remove('is-visible');
+    }
+    if (visible && active) {
+      this.fastForwardEl.classList.add('is-active');
+    } else {
+      this.fastForwardEl.classList.remove('is-active');
+    }
+    this.fastForwardEl.innerHTML = active
+      ? `⏩ Przyspieszanie tury (2x)`
+      : `<kbd>Spacja</kbd> Przyspiesz turę`;
+  }
+
   public destroy(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -318,5 +344,6 @@ export class CombatFeelOverlay {
     this.flashEl.remove();
     this.calloutEl.remove();
     this.timedRoot.remove();
+    this.fastForwardEl.remove();
   }
 }

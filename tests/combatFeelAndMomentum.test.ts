@@ -100,10 +100,12 @@ describe('Combat Feel Overhaul (Momentum, Execution, Kill Rush, Kinetics & Timed
     const feedbackEvents: CombatFeedbackEvent[] = [];
     engine.onCombatFeedback = (ev) => feedbackEvents.push(ev);
 
-    // Baseline maneuver damage
+    // Baseline maneuver damage (Swing at t=0, Impact Frame after ~42% of 1:1 3D clip)
     const baseRes = engine.performPlayerWeaponManeuver(enemy.id, () => 0.5);
     expect(baseRes.ok).toBe(true);
     expect(engine.player.attackAnimTimer).toBeGreaterThan(0);
+    expect(engine.player.attackVariant).toBe(2);
+    engine.update(0.45);
     expect(enemy.hitRecoilTimer).toBeGreaterThan(0);
     expect(enemy.damageFlashTimer).toBeGreaterThan(0);
     expect(engine.getCombatMomentum()).toBeGreaterThanOrEqual(1);
@@ -350,15 +352,50 @@ describe('Combat Feel Overhaul (Momentum, Execution, Kill Rush, Kinetics & Timed
       ostrzeAudio.setMusicTheme('combat');
       ostrzeAudio.stopMusic();
 
+      overlay.setFastForwardHint(true, false);
+      overlay.setFastForwardHint(true, true);
+      overlay.setFastForwardHint(false, false);
+
       overlay.destroy();
       expect(removedIds).toEqual([
         'ostrze-combat-flash-layer',
         'ostrze-combat-callout',
-        'ostrze-timed-strike-root'
+        'ostrze-timed-strike-root',
+        'ostrze-ff-hint'
       ]);
     } finally {
       (globalThis as Record<string, unknown>).window = origWin;
       (globalThis as Record<string, unknown>).document = origDoc;
     }
+  });
+
+  it('synchronizes 1:1 3D Swing -> Impact Frame, combat anim lock, and enemy turn speed modes (1x / 1.5x / 2x hold)', () => {
+    const engine = setupCombatEngine();
+    let impactFired = false;
+    engine.scheduleCombatImpact(0.35, () => {
+      impactFired = true;
+    });
+    expect(impactFired).toBe(false);
+    expect(engine.isCombatAnimationLocked()).toBe(true);
+
+    // Before impact frame
+    engine.update(0.2);
+    expect(impactFired).toBe(false);
+
+    // Cross impact frame
+    engine.update(0.2);
+    expect(impactFired).toBe(true);
+    expect(engine.isCombatAnimationLocked()).toBe(false);
+
+    // Enemy turn speed modes & fast-forward hold
+    expect(engine.getEnemyTurnSpeedMode()).toBe('cinematic');
+    expect(engine.getEffectiveEnemyTurnSpeed()).toBe(1.0);
+    expect(engine.toggleEnemyTurnSpeedMode()).toBe('fast');
+    expect(engine.getEffectiveEnemyTurnSpeed()).toBe(1.5);
+    engine.isEnemyTurnFastForwardHeld = true;
+    expect(engine.getEffectiveEnemyTurnSpeed()).toBe(2.0);
+    engine.isEnemyTurnFastForwardHeld = false;
+    expect(engine.toggleEnemyTurnSpeedMode()).toBe('cinematic');
+    expect(engine.getEffectiveEnemyTurnSpeed()).toBe(1.0);
   });
 });

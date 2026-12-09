@@ -262,27 +262,62 @@ export class OstrzeEngineState extends CrpgGameState {
     super('forest_clearing');
     this.chronicleEntries.length = 0;
     this.logs.length = 0;
-    this.addCombatAttackListener((event) => {
+    this.addCombatSwingListener((event) => {
       if (!this.activeCustomSceneId) return;
       if (event.attacker.id !== this.player.id) {
         const originId = resolveEnemyOriginId(event.attacker.id, event.attacker.recipe.name);
         ostrzeAudio.playEnemyAttackVoice(originId);
       }
+      const mainHand = (event.attacker.recipe?.equipment?.mainHand ?? '').toLowerCase();
+      const nameLower = `${event.attacker.id} ${event.attacker.recipe?.name ?? ''}`.toLowerCase();
+      const swingKind: 'sword' | 'spear' | 'axe' | 'bow' | 'beast' = event.isProjectile
+        ? 'bow'
+        : /spear|staff|wloczn|włóczn|drzewc|halabard/.test(mainHand)
+          ? 'spear'
+          : /axe|topor|topór|mace|club|mlot|młot/.test(mainHand)
+            ? 'axe'
+            : event.attacker.id !== this.player.id &&
+                /wilk|pies|dzik|zmija|żmija|basior|utopiec|topielec|upior|upiór|zmora|skrzat|blednik|błędnik/.test(
+                  nameLower
+                )
+              ? 'beast'
+              : 'sword';
+      ostrzeAudio.playWeaponSwing(swingKind, event.isHeavy);
+    });
+
+    this.addCombatAttackListener((event) => {
+      if (!this.activeCustomSceneId) return;
+      const isParryOrBlock =
+        (!event.outcome.hit && Boolean(event.target.combat?.defending)) ||
+        (event.outcome.hit && event.outcome.damageDealt <= 0 && event.outcome.mitigatedByArmor > 0);
+      const isLethalOrCrit = Boolean(
+        event.outcome.hit && (event.outcome.critical || event.outcome.targetDefeated)
+      );
+
       if (event.attacker.id === this.player.id && event.target.id !== this.player.id) {
-        if (!event.outcome.hit) {
-          ostrzeAudio.playCombatSfx('miss');
+        if (isParryOrBlock) {
+          ostrzeAudio.playParryClang(event.outcome.mitigatedByArmor >= 3);
+          this.onCombatFeedback?.({
+            kind: 'hit',
+            hitStopSec: 0.055,
+            shakeMs: 95,
+            shakeIntensity: 2.2
+          });
+        } else if (!event.outcome.hit) {
+          ostrzeAudio.playDodgeWhoosh();
           this.adjustCombatMomentum(-1);
           this.onCombatFeedback?.({ kind: 'miss' });
-        } else if (event.outcome.critical) {
+        } else if (isLethalOrCrit) {
           ostrzeAudio.playCombatSfx('crit');
+          ostrzeAudio.playFinisherImpact(Boolean(event.outcome.targetDefeated));
           this.sayHeroCombatBark('crit');
           this.onCombatFeedback?.({
             kind: 'crit',
             screenFlash: 'gold',
-            zoomPunch: 0.085,
-            hitStopSec: 0.085,
-            shakeMs: 220,
-            shakeIntensity: 5.2
+            zoomPunch: 0.04,
+            hitStopSec: 0.11,
+            shakeMs: event.outcome.targetDefeated ? 245 : 220,
+            shakeIntensity: event.outcome.targetDefeated ? 5.4 : 5.0
           });
         } else {
           ostrzeAudio.playCombatSfx('hit');
@@ -298,7 +333,9 @@ export class OstrzeEngineState extends CrpgGameState {
         }
       }
       if (event.target.id === this.player.id && event.attacker.id !== this.player.id) {
-        if (event.outcome.hit) {
+        if (isParryOrBlock) {
+          ostrzeAudio.playParryClang(true);
+        } else if (event.outcome.hit) {
           this.handleEnemyHitStatusEffects(event.attacker);
           if (event.outcome.damageDealt > 0) {
             ostrzeAudio.playPlayerHurt();
@@ -313,11 +350,12 @@ export class OstrzeEngineState extends CrpgGameState {
             }
           }
         } else {
-          ostrzeAudio.playCombatSfx('miss');
+          ostrzeAudio.playDodgeWhoosh();
         }
         this.tryTriggerPlayerGuardRiposte(event.attacker, event.outcome);
       }
     });
+    this.restoreEnemyTurnSpeedPreference();
   }
 
   public getCombatMomentum(): number {
@@ -334,6 +372,41 @@ export class OstrzeEngineState extends CrpgGameState {
 
   public getPendingTimedStrikeGrade(): TimedStrikeGrade {
     return this.pendingTimedStrikeGrade;
+  }
+
+  public getEnemyTurnSpeedMode(): 'cinematic' | 'fast' {
+    return this.enemyTurnSpeedMultiplier >= 1.35 ? 'fast' : 'cinematic';
+  }
+
+  public setEnemyTurnSpeedMode(mode: 'cinematic' | 'fast'): 'cinematic' | 'fast' {
+    this.enemyTurnSpeedMultiplier = mode === 'fast' ? 1.5 : 1.0;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem('ostrze_enemy_turn_speed_v1', mode);
+      }
+    } catch {
+      // Ignore storage access errors in private/restricted contexts
+    }
+    return mode;
+  }
+
+  public toggleEnemyTurnSpeedMode(): 'cinematic' | 'fast' {
+    return this.setEnemyTurnSpeedMode(
+      this.getEnemyTurnSpeedMode() === 'cinematic' ? 'fast' : 'cinematic'
+    );
+  }
+
+  private restoreEnemyTurnSpeedPreference(): void {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const saved = window.localStorage.getItem('ostrze_enemy_turn_speed_v1');
+        if (saved === 'fast' || saved === 'cinematic') {
+          this.enemyTurnSpeedMultiplier = saved === 'fast' ? 1.5 : 1.0;
+        }
+      }
+    } catch {
+      // Ignore storage access errors
+    }
   }
 
   private adjustCombatMomentum(delta: number): void {
@@ -885,30 +958,45 @@ export class OstrzeEngineState extends CrpgGameState {
 
     this.riposteUsedRound = this.combatState.round;
     aCombat.hp = Math.max(0, aCombat.hp - riposte.damage);
-    this.player.attackAnimTimer = 0.18;
-    this.player.attackAnimMaxTimer = 0.18;
+    this.player.attackVariant = 2;
+    const riposteDur = this.resolveCombatClipDuration(this.player, 'attack_3', 0.24);
+    this.player.attackAnimTimer = riposteDur;
+    this.player.attackAnimMaxTimer = riposteDur;
     this.player.attackTargetX = attacker.x;
     this.player.attackTargetY = attacker.y;
-    attacker.hitRecoilTimer = 0.18;
-    attacker.hitRecoilMaxTimer = 0.18;
-    attacker.hitFromX = this.player.x;
-    attacker.hitFromY = this.player.y;
-    attacker.damageFlashTimer = 0.22;
-
-    this.onJuicyImpact?.(false);
-    ostrzeAudio.playRiposte();
+    const attackerHitDur = this.resolveCombatClipDuration(attacker, 'hit', 0.22);
+    const riposteImpactDelay = riposteDur > 0.28 ? riposteDur * 0.42 : 0;
+    this.triggerCombatAttackSwing({
+      attacker: this.player,
+      target: attacker,
+      isProjectile: false,
+      isHeavy: true,
+      isMiss: false
+    });
+    if (riposteDur > 0.28) {
+      this.combatAnimLockTimer = Math.max(this.combatAnimLockTimer, riposteDur);
+    }
+    this.scheduleCombatImpact(riposteImpactDelay, () => {
+      attacker.hitRecoilTimer = attackerHitDur;
+      attacker.hitRecoilMaxTimer = attackerHitDur;
+      attacker.hitFromX = this.player.x;
+      attacker.hitFromY = this.player.y;
+      attacker.damageFlashTimer = 0.22;
+      this.onJuicyImpact?.(false);
+      ostrzeAudio.playRiposte();
+      this.onCombatFeedback?.({
+        kind: 'riposte',
+        headline: '⚔️ RIPOSTA Z GARDY!',
+        subtext: `${attacker.recipe.name} -${riposte.damage} HP`,
+        screenFlash: 'steel',
+        zoomPunch: 0.04,
+        hitStopSec: 0.065,
+        shakeMs: 140,
+        shakeIntensity: 3.5
+      });
+    });
     this.adjustCombatMomentum(1);
     this.sayHeroCombatBark('riposte');
-    this.onCombatFeedback?.({
-      kind: 'riposte',
-      headline: '⚔️ RIPOSTA Z GARDY!',
-      subtext: `${attacker.recipe.name} -${riposte.damage} HP`,
-      screenFlash: 'steel',
-      zoomPunch: 0.065,
-      hitStopSec: 0.06,
-      shakeMs: 140,
-      shakeIntensity: 3.5
-    });
     this.pushFloatingCombatText(
       attacker.x,
       attacker.y,
@@ -2646,20 +2734,61 @@ export class OstrzeEngineState extends CrpgGameState {
         ) + hunterBonus
       ) + synergies.bonusFireDamage;
 
-    // Trigger full kinetic attack lunge & target recoil/flash for weapon maneuvers
+    // Trigger full kinetic 1:1 3D attack animation (variant 3 for heavy maneuvers) + Impact Frame sync
     this.player.direction = deltaToDirection8(
       target.tileX - this.player.tileX,
       target.tileY - this.player.tileY
     );
-    this.player.attackAnimTimer = 0.24;
-    this.player.attackAnimMaxTimer = 0.24;
+    this.player.attackVariant = 2;
+    const maneuverAttackDur = this.resolveCombatClipDuration(this.player, 'attack_3', 0.26);
+    this.player.attackAnimTimer = maneuverAttackDur;
+    this.player.attackAnimMaxTimer = maneuverAttackDur;
     this.player.attackTargetX = target.x;
     this.player.attackTargetY = target.y;
-    target.hitRecoilTimer = 0.22;
-    target.hitRecoilMaxTimer = 0.22;
-    target.hitFromX = this.player.x;
-    target.hitFromY = this.player.y;
-    target.damageFlashTimer = 0.26;
+
+    const maneuverIsProjectile = /bow|luk|łuk|crossbow|kusza/.test(
+      (this.player.recipe.equipment?.mainHand ?? '').toLowerCase()
+    );
+    const maneuverDist = Math.hypot(target.x - this.player.x, target.y - this.player.y);
+    const maneuverImpactDelay = maneuverIsProjectile
+      ? Math.min(0.45, Math.max(0.16, maneuverDist * 0.055))
+      : maneuverAttackDur > 0.28
+        ? maneuverAttackDur * 0.42
+        : 0;
+    const targetHitDur = this.resolveCombatClipDuration(target, 'hit', 0.22);
+    const willKillTarget = target.combat.hp - finalDmg <= 0;
+    const targetDeathDur = willKillTarget
+      ? this.resolveCombatClipDuration(target, 'death', 0.55)
+      : 0;
+
+    this.triggerCombatAttackSwing({
+      attacker: this.player,
+      target,
+      isProjectile: maneuverIsProjectile,
+      isHeavy: true,
+      isMiss: false
+    });
+
+    if (maneuverAttackDur > 0.28 || maneuverIsProjectile) {
+      this.combatAnimLockTimer = Math.max(
+        this.combatAnimLockTimer,
+        Math.max(maneuverAttackDur, maneuverImpactDelay + targetDeathDur * 0.65)
+      );
+    }
+
+    this.scheduleCombatImpact(maneuverImpactDelay, () => {
+      target.hitRecoilTimer = targetHitDur;
+      target.hitRecoilMaxTimer = targetHitDur;
+      target.hitFromX = this.player.x;
+      target.hitFromY = this.player.y;
+      target.damageFlashTimer = 0.26;
+      if (willKillTarget) {
+        target.deathAnimTimer = targetDeathDur;
+        ostrzeAudio.playFinisherImpact(true);
+      } else if (isManeuverCrit) {
+        ostrzeAudio.playFinisherImpact(false);
+      }
+    });
 
     if (synergies.extraBurnTurns > 0) {
       this.applyEnemyBurn(target.id, this.getEnemyBurnTurns(target.id) + synergies.extraBurnTurns);
