@@ -2,7 +2,7 @@
 
 Dokument roboczy i mistrzowska specyfikacja pełnego przejścia wszystkich postaci, bestii, bossów, kluczowych NPC, żywej fauny (w tym kruków na płotach) oraz wybranych „Hero Props” na **modele 3D klasy AA** (styl: *Pillars of Eternity* / *Diablo II: Resurrected* / *Wiedźmin 3*), wypalane automatycznie do 8-kierunkowych sprite sheetów WebP z mapami normalnych (`__normal.webp`).
 
-> **Status:** Potok techniczny (`scripts/meshy-character.mjs` + `tools/blender/import_meshy.py`), mechanika kruków i żywej fauny (`AmbientCrowSystem` + `AmbientFaunaSystem`), wszystkie koncepty 2D (Partie 1–7), **Partia 1 (Pilotaż Bohaterów & Zbrojownia)**, **Partia 2 (Żywa Fauna Otoczenia)** oraz **Partia 3 (8 Bestii i Potworów Podstawowych)** są **ukończone**. Następny krok: **Partia 4 (5 Unikalnych Bossów Fabularnych)** i kolejne partie 5–7.
+> **Status:** Potok techniczny (`scripts/meshy-character.mjs` + `tools/blender/import_meshy.py`), mechanika kruków i żywej fauny (`AmbientCrowSystem` + `AmbientFaunaSystem`), wszystkie koncepty 2D (Partie 1–7) oraz **Partie 1–4** (Bohaterowie & Zbrojownia, Żywa Fauna, 8 Bestii Podstawowych, 5 Unikalnych Bossów) są **ukończone**. Następny krok: **Partia 5 (9 Kluczowych NPC Fabularnych Tier 1 & Istota)** i kolejne partie 6–7.
 
 ---
 
@@ -144,11 +144,11 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 | # | `modelId` | Boss w mapach (`chapter1Maps.ts` / `chapter2Maps.ts`) | Unikalny design AA | Wys. (m) | `targetHeightPx` | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|---|
-| 4.1 | `boss_basior` | **Basior z Wąwozu** (Akt I) | Ogromny, czarny alfa-wilk z białą grzywą blizn i złamaną strzałą w barku | 1.10 | 82 | [x] | [ ] |
-| 4.2 | `boss_herszt` | **Herszt Zbójców** (Ruiny Strażnicy / Bór) | Potężny wojownik: ciężki szyszak z kolczugą, lamelka, poszarpany karmazynowy płaszcz, topór + tarcza | 1.92 | 98 | [x] | [ ] |
-| 4.3 | `boss_pradawny_topielec` | **Pradawny Topielec** (Bagna Szarej Wody) | Zgarbiony bagienny kolos porośnięty wodorostami, żebrami i rozbitym łańcuchem | 2.05 | 102 | [x] | [ ] |
-| 4.4 | `boss_dowodca_oblawy` | **Herszt Dowódca Obławy** (Oficer Cesarskiej Obławy) | Bogato zdobiony szyszak z końskim włosiem, ciężki pancerz lamelkowy, długa peleryna oficerska | 1.95 | 100 | [x] | [ ] |
-| 4.5 | `boss_zmora_kopalni` | **Zmora z Kopalni** (Kopalnia Gwiezdnego Żelaza) | Lewitujący koszmar: korona z czarnych odłamków gwiezdnego metalu, rozerwany całun, długie szpony | 2.10 | 106 | [x] | [ ] |
+| 4.1 | `boss_basior` | **Basior z Wąwozu** (Akt I) | Ogromny, czarny alfa-wilk z białą grzywą blizn i złamaną strzałą w barku | 1.10 | 82 | [x] | [x] |
+| 4.2 | `boss_herszt` | **Herszt Zbójców** (Ruiny Strażnicy / Bór) | Potężny wojownik: ciężki szyszak z kolczugą, lamelka, poszarpany karmazynowy płaszcz, topór + tarcza | 1.92 | 98 | [x] | [x] |
+| 4.3 | `boss_pradawny_topielec` | **Pradawny Topielec** (Bagna Szarej Wody) | Zgarbiony bagienny kolos porośnięty wodorostami, żebrami i rozbitym łańcuchem | 2.05 | 102 | [x] | [x] |
+| 4.4 | `boss_dowodca_oblawy` | **Herszt Dowódca Obławy** (Oficer Cesarskiej Obławy) | Bogato zdobiony szyszak z końskim włosiem, ciężki pancerz lamelkowy, długa peleryna oficerska | 1.95 | 100 | [x] | [x] |
+| 4.5 | `boss_zmora_kopalni` | **Zmora z Kopalni** (Kopalnia Gwiezdnego Żelaza) | Lewitujący koszmar: korona z czarnych odłamków gwiezdnego metalu, rozerwany całun, długie szpony | 2.10 | 106 | [x] | [x] |
 
 ---
 

@@ -88,7 +88,12 @@ const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
   skrzat_aa: 0.487395,
   utopiec_aa: 0.705882,
   blednik_aa: 0.915663,
-  upior_aa: 0.75
+  upior_aa: 0.75,
+  boss_basior: 0.719298,
+  boss_herszt: 0.731343,
+  boss_pradawny_topielec: 0.778626,
+  boss_dowodca_oblawy: 0.680272,
+  boss_zmora_kopalni: 0.688312
 };
 
 /**
@@ -110,7 +115,12 @@ const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
   skrzat_aa: 0.854,
   utopiec_aa: 0.844,
   blednik_aa: 0.726,
-  upior_aa: 0.849
+  upior_aa: 0.849,
+  boss_basior: 0.808,
+  boss_herszt: 0.84,
+  boss_pradawny_topielec: 0.847,
+  boss_dowodca_oblawy: 0.844,
+  boss_zmora_kopalni: 0.838
 };
 
 /**
@@ -132,7 +142,12 @@ const MODEL_ANCHOR_Y_BY_DIR: Record<string, readonly number[]> = {
   skrzat_aa: [0.875, 0.854, 0.854, 0.875, 0.854, 0.818, 0.833, 0.854],
   utopiec_aa: [0.859, 0.844, 0.844, 0.87, 0.854, 0.797, 0.807, 0.844],
   blednik_aa: [0.729, 0.734, 0.729, 0.729, 0.724, 0.724, 0.724, 0.724],
-  upior_aa: [0.865, 0.854, 0.865, 0.87, 0.844, 0.807, 0.823, 0.844]
+  upior_aa: [0.865, 0.854, 0.865, 0.87, 0.844, 0.807, 0.823, 0.844],
+  boss_basior: [0.762, 0.816, 0.816, 0.82, 0.762, 0.801, 0.848, 0.801],
+  boss_herszt: [0.852, 0.84, 0.844, 0.855, 0.836, 0.805, 0.82, 0.84],
+  boss_pradawny_topielec: [0.871, 0.84, 0.836, 0.867, 0.855, 0.812, 0.828, 0.859],
+  boss_dowodca_oblawy: [0.855, 0.84, 0.844, 0.863, 0.844, 0.809, 0.824, 0.844],
+  boss_zmora_kopalni: [0.848, 0.828, 0.84, 0.871, 0.855, 0.824, 0.805, 0.836]
 };
 
 /**
@@ -159,7 +174,12 @@ const MODEL_STRIDE_OVERRIDES: Record<string, { walkTilesPerCycle: number; runTil
   skrzat_aa: { walkTilesPerCycle: 0.72, runTilesPerCycle: 1.4 },
   utopiec_aa: { walkTilesPerCycle: 0.98, runTilesPerCycle: 1.8 },
   blednik_aa: { walkTilesPerCycle: 0.9, runTilesPerCycle: 1.6 },
-  upior_aa: { walkTilesPerCycle: 1.05, runTilesPerCycle: 1.88 }
+  upior_aa: { walkTilesPerCycle: 1.05, runTilesPerCycle: 1.88 },
+  boss_basior: { walkTilesPerCycle: 0.82, runTilesPerCycle: 2.05 },
+  boss_herszt: { walkTilesPerCycle: 1.08, runTilesPerCycle: 1.92 },
+  boss_pradawny_topielec: { walkTilesPerCycle: 1.12, runTilesPerCycle: 1.96 },
+  boss_dowodca_oblawy: { walkTilesPerCycle: 1.08, runTilesPerCycle: 1.92 },
+  boss_zmora_kopalni: { walkTilesPerCycle: 1.14, runTilesPerCycle: 2.0 }
 };
 
 /**

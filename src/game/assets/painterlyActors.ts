@@ -35,6 +35,50 @@ export interface PainterlyActorBlueprint {
  * - 8 human / unique NPC archetypes (mistrz_szkoly, straznik, bandyta, kupiec, wiesniak, kobieta_wies, wojowniczka, istota)
  */
 export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
+  // 5 Unique Story Bosses (Batch 4, Tier S 256px — matched before generic enemy archetypes)
+  {
+    key: 'boss_basior',
+    label: 'Basior z Wąwozu (Boss)',
+    targetHeightPx: 82,
+    anchorY: 0.808,
+    defaultFacing: 'right',
+    matcher: (a) => !a.isPlayer && /basior/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'boss_dowodca_oblawy',
+    label: 'Herszt Dowódca Obławy (Boss)',
+    targetHeightPx: 100,
+    anchorY: 0.844,
+    defaultFacing: 'right',
+    matcher: (a) =>
+      !a.isPlayer && /dowodca.*oblaw|dowódca.*obław|enemy_oblawa_dowodca/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'boss_herszt',
+    label: 'Herszt Zbójców (Boss)',
+    targetHeightPx: 98,
+    anchorY: 0.84,
+    defaultFacing: 'right',
+    matcher: (a) => !a.isPlayer && /herszt/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'boss_pradawny_topielec',
+    label: 'Pradawny Topielec (Boss)',
+    targetHeightPx: 102,
+    anchorY: 0.847,
+    defaultFacing: 'right',
+    matcher: (a) => !a.isPlayer && /pradawny.*(topielec|utopiec)/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+  {
+    key: 'boss_zmora_kopalni',
+    label: 'Zmora z Kopalni (Boss)',
+    targetHeightPx: 106,
+    anchorY: 0.838,
+    defaultFacing: 'right',
+    matcher: (a) =>
+      !a.isPlayer && /zmora.*kopalni|enemy_kopalnia_zmora_boss/i.test(`${a.id} ${a.name ?? ''}`)
+  },
+
   // 8 Slavic Beasts & Supernatural Foes
   {
     key: 'wilk',
@@ -270,6 +314,11 @@ for (const [filePath, url] of Object.entries(ACTOR_WEBP_MODULES)) {
 }
 
 const BLENDER_3D_MODEL_BY_ACTOR_KEY: Record<string, string> = {
+  boss_basior: 'boss_basior',
+  boss_herszt: 'boss_herszt',
+  boss_pradawny_topielec: 'boss_pradawny_topielec',
+  boss_dowodca_oblawy: 'boss_dowodca_oblawy',
+  boss_zmora_kopalni: 'boss_zmora_kopalni',
   wilk: 'wilk_aa',
   pies: 'pies_aa',
   dzik: 'dzik_aa',

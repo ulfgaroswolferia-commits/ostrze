@@ -439,11 +439,16 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
     expect(isScreenPointOutsideCameraDeadzone(640, 680, 1280, 720)).toBe(true);
   });
 
-  it('matches all 24 Stage D + Stage E painterly actor archetypes including dynamic hero weapon switching', () => {
-    expect(REQUIRED_PAINTERLY_ACTORS).toHaveLength(24);
+  it('matches all 29 painterly/3D actor archetypes (5 bosses + Stage D + Stage E) including dynamic hero weapon switching', () => {
+    expect(REQUIRED_PAINTERLY_ACTORS).toHaveLength(29);
     const matchKey = (lookup: { id: string; name?: string; title?: string; isPlayer?: boolean; mainHand?: string }) =>
       REQUIRED_PAINTERLY_ACTORS.find((bp) => bp.matcher?.(lookup))?.key;
 
+    expect(matchKey({ id: 'enemy_basior', name: 'Basior z Wąwozu' })).toBe('boss_basior');
+    expect(matchKey({ id: 'enemy_bor_herszt', name: 'Herszt Zbójców' })).toBe('boss_herszt');
+    expect(matchKey({ id: 'enemy_bagna_boss', name: 'Pradawny Topielec' })).toBe('boss_pradawny_topielec');
+    expect(matchKey({ id: 'enemy_oblawa_dowodca', name: 'Herszt Dowódca Obławy' })).toBe('boss_dowodca_oblawy');
+    expect(matchKey({ id: 'enemy_kopalnia_zmora_boss', name: 'Zmora z Kopalni' })).toBe('boss_zmora_kopalni');
     expect(matchKey({ id: 'player', isPlayer: true, mainHand: 'weapon_astral_staff' })).toBe('bohater_wlocznia');
     expect(matchKey({ id: 'player', isPlayer: true, mainHand: 'weapon_sunblade_longsword' })).toBe('bohater_miecz');
     expect(matchKey({ id: 'enemy_bagna_utopiec_1', name: 'Utopiec' })).toBe('utopiec');
