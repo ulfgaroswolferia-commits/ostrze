@@ -328,7 +328,16 @@ const BLENDER_3D_MODEL_BY_ACTOR_KEY: Record<string, string> = {
   blednik: 'blednik_aa',
   upior: 'upior_aa',
   bohater_miecz: 'hero_ostrze_sword',
-  bohater_wlocznia: 'hero_ostrze_spear'
+  bohater_wlocznia: 'hero_ostrze_spear',
+  istota: 'istota_aa',
+  wojowniczka: 'wojowniczka_aa',
+  mistrz_szkoly: 'mistrz_szkoly_aa',
+  skarimir: 'skarimir_aa',
+  wojmir: 'wojmir_aa',
+  kurier: 'kurier_aa',
+  kowal: 'kowal_aa',
+  karczmarz: 'karczmarz_aa',
+  corka_borka: 'corka_borka_aa'
 };
 
 export function registerOstrzePainterlyActors(): void {

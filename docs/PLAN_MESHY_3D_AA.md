@@ -2,7 +2,7 @@
 
 Dokument roboczy i mistrzowska specyfikacja pełnego przejścia wszystkich postaci, bestii, bossów, kluczowych NPC, żywej fauny (w tym kruków na płotach) oraz wybranych „Hero Props” na **modele 3D klasy AA** (styl: *Pillars of Eternity* / *Diablo II: Resurrected* / *Wiedźmin 3*), wypalane automatycznie do 8-kierunkowych sprite sheetów WebP z mapami normalnych (`__normal.webp`).
 
-> **Status:** Potok techniczny (`scripts/meshy-character.mjs` + `tools/blender/import_meshy.py`), mechanika kruków i żywej fauny (`AmbientCrowSystem` + `AmbientFaunaSystem`), wszystkie koncepty 2D (Partie 1–7) oraz **Partie 1–4** (Bohaterowie & Zbrojownia, Żywa Fauna, 8 Bestii Podstawowych, 5 Unikalnych Bossów) są **ukończone**. Następny krok: **Partia 5 (9 Kluczowych NPC Fabularnych Tier 1 & Istota)** i kolejne partie 6–7.
+> **Status:** Potok techniczny (`scripts/meshy-character.mjs` + `tools/blender/import_meshy.py`), mechanika kruków i żywej fauny (`AmbientCrowSystem` + `AmbientFaunaSystem`), wszystkie koncepty 2D (Partie 1–7) oraz **Partie 1–5** (Bohaterowie & Zbrojownia, Żywa Fauna, 8 Bestii Podstawowych, 5 Unikalnych Bossów, 9 Kluczowych NPC Tier 1 & Istota) są **ukończone**. Następny krok: **Partia 6 (Archetypy Świata & Hero Props 3D)** i **Partia 7 (Różnorodność Świata)**.
 
 ---
 
@@ -157,15 +157,15 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 | # | `modelId` | Postać | Referencja portretu | Atrybut / Broń w Blenderze | Wys. (m) | `targetHeightPx` | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|---|---|
-| 5.1 | `istota_aa` | **Istota zza Gwiazd** | `portret_istota.webp` | Posągowa, nieludzka poza, twarz z czarnego szkła, starożytne szaty | 1.98 | 96 | [x] | [ ] |
-| 5.2 | `wojowniczka_aa` | **Ragnosława** (Adeptka) | `portret_ragnoslawa.webp` | `weapon_spear_aiel` | 1.74 | 86 | [x] | [ ] |
-| 5.3 | `mistrz_szkoly_aa` | **Mistrz Gnieworad / Radogost** | `portret_gnieworad.webp` | `weapon_sword_ostrze` (starszy mistrz, płaszcz z futrem) | 1.84 | 90 | [x] | [ ] |
-| 5.4 | `skarimir_aa` | **Skarimir** (Adept · Miecz) | `portret_skarimir.webp` | `weapon_sword_ostrze` | 1.80 | 88 | [x] | [ ] |
-| 5.5 | `wojmir_aa` | **Wojmir** (Adept · Pisarczyk) | `portret_wojmir.webp` | Zwój / torba skryby | 1.72 | 84 | [x] | [ ] |
-| 5.6 | `kurier_aa` | **Kurier w Czerwonym Płaszczu** | `portret_kurier.webp` | Charakterystyczny karmazynowy płaszcz z kapturem + tuba na listy | 1.76 | 86 | [x] | [ ] |
-| 5.7 | `kowal_aa` | **Kowal Zbych** | `portret_kowal.webp` | Ciężki skórzany fartuch + `weapon_hammer_smith` | 1.82 | 88 | [x] | [ ] |
-| 5.8 | `karczmarz_aa` | **Karczmarz Wrzosek** | `portret_wrzosek.webp` | Krępa sylwetka, fartuch karczmarza, pas z kluczami | 1.74 | 86 | [x] | [ ] |
-| 5.9 | `corka_borka_aa` | **Córka Borka** | `portret_corka.webp` | Młoda dziewczyna, lniana sukienka, chusta, koszyk | 1.48 | 72 | [x] | [ ] |
+| 5.1 | `istota_aa` | **Istota zza Gwiazd** | `portret_istota.webp` | Posągowa, nieludzka poza, twarz z czarnego szkła, starożytne szaty | 1.98 | 96 | [x] | [x] |
+| 5.2 | `wojowniczka_aa` | **Ragnosława** (Adeptka) | `portret_ragnoslawa.webp` | `weapon_spear_aiel` | 1.74 | 86 | [x] | [x] |
+| 5.3 | `mistrz_szkoly_aa` | **Mistrz Gnieworad / Radogost** | `portret_gnieworad.webp` | `weapon_sword_ostrze` (starszy mistrz, płaszcz z futrem) | 1.84 | 90 | [x] | [x] |
+| 5.4 | `skarimir_aa` | **Skarimir** (Adept · Miecz) | `portret_skarimir.webp` | `weapon_sword_ostrze` | 1.80 | 88 | [x] | [x] |
+| 5.5 | `wojmir_aa` | **Wojmir** (Adept · Pisarczyk) | `portret_wojmir.webp` | Zwój / torba skryby | 1.72 | 84 | [x] | [x] |
+| 5.6 | `kurier_aa` | **Kurier w Czerwonym Płaszczu** | `portret_kurier.webp` | Charakterystyczny karmazynowy płaszcz z kapturem + tuba na listy | 1.76 | 86 | [x] | [x] |
+| 5.7 | `kowal_aa` | **Kowal Zbych** | `portret_kowal.webp` | Ciężki skórzany fartuch + `weapon_hammer_smith` | 1.82 | 88 | [x] | [x] |
+| 5.8 | `karczmarz_aa` | **Karczmarz Wrzosek** | `portret_wrzosek.webp` | Krępa sylwetka, fartuch karczmarza, pas z kluczami | 1.74 | 86 | [x] | [x] |
+| 5.9 | `corka_borka_aa` | **Córka Borka** | `portret_corka.webp` | Młoda dziewczyna, lniana sukienka, chusta, koszyk | 1.48 | 72 | [x] | [x] |
 
 ---
 

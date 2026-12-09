@@ -93,7 +93,16 @@ const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
   boss_herszt: 0.731343,
   boss_pradawny_topielec: 0.778626,
   boss_dowodca_oblawy: 0.680272,
-  boss_zmora_kopalni: 0.688312
+  boss_zmora_kopalni: 0.688312,
+  istota_aa: 0.774194,
+  wojowniczka_aa: 0.988506,
+  mistrz_szkoly_aa: 0.891089,
+  skarimir_aa: 0.82243,
+  wojmir_aa: 0.677419,
+  kurier_aa: 0.693548,
+  kowal_aa: 0.709677,
+  karczmarz_aa: 0.693548,
+  corka_borka_aa: 0.580645
 };
 
 /**
@@ -120,7 +129,16 @@ const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
   boss_herszt: 0.84,
   boss_pradawny_topielec: 0.847,
   boss_dowodca_oblawy: 0.844,
-  boss_zmora_kopalni: 0.838
+  boss_zmora_kopalni: 0.838,
+  istota_aa: 0.802,
+  wojowniczka_aa: 0.847,
+  mistrz_szkoly_aa: 0.847,
+  skarimir_aa: 0.851,
+  wojmir_aa: 0.8,
+  kurier_aa: 0.8,
+  kowal_aa: 0.802,
+  karczmarz_aa: 0.8,
+  corka_borka_aa: 0.794
 };
 
 /**
@@ -147,7 +165,16 @@ const MODEL_ANCHOR_Y_BY_DIR: Record<string, readonly number[]> = {
   boss_herszt: [0.852, 0.84, 0.844, 0.855, 0.836, 0.805, 0.82, 0.84],
   boss_pradawny_topielec: [0.871, 0.84, 0.836, 0.867, 0.855, 0.812, 0.828, 0.859],
   boss_dowodca_oblawy: [0.855, 0.84, 0.844, 0.863, 0.844, 0.809, 0.824, 0.844],
-  boss_zmora_kopalni: [0.848, 0.828, 0.84, 0.871, 0.855, 0.824, 0.805, 0.836]
+  boss_zmora_kopalni: [0.848, 0.828, 0.84, 0.871, 0.855, 0.824, 0.805, 0.836],
+  istota_aa: [0.792, 0.812, 0.823, 0.802, 0.771, 0.781, 0.802, 0.807],
+  wojowniczka_aa: [0.859, 0.844, 0.844, 0.865, 0.849, 0.823, 0.828, 0.849],
+  mistrz_szkoly_aa: [0.854, 0.839, 0.844, 0.865, 0.849, 0.818, 0.828, 0.849],
+  skarimir_aa: [0.865, 0.849, 0.849, 0.87, 0.854, 0.823, 0.833, 0.854],
+  wojmir_aa: [0.792, 0.802, 0.823, 0.802, 0.766, 0.781, 0.797, 0.807],
+  kurier_aa: [0.792, 0.802, 0.823, 0.807, 0.771, 0.776, 0.797, 0.812],
+  kowal_aa: [0.797, 0.802, 0.823, 0.807, 0.776, 0.781, 0.802, 0.818],
+  karczmarz_aa: [0.797, 0.792, 0.823, 0.807, 0.776, 0.781, 0.802, 0.818],
+  corka_borka_aa: [0.792, 0.812, 0.823, 0.797, 0.76, 0.781, 0.792, 0.797]
 };
 
 /**
@@ -179,7 +206,16 @@ const MODEL_STRIDE_OVERRIDES: Record<string, { walkTilesPerCycle: number; runTil
   boss_herszt: { walkTilesPerCycle: 1.08, runTilesPerCycle: 1.92 },
   boss_pradawny_topielec: { walkTilesPerCycle: 1.12, runTilesPerCycle: 1.96 },
   boss_dowodca_oblawy: { walkTilesPerCycle: 1.08, runTilesPerCycle: 1.92 },
-  boss_zmora_kopalni: { walkTilesPerCycle: 1.14, runTilesPerCycle: 2.0 }
+  boss_zmora_kopalni: { walkTilesPerCycle: 1.14, runTilesPerCycle: 2.0 },
+  istota_aa: { walkTilesPerCycle: 1.08, runTilesPerCycle: 1.8 },
+  wojowniczka_aa: { walkTilesPerCycle: 1.04, runTilesPerCycle: 1.88 },
+  mistrz_szkoly_aa: { walkTilesPerCycle: 1.06, runTilesPerCycle: 1.9 },
+  skarimir_aa: { walkTilesPerCycle: 1.06, runTilesPerCycle: 1.9 },
+  wojmir_aa: { walkTilesPerCycle: 1.0, runTilesPerCycle: 1.75 },
+  kurier_aa: { walkTilesPerCycle: 1.04, runTilesPerCycle: 1.85 },
+  kowal_aa: { walkTilesPerCycle: 1.02, runTilesPerCycle: 1.78 },
+  karczmarz_aa: { walkTilesPerCycle: 0.98, runTilesPerCycle: 1.72 },
+  corka_borka_aa: { walkTilesPerCycle: 0.88, runTilesPerCycle: 1.55 }
 };
 
 /**

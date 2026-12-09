@@ -18,9 +18,10 @@ Statyczne sprite'y 2.5D aktorów (dawne Etapy D i E) zostały **zastąpione peł
   - `wilk_aa`, `pies_aa`, `dzik_aa`, `zmija_aa`, `skrzat_aa`, `utopiec_aa`, `blednik_aa`, `upior_aa` (Tier A `192×192`, 6 klipów bojowych, 8 kierunków).
 - **Partia 4 — 5 Unikalnych Bossów Fabularnych (GOTOWA):**
   - `boss_basior`, `boss_herszt`, `boss_pradawny_topielec`, `boss_dowodca_oblawy`, `boss_zmora_kopalni` (Tier S `256×256`, 6 klipów bojowych, 8 kierunków).
+- **Partia 5 — 9 Kluczowych NPC Fabularnych Tier 1 & Istota (GOTOWA):**
+  - `istota_aa`, `wojowniczka_aa`, `mistrz_szkoly_aa`, `skarimir_aa`, `wojmir_aa`, `kurier_aa`, `kowal_aa`, `karczmarz_aa`, `corka_borka_aa` (Tier A `192×192` z mieczem/włócznią 3D dla walczących + Tier B `Idle+Walk` dla cywilnych NPC).
 
 ## Kolejka pozostałych partii 3D AA (szczegóły w `docs/PLAN_MESHY_3D_AA.md`)
-- **Partia 5 — 9 Kluczowych NPC Fabularnych Tier 1 & Istota:** `istota_aa`, `wojowniczka_aa`, `mistrz_szkoly_aa`, `skarimir_aa`, `wojmir_aa`, `kurier_aa`, `kowal_aa`, `karczmarz_aa`, `corka_borka_aa`.
 - **Partia 6 — Archetypy Świata & Hero Props 3D:** 6 archetypów NPC (`straznik_aa`, `bandyta_aa`, `kupiec_aa`, `kobieta_wies_aa`, `wiesniak_aa`, `zwiadowca_aa`) + 4 Hero Props (`prop_oltarz_runiczny`, `prop_brama_szlaku`, `prop_manekin_treningowy`, `prop_woz_kupiecki`).
 - **Partia 7 — Różnorodność Świata & Brakujący Portretowi NPC:** 10 postaci (`radogost_aa`, `szkarad_aa`, `dobrogost_aa`, `wiesniak_mlody_aa`, `gornik_drwal_aa`, `kramarz_aa`, `zielarka_aa`, `bandyta_lucznik_aa`, `soltys_aa`, `maruder_ciezki_aa`) + 2 bronie (`weapon_club_bandit`, `weapon_pickaxe_miner`).
 

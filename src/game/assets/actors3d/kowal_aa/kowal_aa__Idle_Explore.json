@@ -1,0 +1,24 @@
+{
+  "model": "kowal_aa",
+  "clip": "Idle_Explore",
+  "fps": 24,
+  "loop": true,
+  "frames": 20,
+  "frameW": 192,
+  "frameH": 192,
+  "columns": 16,
+  "rowsPerDirection": 2,
+  "directions": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "anchorX": 0.5,
+  "anchorY": 0.7542,
+  "targetHeightPx": 88
+}
