@@ -618,10 +618,12 @@ def zbuduj_z_meshy(args):
     spoczynek = zbierz_punkty_wiele(korzen, arm, siatki, [klip_bazowy], replace(u, kierunki=(2,)))
     wszystkie = zbierz_punkty_wiele(korzen, arm, wszystkie_siatki, klipy, u)
     kadr = kamera.kadr_dla_wysokosci(spoczynek, wszystkie, u, wysokosc_render_px)
-    # Zabezpieczenie dla długich zwierząt poziomych (szczur, żmija, wilk): nigdy nie przycinaj nosa/ogona na bokach
+    # Zabezpieczenie dla długich zwierząt poziomych i długiej broni (włócznia, skrzydła, rogi):
+    # nigdy nie przycinaj końcówek na krawędziach kadru (dodajemy 6% bezpiecznego marginesu)
     kadr_fit = kamera.dopasuj_kadr(wszystkie, u)
-    if kadr_fit.skala > kadr.skala:
-        kadr = kamera.Kadr(skala=kadr_fit.skala, srodek_y_ekranu=kadr_fit.srodek_y_ekranu)
+    skala_bezpieczna = kadr_fit.skala * 1.06
+    if skala_bezpieczna > kadr.skala:
+        kadr = kamera.Kadr(skala=skala_bezpieczna, srodek_y_ekranu=kadr_fit.srodek_y_ekranu)
     kamera.zbuduj_kamere(kadr, u)
     _dodaj_rim_light()
 

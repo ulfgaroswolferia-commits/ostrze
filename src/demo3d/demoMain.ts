@@ -37,7 +37,7 @@ const HERO_CLASS_CONFIG: Record<
 };
 
 function registerOnly3DCharacterModels(): void {
-  const wolf3d = resolveBlender3DActorSpec('wolf_ostrze');
+  const wolf3d = resolveBlender3DActorSpec('wilk_aa');
   if (wolf3d) {
     registerCustomActorSprite({
       frontUrl: wolf3d.clips.idle?.albedoUrl ?? '',

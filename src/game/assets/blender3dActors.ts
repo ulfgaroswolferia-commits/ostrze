@@ -74,20 +74,19 @@ const CLIP_NAME_TO_ROLE: Record<string, SpriteSheet3DClipRole> = {
  * (matching `skala` in Blender's `podglad.html`: e.g. wolf body is ~96px inside 256px -> 68/96 = 0.7083).
  */
 const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
-  wolf_ostrze: 0.7083333333333334,
-  hero_ostrze_sword: 0.555985,
-  hero_ostrze_spear: 0.535361,
-  kruk_ostrze: 0.435897,
+  hero_ostrze_sword: 1.275362,
+  hero_ostrze_spear: 1.442623,
+  kruk_ostrze: 0.641509,
   szczur_lochy: 0.521739,
   kura_wies: 0.384615,
-  jelonek_las: 0.835443,
+  jelonek_las: 1.064516,
   wilk_aa: 0.85,
   pies_aa: 0.696629,
   dzik_aa: 0.709677,
   zmija_aa: 0.915254,
   skrzat_aa: 0.487395,
   utopiec_aa: 0.705882,
-  blednik_aa: 0.915663,
+  blednik_aa: 0.848,
   upior_aa: 0.75,
   boss_basior: 0.719298,
   boss_herszt: 0.731343,
@@ -116,13 +115,12 @@ const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
  * (ensures paws/boots rest directly on `groundScrY` inside the contact shadow with zero floating).
  */
 const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
-  wolf_ostrze: 0.75,
-  hero_ostrze_sword: 0.847,
-  hero_ostrze_spear: 0.844,
-  kruk_ostrze: 0.828,
+  hero_ostrze_sword: 0.691,
+  hero_ostrze_spear: 0.67,
+  kruk_ostrze: 0.727,
   szczur_lochy: 0.696,
   kura_wies: 0.82,
-  jelonek_las: 0.824,
+  jelonek_las: 0.785,
   wilk_aa: 0.776,
   pies_aa: 0.844,
   dzik_aa: 0.776,
@@ -158,13 +156,12 @@ const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
  * Eliminates the vertical hop when turning between side profiles (dir 0/4) and diagonals.
  */
 const MODEL_ANCHOR_Y_BY_DIR: Record<string, readonly number[]> = {
-  wolf_ostrze: [0.711, 0.742, 0.746, 0.742, 0.711, 0.746, 0.75, 0.746],
-  hero_ostrze_sword: [0.84, 0.844, 0.863, 0.852, 0.824, 0.836, 0.855, 0.863],
-  hero_ostrze_spear: [0.832, 0.848, 0.871, 0.855, 0.82, 0.824, 0.844, 0.855],
-  kruk_ostrze: [0.805, 0.828, 0.812, 0.828, 0.805, 0.859, 0.914, 0.859],
+  hero_ostrze_sword: [0.695, 0.68, 0.676, 0.691, 0.691, 0.684, 0.691, 0.695],
+  hero_ostrze_spear: [0.672, 0.66, 0.66, 0.672, 0.672, 0.66, 0.668, 0.672],
+  kruk_ostrze: [0.711, 0.727, 0.711, 0.727, 0.711, 0.75, 0.789, 0.75],
   szczur_lochy: [0.609, 0.688, 0.711, 0.688, 0.609, 0.703, 0.758, 0.703],
   kura_wies: [0.82, 0.828, 0.82, 0.828, 0.82, 0.797, 0.781, 0.797],
-  jelonek_las: [0.812, 0.82, 0.82, 0.828, 0.812, 0.875, 0.922, 0.898],
+  jelonek_las: [0.773, 0.781, 0.781, 0.789, 0.773, 0.828, 0.859, 0.844],
   wilk_aa: [0.724, 0.781, 0.792, 0.781, 0.724, 0.771, 0.823, 0.771],
   pies_aa: [0.786, 0.844, 0.849, 0.844, 0.786, 0.844, 0.844, 0.844],
   dzik_aa: [0.74, 0.776, 0.766, 0.776, 0.74, 0.802, 0.802, 0.802],
@@ -200,10 +197,6 @@ const MODEL_ANCHOR_Y_BY_DIR: Record<string, readonly number[]> = {
  * from foot/paw stance displacement in the Blender sprite sheets to guarantee zero foot-sliding.
  */
 const MODEL_STRIDE_OVERRIDES: Record<string, { walkTilesPerCycle: number; runTilesPerCycle: number }> = {
-  wolf_ostrze: {
-    walkTilesPerCycle: 0.68,
-    runTilesPerCycle: 1.82
-  },
   hero_ostrze_sword: {
     walkTilesPerCycle: 1.06,
     runTilesPerCycle: 1.9

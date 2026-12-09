@@ -90,14 +90,14 @@ describe('Model Showcase 3D test map (Blender Wolf QA)', () => {
   });
 
   it('loads all 6 Blender 3D Wolf sprite-sheet clips with true normal maps and 8 directions', () => {
-    const spec = resolveBlender3DActorSpec('wolf_ostrze');
+    const spec = resolveBlender3DActorSpec('wilk_aa');
     expect(spec).not.toBeNull();
-    expect(spec!.frameScale).toBeCloseTo(0.7083, 3);
+    expect(spec!.frameScale).toBeCloseTo(0.85, 3);
     expect(spec!.anchorX).toBe(0.5);
-    expect(spec!.anchorY).toBeCloseTo(0.75, 3);
+    expect(spec!.anchorY).toBeCloseTo(0.776, 3);
     expect(spec!.anchorYByDir).toHaveLength(8);
-    expect(spec!.walkTilesPerCycle).toBeCloseTo(0.68, 2);
-    expect(spec!.runTilesPerCycle).toBeCloseTo(1.82, 2);
+    expect(spec!.walkTilesPerCycle).toBeCloseTo(0.72, 2);
+    expect(spec!.runTilesPerCycle).toBeCloseTo(1.85, 2);
 
     const requiredRoles = ['idle', 'walk', 'run', 'attack', 'hit', 'death'] as const;
     for (const role of requiredRoles) {

@@ -1,7 +1,7 @@
 {
   "model": "hero_ostrze_sword",
   "clip": "Idle_Combat",
-  "fps": 12,
+  "fps": 24,
   "loop": true,
   "frames": 18,
   "frameW": 256,
@@ -19,6 +19,6 @@
     7
   ],
   "anchorX": 0.5,
-  "anchorY": 0.7967,
-  "targetHeightPx": 90
+  "anchorY": 0.6646,
+  "targetHeightPx": 88
 }
