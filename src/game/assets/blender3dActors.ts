@@ -38,14 +38,22 @@ const CLIP_NAME_TO_ROLE: Record<string, SpriteSheet3DClipRole> = {
   Idle_Combat: 'idle_combat',
   Idle_Stand: 'idle',
   Idle_Perch: 'idle',
+  Idle_Sniff: 'idle',
+  Idle_Peck: 'idle',
+  Idle_Graze: 'idle',
+  Alert_HeadUp: 'idle_fidget',
   Hover_Idle: 'idle',
   Walk_Prowl: 'walk',
   Walk: 'walk',
+  Walk_Scratch: 'walk',
   Stealth_Walk: 'stealth_walk',
   Glide_Move: 'walk',
   Run_Gallop: 'run',
   Run: 'run',
   Fly_Away: 'run',
+  Scurry_Run: 'run',
+  Scatter_Flap: 'run',
+  Bound_Flee: 'run',
   Takeoff: 'attack',
   Attack_Bite_Pounce: 'attack',
   Attack_Primary: 'attack',
@@ -68,7 +76,11 @@ const CLIP_NAME_TO_ROLE: Record<string, SpriteSheet3DClipRole> = {
 const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
   wolf_ostrze: 0.7083333333333334,
   hero_ostrze_sword: 0.555985,
-  hero_ostrze_spear: 0.535361
+  hero_ostrze_spear: 0.535361,
+  kruk_ostrze: 0.435897,
+  szczur_lochy: 0.521739,
+  kura_wies: 0.384615,
+  jelonek_las: 0.835443
 };
 
 /**
@@ -78,7 +90,11 @@ const MODEL_FRAME_SCALE_OVERRIDES: Record<string, number> = {
 const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
   wolf_ostrze: 0.75,
   hero_ostrze_sword: 0.847,
-  hero_ostrze_spear: 0.844
+  hero_ostrze_spear: 0.844,
+  kruk_ostrze: 0.828,
+  szczur_lochy: 0.696,
+  kura_wies: 0.82,
+  jelonek_las: 0.824
 };
 
 /**
@@ -88,7 +104,11 @@ const MODEL_ANCHOR_Y_OVERRIDES: Record<string, number> = {
 const MODEL_ANCHOR_Y_BY_DIR: Record<string, readonly number[]> = {
   wolf_ostrze: [0.711, 0.742, 0.746, 0.742, 0.711, 0.746, 0.75, 0.746],
   hero_ostrze_sword: [0.84, 0.844, 0.863, 0.852, 0.824, 0.836, 0.855, 0.863],
-  hero_ostrze_spear: [0.832, 0.848, 0.871, 0.855, 0.82, 0.824, 0.844, 0.855]
+  hero_ostrze_spear: [0.832, 0.848, 0.871, 0.855, 0.82, 0.824, 0.844, 0.855],
+  kruk_ostrze: [0.805, 0.828, 0.812, 0.828, 0.805, 0.859, 0.914, 0.859],
+  szczur_lochy: [0.609, 0.688, 0.711, 0.688, 0.609, 0.703, 0.758, 0.703],
+  kura_wies: [0.82, 0.828, 0.82, 0.828, 0.82, 0.797, 0.781, 0.797],
+  jelonek_las: [0.812, 0.82, 0.82, 0.828, 0.812, 0.875, 0.922, 0.898]
 };
 
 /**

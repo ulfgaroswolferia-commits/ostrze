@@ -1,43 +1,29 @@
-# Kolejka generowania grafik (po resecie limitu)
+# Aktualna kolejka produkcji assetów — Ostrze (3D AA: Meshy.ai Pro + Blender)
 
-Silnik, rejestry i automatyczne loadery WebP (`import.meta.glob`) są w 100% gotowe i przetestowane.
-- **Etap A (43 propy):** W 100% GOTOWY.
-- **Etap B (6 tekstur terenu):** W 100% GOTOWY (`teren_trawa`, `teren_trakt`, `teren_sciolka`, `teren_bruk`, `teren_lochy`, `teren_marmur`).
-- **Etap C (22 portrety olejne):** W 100% GOTOWY (wszystkie 22 portrety: 3 klasy bohatera, 8 Prologu, 11 Aktu I i II).
-- **Etap D (38 sprite'ów aktorów):** **12/38 GOTOWE** (`bohater_miecz` przód+tył, `bohater_wlocznia` przód+tył, `bohater_luk` przód+tył, `wilk` przód+tył, `pies` przód+tył, `dzik` przód+tył). Zostało **26 grafik**.
+Statyczne sprite'y 2.5D aktorów (dawne Etapy D i E) zostały **zastąpione pełnymi 8-kierunkowymi modelami 3D klasy AA** wypalanymi do WebP z mapami normalnych (`__normal.webp`). Pełna specyfikacja i tabele modeli znajdują się w `docs/PLAN_MESHY_3D_AA.md`.
 
-Po resecie limitu `generate_image` wystarczy wygenerować poniższe **26 grafik** Etapu D oraz **12 grafik** Etapu E (unikalni NPC fabularni Tier 1), wypalić je skryptem `scripts/bake-assets-webp.mjs` i po domknięciu Etapu E **usunąć ten plik `AGENTS.md`**.
+## Status ukończonych etapów
+- **Asset 2D (100% GOTOWE):**
+  - Etap A: 43 propy 2.5D.
+  - Etap B: 6 bezszwowych tekstur terenu (`teren_trawa`, `teren_trakt`, `teren_sciolka`, `teren_bruk`, `teren_lochy`, `teren_marmur`).
+  - Etap C: 22 portrety olejne NPC i bohatera (`src/game/assets/portraits/*.webp`).
+- **Pipeline 3D AA + Koncepty 2D (100% GOTOWE):**
+  - `scripts/meshy-character.mjs`, `tools/blender/import_meshy.py`, `AmbientCrowSystem`.
+  - Wszystkie pary konceptów `front.png` + `back.png` dla Partii 1–7 (`docs/assets-3d/concepts/`).
+- **Partia 1 — Pilotaż Bohaterów & Zbrojownia (GOTOWA):**
+  - `hero_ostrze_sword`, `hero_ostrze_spear` + 4 bronie 3D (`weapon_sword_ostrze`, `weapon_spear_aiel`, `weapon_axe_slavic`, `weapon_shield_round`).
+- **Partia 2 — Żywa Fauna Otoczenia (GOTOWA):**
+  - `kruk_ostrze`, `szczur_lochy`, `kura_wies`, `jelonek_las` (Tier C `128×128`, 8 kierunków + `AmbientCrowSystem` & `AmbientFaunaSystem`).
 
-## Zasady jakości i limitu (obowiązkowe!)
-- **Zawsze 1:1 (pełne `1024×1024` na każdą pojedynczą grafikę)** — NIE ciąć arkuszy zbiorczych (`2×2` / `2×1`), priorytetem jest maksymalna jakość detalu.
-- **Rygorystyczna kontrola wizualna (decyzja z `/grill-me`):** generować w 1 strzale, ale **każdy wypalony `_front.webp` i `_back.webp` obowiązkowo obejrzeć** (`read_file`) i ponawiać nawet przy drobnych rozbieżnościach stroju/broni/kolorystyki między `_front` i `_back` lub odchyleniu kąta izometrii.
-- **Etap D i E (`_back`):** zawsze generować najpierw `<key>_front`, a przy generowaniu `<key>_back` przekazywać gotowy `<key>_front` jako obrazek referencyjny tej samej postaci/bestii (pełna zgodność stroju, barw i proporcji).
-- **Spójność NPC z portretami olejnymi (decyzja z `/grill-me`):** przy generowaniu `<key>_front` dla wszystkich archetypów/NPC mających portret z Etapu C przekazywać gotowy `src/game/assets/portraits/<id>.webp` jako obrazek referencyjny stroju i kolorystyki (zachowując styl 2.5D izometryczny na `#FFFFFF`).
-- **Istoty eteryczne (`upior`, `blednik`, `istota`):** ciemne, wyraźne sylwetki (zbutwiałe szaty/kości/ciemna mgła) z nasyconą barwą poświaty (zimny cyjan/szmaragd/bursztyn), BEZ białych mgiełek na krawędziach — czysty key-out na `#FFFFFF`.
-- **Pozy NPC:** zbrojni (`wojowniczka`, `straznik`, `bandyta`, `mistrz_szkoly`, `skarimir`) z bronią w gotowości; cywile (`kobieta_wies`, `kupiec`, `wiesniak`, `kowal`, `karczmarz`, `corka_borka`, `wojmir`, `kurier`) w naturalnej pozie z czytelnym atrybutem (kosz/sakwa/laska/młot/dzban/zwój/czerwony płaszcz); `istota` w nieludzkiej, posągowej pozie.
-- **Kolejność ścisła:** Etap D (8 bestii `_front` → `_back` → 8 archetypów NPC `_front` → `_back`) → Etap E (6 unikalnych NPC Tier 1 `_front` → `_back`).
-- **Commity i testy:** commitować i wypychać po każdej ukończonej partii / przy każdym `HTTP 429` (`tsc --noEmit`, `vitest run`, `npm run build`, `commit-sync.mjs`) i zakończyć sesję z raportem; pełny `npm run test:browser` odpalić po domknięciu całego etapu.
-- **Przed rozpoczęciem sesji:** zawsze sprawdzić `git pull --rebase origin main`, żeby nie powielać grafik wypchniętych z innej sesji.
+## Kolejka pozostałych partii 3D AA (szczegóły w `docs/PLAN_MESHY_3D_AA.md`)
+- **Partia 3 — 8 Bestii i Potworów Podstawowych (Tier A, `192×192`, 6 klipów):** `wilk_aa`, `pies_aa`, `dzik_aa`, `zmija_aa`, `skrzat_aa`, `utopiec_aa`, `blednik_aa`, `upior_aa`.
+- **Partia 4 — 5 Unikalnych Bossów Fabularnych (Tier S, `256×256`):** `boss_basior`, `boss_herszt`, `boss_pradawny_topielec`, `boss_dowodca_oblawy`, `boss_zmora_kopalni`.
+- **Partia 5 — 9 Kluczowych NPC Fabularnych Tier 1 & Istota:** `istota_aa`, `wojowniczka_aa`, `mistrz_szkoly_aa`, `skarimir_aa`, `wojmir_aa`, `kurier_aa`, `kowal_aa`, `karczmarz_aa`, `corka_borka_aa`.
+- **Partia 6 — Archetypy Świata & Hero Props 3D:** 6 archetypów NPC (`straznik_aa`, `bandyta_aa`, `kupiec_aa`, `kobieta_wies_aa`, `wiesniak_aa`, `zwiadowca_aa`) + 4 Hero Props (`prop_oltarz_runiczny`, `prop_brama_szlaku`, `prop_manekin_treningowy`, `prop_woz_kupiecki`).
+- **Partia 7 — Różnorodność Świata & Brakujący Portretowi NPC:** 10 postaci (`radogost_aa`, `szkarad_aa`, `dobrogost_aa`, `wiesniak_mlody_aa`, `gornik_drwal_aa`, `kramarz_aa`, `zielarka_aa`, `bandyta_lucznik_aa`, `soltys_aa`, `maruder_ciezki_aa`) + 2 bronie (`weapon_club_bandit`, `weapon_pickaxe_miner`).
 
-## 1. Etap D — pozostałe 29 malarskich sprite'ów aktorów (256×256 WebP, domyślny key-out)
-- **Kierunek artystyczny:** 2.5D izometryczny 1:1 jak nasze propy (`skrzynia_zamknieta` / `stol_drewniany`) — realistyczne proporcje, mocny światłocień i wyraźny naturalny kontrast krawędzi (bez grubego kreskówkowego konturu), czyste białe tło `#FFFFFF`, bez cienia, każda postać zwrócona domyślnie w prawo (`defaultFacing: 'right'`), **2 ujęcia na archetyp: `<key>_front.webp` (3/4 przód) + `<key>_back.webp` (3/4 tył)**.
-- **Istoty nadnaturalne:** surowy, mroczny, realistyczny folklor słowiański jak *Wiedźmin 3* (zero słodkiej bajkowości) — utopiec oślizgły i bagienny, upiór jako postrzępiona nocna zjawa z bladą poświatą, błędnik jako widmowy płomień z mgły i kości, skrzat jako złośliwy kudłaty biesek.
-- Wypalić do `src/game/assets/actors/<key>_(front|back).webp` (`--size 256 --quality 0.88`) — `painterlyActors.ts` podłączy je automatycznie (pokrywa 100% aktorów na wszystkich 21 mapach):
-  - **3 klasy bohatera (6/6 GOTOWE):** `bohater_miecz`, `bohater_wlocznia`, `bohater_luk` — KOMPLET!
-  - **8 bestii i potworów (6/16 gotowe, zostało 10 grafik):**
-    - Komplet (przód + tył): `wilk`, `pies`, `dzik` — GOTOWE!
-    - Przód + tył (10 grafik): `zmija`, `blednik`, `skrzat`, `utopiec`, `upior`
-  - **8 archetypów NPC (16 grafik, przód + tył):**
-    - Z referencją portretu olejnego z Etapu C (6 archetypów): `istota` (`portret_istota.webp`), `wojowniczka` (`portret_ragnoslawa.webp`), `mistrz_szkoly` (`portret_gnieworad.webp`), `straznik` (`portret_wszebor.webp`), `kupiec` (`portret_ostromir.webp`), `kobieta_wies` (`portret_zona_borka.webp`)
-    - Bez portretu (2 archetypy): `bandyta`, `wiesniak`
-
-## 2. Etap E — 12 unikalnych sprite'ów kluczowych NPC fabularnych (Tier 1, 256×256 WebP)
-- Każdy generowany z gotowym portretem olejnym z Etapu C jako referencją stroju i kolorystyki (`_front` → `_back`). Matchery są już podpięte w `src/game/assets/painterlyActors.ts` (aktywują się automatycznie po wrzuceniu plików):
-  - `kurier` (`portret_kurier.webp` — Kurier w Czerwonym Płaszczu)
-  - `kowal` (`portret_kowal.webp` — Kowal Zbych)
-  - `karczmarz` (`portret_wrzosek.webp` — Karczmarz Wrzosek)
-  - `corka_borka` (`portret_corka.webp` — Córka Borka)
-  - `skarimir` (`portret_skarimir.webp` — Adept Skarimir)
-  - `wojmir` (`portret_wojmir.webp` — Adept Wojmir)
-
-**Po wygenerowaniu całego Etapu D i Etapu E:** puścić `npx tsc --noEmit` + `npx vitest run` + `npm run test:browser` + `npm run build`, usunąć `AGENTS.md` i wypchnąć wszystko przez `node scripts/commit-sync.mjs`.
+## Zasady pracy nad partiami 3D AA
+- **Przed rozpoczęciem sesji:** sprawdzić `git pull --rebase origin main`.
+- **Generowanie i wypalanie:** uruchamiać przez `npm run meshy:character -- --id <modelId> ...` (cache w `.cache/meshy/<modelId>/state.json` chroni kredyty).
+- **Kontrola jakości po wypaleniu:** obejrzeć `tools/blender/out/meshy_preview/<modelId>/contact_sheet.png`, skalibrować `src/game/assets/blender3dActors.ts` (`frameScale`, `anchorY`, `anchorYByDir`), podpiąć w `src/game/assets/painterlyActors.ts` i zweryfikować w `/demo/`.
+- **Domknięcie każdej partii:** `npx tsc --noEmit`, `npx vitest run`, `npm run test:browser`, `npm run build`, `npm run build:demo`, a następnie `node scripts/commit-sync.mjs "<komunikat>"`. Po domknięciu Partii 7 usunąć `AGENTS.md`.

@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import {
   registerAmbientCrow3DSpec,
+  registerAmbientFauna3DSpec,
   registerCustomActorSprite,
   type CustomActorSpriteSpec
 } from '@ulf/renderer/isoSceneView';
@@ -294,6 +295,9 @@ export function registerOstrzePainterlyActors(): void {
     });
   }
 
-  // Automatically upgrade ambient perched fence crows to the 3D `kruk_ostrze` pack once baked
+  // Automatically upgrade ambient perched fence crows & living ground fauna to 3D packs (Batch 2)
   registerAmbientCrow3DSpec(resolveBlender3DActorSpec('kruk_ostrze'));
+  registerAmbientFauna3DSpec('rat', resolveBlender3DActorSpec('szczur_lochy'));
+  registerAmbientFauna3DSpec('chicken', resolveBlender3DActorSpec('kura_wies'));
+  registerAmbientFauna3DSpec('deer', resolveBlender3DActorSpec('jelonek_las'));
 }

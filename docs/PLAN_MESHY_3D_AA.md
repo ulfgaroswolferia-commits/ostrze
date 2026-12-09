@@ -2,7 +2,7 @@
 
 Dokument roboczy i mistrzowska specyfikacja pełnego przejścia wszystkich postaci, bestii, bossów, kluczowych NPC, żywej fauny (w tym kruków na płotach) oraz wybranych „Hero Props” na **modele 3D klasy AA** (styl: *Pillars of Eternity* / *Diablo II: Resurrected* / *Wiedźmin 3*), wypalane automatycznie do 8-kierunkowych sprite sheetów WebP z mapami normalnych (`__normal.webp`).
 
-> **Status:** Potok techniczny (`scripts/meshy-character.mjs` + `tools/blender/import_meshy.py`) oraz mechanika kruków na płotach (`AmbientCrowSystem`) są **w 100% gotowe i przetestowane**. Czekamy na klucz `MESHY_API_KEY` (plan Meshy Pro) w lokalnym `.env` i powrót pojemności wbudowanego generatora 2D.
+> **Status:** Potok techniczny (`scripts/meshy-character.mjs` + `tools/blender/import_meshy.py`), mechanika kruków i żywej fauny (`AmbientCrowSystem` + `AmbientFaunaSystem`), wszystkie koncepty 2D (Partie 1–7), **Partia 1 (Pilotaż Bohaterów & Zbrojownia)** oraz **Partia 2 (Żywa Fauna Otoczenia)** są **ukończone**. Następny krok: **Partia 3 (8 Bestii i Potworów Podstawowych)** i kolejne partie 4–7.
 
 ---
 
@@ -102,10 +102,10 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 | # | `modelId` | Opis & Rola w świecie | Wys. (m) | `targetHeightPx` | Klipy animacji | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|---|
-| 2.1 | `kruk_ostrze` | **Kruk siedzący na płotach / słupkach / ruinach** (czarne upierzenie z granatowym połyskiem, ostry dziób) | 0.42 | 34 | `Idle_Perch` (rozglądanie, stroszenie), `Takeoff` (zryw skrzydeł), `Fly_Away` (lot w górę po łuku) | [x] | [ ] |
-| 2.2 | `szczur_lochy` | Szczur z Kopalni, Krypt i Piwnic | 0.25 | 24 | `Idle_Sniff`, `Scurry_Run` | [x] | [ ] |
-| 2.3 | `kura_wies` | Kura / kogut na podwórzach Brzeziny i Osady Głuszec | 0.38 | 30 | `Idle_Peck`, `Walk_Scratch`, `Scatter_Flap` | [x] | [ ] |
-| 2.4 | `jelonek_las` | Sarna / Jeleń na obrzeżach polan i Traktu | 1.15 | 66 | `Idle_Graze`, `Alert_HeadUp`, `Bound_Flee` | [x] | [ ] |
+| 2.1 | `kruk_ostrze` | **Kruk siedzący na płotach / słupkach / ruinach** (czarne upierzenie z granatowym połyskiem, ostry dziób) | 0.42 | 34 | `Idle_Perch` (rozglądanie, stroszenie), `Takeoff` (zryw skrzydeł), `Fly_Away` (lot w górę po łuku) | [x] | [x] |
+| 2.2 | `szczur_lochy` | Szczur z Kopalni, Krypt i Piwnic | 0.25 | 24 | `Idle_Sniff`, `Scurry_Run` | [x] | [x] |
+| 2.3 | `kura_wies` | Kura / kogut na podwórzach Brzeziny i Osady Głuszec | 0.38 | 30 | `Idle_Peck`, `Walk_Scratch`, `Scatter_Flap` | [x] | [x] |
+| 2.4 | `jelonek_las` | Sarna / Jeleń na obrzeżach polan i Traktu | 1.15 | 66 | `Idle_Graze`, `Alert_HeadUp`, `Bound_Flee` | [x] | [x] |
 
 #### Specyfikacja techniczna mechaniki „Kruki na płotach” (`AmbientCrowSystem` w `engine/`):
 - **Rozmieszczanie:** automatyczne osadzanie 2–4 kruków na wybranych kafelkach z propami `wood_fence` (`plot_pleciony`), `graveyard_fence` (`plot_cmentarny`), `signpost` (`drogowskaz`) i `perched_crow` (`ruiny_kruk` — w tym zachowanie interaktywności kruka z Ruin Strażnicy!).

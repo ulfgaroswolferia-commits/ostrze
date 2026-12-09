@@ -17,7 +17,7 @@ _BLENDER_TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _BLENDER_TOOLS_DIR not in sys.path:
     sys.path.insert(0, _BLENDER_TOOLS_DIR)
 
-from postacie.wspolne import kamera, podglad, scena, sprite
+from postacie.wspolne import fauna_anim, kamera, podglad, scena, sprite
 from postacie.wspolne.animacja import krzywe, ustaw_akcje
 from postacie.wspolne.ustawienia import Ustawienia
 
@@ -73,6 +73,8 @@ def _parsuj_arg(argv):
     p.add_argument('--weapon', default='none', choices=['none', 'sword', 'spear'],
                    help='Proceduralna ostra broń (gdy brak --weapon-glb)')
     p.add_argument('--weapon-glb', default='', help='Opcjonalny osobny plik .glb z bronią')
+    p.add_argument('--fauna-preset', default='', choices=['', 'crow', 'rat', 'chicken', 'deer'],
+                   help='Proceduralny rig i klipy dla 3D fauny (Tier C)')
     p.add_argument('--szybko', action='store_true', help='Tryb szybki (kierunki 0, 2, 6)')
     p.add_argument('--no-ao', action='store_true', help='Pomiń wpiekanie AO w shaderze')
     return p.parse_args(argv)
@@ -511,10 +513,15 @@ def zbuduj_z_meshy(args):
     normalizuj_postac(korzen, siatki, wys_docelowa=args.height, yaw_deg=args.yaw_deg)
     zastosuj_shader_aa(siatki, uzyj_ao=not args.no_ao)
 
-    bron_siatki = podepnij_bron(arm, args.weapon, args.weapon_glb)
-    wszystkie_siatki = siatki + bron_siatki
-
-    klipy = wczytaj_klipy(arm, args.clips_dir)
+    if args.fauna_preset and arm is None:
+        arm, fauna_h = fauna_anim.zbuduj_rig_fauny(siatki, korzen, args.fauna_preset)
+        korzen = arm
+        klipy = fauna_anim.zbuduj_klipy_fauny(arm, fauna_h, args.fauna_preset)
+        wszystkie_siatki = siatki
+    else:
+        bron_siatki = podepnij_bron(arm, args.weapon, args.weapon_glb)
+        wszystkie_siatki = siatki + bron_siatki
+        klipy = wczytaj_klipy(arm, args.clips_dir)
 
     # Kadr z supersamplingiem (~64% wysokości klatki, np. ~164px w 256px) oparty o stojący klip Idle
     wysokosc_render_px = max(args.target_height, int(round(frame_size * 0.64)))
@@ -522,6 +529,10 @@ def zbuduj_z_meshy(args):
     spoczynek = zbierz_punkty_wiele(korzen, arm, siatki, [klip_bazowy], replace(u, kierunki=(2,)))
     wszystkie = zbierz_punkty_wiele(korzen, arm, wszystkie_siatki, klipy, u)
     kadr = kamera.kadr_dla_wysokosci(spoczynek, wszystkie, u, wysokosc_render_px)
+    # Zabezpieczenie dla długich zwierząt poziomych (szczur, żmija, wilk): nigdy nie przycinaj nosa/ogona na bokach
+    kadr_fit = kamera.dopasuj_kadr(wszystkie, u)
+    if kadr_fit.skala > kadr.skala:
+        kadr = kamera.Kadr(skala=kadr_fit.skala, srodek_y_ekranu=kadr_fit.srodek_y_ekranu)
     kamera.zbuduj_kamere(kadr, u)
     _dodaj_rim_light()
 

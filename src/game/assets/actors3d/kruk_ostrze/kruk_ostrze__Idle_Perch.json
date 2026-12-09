@@ -1,0 +1,24 @@
+{
+  "model": "kruk_ostrze",
+  "clip": "Idle_Perch",
+  "fps": 24,
+  "loop": true,
+  "frames": 16,
+  "frameW": 128,
+  "frameH": 128,
+  "columns": 16,
+  "rowsPerDirection": 1,
+  "directions": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "anchorX": 0.5,
+  "anchorY": 0.7148,
+  "targetHeightPx": 34
+}

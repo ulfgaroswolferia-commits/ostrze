@@ -93,6 +93,7 @@ export function parseCliArgs(argv) {
     weaponGlb: '',
     poseMode: 'a-pose',
     aiModel: 'latest',
+    textureModel: 'meshy-7',
     targetPolycount: 30000,
     heightMeters: 1.75,
     skeletonTemplate: 'mixamo',
@@ -105,7 +106,11 @@ export function parseCliArgs(argv) {
     fast: false,
     dryRun: false,
     bakeOnly: false,
+    meshyOnly: false,
+    skipRigging: false,
     skipAnimations: false,
+    faunaPreset: '',
+    yawDeg: 0,
     pollIntervalMs: 5000,
     timeoutMs: 15 * 60 * 1000
   };
@@ -146,6 +151,9 @@ export function parseCliArgs(argv) {
       case '--ai-model':
         opts.aiModel = next();
         break;
+      case '--texture-model':
+        opts.textureModel = next();
+        break;
       case '--polycount':
         opts.targetPolycount = Number(next());
         break;
@@ -183,8 +191,20 @@ export function parseCliArgs(argv) {
       case '--bake-only':
         opts.bakeOnly = true;
         break;
+      case '--meshy-only':
+        opts.meshyOnly = true;
+        break;
+      case '--skip-rigging':
+        opts.skipRigging = true;
+        break;
       case '--skip-animations':
         opts.skipAnimations = true;
+        break;
+      case '--fauna-preset':
+        opts.faunaPreset = next();
+        break;
+      case '--yaw-deg':
+        opts.yawDeg = Number(next());
         break;
       case '--poll-ms':
         opts.pollIntervalMs = Number(next());
@@ -216,6 +236,7 @@ export function buildModelRequestSpec(opts, encodedImages) {
         should_remesh: true,
         target_polycount: opts.targetPolycount,
         should_texture: true,
+        texture_model: opts.textureModel,
         enable_pbr: true,
         target_formats: ['glb'],
         ...poseField,
@@ -284,7 +305,9 @@ async function meshyFetch(apiKey, endpoint, init = {}) {
 
 async function pollTask(apiKey, endpoint, taskId, pollIntervalMs, timeoutMs) {
   const started = Date.now();
-  const statusUrl = `${endpoint}/${taskId}`;
+  const pollBase =
+    endpoint === '/openapi/v2/multi-image-to-3d' ? '/openapi/v1/multi-image-to-3d' : endpoint;
+  const statusUrl = `${pollBase}/${taskId}`;
   while (Date.now() - started < timeoutMs) {
     const data = await meshyFetch(apiKey, statusUrl, { method: 'GET' });
     const status = String(data?.status || '').toUpperCase();
@@ -363,6 +386,12 @@ export function buildBlenderImportArgs(opts, riggedGlbPath, clipsDir, rootDir = 
   if (opts.weaponGlb) {
     args.push('--weapon-glb', path.resolve(opts.weaponGlb));
   }
+  if (opts.faunaPreset) {
+    args.push('--fauna-preset', opts.faunaPreset);
+  }
+  if (opts.yawDeg && Number.isFinite(opts.yawDeg)) {
+    args.push('--yaw-deg', String(opts.yawDeg));
+  }
   if (opts.fast) {
     args.push('--szybko');
   }
@@ -376,7 +405,9 @@ export async function runPipeline(argv = process.argv.slice(2), rootDir = proces
   const stateFile = path.join(cacheDir, 'state.json');
   const state = loadState(stateFile);
 
-  let riggedGlbPath = opts.localGlb ? path.resolve(opts.localGlb) : state.riggedGlbPath || '';
+  let riggedGlbPath = opts.localGlb
+    ? path.resolve(opts.localGlb)
+    : (opts.skipRigging ? state.baseGlbPath : state.riggedGlbPath) || state.baseGlbPath || '';
   let effectiveClipsDir = opts.clipsDir ? path.resolve(opts.clipsDir) : state.clipsDir || '';
 
   const needsApi = !opts.bakeOnly && !opts.localGlb;
@@ -445,35 +476,40 @@ export async function runPipeline(argv = process.argv.slice(2), rootDir = proces
       saveState(stateFile, state);
     }
 
-    // 2. Auto-Rigging via Meshy v2 Rigging API (cached by rigTaskId)
-    if (!state.rigTaskId) {
-      console.log('[2/4] Submitting Meshy v2 Auto-Rigging task...');
-      const rigCreated = await meshyFetch(apiKey, '/openapi/v2/rigging', {
-        method: 'POST',
-        body: JSON.stringify(buildRiggingPayload(state.modelTaskId, opts))
-      });
-      state.rigTaskId = extractTaskId(rigCreated);
-      saveState(stateFile, state);
+    // 2. Auto-Rigging via Meshy v2 Rigging API (cached by rigTaskId; skipped for non-humanoid fauna/props)
+    if (opts.skipRigging) {
+      console.log('[2/4] Skipping Meshy Auto-Rigging (--skip-rigging); using base.glb.');
+      riggedGlbPath = state.baseGlbPath || '';
     } else {
-      console.log(`[2/4] Reusing cached rigTaskId: ${state.rigTaskId}`);
-    }
-
-    if (!state.riggedGlbPath || !fs.existsSync(state.riggedGlbPath)) {
-      const rigRes = await pollTask(
-        apiKey,
-        '/openapi/v2/rigging',
-        state.rigTaskId,
-        opts.pollIntervalMs,
-        opts.timeoutMs
-      );
-      const rigGlbUrl = extractGlbUrl(rigRes);
-      if (!rigGlbUrl) {
-        throw new Error(`Rigging task ${state.rigTaskId} did not return a rigged GLB URL.`);
+      if (!state.rigTaskId) {
+        console.log('[2/4] Submitting Meshy v2 Auto-Rigging task...');
+        const rigCreated = await meshyFetch(apiKey, '/openapi/v2/rigging', {
+          method: 'POST',
+          body: JSON.stringify(buildRiggingPayload(state.modelTaskId, opts))
+        });
+        state.rigTaskId = extractTaskId(rigCreated);
+        saveState(stateFile, state);
+      } else {
+        console.log(`[2/4] Reusing cached rigTaskId: ${state.rigTaskId}`);
       }
-      state.riggedGlbPath = await downloadFile(rigGlbUrl, path.join(cacheDir, 'rigged.glb'));
-      saveState(stateFile, state);
+
+      if (!state.riggedGlbPath || !fs.existsSync(state.riggedGlbPath)) {
+        const rigRes = await pollTask(
+          apiKey,
+          '/openapi/v2/rigging',
+          state.rigTaskId,
+          opts.pollIntervalMs,
+          opts.timeoutMs
+        );
+        const rigGlbUrl = extractGlbUrl(rigRes);
+        if (!rigGlbUrl) {
+          throw new Error(`Rigging task ${state.rigTaskId} did not return a rigged GLB URL.`);
+        }
+        state.riggedGlbPath = await downloadFile(rigGlbUrl, path.join(cacheDir, 'rigged.glb'));
+        saveState(stateFile, state);
+      }
+      riggedGlbPath = state.riggedGlbPath;
     }
-    riggedGlbPath = state.riggedGlbPath;
 
     // 3. Optional Meshy Animation API clips (if --actions-json provided)
     if (!opts.skipAnimations && opts.actionsJson) {
@@ -532,6 +568,11 @@ export async function runPipeline(argv = process.argv.slice(2), rootDir = proces
 
   if (!riggedGlbPath || !fs.existsSync(riggedGlbPath)) {
     throw new Error(`Rigged GLB not found: ${riggedGlbPath || '(empty)'}`);
+  }
+
+  if (opts.meshyOnly) {
+    console.log(`[4/4] Skipping Blender bake (--meshy-only). GLB ready at: ${riggedGlbPath}`);
+    return { dryRun: false, meshyOnly: true, riggedGlbPath, clipsDir: effectiveClipsDir };
   }
 
   // 4. Invoke Blender AA lookdev + 8-dir sprite sheet baker

@@ -1,0 +1,24 @@
+{
+  "model": "kura_wies",
+  "clip": "Walk_Scratch",
+  "fps": 24,
+  "loop": true,
+  "frames": 14,
+  "frameW": 128,
+  "frameH": 128,
+  "columns": 14,
+  "rowsPerDirection": 1,
+  "directions": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "anchorX": 0.5,
+  "anchorY": 0.763,
+  "targetHeightPx": 30
+}
