@@ -979,6 +979,66 @@ class OstrzeAudioManager {
   }
 
   /**
+   * Procedural WebAudio SFX when ambient ground fauna (chicken, rat, deer) is startled by the player.
+   */
+  public playFaunaSpooked(kind: 'chicken' | 'rat' | 'deer'): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('sfx') <= 0.001) return;
+    const jitter = 0.92 + Math.random() * 0.16;
+
+    if (kind === 'chicken') {
+      // Brisk startled cluck + soft wing flutter
+      this.playTone(760 * jitter, 0.07, 'triangle', 0.026, 0, 1080 * jitter);
+      this.playTone(980 * jitter, 0.09, 'sawtooth', 0.018, 0.08, 610 * jitter);
+      this.playNoiseBurst(0.09, 'bandpass', 540 * jitter, 1.4, 0.024, 0.02);
+      this.playNoiseBurst(0.08, 'bandpass', 490 * jitter, 1.5, 0.018, 0.12);
+      return;
+    }
+
+    if (kind === 'rat') {
+      // Sharp double squeak + quick skitter
+      this.playTone(2350 * jitter, 0.045, 'sine', 0.018, 0, 3050 * jitter);
+      this.playTone(2600 * jitter, 0.05, 'sine', 0.015, 0.065, 2100 * jitter);
+      this.playNoiseBurst(0.06, 'highpass', 2400 * jitter, 1.6, 0.014, 0.02);
+      return;
+    }
+
+    // deer: soft bounding hoofbeats + brush rustle
+    this.playTone(135 * jitter, 0.08, 'triangle', 0.028, 0, 68 * jitter);
+    this.playTone(125 * jitter, 0.08, 'triangle', 0.022, 0.13, 62 * jitter);
+    this.playNoiseBurst(0.24, 'bandpass', 920 * jitter, 1.3, 0.024, 0.02);
+  }
+
+  /**
+   * Distance-scaled hub life & craft accents (blacksmith anvil, tavern murmur/wood, whetstone scrape).
+   */
+  public playHubAmbientAccent(kind: 'anvil' | 'tavern' | 'whetstone', proximity01 = 1): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('ambient') <= 0.001) return;
+    const scale = Math.max(0.15, Math.min(1, proximity01));
+    const jitter = 0.96 + Math.random() * 0.08;
+
+    if (kind === 'anvil') {
+      // Iconic Slavic smithy metallic hammer-on-anvil ring
+      this.playTone(1320 * jitter, 0.28, 'sine', 0.026 * scale, 0, 1305 * jitter);
+      this.playTone(2640 * jitter, 0.18, 'triangle', 0.015 * scale, 0.005, 2610 * jitter);
+      this.playTone(3960 * jitter, 0.11, 'sine', 0.009 * scale, 0.008, 3920 * jitter);
+      return;
+    }
+
+    if (kind === 'tavern') {
+      // Warm muffled wood creak + low indoor tavern warmth
+      this.playNoiseBurst(0.22, 'bandpass', 380 * jitter, 2.2, 0.016 * scale, 0);
+      this.playTone(175 * jitter, 0.18, 'sine', 0.012 * scale, 0.04, 152 * jitter);
+      return;
+    }
+
+    // whetstone: crisp blade sharpening scrape
+    this.playNoiseBurst(0.16, 'bandpass', 2900 * jitter, 3.0, 0.016 * scale, 0);
+    this.playNoiseBurst(0.14, 'bandpass', 3300 * jitter, 3.2, 0.012 * scale, 0.22);
+  }
+
+  /**
    * Gentle Slavic shrine chime & wind shimmer when lighting a brazier or receiving a deity blessing.
    */
   public playShrineBlessingSfx(): void {

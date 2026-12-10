@@ -18,6 +18,11 @@ import { createCharacter, createEmptyOstrzeState, grantXp, xpRequiredForLevel } 
 import { checkNewAchievementUnlocks } from './game/rules/achievements';
 import { tryTriggerAmbientBark } from './game/rules/ambientBarks';
 import {
+  createHubRoutineState,
+  pickHubSpatialAccent,
+  tickHubNpcRoutines
+} from './game/rules/hubRoutines';
+import {
   cycleOstrzeDifficulty,
   getDifficultyProfile,
   getOstrzeDifficulty,
@@ -274,6 +279,7 @@ async function bootstrapOstrze(): Promise<void> {
     hoverActionPill.classList.add('is-visible');
   };
   sceneView.onCrowSpooked = () => ostrzeAudio.playCrowTakeoff();
+  sceneView.onFaunaSpooked = (kind) => ostrzeAudio.playFaunaSpooked(kind);
   engine.addCombatAttackListener((evt) => {
     const vfxKind = resolveCombatAttackVfxKind(
       {
@@ -1902,8 +1908,52 @@ async function bootstrapOstrze(): Promise<void> {
       if ((tod === 'noc' || tod === 'zmierzch') && Math.random() < 0.16) {
         ostrzeAudio.playNocturnalAccent(Math.random() < 0.35 ? 'owl' : 'crickets');
       }
+      // Spatial hub life & craft accents (blacksmith anvil, tavern warmth, whetstone)
+      if (Math.random() < 0.28) {
+        const accent = pickHubSpatialAccent({
+          sceneId: engine.activeCustomSceneId,
+          playerX: engine.player.x,
+          playerY: engine.player.y,
+          npcs: engine.npcs,
+          timeOfDayId: tod
+        });
+        if (accent) {
+          ostrzeAudio.playHubAmbientAccent(accent.kind, accent.proximity01);
+        }
+      }
     }
   }, 1900);
+
+  // Day/night & weather-aware living routines for non-hostile NPCs in safe hubs
+  const hubRoutineState = createHubRoutineState();
+  let hubRoutineTickIndex = 0;
+  window.setInterval(() => {
+    if (
+      isDevMode ||
+      !prologue.state.character ||
+      (typeof document !== 'undefined' && document.hidden)
+    ) {
+      return;
+    }
+    hubRoutineTickIndex += 1;
+    const atmosphere = getWorldAtmosphere(prologue.state, prologue.data);
+    tickHubNpcRoutines(hubRoutineState, {
+      sceneId: engine.activeCustomSceneId,
+      playerX: engine.player.x,
+      playerY: engine.player.y,
+      npcs: engine.npcs,
+      mapWidth: engine.map.width,
+      mapHeight: engine.map.height,
+      props: engine.map.props,
+      isTileWalkable: (x, y, actorId) => engine.isTileWalkable(x, y, actorId),
+      getElevation: (x, y) => engine.map.tiles[y]?.[x]?.z ?? 0,
+      combatActive: engine.combatState.active,
+      modalOpen: modalUi.hasOpenModal(),
+      timeOfDayId: atmosphere.timeOfDay,
+      phenomenonId: atmosphere.phenomenonId,
+      tickIndex: hubRoutineTickIndex
+    });
+  }, 3400);
 
   // Drakensang-style ambient hub barks (Brzezina, Wilczy Bród, Osada Głuszec)
   let lastAmbientNpcId: string | null = null;
