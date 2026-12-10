@@ -5,23 +5,12 @@ import { IsoSceneView, isOutdoorMap, resolveCombatAttackVfxKind } from '@ulf/ren
 import { classifyCombatImpact } from '@ulf/renderer/sceneMotion';
 import { HudOverlay } from '@ulf/ui/hudOverlay';
 import { OstrzeEngineState } from './engine-bridge/OstrzeEngineState';
-import {
-  createModelShowcase3DScene,
-  createShowcaseChoreographyState,
-  MODEL_SHOWCASE_SCENE_ID,
-  stepModelShowcaseChoreography
-} from './game/maps/modelShowcaseMap';
+import { createModelShowcase3DScene, MODEL_SHOWCASE_SCENE_ID } from './game/maps/modelShowcaseMap';
 import { ostrzeAudio } from './game/audio/ostrzeAudio';
 import { ORIGIN_DATA } from './game/data/originData';
 import { tryOpenSecretCache } from './game/data/secretCachesAndRelics';
-import { createCharacter, createEmptyOstrzeState, grantXp, xpRequiredForLevel } from './game/rules/character';
+import { createEmptyOstrzeState, xpRequiredForLevel } from './game/rules/character';
 import { checkNewAchievementUnlocks } from './game/rules/achievements';
-import { tryTriggerAmbientBark } from './game/rules/ambientBarks';
-import {
-  createHubRoutineState,
-  pickHubSpatialAccent,
-  tickHubNpcRoutines
-} from './game/rules/hubRoutines';
 import {
   cycleOstrzeDifficulty,
   getDifficultyProfile,
@@ -42,19 +31,17 @@ import {
   type IChapterDirector
 } from './game/scenes/chapterRegistry';
 import { ChapterPreloader } from './game/scenes/chapterPreloader';
-import { PrologueDirector, type ProloguePhase } from './game/scenes/PrologueDirector';
+import { PrologueDirector } from './game/scenes/PrologueDirector';
 import {
   clearOstrzeSave,
-  exportSaveKey,
-  hasOstrzeSave,
-  hasOstrzeSaveForKey,
-  importSaveKey,
   loadOstrzeGame,
-  saveOstrzeGame,
-  OSTRZE_DEV_SAVE_KEY,
-  type ChapterId,
-  type OstrzeSavePayload
+  type ChapterId
 } from './game/state/saveManager';
+import { AmbientWorldLoop } from './game/app/AmbientWorldLoop';
+import { DevShowcaseController } from './game/app/DevShowcaseController';
+import { FloatingControlsController } from './game/app/FloatingControlsController';
+import { KeyboardShortcutsController } from './game/app/KeyboardShortcutsController';
+import { SaveLoadController } from './game/app/SaveLoadController';
 import { OstrzeModalUi } from './game/ui/OstrzeModalUi';
 import { LoadingCurtainView } from './game/ui/loadingCurtainView';
 import { hasValidAuthSession, isServerAuthGateRequired } from './game/auth/authService';
@@ -131,49 +118,6 @@ async function bootstrapOstrze(): Promise<void> {
       onboarding.completeTip('first_levelup');
     } else if (e.code === 'Space' && engine.combatState.active) {
       onboarding.completeTip('first_combat');
-      if (engine.isSequentialEnemyTurnActive && !modalUi.hasOpenModal() && !combatFeelOverlay.isTimedStrikeActive()) {
-        engine.isEnemyTurnFastForwardHeld = true;
-        combatFeelOverlay.setFastForwardHint(engine.getAliveHostileCount() >= 3, true);
-      }
-    }
-  });
-  window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' && engine.isEnemyTurnFastForwardHeld) {
-      engine.isEnemyTurnFastForwardHeld = false;
-      combatFeelOverlay.setFastForwardHint(
-        engine.combatState.active &&
-          engine.isSequentialEnemyTurnActive &&
-          engine.getAliveHostileCount() >= 3,
-        false
-      );
-    }
-  });
-  window.addEventListener('pointerdown', (e) => {
-    if (
-      e.button === 2 &&
-      engine.combatState.active &&
-      engine.isSequentialEnemyTurnActive &&
-      !modalUi.hasOpenModal()
-    ) {
-      engine.isEnemyTurnFastForwardHeld = true;
-      combatFeelOverlay.setFastForwardHint(engine.getAliveHostileCount() >= 3, true);
-    }
-  });
-  window.addEventListener('pointerup', (e) => {
-    if (e.button === 2 && engine.isEnemyTurnFastForwardHeld) {
-      engine.isEnemyTurnFastForwardHeld = false;
-      combatFeelOverlay.setFastForwardHint(
-        engine.combatState.active &&
-          engine.isSequentialEnemyTurnActive &&
-          engine.getAliveHostileCount() >= 3,
-        false
-      );
-    }
-  });
-  window.addEventListener('blur', () => {
-    if (engine.isEnemyTurnFastForwardHeld) {
-      engine.isEnemyTurnFastForwardHeld = false;
-      combatFeelOverlay.setFastForwardHint(false, false);
     }
   });
 
@@ -733,108 +677,28 @@ async function bootstrapOstrze(): Promise<void> {
     }
   };
 
-  const activeSaveKey = isDevMode ? OSTRZE_DEV_SAVE_KEY : undefined;
-  const hasAvailableSave = (): boolean =>
-    hasOstrzeSave() || (isDevMode && hasOstrzeSaveForKey(OSTRZE_DEV_SAVE_KEY));
-
-  const buildCurrentSaveSnapshot = () => {
-    prologue.state.rngState = prologue.rng.getState();
-    const fallbackScene = getChapterDescriptor(activeChapter).defaultSceneId;
-    return {
-      chapter: activeChapter,
-      sceneId: engine.activeCustomSceneId ?? fallbackScene,
-      prologueStep: activeChapter === 'prologue' ? prologue.phase : undefined,
-      state: prologue.state
-    };
-  };
-
-  const performSave = (silent = false): void => {
-    const ok = saveOstrzeGame(buildCurrentSaveSnapshot(), activeSaveKey);
-    if (!silent) {
-      modalUi.showToast(ok ? 'Gra zapisana.' : 'Nie udało się zapisać gry.', ok ? 'success' : 'info');
-    }
-    refreshActiveChapterUi();
-  };
-
-  const applyLoadedPayload = async (loaded: OstrzeSavePayload): Promise<boolean> => {
-    try {
-      return await loadingCurtain.runWithTransition(
-        {
-          title: getChapterDescriptor(loaded.chapter).devLabel,
-          subtitle: 'Wczytywanie zapisu kroniki…',
-          progress: 34,
-          mode: 'chapter'
-        },
-        async (updateProgress) => {
-          // Load lazy chapter module BEFORE mutating live game state so failures stay atomic.
-          const targetDirector = await ensureChapterDirector(loaded.chapter);
-          updateProgress(80, 'Odtwarzanie stanu świata…');
-          const clonedState = JSON.parse(JSON.stringify(loaded.state)) as typeof prologue.state;
-          Object.assign(prologue.state, clonedState);
-          prologue.rng.setState(clonedState.rngState);
-          modalUi.resetShopStock();
-          for (const dir of Object.values(directorCache)) {
-            dir?.resetRuntimeState?.();
-          }
-          activeChapter = loaded.chapter;
-          if (loaded.chapter === 'prologue') {
-            prologue.restoreFromSave(
-              (loaded.prologueStep as ProloguePhase) ?? 'brzezina_gnieworad',
-              loaded.sceneId
-            );
-          } else {
-            targetDirector.restoreFromSave(loaded.sceneId);
-            refreshUi();
-          }
-          if (!isDevMode) chapterPreloader.scheduleNextAfter(loaded.chapter);
-          return true;
-        }
-      );
-    } catch (error) {
-      console.error('Failed to restore loaded save payload:', error);
-      modalUi.showToast('Nie udało się wczytać zapisu gry.', 'info');
-      return false;
-    }
-  };
-
-  const performLoad = (): void => {
-    const loaded = isDevMode
-      ? loadOstrzeGame(OSTRZE_DEV_SAVE_KEY) ?? loadOstrzeGame()
-      : loadOstrzeGame();
-    if (!loaded) {
-      modalUi.showToast('Brak prawidłowego zapisu gry.', 'info');
-      return;
-    }
-    void applyLoadedPayload(loaded).then((ok) => {
-      if (ok) {
-        modalUi.showToast('Wczytano zapis gry.', 'success');
-      }
-    });
-  };
-
-  const openSaveKeyModal = (onClosed?: () => void): void => {
-    const currentKey = exportSaveKey(buildCurrentSaveSnapshot());
-    modalUi.showSaveKeyModal(
-      currentKey,
-      (rawKey) => {
-        const parsed = importSaveKey(rawKey);
-        if (!parsed) return false;
-        saveOstrzeGame({
-          chapter: parsed.chapter,
-          sceneId: parsed.sceneId,
-          prologueStep: parsed.prologueStep,
-          state: parsed.state
-        }, activeSaveKey);
-        void applyLoadedPayload(parsed).then((ok) => {
-          if (ok) {
-            modalUi.showToast('Wczytano grę z klucza rozgrywki.', 'success');
-          }
-        });
-        return true;
-      },
-      onClosed
-    );
-  };
+  const saveLoadController = new SaveLoadController({
+    engine,
+    prologue,
+    modalUi,
+    loadingCurtain,
+    chapterPreloader,
+    directorCache,
+    isDevMode,
+    getActiveChapter: () => activeChapter,
+    setActiveChapter: (ch) => {
+      activeChapter = ch;
+    },
+    ensureChapterDirector,
+    refreshUi,
+    refreshActiveChapterUi
+  });
+  const hasAvailableSave = (): boolean => saveLoadController.hasAvailableSave();
+  const performSave = (silent = false): void => saveLoadController.performSave(silent);
+  const applyLoadedPayload = (loaded: Parameters<SaveLoadController['applyLoadedPayload']>[0]) =>
+    saveLoadController.applyLoadedPayload(loaded);
+  const performLoad = (): void => saveLoadController.performLoad();
+  const openSaveKeyModal = (onClosed?: () => void): void => saveLoadController.openSaveKeyModal(onClosed);
 
   const returnToPrologueStart = (): void => {
     const prevName = prologue.state.character?.name ?? 'Mściwój';
@@ -859,225 +723,32 @@ async function bootstrapOstrze(): Promise<void> {
 
   wireCommonDirectorCallbacks(prologue);
 
-  const ensureDevTestCharacter = (): void => {
-    if (prologue.state.character) return;
-    createCharacter(
-      prologue.state,
-      {
-        name: 'Mściwój',
-        classId: 'miecz',
-        attributes: {
-          sila: 8,
-          zrecznosc: 7,
-          krzepa: 5,
-          bystrosc: 5,
-          rozum: 6,
-          oglada: 5,
-          fart: 5
-        },
-        tagged: ['sieczna', 'wymowa', 'skradanie']
-      },
-      prologue.data
-    );
-    grantXp(prologue.state, 160, prologue.data);
-    prologue.state.character!.money += 15;
-    prologue.state.flags.ukryte_insygnia = true;
-  };
-
-  const devLocations = [
-    {
-      id: MODEL_SHOWCASE_SCENE_ID,
-      label: '🐺 Pokazówka 3D (Miecznik / Włóczniczka + Wilki)'
+  const devShowcaseController = new DevShowcaseController({
+    engine,
+    sceneView,
+    modalUi,
+    state: prologue.state,
+    data: prologue.data,
+    hudRoot,
+    inspectorRoot,
+    isDevMode,
+    isShowcase3DMode,
+    ensureChapterDirector,
+    setActiveChapter: (ch) => {
+      activeChapter = ch;
     },
-    ...OSTRZE_LOCATIONS.map((location) => ({
-      id: location.id,
-      label: `${getChapterDescriptor(location.chapter).shortLabel} — ${location.name}`
-    }))
-  ];
-
-  type ShowcaseHeroModelKey = 'sword' | 'spear';
-  let showcaseHeroModel: ShowcaseHeroModelKey = 'sword';
-  let showcaseBarEl: HTMLElement | null = null;
-  let showcaseSwordBtn: HTMLButtonElement | null = null;
-  let showcaseSpearBtn: HTMLButtonElement | null = null;
-  const showcaseChoreography = createShowcaseChoreographyState();
-  let showcaseRafId: number | null = null;
-  let showcaseLastTs = 0;
-
-  const updateShowcaseModelButtons = (): void => {
-    const applyBtnStyle = (btn: HTMLButtonElement | null, active: boolean): void => {
-      if (!btn) return;
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      btn.style.background = active
-        ? 'linear-gradient(180deg, rgba(140, 96, 42, 0.95), rgba(96, 62, 24, 0.95))'
-        : 'rgba(34, 38, 46, 0.92)';
-      btn.style.borderColor = active ? '#ebc97f' : 'rgba(198, 162, 100, 0.32)';
-      btn.style.color = active ? '#fff8e6' : '#f1ead8';
-      btn.style.fontWeight = active ? '600' : '400';
-    };
-    applyBtnStyle(showcaseSwordBtn, showcaseHeroModel === 'sword');
-    applyBtnStyle(showcaseSpearBtn, showcaseHeroModel === 'spear');
-  };
-
-  const setShowcaseHeroModel = (model: ShowcaseHeroModelKey): void => {
-    showcaseHeroModel = model;
-    if (prologue.state.character) {
-      prologue.state.character.classId = model === 'sword' ? 'miecz' : 'wlocznia';
-      delete prologue.state.inventory.equipped.bron;
-      delete prologue.state.inventory.equipped.bron_druga;
-      delete prologue.state.inventory.equipped.tarcza;
-      engine.syncFromOstrzeState(prologue.state, prologue.data);
-    } else {
-      engine.player.recipe.equipment.mainHand =
-        model === 'sword' ? 'weapon_sunblade_longsword' : 'weapon_astral_staff';
-      engine.player.recipe.equipment.offHand = null;
-      engine.player.recipe.title =
-        model === 'sword' ? 'Szermierz · Miecz 3D' : 'Włóczniczka · Włócznia 3D';
-    }
-    updateShowcaseModelButtons();
-  };
-
-  const stopShowcaseChoreographyLoop = (): void => {
-    if (showcaseRafId !== null) {
-      cancelAnimationFrame(showcaseRafId);
-      showcaseRafId = null;
-    }
-  };
-
-  const startShowcaseChoreographyLoop = (): void => {
-    if (showcaseRafId !== null) return;
-    showcaseLastTs = performance.now();
-    const tick = (now: number): void => {
-      if (engine.activeCustomSceneId !== MODEL_SHOWCASE_SCENE_ID) {
-        showcaseRafId = null;
-        return;
-      }
-      const dtSec = Math.min(0.1, Math.max(0, (now - showcaseLastTs) / 1000));
-      showcaseLastTs = now;
-      stepModelShowcaseChoreography(engine.npcs, dtSec, showcaseChoreography, (attacker, defender) => {
-        sceneView.spawnCombatHitVfx(
-          defender.x,
-          defender.y,
-          defender.z + 0.72,
-          false,
-          false,
-          defender.x - attacker.x,
-          defender.y - attacker.y
-        );
-        sceneView.spawnSlashArc(
-          attacker.x,
-          attacker.y,
-          defender.x,
-          defender.y,
-          0xd6c7b2,
-          attacker.z + 0.55,
-          defender.z + 0.55,
-          0.85,
-          'claw'
-        );
-        sceneView.spawnGroundDecal(defender.x, defender.y, defender.z, 'blood', 0.65);
-      });
-      showcaseRafId = requestAnimationFrame(tick);
-    };
-    showcaseRafId = requestAnimationFrame(tick);
-  };
-
-  const syncShowcase3DBar = (): void => {
-    const isActive = engine.activeCustomSceneId === MODEL_SHOWCASE_SCENE_ID;
-    if (!isActive) {
-      stopShowcaseChoreographyLoop();
-      if (showcaseBarEl) showcaseBarEl.style.display = 'none';
-      inspectorRoot.style.display = '';
-      hudRoot.style.display = '';
-      return;
-    }
-    startShowcaseChoreographyLoop();
-    inspectorRoot.style.display = 'none';
-    if (isShowcase3DMode) {
-      hudRoot.style.display = 'none';
-    }
-    if (!showcaseBarEl) {
-      const bar = document.createElement('div');
-      bar.className = 'ostrze-showcase3d-bar';
-      bar.setAttribute('data-testid', 'showcase3d-bar');
-      bar.style.cssText =
-        'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:1200;display:flex;align-items:center;gap:6px;flex-wrap:nowrap;padding:6px 10px;border-radius:10px;background:rgba(15,17,22,0.88);border:1px solid rgba(198,162,100,0.45);color:#ece5d5;font:12px/1.2 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.55);backdrop-filter:blur(8px);';
-
-      const makeModelBtn = (label: string, title: string, onClick: () => void): HTMLButtonElement => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = label;
-        b.title = title;
-        b.style.cssText =
-          'padding:5px 10px;border-radius:6px;border:1px solid rgba(198,162,100,0.32);background:rgba(34,38,46,0.92);color:#f1ead8;cursor:pointer;font:12px/1.2 system-ui,sans-serif;white-space:nowrap;';
-        b.addEventListener('click', onClick);
-        return b;
-      };
-
-      showcaseSwordBtn = makeModelBtn(
-        '⚔️ Miecznik [1]',
-        'Przełącz model 3D postaci: Miecznik',
-        () => setShowcaseHeroModel('sword')
-      );
-      showcaseSpearBtn = makeModelBtn(
-        '🔱 Włóczniczka [2]',
-        'Przełącz model 3D postaci: Włóczniczka',
-        () => setShowcaseHeroModel('spear')
-      );
-
-      bar.appendChild(showcaseSwordBtn);
-      bar.appendChild(showcaseSpearBtn);
-      document.body.appendChild(bar);
-      showcaseBarEl = bar;
-    }
-    updateShowcaseModelButtons();
-    showcaseBarEl.style.display = 'flex';
-  };
-
-  const switchToDevLocation = (locationId: string): void => {
-    if (locationId === MODEL_SHOWCASE_SCENE_ID) {
-      modalUi.closeAll();
-      if (!prologue.state.character) ensureDevTestCharacter();
-      setShowcaseHeroModel(showcaseHeroModel);
-      engine.registerCustomScene(createModelShowcase3DScene());
-      if (!engine.loadCustomScene(MODEL_SHOWCASE_SCENE_ID)) return;
-      sceneView.targetZoom = 1.35;
-      sceneView.centerCameraOnPlayer();
-      syncShowcase3DBar();
-      refreshUi();
-      return;
-    }
-    const location = OSTRZE_LOCATIONS.find((candidate) => candidate.id === locationId);
-    if (!location) return;
-    modalUi.closeAll();
-    if (!prologue.state.character) ensureDevTestCharacter();
-
-    isDevTeleportInFlight = true;
-    void ensureChapterDirector(location.chapter)
-      .then((targetDir) => {
-        engine.syncFromOstrzeState(prologue.state, prologue.data);
-        if (!engine.loadCustomScene(location.id)) return;
-        syncShowcase3DBar();
-        activeChapter = location.chapter;
-        prologue.state.world.location = location.id;
-        targetDir.activateForDevTeleport();
-        ostrzeAudio.setAmbience(location.ambience);
-        syncWorldLighting(prologue.state, prologue.data, engine);
-        targetDir.refreshUiPanel();
-        modalUi.showToast(`DEV: teleport do ${location.name}; postać i stan świata zachowane.`, 'info');
-        refreshUi();
-      })
-      .catch((error) => {
-        console.error(`Failed to load ${location.chapter} for DEV teleport:`, error);
-        modalUi.showToast(
-          `Nie udało się załadować ${getChapterDescriptor(location.chapter).shortLabel}.`,
-          'info'
-        );
-      })
-      .finally(() => {
-        isDevTeleportInFlight = false;
-      });
-  };
+    setDevTeleportInFlight: (inFlight) => {
+      isDevTeleportInFlight = inFlight;
+    },
+    onRefreshUi: refreshUi
+  });
+  const devLocations = devShowcaseController.devLocations;
+  const ensureDevTestCharacter = (): void => devShowcaseController.ensureDevTestCharacter();
+  const setShowcaseHeroModel = (model: 'sword' | 'spear'): void =>
+    devShowcaseController.setShowcaseHeroModel(model);
+  const syncShowcase3DBar = (): void => devShowcaseController.syncShowcase3DBar();
+  const switchToDevLocation = (locationId: string): void =>
+    devShowcaseController.switchToDevLocation(locationId);
 
   if (isDevTeleportEnabled) {
     (window as unknown as Record<string, unknown>).__ostrzeDev = {
@@ -1210,325 +881,23 @@ async function bootstrapOstrze(): Promise<void> {
     );
   };
 
-  const helpFab = document.createElement('button');
-  helpFab.type = 'button';
-  helpFab.className = 'ostrze-help-fab';
-  helpFab.setAttribute('data-action', 'open-help-modal');
-  helpFab.setAttribute('aria-label', 'Pomoc i sterowanie [F1]');
-  helpFab.title = 'Pomoc i sterowanie [F1 / ?]';
-  helpFab.textContent = '?';
-  helpFab.addEventListener('click', () => {
-    if (modalUi.isHelpModalOpen()) {
-      modalUi.closeHelpModal();
-    } else if (!modalUi.hasOpenModal()) {
-      modalUi.showHelpModal('controls', () => refreshUi());
-    }
-    refreshUi();
-  });
-  document.body.appendChild(helpFab);
-
-  const highlightFab = document.createElement('button');
-  highlightFab.type = 'button';
-  highlightFab.className = 'ostrze-highlight-fab';
-  highlightFab.setAttribute('data-action', 'toggle-highlight-interactives');
-  highlightFab.setAttribute('aria-label', 'Podświetl obiekty i NPC [Alt]');
-  highlightFab.setAttribute('aria-pressed', 'false');
-  highlightFab.title = 'Podświetl interaktywne obiekty, skrzynie, zioła i NPC [Alt]';
-  highlightFab.textContent = '✦';
-  highlightFab.addEventListener('click', () => {
-    if (engine.combatState.active || modalUi.hasOpenModal()) return;
-    ostrzeAudio.playUiClick();
-    sceneView.isHighlightPinned = !sceneView.isHighlightPinned;
-    refreshUi();
-  });
-  document.body.appendChild(highlightFab);
-
-  const recenterFab = document.createElement('button');
-  recenterFab.type = 'button';
-  recenterFab.className = 'ostrze-recenter-fab';
-  recenterFab.setAttribute('data-action', 'recenter-camera');
-  recenterFab.setAttribute('aria-label', 'Wycentruj kamerę na bohaterze [F]');
-  recenterFab.title = 'Wycentruj kamerę na bohaterze [F / Home]';
-  recenterFab.textContent = '⌖';
-  recenterFab.addEventListener('click', () => {
-    if (modalUi.hasOpenModal()) return;
-    ostrzeAudio.playUiClick();
-    sceneView.centerCameraOnPlayer();
-  });
-  document.body.appendChild(recenterFab);
-
-  const fullscreenFab = document.createElement('button');
-  fullscreenFab.type = 'button';
-  fullscreenFab.className = 'ostrze-fullscreen-fab';
-  fullscreenFab.setAttribute('data-action', 'toggle-fullscreen');
-  fullscreenFab.setAttribute('aria-label', 'Pełny ekran');
-  fullscreenFab.setAttribute('aria-pressed', 'false');
-  fullscreenFab.title = 'Przełącz pełny ekran (ukrywa pasek przeglądarki na telefonie)';
-  fullscreenFab.textContent = '⛶';
-  fullscreenFab.addEventListener('click', () => {
-    ostrzeAudio.playUiClick();
-    if (document.fullscreenElement) {
-      void document.exitFullscreen?.().catch(() => {});
-    } else {
-      void document.documentElement.requestFullscreen?.().catch(() => {});
-    }
-  });
-  document.addEventListener('fullscreenchange', () => {
-    const isFs = Boolean(document.fullscreenElement);
-    fullscreenFab.classList.toggle('is-active', isFs);
-    fullscreenFab.setAttribute('aria-pressed', isFs ? 'true' : 'false');
-  });
-  document.body.appendChild(fullscreenFab);
-
-  const attackFab = document.createElement('button');
-  attackFab.type = 'button';
-  attackFab.className = 'ostrze-attack-fab';
-  attackFab.setAttribute('data-action', 'toggle-attack-mode');
-  attackFab.setAttribute('aria-label', 'Tryb ataku z eksploracji [A]');
-  attackFab.title = 'Inicjuj walkę z zaskoczenia [A] lub kliknij PPM na wroga';
-  attackFab.textContent = '⚔️ Atakuj [A]';
-  attackFab.addEventListener('click', () => {
-    if (engine.combatState.active || modalUi.hasOpenModal()) return;
-    sceneView.explorationAttackMode = !sceneView.explorationAttackMode;
-    refreshUi();
-  });
-  document.body.appendChild(attackFab);
-
-  // Dedicated Mobile Touch Shell (clean 2-corner exploration HUD + slide-over ☰ Menu Drawer)
-  let isMobileDrawerOpen = false;
-  const mobileShell = document.createElement('div');
-  mobileShell.className = 'ostrze-mobile-shell';
-  mobileShell.innerHTML = `
-    <button type="button" class="ostrze-mobile-status-pill" data-action="mobile-open-char" aria-label="Karta postaci">
-      <span class="ostrze-mobile-hp-bar"><span class="ostrze-mobile-hp-fill"></span><span class="ostrze-mobile-hp-text"></span></span>
-      <span class="ostrze-mobile-loc-name"></span>
-    </button>
-    <div class="ostrze-mobile-top-right">
-      <button type="button" class="ostrze-mobile-menu-btn" data-action="toggle-mobile-drawer" aria-expanded="false" aria-label="Menu gry">☰</button>
-    </div>
-  `;
-  document.body.appendChild(mobileShell);
-
-  const mobileThumbCluster = document.createElement('div');
-  mobileThumbCluster.className = 'ostrze-mobile-thumb-cluster';
-  mobileThumbCluster.setAttribute('role', 'toolbar');
-  mobileThumbCluster.setAttribute('aria-label', 'Szybkie akcje dotykowe');
-  mobileThumbCluster.innerHTML = `
-    <button type="button" class="ostrze-mobile-thumb-btn" data-mobile-thumb-action="highlight" aria-label="Podświetl etykiety" aria-pressed="false" title="Podświetl etykiety [Alt]">✦</button>
-    <button type="button" class="ostrze-mobile-thumb-btn" data-mobile-thumb-action="stealth" aria-label="Skradanie" aria-pressed="false" title="Skradanie [C]">👁️</button>
-    <button type="button" class="ostrze-mobile-thumb-btn" data-mobile-thumb-action="recenter" aria-label="Wycentruj kamerę" title="Wycentruj kamerę">⌖</button>
-  `;
-  document.body.appendChild(mobileThumbCluster);
-
-  mobileThumbCluster.querySelectorAll<HTMLButtonElement>('[data-mobile-thumb-action]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (modalUi.hasOpenModal() || engine.combatState.active) return;
-      const act = btn.dataset.mobileThumbAction;
-      ostrzeAudio.playUiClick();
-      if (act === 'highlight') {
-        sceneView.isHighlightPinned = !sceneView.isHighlightPinned;
-      } else if (act === 'stealth') {
-        engine.isStealthActive = !engine.isStealthActive;
-      } else if (act === 'recenter') {
-        sceneView.centerCameraOnPlayer();
-      }
-      refreshUi();
-    });
-  });
-
-  const mobileDrawerBackdrop = document.createElement('div');
-  mobileDrawerBackdrop.className = 'ostrze-mobile-drawer-backdrop';
-  mobileDrawerBackdrop.style.display = 'none';
-  mobileDrawerBackdrop.innerHTML = `
-    <aside class="ostrze-mobile-drawer" role="dialog" aria-label="Menu mobilne">
-      <div class="ostrze-mobile-drawer-head">
-        <span class="ostrze-mobile-drawer-title">Menu Ostrza</span>
-        <button type="button" class="ostrze-mobile-drawer-close" data-mobile-drawer-action="close" aria-label="Zamknij menu">✕</button>
-      </div>
-      <div class="ostrze-mobile-drawer-section-label">Rozgrywka</div>
-      <div class="ostrze-mobile-drawer-grid">
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="char">📜 Postać</button>
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="gear">🎒 Ekwipunek</button>
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="map">🗺️ Mapa</button>
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="camp">🔥 Obóz</button>
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="stealth">👁️ Skradanie</button>
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="chronicle">▤ Kronika</button>
-      </div>
-      <div class="ostrze-mobile-drawer-section-label">Kamera i Widok</div>
-      <div class="ostrze-mobile-drawer-grid">
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="highlight">✦ Etykiety</button>
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="recenter">⌖ Centruj</button>
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="rot-ccw">⟲ Obróć -90°</button>
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="rot-cw">⟳ Obróć +90°</button>
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="fullscreen">⛶ Pełny ekran</button>
-      </div>
-      <div class="ostrze-mobile-drawer-section-label">System</div>
-      <div class="ostrze-mobile-drawer-grid">
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="pause">⏸️ Pauza / Zapis</button>
-        <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="help">❓ Pomoc</button>
-      </div>
-    </aside>
-  `;
-  document.body.appendChild(mobileDrawerBackdrop);
-
-  const openMobileCharSheet = (initialTab?: 'stats' | 'gear'): void => {
-    openCharacterSheetModal(initialTab);
-  };
-
-  const setMobileDrawerOpen = (open: boolean): void => {
-    isMobileDrawerOpen = open;
-    mobileDrawerBackdrop.style.display = open ? 'flex' : 'none';
-    const menuBtn = mobileShell.querySelector<HTMLButtonElement>('[data-action="toggle-mobile-drawer"]');
-    if (menuBtn) {
-      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-  };
-
-  mobileShell.querySelector('[data-action="mobile-open-char"]')?.addEventListener('click', () => {
-    if (modalUi.hasOpenModal()) return;
-    ostrzeAudio.playUiClick();
-    setMobileDrawerOpen(false);
-    openMobileCharSheet('stats');
-  });
-
-  mobileShell.querySelector('[data-action="toggle-mobile-drawer"]')?.addEventListener('click', () => {
-    if (modalUi.hasOpenModal()) return;
-    ostrzeAudio.playUiClick();
-    setMobileDrawerOpen(!isMobileDrawerOpen);
-    refreshUi();
-  });
-
-  mobileDrawerBackdrop.addEventListener('click', (e) => {
-    if (e.target === mobileDrawerBackdrop) {
-      setMobileDrawerOpen(false);
-    }
-  });
-
-  mobileDrawerBackdrop.querySelectorAll<HTMLButtonElement>('[data-mobile-drawer-action]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const act = btn.dataset.mobileDrawerAction;
-      ostrzeAudio.playUiClick();
-      if (act === 'close') {
-        setMobileDrawerOpen(false);
-      } else if (act === 'char') {
-        setMobileDrawerOpen(false);
-        openMobileCharSheet('stats');
-      } else if (act === 'gear') {
-        setMobileDrawerOpen(false);
-        openMobileCharSheet('gear');
-      } else if (act === 'map') {
-        setMobileDrawerOpen(false);
-        openWorldMapOrTravel();
-      } else if (act === 'camp') {
-        setMobileDrawerOpen(false);
-        openCampfirePanel();
-      } else if (act === 'stealth') {
-        engine.isStealthActive = !engine.isStealthActive;
-        setMobileDrawerOpen(false);
-        refreshUi();
-      } else if (act === 'chronicle') {
-        setMobileDrawerOpen(false);
-        hud.toggleChronicleExpanded();
-      } else if (act === 'highlight') {
-        sceneView.isHighlightPinned = !sceneView.isHighlightPinned;
-        refreshUi();
-      } else if (act === 'recenter') {
-        sceneView.centerCameraOnPlayer();
-        setMobileDrawerOpen(false);
-      } else if (act === 'rot-ccw') {
-        sceneView.rotateCamera(-1);
-        refreshUi();
-      } else if (act === 'rot-cw') {
-        sceneView.rotateCamera(1);
-        refreshUi();
-      } else if (act === 'fullscreen') {
-        if (document.fullscreenElement) {
-          void document.exitFullscreen?.().catch(() => {});
-        } else {
-          void document.documentElement.requestFullscreen?.().catch(() => {});
-        }
-        setMobileDrawerOpen(false);
-      } else if (act === 'pause') {
-        setMobileDrawerOpen(false);
-        openPauseMenu();
-      } else if (act === 'help') {
-        setMobileDrawerOpen(false);
-        modalUi.showHelpModal('controls', () => refreshUi());
-      }
-    });
+  const floatingControls = new FloatingControlsController({
+    engine,
+    sceneView,
+    modalUi,
+    state: prologue.state,
+    hudRoot,
+    isShowcase3DMode,
+    onRefreshUi: refreshUi,
+    onOpenCharacterSheet: (tab) => openCharacterSheetModal(tab),
+    onOpenWorldMap: openWorldMapOrTravel,
+    onOpenCampfire: openCampfirePanel,
+    onOpenPauseMenu: openPauseMenu,
+    onToggleChronicle: () => hud.toggleChronicleExpanded()
   });
 
   syncHelpFabAndTips = () => {
-    // Keep hero-card character sheet shortcut label consistent with Ostrze [K] tips
-    hudRoot.querySelectorAll<HTMLButtonElement>('.hero-card button').forEach((btn) => {
-      if (btn.textContent && btn.textContent.includes('Postać [I]')) {
-        btn.textContent = btn.textContent.replace('Postać [I]', 'Postać [K]');
-      }
-    });
-
-    const isPureShowcase = isShowcase3DMode && engine.activeCustomSceneId === MODEL_SHOWCASE_SCENE_ID;
-    const hideFab = isPureShowcase || engine.combatState.active || modalUi.hasOpenModal();
-    helpFab.style.display = hideFab ? 'none' : 'inline-flex';
-    highlightFab.style.display = hideFab ? 'none' : 'inline-flex';
-    highlightFab.classList.toggle('is-active', sceneView.isHighlightPinned);
-    highlightFab.setAttribute('aria-pressed', sceneView.isHighlightPinned ? 'true' : 'false');
-    recenterFab.style.display = isPureShowcase || modalUi.hasOpenModal() ? 'none' : 'inline-flex';
-    const canFullscreen = Boolean(document.fullscreenEnabled && document.documentElement.requestFullscreen);
-    fullscreenFab.style.display = !hideFab && canFullscreen ? 'inline-flex' : 'none';
-    const isFs = Boolean(document.fullscreenElement);
-    fullscreenFab.classList.toggle('is-active', isFs);
-    fullscreenFab.setAttribute('aria-pressed', isFs ? 'true' : 'false');
-    const hasLivingHostile = engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive);
-    if (hideFab || !hasLivingHostile) {
-      sceneView.explorationAttackMode = false;
-    }
-    attackFab.style.display = !hideFab && hasLivingHostile ? 'inline-flex' : 'none';
-    attackFab.classList.toggle('is-active', sceneView.explorationAttackMode);
-    document.body.classList.toggle('ostrze-attack-cursor', sceneView.explorationAttackMode);
-
-    // Sync dedicated Mobile Touch Shell status pill & drawer button active states
-    if (modalUi.hasOpenModal() && isMobileDrawerOpen) {
-      setMobileDrawerOpen(false);
-    }
-    mobileShell.classList.toggle('is-hidden', hideFab);
-    mobileThumbCluster.classList.toggle('is-hidden', hideFab);
-    const thumbHighlightBtn = mobileThumbCluster.querySelector<HTMLButtonElement>('[data-mobile-thumb-action="highlight"]');
-    if (thumbHighlightBtn) {
-      thumbHighlightBtn.classList.toggle('is-active', sceneView.isHighlightPinned);
-      thumbHighlightBtn.setAttribute('aria-pressed', sceneView.isHighlightPinned ? 'true' : 'false');
-    }
-    const thumbStealthBtn = mobileThumbCluster.querySelector<HTMLButtonElement>('[data-mobile-thumb-action="stealth"]');
-    if (thumbStealthBtn) {
-      thumbStealthBtn.classList.toggle('is-active', engine.isStealthActive);
-      thumbStealthBtn.setAttribute('aria-pressed', engine.isStealthActive ? 'true' : 'false');
-    }
-    const hpCur = engine.player.combat?.hp ?? 0;
-    const hpMax = Math.max(1, engine.player.combat?.maxHp ?? 1);
-    const hpPct = Math.max(0, Math.min(100, Math.round((hpCur / hpMax) * 100)));
-    const hpFillEl = mobileShell.querySelector<HTMLElement>('.ostrze-mobile-hp-fill');
-    const hpTextEl = mobileShell.querySelector<HTMLElement>('.ostrze-mobile-hp-text');
-    const locNameEl = mobileShell.querySelector<HTMLElement>('.ostrze-mobile-loc-name');
-    const menuBtnEl = mobileShell.querySelector<HTMLButtonElement>('[data-action="toggle-mobile-drawer"]');
-    if (hpFillEl) hpFillEl.style.width = `${hpPct}%`;
-    if (hpTextEl) hpTextEl.textContent = `${hpCur}/${hpMax}`;
-    if (locNameEl) locNameEl.textContent = engine.map.name;
-    const chMeta = prologue.state.character;
-    const pendingLvlPts = chMeta
-      ? chMeta.freeAttributePoints + chMeta.freeSkillPoints + chMeta.freePerkPicks
-      : 0;
-    if (menuBtnEl) {
-      menuBtnEl.classList.toggle('has-badge', pendingLvlPts > 0);
-      menuBtnEl.dataset.badge = pendingLvlPts > 0 ? `+${pendingLvlPts}` : '';
-    }
-    mobileDrawerBackdrop
-      .querySelector<HTMLButtonElement>('[data-mobile-drawer-action="highlight"]')
-      ?.classList.toggle('is-active', sceneView.isHighlightPinned);
-    mobileDrawerBackdrop
-      .querySelector<HTMLButtonElement>('[data-mobile-drawer-action="stealth"]')
-      ?.classList.toggle('is-active', engine.isStealthActive);
-    mobileDrawerBackdrop
-      .querySelector<HTMLButtonElement>('[data-mobile-drawer-action="fullscreen"]')
-      ?.classList.toggle('is-active', Boolean(document.fullscreenElement));
+    const { pendingLvlPts, isPureShowcase } = floatingControls.sync();
 
     const hasLootedItems = prologue.state.inventory.items.some((item) => item.qty > 0);
     onboarding.sync({
@@ -1578,224 +947,32 @@ async function bootstrapOstrze(): Promise<void> {
     }
   };
 
-  const launchTimedPowerStrike = (): boolean => {
-    if (
-      !engine.combatState.active ||
-      modalUi.hasOpenModal() ||
-      combatFeelOverlay.isTimedStrikeActive() ||
-      engine.isSequentialEnemyTurnActive ||
-      engine.isCombatAnimationLocked() ||
-      engine.combatState.activeTurnActorId !== engine.player.id
-    ) {
-      return false;
-    }
-    const livingEnemies = engine.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
-    const targetId = engine.combatState.selectedTargetId ?? livingEnemies[0]?.id ?? null;
-    const target = livingEnemies.find((e) => e.id === targetId) ?? null;
-    if (!target || !engine.player.combat) return false;
-    const snap = engine.getActorCombatant(engine.player);
-    const powerApCost = snap.derived.weaponProfile.baseApCost + 1;
-    const dist = Math.hypot(target.tileX - engine.player.tileX, target.tileY - engine.player.tileY);
-    if (engine.player.combat.ap < powerApCost || dist > snap.derived.weaponProfile.maxRange + 0.45) {
-      return false;
-    }
-    engine.combatState.selectedTargetId = target.id;
-    engine.combatState.selectedAttackMode = 'power';
-    return combatFeelOverlay.startTimedStrike('Silny Cios', (grade) => {
-      if (!engine.combatState.active) {
-        engine.setPendingTimedStrikeGrade('none');
-        return;
-      }
-      engine.setPendingTimedStrikeGrade(grade);
-      engine.combatState.selectedAttackMode = 'power';
-      try {
-        engine.commandAttackEnemy(target.id);
-      } finally {
-        engine.setPendingTimedStrikeGrade('none');
-      }
-      refreshUi();
-    });
-  };
-
-  const launchTimedManeuver = (targetId?: string): void => {
-    if (
-      !engine.combatState.active ||
-      modalUi.hasOpenModal() ||
-      combatFeelOverlay.isTimedStrikeActive() ||
-      engine.isSequentialEnemyTurnActive ||
-      engine.isCombatAnimationLocked() ||
-      engine.combatState.activeTurnActorId !== engine.player.id
-    ) {
-      return;
-    }
-    const st = engine.getWeaponManeuverState(targetId);
-    if (!st.canUse) {
-      modalUi.showToast(st.reason ?? 'Manewr niedostępny', 'info');
-      return;
-    }
-    combatFeelOverlay.startTimedStrike(st.maneuver.name, (grade) => {
-      if (!engine.combatState.active) return;
-      engine.setPendingTimedStrikeGrade(grade);
-      const res = engine.performPlayerWeaponManeuver(targetId);
-      if (res.ok) {
-        ostrzeAudio.playManeuverSfx();
-        refreshUi();
-      } else {
-        modalUi.showToast(res.message, 'info');
-      }
-    });
-  };
+  const keyboardShortcuts = new KeyboardShortcutsController({
+    engine,
+    sceneView,
+    modalUi,
+    combatFeelOverlay,
+    combatTargetOverlay,
+    state: prologue.state,
+    hudRoot,
+    isDevMode,
+    isShowcase3DMode,
+    onRefreshUi: refreshUi,
+    onOpenCharacterSheet: (tab) => openCharacterSheetModal(tab),
+    onOpenWorldMap: openWorldMapOrTravel,
+    onSetShowcaseHeroModel: setShowcaseHeroModel
+  });
 
   combatTargetOverlay.onRequestManeuver = (targetId) => {
-    launchTimedManeuver(targetId);
+    keyboardShortcuts.launchTimedManeuver(targetId);
   };
   combatTargetOverlay.onUiMutated = () => {
     refreshUi();
   };
 
-  // Capture-phase hook for [2] Silny Cios & HUD power-strike button -> Timed Strike bar
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.ctrlKey || e.altKey || e.metaKey) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === '2' && engine.combatState.active && !modalUi.hasOpenModal()) {
-        if (launchTimedPowerStrike()) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-        }
-      }
-    },
-    { capture: true }
-  );
-
-  hudRoot.addEventListener(
-    'click',
-    (e) => {
-      const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>('.quick-strike-card.strike-power');
-      if (!btn || btn.classList.contains('disabled')) return;
-      if (launchTimedPowerStrike()) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-    },
-    { capture: true }
-  );
-
-  window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.altKey || e.metaKey) return;
-    const tag = (e.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    const key = e.key.toLowerCase();
-
-    if (engine.activeCustomSceneId === MODEL_SHOWCASE_SCENE_ID && !modalUi.hasOpenModal()) {
-      if (key === '1') {
-        e.preventDefault();
-        setShowcaseHeroModel('sword');
-        return;
-      }
-      if (key === '2') {
-        e.preventDefault();
-        setShowcaseHeroModel('spear');
-        return;
-      }
-      if (isShowcase3DMode) {
-        return;
-      }
-    }
-
-    if (e.key === 'F1' || e.key === '?') {
-      e.preventDefault();
-      if (modalUi.isHelpModalOpen()) {
-        modalUi.closeHelpModal();
-      } else if (!modalUi.hasOpenModal()) {
-        modalUi.showHelpModal('controls', () => refreshUi());
-      }
-      refreshUi();
-      return;
-    }
-
-    if (e.key === 'Tab' && engine.combatState.active && !modalUi.hasOpenModal()) {
-      e.preventDefault();
-      combatTargetOverlay.cycleTarget();
-      refreshUi();
-      return;
-    }
-
-    if (key === 'r' && engine.combatState.active && !modalUi.hasOpenModal()) {
-      e.preventDefault();
-      launchTimedManeuver();
-      return;
-    }
-
-    if (key === 'a') {
-      if (engine.combatState.active || modalUi.hasOpenModal()) return;
-      const hasLivingHostile = engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive);
-      if (!hasLivingHostile) return;
-      e.preventDefault();
-      sceneView.explorationAttackMode = !sceneView.explorationAttackMode;
-      refreshUi();
-      return;
-    }
-
-    const charSheetHotkeyTabs: Record<string, 'stats' | 'gear' | 'bestiary' | 'journal'> = {
-      k: 'stats',
-      i: 'gear',
-      b: 'bestiary',
-      j: 'journal'
-    };
-    if (key in charSheetHotkeyTabs) {
-      if (!prologue.state.character || (modalUi.hasOpenModal() && !modalUi.isCharacterSheetOpen())) return;
-      e.preventDefault();
-      openCharacterSheetModal(charSheetHotkeyTabs[key]);
-      return;
-    }
-
-    if (key === 'm') {
-      if (modalUi.isTravelModalOpen()) {
-        e.preventDefault();
-        modalUi.closeTravelModal();
-        refreshUi();
-        return;
-      }
-      if (engine.combatState.active || modalUi.hasOpenModal()) return;
-      if (!prologue.state.character && !isDevMode) return;
-      e.preventDefault();
-      openWorldMapOrTravel();
-    }
-  });
-
   if (isDevMode) {
-    const devPhBar = document.createElement('div');
-    devPhBar.className = 'ostrze-dev-phenomenon-bar';
-    const label = document.createElement('span');
-    label.className = 'ostrze-dev-phenomenon-label';
-    label.textContent = 'DEV Zjawisko:';
-    const select = document.createElement('select');
-    select.className = 'ostrze-dev-phenomenon-select';
-    select.setAttribute('data-action', 'dev-phenomenon-select');
-    const noneOpt = document.createElement('option');
-    noneOpt.value = '';
-    noneOpt.textContent = 'Brak (czysta pogoda)';
-    select.appendChild(noneOpt);
-    for (const ph of ORIGIN_DATA.phenomena) {
-      const opt = document.createElement('option');
-      opt.value = ph.id;
-      opt.textContent = ph.name;
-      select.appendChild(opt);
-    }
-    select.addEventListener('change', () => {
-      const val = select.value || null;
-      prologue.state.world.activePhenomenon = val;
-      prologue.state.vars.phenomenon_hours_left = val ? 4 : 0;
-      syncWorldLighting(prologue.state, prologue.data, engine);
-      refreshUi();
-    });
-    devPhBar.appendChild(label);
-    devPhBar.appendChild(select);
-    document.body.appendChild(devPhBar);
-    devPhenomenonSelect = select;
+    devShowcaseController.mountDevPhenomenonBar();
+    devPhenomenonSelect = devShowcaseController.getDevPhenomenonSelect();
   }
 
   if (startPhenomenon && ORIGIN_DATA.phenomena.some((p) => p.id === startPhenomenon)) {
@@ -1883,124 +1060,14 @@ async function bootstrapOstrze(): Promise<void> {
     window.requestAnimationFrame(tickCinematicBackdrop);
   }
 
-  // Surface-aware footsteps & proximity environmental audio (campfire crackle, nocturnal accents)
-  let lastFootstepTileX = engine.player.tileX;
-  let lastFootstepTileY = engine.player.tileY;
-  let lastFootstepMapId = engine.map.id;
-  window.setInterval(() => {
-    if ((typeof document !== 'undefined' && document.hidden) || modalUi.hasOpenModal()) return;
-    if (engine.map.id !== lastFootstepMapId) {
-      lastFootstepMapId = engine.map.id;
-      lastFootstepTileX = engine.player.tileX;
-      lastFootstepTileY = engine.player.tileY;
-      return;
-    }
-    if (engine.player.tileX !== lastFootstepTileX || engine.player.tileY !== lastFootstepTileY) {
-      lastFootstepTileX = engine.player.tileX;
-      lastFootstepTileY = engine.player.tileY;
-      const tile = engine.map.tiles[engine.player.tileY]?.[engine.player.tileX];
-      if (tile) {
-        ostrzeAudio.playFootstep(tile.terrain, engine.isStealthActive);
-      }
-    }
-  }, 240);
-
-  window.setInterval(() => {
-    if (
-      (typeof document !== 'undefined' && document.hidden) ||
-      modalUi.hasOpenModal() ||
-      ostrzeAudio.getMuted()
-    ) {
-      return;
-    }
-    // Proximity campfire crackle (<= 4.5 tiles from an active campfire)
-    let bestCampfireDist = Infinity;
-    for (const p of engine.map.props) {
-      if (p.kind === 'campfire' && p.isOpen) {
-        const d = Math.hypot(engine.player.x - (p.x + 0.5), engine.player.y - (p.y + 0.5));
-        if (d < bestCampfireDist) bestCampfireDist = d;
-      }
-    }
-    if (bestCampfireDist <= 4.5) {
-      ostrzeAudio.playCampfireCrackle(1 - bestCampfireDist / 4.8);
-    }
-
-    // Subtle nocturnal outdoor accents (owl / crickets) during dusk & night outside combat
-    if (!engine.combatState.active && isOutdoorMap(engine.map)) {
-      const tod = getWorldAtmosphere(prologue.state, prologue.data).timeOfDay;
-      if ((tod === 'noc' || tod === 'zmierzch') && Math.random() < 0.16) {
-        ostrzeAudio.playNocturnalAccent(Math.random() < 0.35 ? 'owl' : 'crickets');
-      }
-      // Spatial hub life & craft accents (blacksmith anvil, tavern warmth, whetstone)
-      if (Math.random() < 0.28) {
-        const accent = pickHubSpatialAccent({
-          sceneId: engine.activeCustomSceneId,
-          playerX: engine.player.x,
-          playerY: engine.player.y,
-          npcs: engine.npcs,
-          timeOfDayId: tod
-        });
-        if (accent) {
-          ostrzeAudio.playHubAmbientAccent(accent.kind, accent.proximity01);
-        }
-      }
-    }
-  }, 1900);
-
-  // Day/night & weather-aware living routines for non-hostile NPCs in safe hubs
-  const hubRoutineState = createHubRoutineState();
-  let hubRoutineTickIndex = 0;
-  window.setInterval(() => {
-    if (
-      isDevMode ||
-      !prologue.state.character ||
-      (typeof document !== 'undefined' && document.hidden)
-    ) {
-      return;
-    }
-    hubRoutineTickIndex += 1;
-    const atmosphere = getWorldAtmosphere(prologue.state, prologue.data);
-    tickHubNpcRoutines(hubRoutineState, {
-      sceneId: engine.activeCustomSceneId,
-      playerX: engine.player.x,
-      playerY: engine.player.y,
-      npcs: engine.npcs,
-      mapWidth: engine.map.width,
-      mapHeight: engine.map.height,
-      props: engine.map.props,
-      isTileWalkable: (x, y, actorId) => engine.isTileWalkable(x, y, actorId),
-      getElevation: (x, y) => engine.map.tiles[y]?.[x]?.z ?? 0,
-      combatActive: engine.combatState.active,
-      modalOpen: modalUi.hasOpenModal(),
-      timeOfDayId: atmosphere.timeOfDay,
-      phenomenonId: atmosphere.phenomenonId,
-      tickIndex: hubRoutineTickIndex
-    });
-  }, 3400);
-
-  // Drakensang-style ambient hub barks (Brzezina, Wilczy Bród, Osada Głuszec)
-  let lastAmbientNpcId: string | null = null;
-  let lastAmbientLine: string | null = null;
-  window.setInterval(() => {
-    if (isDevMode || !prologue.state.character) return;
-    const atmosphere = getWorldAtmosphere(prologue.state, prologue.data);
-    const triggered = tryTriggerAmbientBark({
-      sceneId: engine.activeCustomSceneId,
-      playerX: engine.player.tileX,
-      playerY: engine.player.tileY,
-      npcs: engine.npcs,
-      combatActive: engine.combatState.active,
-      modalOpen: modalUi.hasOpenModal(),
-      timeOfDayId: atmosphere.timeOfDay,
-      phenomenonId: atmosphere.phenomenonId,
-      lastNpcId: lastAmbientNpcId,
-      lastLine: lastAmbientLine
-    });
-    if (triggered) {
-      lastAmbientNpcId = triggered.npcId;
-      lastAmbientLine = triggered.text;
-    }
-  }, 7800);
+  const ambientWorldLoop = new AmbientWorldLoop({
+    engine,
+    state: prologue.state,
+    data: prologue.data,
+    isDevMode,
+    hasOpenModal: () => modalUi.hasOpenModal()
+  });
+  ambientWorldLoop.start();
 
   refreshUi();
   if (!isDevMode) {

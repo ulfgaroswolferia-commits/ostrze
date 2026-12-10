@@ -1,0 +1,168 @@
+import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
+import type { ChapterPreloader } from '../scenes/chapterPreloader';
+import { getChapterDescriptor, type IChapterDirector } from '../scenes/chapterRegistry';
+import type { PrologueDirector, ProloguePhase } from '../scenes/PrologueDirector';
+import {
+  exportSaveKey,
+  hasOstrzeSave,
+  hasOstrzeSaveForKey,
+  importSaveKey,
+  loadOstrzeGame,
+  OSTRZE_DEV_SAVE_KEY,
+  saveOstrzeGame,
+  type ChapterId,
+  type OstrzeSavePayload
+} from '../state/saveManager';
+import type { LoadingCurtainView } from '../ui/loadingCurtainView';
+import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
+
+export interface SaveLoadControllerDeps {
+  engine: OstrzeEngineState;
+  prologue: PrologueDirector;
+  modalUi: OstrzeModalUi;
+  loadingCurtain: LoadingCurtainView;
+  chapterPreloader: ChapterPreloader;
+  directorCache: Partial<Record<ChapterId, IChapterDirector>>;
+  isDevMode: boolean;
+  getActiveChapter: () => ChapterId;
+  setActiveChapter: (chapter: ChapterId) => void;
+  ensureChapterDirector: (chapterId: ChapterId) => Promise<IChapterDirector>;
+  refreshUi: () => void;
+  refreshActiveChapterUi: () => void;
+}
+
+/**
+ * Encapsulates save/load snapshots, save-key import/export, and atomic chapter restoration.
+ */
+export class SaveLoadController {
+  private readonly deps: SaveLoadControllerDeps;
+  private readonly activeSaveKey: string | undefined;
+
+  constructor(deps: SaveLoadControllerDeps) {
+    this.deps = deps;
+    this.activeSaveKey = deps.isDevMode ? OSTRZE_DEV_SAVE_KEY : undefined;
+  }
+
+  public hasAvailableSave(): boolean {
+    return hasOstrzeSave() || (this.deps.isDevMode && hasOstrzeSaveForKey(OSTRZE_DEV_SAVE_KEY));
+  }
+
+  public buildCurrentSaveSnapshot() {
+    const { prologue, engine, getActiveChapter } = this.deps;
+    const activeChapter = getActiveChapter();
+    prologue.state.rngState = prologue.rng.getState();
+    const fallbackScene = getChapterDescriptor(activeChapter).defaultSceneId;
+    return {
+      chapter: activeChapter,
+      sceneId: engine.activeCustomSceneId ?? fallbackScene,
+      prologueStep: activeChapter === 'prologue' ? prologue.phase : undefined,
+      state: prologue.state
+    };
+  }
+
+  public performSave(silent = false): void {
+    const ok = saveOstrzeGame(this.buildCurrentSaveSnapshot(), this.activeSaveKey);
+    if (!silent) {
+      this.deps.modalUi.showToast(
+        ok ? 'Gra zapisana.' : 'Nie udało się zapisać gry.',
+        ok ? 'success' : 'info'
+      );
+    }
+    this.deps.refreshActiveChapterUi();
+  }
+
+  public async applyLoadedPayload(loaded: OstrzeSavePayload): Promise<boolean> {
+    const {
+      loadingCurtain,
+      ensureChapterDirector,
+      prologue,
+      modalUi,
+      directorCache,
+      setActiveChapter,
+      refreshUi,
+      isDevMode,
+      chapterPreloader
+    } = this.deps;
+
+    try {
+      return await loadingCurtain.runWithTransition(
+        {
+          title: getChapterDescriptor(loaded.chapter).devLabel,
+          subtitle: 'Wczytywanie zapisu kroniki…',
+          progress: 34,
+          mode: 'chapter'
+        },
+        async (updateProgress) => {
+          // Load lazy chapter module BEFORE mutating live game state so failures stay atomic.
+          const targetDirector = await ensureChapterDirector(loaded.chapter);
+          updateProgress(80, 'Odtwarzanie stanu świata…');
+          const clonedState = JSON.parse(JSON.stringify(loaded.state)) as typeof prologue.state;
+          Object.assign(prologue.state, clonedState);
+          prologue.rng.setState(clonedState.rngState);
+          modalUi.resetShopStock();
+          for (const dir of Object.values(directorCache)) {
+            dir?.resetRuntimeState?.();
+          }
+          setActiveChapter(loaded.chapter);
+          if (loaded.chapter === 'prologue') {
+            prologue.restoreFromSave(
+              (loaded.prologueStep as ProloguePhase) ?? 'brzezina_gnieworad',
+              loaded.sceneId
+            );
+          } else {
+            targetDirector.restoreFromSave(loaded.sceneId);
+            refreshUi();
+          }
+          if (!isDevMode) chapterPreloader.scheduleNextAfter(loaded.chapter);
+          return true;
+        }
+      );
+    } catch (error) {
+      console.error('Failed to restore loaded save payload:', error);
+      modalUi.showToast('Nie udało się wczytać zapisu gry.', 'info');
+      return false;
+    }
+  }
+
+  public performLoad(): void {
+    const loaded = this.deps.isDevMode
+      ? loadOstrzeGame(OSTRZE_DEV_SAVE_KEY) ?? loadOstrzeGame()
+      : loadOstrzeGame();
+    if (!loaded) {
+      this.deps.modalUi.showToast('Brak prawidłowego zapisu gry.', 'info');
+      return;
+    }
+    void this.applyLoadedPayload(loaded).then((ok) => {
+      if (ok) {
+        this.deps.modalUi.showToast('Wczytano zapis gry.', 'success');
+      }
+    });
+  }
+
+  public openSaveKeyModal(onClosed?: () => void): void {
+    const currentKey = exportSaveKey(this.buildCurrentSaveSnapshot());
+    this.deps.modalUi.showSaveKeyModal(
+      currentKey,
+      (rawKey) => {
+        const parsed = importSaveKey(rawKey);
+        if (!parsed) return false;
+        saveOstrzeGame(
+          {
+            chapter: parsed.chapter,
+            sceneId: parsed.sceneId,
+            prologueStep: parsed.prologueStep,
+            state: parsed.state
+          },
+          this.activeSaveKey
+        );
+        void this.applyLoadedPayload(parsed).then((ok) => {
+          if (ok) {
+            this.deps.modalUi.showToast('Wczytano grę z klucza rozgrywki.', 'success');
+          }
+        });
+        return true;
+      },
+      onClosed
+    );
+  }
+}
