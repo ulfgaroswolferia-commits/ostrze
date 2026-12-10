@@ -7960,6 +7960,18 @@ button,
     max-width: none !important;
     max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
   }
+
+  .ostrze-help-card {
+    overflow: hidden !important;
+  }
+
+  .ostrze-help-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none !important;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 /* Phone Portrait: force single-column flow inside multi-column modals */

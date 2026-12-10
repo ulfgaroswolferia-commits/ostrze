@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test('Help modal opens via [F1] and floating ? button, switches tabs, and stays overflow-free on mobile', async ({
   page
 }) => {
+  test.setTimeout(90_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));

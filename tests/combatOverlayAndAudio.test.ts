@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OstrzeEngineState } from '../src/engine-bridge/OstrzeEngineState';
-import { getPixArtMeta } from '../src/game/assets/pixArt';
+import { loadPixArtMeta } from '../src/game/assets/pixArt';
 import { ostrzeAudio } from '../src/game/audio/ostrzeAudio';
 import { ORIGIN_DATA } from '../src/game/data/originData';
 import { createEmptyOstrzeState } from '../src/game/rules/character';
@@ -16,7 +16,7 @@ import { CombatTargetOverlay } from '../src/game/ui/combatTargetOverlay';
 import { escapeHtml } from '../src/game/ui/escapeHtml';
 
 describe('Combat Target Overlay Metadata (.pix enemy portraits, resistances & SFX classifier)', () => {
-  it('resolves 64x48 .pix portraits for all Prologue and Act 1 enemy types', () => {
+  it('resolves 64x48 .pix portraits for all Prologue and Act 1 enemy types', async () => {
     const cases: Array<[string, string, string]> = [
       ['npc_radogost', 'Instruktor Radogost', 'instruktor'],
       ['enemy_bandyta_1', 'Bandyta z Traktu', 'bandyta'],
@@ -31,7 +31,7 @@ describe('Combat Target Overlay Metadata (.pix enemy portraits, resistances & SF
     for (const [actorId, actorName, expectedPix] of cases) {
       const pixId = resolveEnemyPixArtId(actorId, actorName);
       expect(pixId, `Expected ${expectedPix} for ${actorId}`).toBe(expectedPix);
-      const meta = getPixArtMeta(pixId!);
+      const meta = await loadPixArtMeta(pixId!);
       expect(meta).not.toBeNull();
       expect(meta!.width).toBe(64);
       expect(meta!.height).toBe(48);

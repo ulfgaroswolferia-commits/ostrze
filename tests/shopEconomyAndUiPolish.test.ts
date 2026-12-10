@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getPixArtMeta } from '../src/game/assets/pixArt';
+import { loadPixArtMeta } from '../src/game/assets/pixArt';
 import { ORIGIN_DATA } from '../src/game/data/originData';
 import { createCharacter, createEmptyOstrzeState } from '../src/game/rules/character';
 import { classifyInventoryItem } from '../src/game/rules/inventoryFilter';
@@ -86,15 +86,15 @@ describe('Shop Economy (Buy/Sell, Price Modifiers, Protections) & Merchant .pix 
     expect(state.inventory.items.some((i) => i.id === 'sztylet')).toBe(false);
   });
 
-  it('resolves valid .pix art assets for shop merchants and the Welcome screen banner', () => {
+  it('resolves valid .pix art assets for shop merchants and the Welcome screen banner', async () => {
     for (const shopId of ['kramarz_szkolny', 'kramarz_brod', 'kupiec_drogi', 'rusznikarz_szkarad']) {
       const artId = getShopMerchantPortraitId(shopId);
-      const meta = getPixArtMeta(artId);
+      const meta = await loadPixArtMeta(artId);
       expect(meta, `Missing .pix art for shop ${shopId} -> ${artId}`).not.toBeNull();
       expect(meta!.dataUri.startsWith('data:image/svg+xml;utf8,')).toBe(true);
     }
 
-    const welcomeBanner = getPixArtMeta('wstep_gwiazdy');
+    const welcomeBanner = await loadPixArtMeta('wstep_gwiazdy');
     expect(welcomeBanner).not.toBeNull();
     expect(welcomeBanner!.width).toBe(96);
     expect(welcomeBanner!.height).toBe(48);

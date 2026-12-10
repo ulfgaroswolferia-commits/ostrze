@@ -565,12 +565,33 @@ async function bootstrapOstrze(): Promise<void> {
   engine.onSceneLoaded = (sceneId) => {
     const isMapChange = lastLoadedSceneId !== null && lastLoadedSceneId !== sceneId;
     lastLoadedSceneId = sceneId;
-    if (isMapChange && !isDevMode && !isDevTeleportInFlight && !loadingCurtain.isVisible()) {
-      const locMeta = OSTRZE_LOCATIONS.find((l) => l.id === sceneId);
-      loadingCurtain.pulseMapTransition(locMeta?.name ?? 'Szlak Ostrza', 'Podróż szlakiem…');
-    }
     baseOnSceneLoaded?.(sceneId);
     syncWorldLighting(prologue.state, prologue.data, engine);
+    if (isMapChange && !isDevMode && !isDevTeleportInFlight && !loadingCurtain.isVisible()) {
+      const locMeta = OSTRZE_LOCATIONS.find((l) => l.id === sceneId);
+      loadingCurtain.show({
+        title: locMeta?.name ?? 'Szlak Ostrza',
+        subtitle: 'Wczytywanie modeli 3D lokacji…',
+        progress: 35,
+        mode: 'travel'
+      });
+      void sceneView
+        .preloadMapEssential3DClips({
+          timeoutMs: 2500,
+          onProgress: (loaded, total) => {
+            const pct = 35 + Math.round((loaded / Math.max(1, total)) * 60);
+            loadingCurtain.setProgress(pct, 'Wczytywanie modeli 3D lokacji…');
+          }
+        })
+        .finally(() => {
+          loadingCurtain.hide(false);
+          sceneView.scheduleCombat3DWarmup();
+        });
+    } else if (isMapChange) {
+      void sceneView.preloadMapEssential3DClips({ timeoutMs: 2500 }).then(() => {
+        sceneView.scheduleCombat3DWarmup();
+      });
+    }
   };
 
   const directorCache: Partial<Record<ChapterId, IChapterDirector>> = {
@@ -1910,8 +1931,16 @@ async function bootstrapOstrze(): Promise<void> {
 
   refreshUi();
   if (!isDevMode) {
+    await sceneView.preloadMapEssential3DClips({
+      timeoutMs: 2500,
+      onProgress: (loaded, total) => {
+        const pct = 84 + Math.round((loaded / Math.max(1, total)) * 14);
+        loadingCurtain.setProgress(pct, 'Wczytywanie modeli 3D…');
+      }
+    });
     chapterPreloader.scheduleNextAfter(activeChapter);
   }
+  sceneView.scheduleCombat3DWarmup();
   } finally {
     loadingCurtain.hide(isDevMode);
   }

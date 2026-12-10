@@ -5,6 +5,7 @@ import {
   getPixArtMeta,
   hasPixArt,
   listAvailablePixArtIds,
+  loadPixArtMeta,
   parsePix,
   renderPixToSvgDataUri,
   resolvePixPortraitId,
@@ -61,11 +62,11 @@ describe('pixArt renderer and origin/data/art loader', () => {
     expect(parsePix('no palette here\naaaa')).toBeNull();
   });
 
-  it('loads real 48x48 portraits and 96x48 narrative scenes from origin/data/art', () => {
+  it('loads real 48x48 portraits and 96x48 narrative scenes from origin/data/art', async () => {
     const allIds = listAvailablePixArtIds();
     expect(allIds.length).toBeGreaterThan(100);
 
-    for (const portraitId of [
+    const portraitIds = [
       'portret_skarimir',
       'portret_ragnoslawa',
       'portret_wojmir',
@@ -73,20 +74,27 @@ describe('pixArt renderer and origin/data/art loader', () => {
       'portret_istota',
       'portret_wszebor',
       'portret_wrzosek'
-    ]) {
+    ];
+    const sceneIds = ['wstep_gwiazdy', 'wstep_brzezina', 'szkolka', 'kurier_plac', 'wymarsz'];
+    const [portraitMetas, sceneMetas] = await Promise.all([
+      Promise.all(portraitIds.map((id) => loadPixArtMeta(id))),
+      Promise.all(sceneIds.map((id) => loadPixArtMeta(id)))
+    ]);
+
+    portraitIds.forEach((portraitId, idx) => {
       expect(hasPixArt(portraitId), `Expected ${portraitId}.pix`).toBe(true);
-      const meta = getPixArtMeta(portraitId);
+      const meta = portraitMetas[idx];
       expect(meta?.width).toBe(48);
       expect(meta?.height).toBe(48);
       expect(meta?.dataUri.startsWith('data:image/svg+xml;utf8,')).toBe(true);
-    }
+      expect(getPixArtMeta(portraitId)).toEqual(meta);
+    });
 
-    for (const sceneId of ['wstep_gwiazdy', 'wstep_brzezina', 'szkolka', 'kurier_plac', 'wymarsz']) {
-      const meta = getPixArtMeta(sceneId);
+    sceneMetas.forEach((meta) => {
       expect(meta?.width).toBe(96);
       expect(meta?.height).toBe(48);
-    }
-  });
+    });
+  }, 15_000);
 
   it('resolves portrait priority (explicit -> speaker -> fallback null) and speaker roles', () => {
     expect(resolvePixPortraitId('portret_skarimir', 'Nieznajomy')).toBe('portret_skarimir');

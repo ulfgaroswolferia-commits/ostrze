@@ -147,56 +147,99 @@ export function renderPixToSvgDataUri(image: PixImage): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-// Eagerly bundle all .pix raw files from origin/data/art/ via Vite glob.
-const RAW_PIX_MODULES = import.meta.glob<string>('../../../origin/data/art/*.pix', {
+// Lazily map all legacy .pix raw files from origin/data/art/ via Vite glob (zero boot bundle cost).
+const RAW_PIX_LOADERS = import.meta.glob<string>('../../../origin/data/art/*.pix', {
   query: '?raw',
-  import: 'default',
-  eager: true
+  import: 'default'
 });
 
-const RAW_PIX_BY_ID: Record<string, string> = {};
-for (const [filePath, rawContent] of Object.entries(RAW_PIX_MODULES)) {
+const RAW_PIX_LOADER_BY_ID: Record<string, () => Promise<string>> = {};
+for (const [filePath, loader] of Object.entries(RAW_PIX_LOADERS)) {
   const fileName = filePath.split(/[\\/]/).pop() ?? '';
   const id = fileName.replace(/\.pix$/i, '');
   if (id) {
-    RAW_PIX_BY_ID[id] = rawContent;
+    RAW_PIX_LOADER_BY_ID[id] = loader;
   }
 }
 
 const META_CACHE = new Map<string, PixArtMeta | null>();
+const IN_FLIGHT_LOADS = new Map<string, Promise<PixArtMeta | null>>();
 
 export function listAvailablePixArtIds(): string[] {
-  return Object.keys(RAW_PIX_BY_ID).sort();
+  return Object.keys(RAW_PIX_LOADER_BY_ID).sort();
 }
 
 export function hasPixArt(artId: string | undefined): boolean {
   if (!artId) return false;
-  return Object.hasOwn(RAW_PIX_BY_ID, artId);
+  return Object.hasOwn(RAW_PIX_LOADER_BY_ID, artId);
 }
 
+/**
+ * Lazily loads, parses, and caches a `.pix` asset on demand.
+ */
+export async function loadPixArtMeta(artId: string | undefined): Promise<PixArtMeta | null> {
+  if (!artId) return null;
+  if (META_CACHE.has(artId)) {
+    return META_CACHE.get(artId) ?? null;
+  }
+  const existing = IN_FLIGHT_LOADS.get(artId);
+  if (existing) return existing;
+
+  const loader = RAW_PIX_LOADER_BY_ID[artId];
+  if (!loader) {
+    META_CACHE.set(artId, null);
+    return null;
+  }
+
+  const promise = loader()
+    .then((raw) => {
+      const parsed = parsePix(raw);
+      if (!parsed) {
+        META_CACHE.set(artId, null);
+        return null;
+      }
+      const meta: PixArtMeta = {
+        id: artId,
+        width: parsed.width,
+        height: parsed.height,
+        dataUri: renderPixToSvgDataUri(parsed)
+      };
+      META_CACHE.set(artId, meta);
+      return meta;
+    })
+    .catch(() => {
+      META_CACHE.set(artId, null);
+      return null;
+    })
+    .finally(() => {
+      IN_FLIGHT_LOADS.delete(artId);
+    });
+
+  IN_FLIGHT_LOADS.set(artId, promise);
+  return promise;
+}
+
+/**
+ * Preloads a list of `.pix` art IDs (or all available IDs when omitted) into the sync cache.
+ */
+export async function preloadPixArt(artIds?: string[]): Promise<void> {
+  const ids = artIds ?? listAvailablePixArtIds();
+  await Promise.all(ids.map((id) => loadPixArtMeta(id)));
+}
+
+/**
+ * Synchronous cache lookup for `.pix` metadata. If not yet loaded, triggers background lazy load
+ * so subsequent renders receive the cached SVG data URI without blocking boot.
+ */
 export function getPixArtMeta(artId: string | undefined): PixArtMeta | null {
   if (!artId) return null;
   if (META_CACHE.has(artId)) {
     return META_CACHE.get(artId) ?? null;
   }
-  const raw = RAW_PIX_BY_ID[artId];
-  if (!raw) {
-    META_CACHE.set(artId, null);
-    return null;
+  if (Object.hasOwn(RAW_PIX_LOADER_BY_ID, artId)) {
+    void loadPixArtMeta(artId);
   }
-  const parsed = parsePix(raw);
-  if (!parsed) {
-    META_CACHE.set(artId, null);
-    return null;
-  }
-  const meta: PixArtMeta = {
-    id: artId,
-    width: parsed.width,
-    height: parsed.height,
-    dataUri: renderPixToSvgDataUri(parsed)
-  };
-  META_CACHE.set(artId, meta);
-  return meta;
+  return null;
 }
 
 export function getPixArtDataUri(artId: string | undefined): string | null {

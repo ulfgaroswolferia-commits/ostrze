@@ -59,6 +59,15 @@ export default defineConfig({
           if (normalizedId.includes('/origin/data/')) {
             return 'ostrze-rules-data';
           }
+          if (normalizedId.includes('/src/game/assets/')) {
+            return 'ostrze-assets-manifest';
+          }
+          if (normalizedId.includes('/src/game/rules/')) {
+            return 'ostrze-rules-engine';
+          }
+          if (normalizedId.includes('/src/game/scenes/PrologueDirector')) {
+            return 'ostrze-prologue';
+          }
           return undefined;
         }
       }

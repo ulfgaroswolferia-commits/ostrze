@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OstrzeEngineState } from '../src/engine-bridge/OstrzeEngineState';
-import { getPixArtMeta, resolvePixPortraitId } from '../src/game/assets/pixArt';
+import { loadPixArtMeta, resolvePixPortraitId } from '../src/game/assets/pixArt';
 import { ORIGIN_DATA } from '../src/game/data/originData';
 import { createCharacter, createEmptyOstrzeState } from '../src/game/rules/character';
 import { createRng } from '../src/game/rules/dice';
@@ -37,7 +37,7 @@ function createHeroState() {
 }
 
 describe('Act 1 Satellite Interactive Exploration Scenes & Panoramic .pix Art', () => {
-  it('assigns valid 96x48 panoramic .pix scene art to all 4 satellite scenes and Wilczy Bród inn echo', () => {
+  it('assigns valid 96x48 panoramic .pix scene art to all 4 satellite scenes and Wilczy Bród inn echo', async () => {
     for (const dlgId of [
       'satelita_polana_ziol',
       'satelita_mlyn_noca',
@@ -49,7 +49,7 @@ describe('Act 1 Satellite Interactive Exploration Scenes & Panoramic .pix Art', 
       expect(def, `Missing dialogue ${dlgId}`).toBeDefined();
       const artId = resolvePixPortraitId(def.portrait, def.nodes[def.start].speaker ?? '');
       expect(artId, `Missing art for ${dlgId}`).not.toBeNull();
-      const meta = getPixArtMeta(artId!);
+      const meta = await loadPixArtMeta(artId!);
       expect(meta).not.toBeNull();
       expect(meta!.width).toBe(96);
       expect(meta!.height).toBe(48);

@@ -55,10 +55,7 @@ import {
   type SlavicIconId
 } from './slavicIcons';
 import { renderStoryVistaBannerHtml } from './storyVistaBanner';
-import {
-  type CampfireModalOptions,
-  renderCampfireView
-} from './views/CampfireView';
+import type { CampfireModalOptions } from './views/CampfireView';
 import type { OstrzeDifficultyId } from '../rules/difficulty';
 import {
   buildInitialCreatorAttrs,
@@ -73,25 +70,19 @@ import {
   formatDialogueProseHtml,
   renderDialogueView
 } from './views/DialogueView';
-import {
-  type HelpModalTab,
-  renderHelpModalView
-} from './views/HelpModalView';
-import {
-  type CampaignSummaryOptions,
-  renderCampaignSummaryView
-} from './views/CampaignSummaryView';
-import {
-  type PauseMenuOptions,
-  renderPauseMenuView
-} from './views/PauseMenuView';
-import {
-  type CreditsLicenseTab,
-  renderCreditsLicenseView
-} from './views/CreditsLicenseView';
+import type { HelpModalTab } from './views/HelpModalView';
+import type { CampaignSummaryOptions } from './views/CampaignSummaryView';
+import type { PauseMenuOptions } from './views/PauseMenuView';
+import type { CreditsLicenseTab } from './views/CreditsLicenseView';
 import { renderLoginGateView } from './views/LoginGateView';
-import { renderWorldMapView } from './views/WorldMapView';
 import type { AuthSession } from '../auth/authService';
+
+let cachedCampfireView: typeof import('./views/CampfireView') | null = null;
+let cachedHelpModalView: typeof import('./views/HelpModalView') | null = null;
+let cachedCampaignSummaryView: typeof import('./views/CampaignSummaryView') | null = null;
+let cachedPauseMenuView: typeof import('./views/PauseMenuView') | null = null;
+let cachedCreditsLicenseView: typeof import('./views/CreditsLicenseView') | null = null;
+let cachedWorldMapView: typeof import('./views/WorldMapView') | null = null;
 
 export interface ShrineModalOptions {
   shrineName: string;
@@ -714,7 +705,14 @@ export class OstrzeModalUi {
     this.renderHubPanel();
     if (this.activeCredits) {
       const credits = this.activeCredits;
-      renderCreditsLicenseView({
+      if (!cachedCreditsLicenseView) {
+        void import('./views/CreditsLicenseView').then((mod) => {
+          cachedCreditsLicenseView = mod;
+          if (this.activeCredits === credits) this.render();
+        });
+        return;
+      }
+      cachedCreditsLicenseView.renderCreditsLicenseView({
         root: this.root,
         initialTab: credits.initialTab,
         onClose: () => {
@@ -749,7 +747,14 @@ export class OstrzeModalUi {
     }
     if (this.activeCampaignSummary) {
       const opts = this.activeCampaignSummary;
-      renderCampaignSummaryView({
+      if (!cachedCampaignSummaryView) {
+        void import('./views/CampaignSummaryView').then((mod) => {
+          cachedCampaignSummaryView = mod;
+          if (this.activeCampaignSummary === opts) this.render();
+        });
+        return;
+      }
+      cachedCampaignSummaryView.renderCampaignSummaryView({
         root: this.root,
         state: this.state,
         data: this.data,
@@ -1784,7 +1789,15 @@ export class OstrzeModalUi {
       this.state.world.location ??
       'wilczy_brod';
 
-    renderWorldMapView({
+    if (!cachedWorldMapView) {
+      void import('./views/WorldMapView').then((mod) => {
+        cachedWorldMapView = mod;
+        if (this.activeTravel === modal) this.render();
+      });
+      return;
+    }
+
+    cachedWorldMapView.renderWorldMapView({
       root: this.root,
       state: this.state,
       data: this.data,
@@ -1884,7 +1897,14 @@ export class OstrzeModalUi {
   private renderHelpModal(): void {
     const help = this.activeHelp;
     if (!help) return;
-    renderHelpModalView({
+    if (!cachedHelpModalView) {
+      void import('./views/HelpModalView').then((mod) => {
+        cachedHelpModalView = mod;
+        if (this.activeHelp === help) this.render();
+      });
+      return;
+    }
+    cachedHelpModalView.renderHelpModalView({
       root: this.root,
       initialTab: help.initialTab,
       onClose: () => {
@@ -1900,7 +1920,14 @@ export class OstrzeModalUi {
   private renderPauseMenu(): void {
     const pm = this.activePauseMenu;
     if (!pm) return;
-    renderPauseMenuView({
+    if (!cachedPauseMenuView) {
+      void import('./views/PauseMenuView').then((mod) => {
+        cachedPauseMenuView = mod;
+        if (this.activePauseMenu === pm) this.render();
+      });
+      return;
+    }
+    cachedPauseMenuView.renderPauseMenuView({
       root: this.root,
       pm,
       onRerender: () => this.render(),
@@ -1920,7 +1947,14 @@ export class OstrzeModalUi {
   private renderCampfireModal(): void {
     const modal = this.activeCampfire;
     if (!modal) return;
-    renderCampfireView({
+    if (!cachedCampfireView) {
+      void import('./views/CampfireView').then((mod) => {
+        cachedCampfireView = mod;
+        if (this.activeCampfire === modal) this.render();
+      });
+      return;
+    }
+    cachedCampfireView.renderCampfireView({
       root: this.root,
       state: this.state,
       data: this.data,
