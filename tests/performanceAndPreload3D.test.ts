@@ -5,7 +5,7 @@ import {
   selectMap3DPreloadClips,
   type SpriteSheet3DClipSpec
 } from '@ulf/assets/customActorSpriteRegistry';
-import { getPixArtMeta, hasPixArt, loadPixArtMeta } from '../src/game/assets/pixArt';
+import { getPixArtMeta, hasPixArt, loadPixArtMeta, onPixArtLoaded } from '../src/game/assets/pixArt';
 
 function makeClip(url: string): SpriteSheet3DClipSpec {
   return {
@@ -26,10 +26,14 @@ describe('Lazy .pix loading & Two-Stage 3D AA Preloading (VRAM safety)', () => {
     expect(hasPixArt('portret_skarimir')).toBe(true);
     expect(hasPixArt('nieistniejacy_art_xyz')).toBe(false);
 
+    const notified: string[] = [];
+    const unsub = onPixArtLoaded((id) => notified.push(id));
     const loaded = await loadPixArtMeta('portret_skarimir');
+    unsub();
     expect(loaded).not.toBeNull();
     expect(loaded?.dataUri.startsWith('data:image/svg+xml;utf8,')).toBe(true);
     expect(getPixArtMeta('portret_skarimir')).toEqual(loaded);
+    expect(notified).toContain('portret_skarimir');
   });
 
   it('splits 3D clips into Stage 1 (Idle+Walk) and Stage 2 (Combat) and enforces mobile 4-hostile VRAM cap', () => {

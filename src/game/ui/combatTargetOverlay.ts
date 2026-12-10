@@ -1,6 +1,6 @@
 import { computeAttackPreview } from '@ulf/rpg/combatSystem';
 import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
-import { getPixArtMeta } from '../assets/pixArt';
+import { getPixArtMeta, onPixArtLoaded } from '../assets/pixArt';
 import { ostrzeAudio } from '../audio/ostrzeAudio';
 import type { OriginGameData } from '../data/originTypes';
 import { resolveEnemyArchetype } from '../rules/combatAi';
@@ -46,6 +46,7 @@ export class CombatTargetOverlay {
   private lastSeenLogHead: string | null = null;
   private critFlashUntil = 0;
   private lastRenderedKey: string | null = null;
+  private readonly unsubPixArtLoaded: () => void;
   public onRequestManeuver?: (targetId: string) => void;
   public onUiMutated?: () => void;
   public onHudActionHover?: (action: CombatHudHoverAction | null) => void;
@@ -53,6 +54,11 @@ export class CombatTargetOverlay {
   constructor(engine: OstrzeEngineState, data: OriginGameData) {
     this.engine = engine;
     this.data = data;
+    this.unsubPixArtLoaded = onPixArtLoaded(() => {
+      if (this.engine.combatState.active) {
+        this.sync();
+      }
+    });
 
     document.getElementById('ostrze-combat-target-root')?.remove();
     this.root = document.createElement('div');
@@ -165,6 +171,7 @@ export class CombatTargetOverlay {
   public destroy(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.unsubPixArtLoaded();
     this.abortController.abort();
     this.root.remove();
   }
@@ -285,8 +292,12 @@ export class CombatTargetOverlay {
     const executionBonus = evaluateExecutionBonus(c.hp, c.maxHp);
     const flanking = this.engine.evaluatePlayerFlanking(target);
     const activeBoss = this.engine.getActiveBossStatus();
+    const pixId = resolveEnemyPixArtId(target.id, target.recipe.name);
+    const pixMeta = pixId ? getPixArtMeta(pixId) : null;
+
     const stateKey = [
       target.id,
+      pixMeta ? 'pix1' : 'pix0',
       isHoverPreview ? 'hover' : 'locked',
       activeBoss
         ? `${activeBoss.id}:${activeBoss.hp}/${activeBoss.maxHp}:p${activeBoss.phase}:${activeBoss.telegraphKind ?? ''}`
@@ -340,8 +351,6 @@ export class CombatTargetOverlay {
 
     const hpPct = Math.min(100, Math.max(0, Math.round((c.hp / Math.max(1, c.maxHp)) * 100)));
 
-    const pixId = resolveEnemyPixArtId(target.id, target.recipe.name);
-    const pixMeta = pixId ? getPixArtMeta(pixId) : null;
     const originId = resolveEnemyOriginId(target.id, target.recipe.name);
     const resistances = formatEnemyResistances(originId, this.data);
     const originDef = originId ? this.data.enemies.find((e) => e.id === originId) : undefined;

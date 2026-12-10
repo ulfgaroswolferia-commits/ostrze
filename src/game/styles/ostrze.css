@@ -8371,9 +8371,9 @@ button,
 }
 
 /* ==========================================================================
-   Tablet Touch Layout Tier (721px–1280px with coarse pointer)
+   Tablet Touch Layout Tier (721px–1280px, height >= 501px, coarse pointer)
    ========================================================================== */
-@media (min-width: 721px) and (max-width: 1280px) and (pointer: coarse) {
+@media (min-width: 721px) and (max-width: 1280px) and (min-height: 501px) and (pointer: coarse) {
   .ostrze-help-fab,
   .ostrze-highlight-fab,
   .ostrze-recenter-fab,

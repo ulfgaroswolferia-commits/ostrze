@@ -1020,22 +1020,22 @@ class OstrzeAudioManager {
 
     if (kind === 'anvil') {
       // Iconic Slavic smithy metallic hammer-on-anvil ring
-      this.playTone(1320 * jitter, 0.28, 'sine', 0.026 * scale, 0, 1305 * jitter);
-      this.playTone(2640 * jitter, 0.18, 'triangle', 0.015 * scale, 0.005, 2610 * jitter);
-      this.playTone(3960 * jitter, 0.11, 'sine', 0.009 * scale, 0.008, 3920 * jitter);
+      this.playTone(1320 * jitter, 0.28, 'sine', 0.026 * scale, 0, 1305 * jitter, 'ambient');
+      this.playTone(2640 * jitter, 0.18, 'triangle', 0.015 * scale, 0.005, 2610 * jitter, 'ambient');
+      this.playTone(3960 * jitter, 0.11, 'sine', 0.009 * scale, 0.008, 3920 * jitter, 'ambient');
       return;
     }
 
     if (kind === 'tavern') {
       // Warm muffled wood creak + low indoor tavern warmth
-      this.playNoiseBurst(0.22, 'bandpass', 380 * jitter, 2.2, 0.016 * scale, 0);
-      this.playTone(175 * jitter, 0.18, 'sine', 0.012 * scale, 0.04, 152 * jitter);
+      this.playNoiseBurst(0.22, 'bandpass', 380 * jitter, 2.2, 0.016 * scale, 0, 'ambient');
+      this.playTone(175 * jitter, 0.18, 'sine', 0.012 * scale, 0.04, 152 * jitter, 'ambient');
       return;
     }
 
     // whetstone: crisp blade sharpening scrape
-    this.playNoiseBurst(0.16, 'bandpass', 2900 * jitter, 3.0, 0.016 * scale, 0);
-    this.playNoiseBurst(0.14, 'bandpass', 3300 * jitter, 3.2, 0.012 * scale, 0.22);
+    this.playNoiseBurst(0.16, 'bandpass', 2900 * jitter, 3.0, 0.016 * scale, 0, 'ambient');
+    this.playNoiseBurst(0.14, 'bandpass', 3300 * jitter, 3.2, 0.012 * scale, 0.22, 'ambient');
   }
 
   /**

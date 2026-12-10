@@ -96,9 +96,17 @@ export class KeyboardShortcutsController {
       return;
     }
     combatFeelOverlay.startTimedStrike(st.maneuver.name, (grade) => {
-      if (!engine.combatState.active) return;
+      if (!engine.combatState.active) {
+        engine.setPendingTimedStrikeGrade('none');
+        return;
+      }
       engine.setPendingTimedStrikeGrade(grade);
-      const res = engine.performPlayerWeaponManeuver(targetId);
+      let res: { ok: boolean; message: string };
+      try {
+        res = engine.performPlayerWeaponManeuver(targetId);
+      } finally {
+        engine.setPendingTimedStrikeGrade('none');
+      }
       if (res.ok) {
         ostrzeAudio.playManeuverSfx();
         onRefreshUi();
@@ -138,6 +146,7 @@ export class KeyboardShortcutsController {
             !modalUi.hasOpenModal() &&
             !combatFeelOverlay.isTimedStrikeActive()
           ) {
+            e.preventDefault();
             engine.isEnemyTurnFastForwardHeld = true;
             combatFeelOverlay.setFastForwardHint(engine.getAliveHostileCount() >= 3, true);
           }

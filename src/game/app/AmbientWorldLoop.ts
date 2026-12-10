@@ -151,7 +151,13 @@ export class AmbientWorldLoop {
     // 4. Ambient hub barks (7800ms)
     this.timerIds.push(
       window.setInterval(() => {
-        if (isDevMode || !state.character) return;
+        if (
+          isDevMode ||
+          !state.character ||
+          (typeof document !== 'undefined' && document.hidden)
+        ) {
+          return;
+        }
         const atmosphere = getWorldAtmosphere(state, data);
         const triggered = tryTriggerAmbientBark({
           sceneId: engine.activeCustomSceneId,

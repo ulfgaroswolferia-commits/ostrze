@@ -535,11 +535,13 @@ async function bootstrapOstrze(): Promise<void> {
   };
 
   const baseOnSceneLoaded = engine.onSceneLoaded;
+  let scenePreloadSeq = 0;
   engine.onSceneLoaded = (sceneId) => {
     const isMapChange = lastLoadedSceneId !== null && lastLoadedSceneId !== sceneId;
     lastLoadedSceneId = sceneId;
     baseOnSceneLoaded?.(sceneId);
     syncWorldLighting(prologue.state, prologue.data, engine);
+    const mySeq = ++scenePreloadSeq;
     if (isMapChange && !isDevMode && !isDevTeleportInFlight && !loadingCurtain.isVisible()) {
       const locMeta = OSTRZE_LOCATIONS.find((l) => l.id === sceneId);
       loadingCurtain.show({
@@ -552,16 +554,19 @@ async function bootstrapOstrze(): Promise<void> {
         .preloadMapEssential3DClips({
           timeoutMs: 2500,
           onProgress: (loaded, total) => {
+            if (mySeq !== scenePreloadSeq) return;
             const pct = 35 + Math.round((loaded / Math.max(1, total)) * 60);
             loadingCurtain.setProgress(pct, 'Wczytywanie modeli 3D lokacji…');
           }
         })
         .finally(() => {
+          if (mySeq !== scenePreloadSeq) return;
           loadingCurtain.hide(false);
           sceneView.scheduleCombat3DWarmup();
         });
     } else if (isMapChange) {
       void sceneView.preloadMapEssential3DClips({ timeoutMs: 2500 }).then(() => {
+        if (mySeq !== scenePreloadSeq) return;
         sceneView.scheduleCombat3DWarmup();
       });
     }
@@ -1068,6 +1073,14 @@ async function bootstrapOstrze(): Promise<void> {
     hasOpenModal: () => modalUi.hasOpenModal()
   });
   ambientWorldLoop.start();
+
+  const viteHot = (import.meta as ImportMeta & { hot?: { dispose: (cb: () => void) => void } }).hot;
+  viteHot?.dispose(() => {
+    ambientWorldLoop.dispose();
+    floatingControls.dispose();
+    keyboardShortcuts.dispose();
+    devShowcaseController.dispose();
+  });
 
   refreshUi();
   if (!isDevMode) {

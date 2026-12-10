@@ -86,6 +86,20 @@ export function tickHubNpcRoutines(
     (p) => (p.kind === 'campfire' || p.kind === 'torch_sconce') && p.isOpen !== false
   );
 
+  // Prevent NPCs from walking onto/through the player, blocking doorways, or stacking on the same tile
+  const blockedTiles = new Set<string>();
+  blockedTiles.add(`${Math.round(params.playerX)},${Math.round(params.playerY)}`);
+  for (const prop of params.props) {
+    if (prop.kind === 'door' || prop.kind === 'exit_path') {
+      for (let dy = 0; dy < Math.max(1, prop.sizeY); dy += 1) {
+        for (let dx = 0; dx < Math.max(1, prop.sizeX); dx += 1) {
+          blockedTiles.add(`${Math.round(prop.x + dx)},${Math.round(prop.y + dy)}`);
+        }
+      }
+    }
+  }
+  const reservedDestTiles = new Set<string>();
+
   for (const npc of params.npcs) {
     if (npc.combat?.isHostile || (npc.combat && !npc.combat.isAlive)) continue;
 
@@ -106,7 +120,11 @@ export function tickHubNpcRoutines(
       continue;
     }
 
-    if (npc.path.length > 0) continue;
+    if (npc.path.length > 0) {
+      const last = npc.path[npc.path.length - 1];
+      reservedDestTiles.add(`${last.x},${last.y}`);
+      continue;
+    }
 
     // Stagger NPC decisions deterministically so only a subset move on each tick
     const h = hashString(`${homeKey}:${params.tickIndex}`);
@@ -144,6 +162,8 @@ export function tickHubNpcRoutines(
         if (Math.hypot(tx - home.x, ty - home.y) > 5.2) continue;
         if (tx === npc.tileX && ty === npc.tileY) continue;
         if (Math.hypot(tx - params.playerX, ty - params.playerY) < 1.5) continue;
+        const tileKey = `${tx},${ty}`;
+        if (blockedTiles.has(tileKey) || reservedDestTiles.has(tileKey)) continue;
         if (!params.isTileWalkable(tx, ty, npc.id)) continue;
         offsets.push([tx, ty]);
       }
@@ -156,7 +176,7 @@ export function tickHubNpcRoutines(
       {
         width: params.mapWidth,
         height: params.mapHeight,
-        isWalkable: (x, y) => params.isTileWalkable(x, y, npc.id),
+        isWalkable: (x, y) => !blockedTiles.has(`${x},${y}`) && params.isTileWalkable(x, y, npc.id),
         getElevation: params.getElevation
       },
       { x: npc.tileX, y: npc.tileY },
@@ -165,6 +185,7 @@ export function tickHubNpcRoutines(
 
     if (path.length > 0 && path.length <= 6) {
       npc.path = path;
+      reservedDestTiles.add(`${destX},${destY}`);
       movedNpcIds.push(npc.id);
     }
   }

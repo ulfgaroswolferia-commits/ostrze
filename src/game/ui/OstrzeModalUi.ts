@@ -1,4 +1,4 @@
-import { getPixArtMeta } from '../assets/pixArt';
+import { getPixArtMeta, onPixArtLoaded } from '../assets/pixArt';
 import { resolvePainterlyPortraitUrl } from '../assets/painterlyPortraits';
 import { ostrzeAudio } from '../audio/ostrzeAudio';
 import type {
@@ -77,6 +77,7 @@ import type { CreditsLicenseTab } from './views/CreditsLicenseView';
 import { renderLoginGateView } from './views/LoginGateView';
 import type { AuthSession } from '../auth/authService';
 
+const LAZY_VIEW_IN_FLIGHT = new Map<string, Promise<unknown>>();
 let cachedCampfireView: typeof import('./views/CampfireView') | null = null;
 let cachedHelpModalView: typeof import('./views/HelpModalView') | null = null;
 let cachedCampaignSummaryView: typeof import('./views/CampaignSummaryView') | null = null;
@@ -272,6 +273,13 @@ export class OstrzeModalUi {
 
     this.draftAttrs = buildInitialCreatorAttrs(this.data);
     activeModalUi = this;
+
+    const unsubPixArt = onPixArtLoaded(() => {
+      if (!this.disposed && this.hasOpenModal()) {
+        this.render();
+      }
+    });
+    this.abortController.signal.addEventListener('abort', unsubPixArt);
 
     window.addEventListener(
       'keydown',
@@ -706,10 +714,17 @@ export class OstrzeModalUi {
     if (this.activeCredits) {
       const credits = this.activeCredits;
       if (!cachedCreditsLicenseView) {
-        void import('./views/CreditsLicenseView').then((mod) => {
-          cachedCreditsLicenseView = mod;
-          if (this.activeCredits === credits) this.render();
-        });
+        this.loadLazyModalView(
+          'CreditsLicenseView',
+          () => import('./views/CreditsLicenseView'),
+          (mod) => {
+            cachedCreditsLicenseView = mod;
+          },
+          () => this.activeCredits === credits,
+          () => {
+            this.activeCredits = null;
+          }
+        );
         return;
       }
       cachedCreditsLicenseView.renderCreditsLicenseView({
@@ -748,10 +763,17 @@ export class OstrzeModalUi {
     if (this.activeCampaignSummary) {
       const opts = this.activeCampaignSummary;
       if (!cachedCampaignSummaryView) {
-        void import('./views/CampaignSummaryView').then((mod) => {
-          cachedCampaignSummaryView = mod;
-          if (this.activeCampaignSummary === opts) this.render();
-        });
+        this.loadLazyModalView(
+          'CampaignSummaryView',
+          () => import('./views/CampaignSummaryView'),
+          (mod) => {
+            cachedCampaignSummaryView = mod;
+          },
+          () => this.activeCampaignSummary === opts,
+          () => {
+            this.activeCampaignSummary = null;
+          }
+        );
         return;
       }
       cachedCampaignSummaryView.renderCampaignSummaryView({
@@ -1790,10 +1812,17 @@ export class OstrzeModalUi {
       'wilczy_brod';
 
     if (!cachedWorldMapView) {
-      void import('./views/WorldMapView').then((mod) => {
-        cachedWorldMapView = mod;
-        if (this.activeTravel === modal) this.render();
-      });
+      this.loadLazyModalView(
+        'WorldMapView',
+        () => import('./views/WorldMapView'),
+        (mod) => {
+          cachedWorldMapView = mod;
+        },
+        () => this.activeTravel === modal,
+        () => {
+          this.activeTravel = null;
+        }
+      );
       return;
     }
 
@@ -1894,14 +1923,50 @@ export class OstrzeModalUi {
     });
   }
 
+  private loadLazyModalView<T>(
+    key: string,
+    importer: () => Promise<T>,
+    onLoaded: (mod: T) => void,
+    isStillActive: () => boolean,
+    onResetActive: () => void
+  ): void {
+    if (LAZY_VIEW_IN_FLIGHT.has(key)) return;
+    const promise = importer()
+      .then((mod) => {
+        onLoaded(mod);
+        if (isStillActive()) {
+          this.render();
+        }
+      })
+      .catch((err) => {
+        console.error(`Failed to load lazy modal view ${key}:`, err);
+        if (isStillActive()) {
+          onResetActive();
+          this.render();
+          this.showToast('Nie udało się załadować widoku. Spróbuj ponownie.', 'info');
+        }
+      })
+      .finally(() => {
+        LAZY_VIEW_IN_FLIGHT.delete(key);
+      });
+    LAZY_VIEW_IN_FLIGHT.set(key, promise);
+  }
+
   private renderHelpModal(): void {
     const help = this.activeHelp;
     if (!help) return;
     if (!cachedHelpModalView) {
-      void import('./views/HelpModalView').then((mod) => {
-        cachedHelpModalView = mod;
-        if (this.activeHelp === help) this.render();
-      });
+      this.loadLazyModalView(
+        'HelpModalView',
+        () => import('./views/HelpModalView'),
+        (mod) => {
+          cachedHelpModalView = mod;
+        },
+        () => this.activeHelp === help,
+        () => {
+          this.activeHelp = null;
+        }
+      );
       return;
     }
     cachedHelpModalView.renderHelpModalView({
@@ -1921,10 +1986,17 @@ export class OstrzeModalUi {
     const pm = this.activePauseMenu;
     if (!pm) return;
     if (!cachedPauseMenuView) {
-      void import('./views/PauseMenuView').then((mod) => {
-        cachedPauseMenuView = mod;
-        if (this.activePauseMenu === pm) this.render();
-      });
+      this.loadLazyModalView(
+        'PauseMenuView',
+        () => import('./views/PauseMenuView'),
+        (mod) => {
+          cachedPauseMenuView = mod;
+        },
+        () => this.activePauseMenu === pm,
+        () => {
+          this.activePauseMenu = null;
+        }
+      );
       return;
     }
     cachedPauseMenuView.renderPauseMenuView({
@@ -1948,10 +2020,17 @@ export class OstrzeModalUi {
     const modal = this.activeCampfire;
     if (!modal) return;
     if (!cachedCampfireView) {
-      void import('./views/CampfireView').then((mod) => {
-        cachedCampfireView = mod;
-        if (this.activeCampfire === modal) this.render();
-      });
+      this.loadLazyModalView(
+        'CampfireView',
+        () => import('./views/CampfireView'),
+        (mod) => {
+          cachedCampfireView = mod;
+        },
+        () => this.activeCampfire === modal,
+        () => {
+          this.activeCampfire = null;
+        }
+      );
       return;
     }
     cachedCampfireView.renderCampfireView({

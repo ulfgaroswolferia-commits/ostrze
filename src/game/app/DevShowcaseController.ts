@@ -52,6 +52,7 @@ export class DevShowcaseController {
   private showcaseLastTs = 0;
   private devPhBarEl: HTMLElement | null = null;
   private devPhenomenonSelectEl: HTMLSelectElement | null = null;
+  private teleportSeq = 0;
 
   public readonly devLocations: Array<{ id: string; label: string }>;
 
@@ -206,9 +207,11 @@ export class DevShowcaseController {
     modalUi.closeAll();
     if (!state.character) this.ensureDevTestCharacter();
 
+    const mySeq = ++this.teleportSeq;
     setDevTeleportInFlight(true);
     void ensureChapterDirector(location.chapter)
       .then((targetDir) => {
+        if (mySeq !== this.teleportSeq) return;
         engine.syncFromOstrzeState(state, data);
         if (!engine.loadCustomScene(location.id)) return;
         this.syncShowcase3DBar();
@@ -225,6 +228,7 @@ export class DevShowcaseController {
         onRefreshUi();
       })
       .catch((error) => {
+        if (mySeq !== this.teleportSeq) return;
         console.error(`Failed to load ${location.chapter} for DEV teleport:`, error);
         modalUi.showToast(
           `Nie udało się załadować ${getChapterDescriptor(location.chapter).shortLabel}.`,
@@ -232,7 +236,9 @@ export class DevShowcaseController {
         );
       })
       .finally(() => {
-        setDevTeleportInFlight(false);
+        if (mySeq === this.teleportSeq) {
+          setDevTeleportInFlight(false);
+        }
       });
   }
 

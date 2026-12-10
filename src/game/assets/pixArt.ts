@@ -164,6 +164,14 @@ for (const [filePath, loader] of Object.entries(RAW_PIX_LOADERS)) {
 
 const META_CACHE = new Map<string, PixArtMeta | null>();
 const IN_FLIGHT_LOADS = new Map<string, Promise<PixArtMeta | null>>();
+const LOADED_LISTENERS = new Set<(artId: string) => void>();
+
+export function onPixArtLoaded(listener: (artId: string) => void): () => void {
+  LOADED_LISTENERS.add(listener);
+  return () => {
+    LOADED_LISTENERS.delete(listener);
+  };
+}
 
 export function listAvailablePixArtIds(): string[] {
   return Object.keys(RAW_PIX_LOADER_BY_ID).sort();
@@ -205,10 +213,17 @@ export async function loadPixArtMeta(artId: string | undefined): Promise<PixArtM
         dataUri: renderPixToSvgDataUri(parsed)
       };
       META_CACHE.set(artId, meta);
+      for (const listener of LOADED_LISTENERS) {
+        try {
+          listener(artId);
+        } catch {
+          // Ignore listener errors
+        }
+      }
       return meta;
     })
     .catch(() => {
-      META_CACHE.set(artId, null);
+      // Do NOT poison META_CACHE on transient network/import errors so retries succeed
       return null;
     })
     .finally(() => {

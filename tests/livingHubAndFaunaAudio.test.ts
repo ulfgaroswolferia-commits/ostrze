@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   updateAmbientFauna,
+  velocityToDir8,
   type AmbientFaunaEntity
 } from '@ulf/renderer/ambientFaunaSystem';
 import type { WorldPropEntity } from '@ulf/core/worldMap';
@@ -230,5 +231,60 @@ describe('Living Hub NPC Routines, Fauna Reactions & Spatial Audio', () => {
     expect(() => ostrzeAudio.playHubAmbientAccent('anvil', 0.8)).not.toThrow();
     expect(() => ostrzeAudio.playHubAmbientAccent('tavern', 0.6)).not.toThrow();
     expect(() => ostrzeAudio.playHubAmbientAccent('whetstone', 0.5)).not.toThrow();
+  });
+
+  it('aligns fauna velocityToDir8 with engine Direction8 (0=N, 2=E, 4=S, 6=W) and blocks NPCs from doors/stacking', () => {
+    expect(velocityToDir8(0, -1)).toBe(0);
+    expect(velocityToDir8(1, 0)).toBe(2);
+    expect(velocityToDir8(0, 1)).toBe(4);
+    expect(velocityToDir8(-1, 0)).toBe(6);
+
+    // Two NPCs in the same hub tick must never reserve the same destination tile or stand on a door
+    const state = createHubRoutineState();
+    const npcA = makeNpc('npc_a', 10, 10);
+    const npcB = makeNpc('npc_b', 10, 11);
+    const doorProp = {
+      id: 'door_1',
+      name: 'Drzwi',
+      kind: 'door',
+      x: 11,
+      y: 10,
+      z: 0,
+      sizeX: 1,
+      sizeY: 1,
+      heightZ: 2,
+      blocksMovement: false,
+      blocksSight: false,
+      interactive: true,
+      isOpen: true
+    } as WorldPropEntity;
+
+    for (let tick = 1; tick <= 12; tick += 1) {
+      npcA.path = [];
+      npcB.path = [];
+      tickHubNpcRoutines(state, {
+        sceneId: 'wilczy_brod',
+        playerX: 2,
+        playerY: 2,
+        npcs: [npcA, npcB],
+        mapWidth: 20,
+        mapHeight: 20,
+        props: [doorProp],
+        isTileWalkable: () => true,
+        getElevation: () => 0,
+        combatActive: false,
+        modalOpen: false,
+        timeOfDayId: 'dzien',
+        phenomenonId: null,
+        tickIndex: tick
+      });
+      const destA = npcA.path[npcA.path.length - 1];
+      const destB = npcB.path[npcB.path.length - 1];
+      if (destA) expect(`${destA.x},${destA.y}`).not.toBe('11,10');
+      if (destB) expect(`${destB.x},${destB.y}`).not.toBe('11,10');
+      if (destA && destB) {
+        expect(`${destA.x},${destA.y}`).not.toBe(`${destB.x},${destB.y}`);
+      }
+    }
   });
 });
