@@ -226,7 +226,30 @@ async function bootstrapOstrze(): Promise<void> {
   };
 
   const sceneView = new IsoSceneView(engine, refreshUi);
+  combatFeelOverlay.onFastForwardToggle = () => {
+    if (!engine.combatState.active || !engine.isSequentialEnemyTurnActive) return;
+    engine.isEnemyTurnFastForwardHeld = !engine.isEnemyTurnFastForwardHeld;
+    combatFeelOverlay.setFastForwardHint(
+      engine.getAliveHostileCount() >= 3,
+      engine.isEnemyTurnFastForwardHeld
+    );
+  };
+
   sceneView.getTelegraphedIntent = (actorId) => engine.getTelegraphedIntent(actorId);
+  sceneView.getActorStatusIcons = (actorId) => {
+    const icons: string[] = [];
+    if (actorId === engine.player.id) {
+      const st = engine.getPlayerActiveStatusTurns();
+      if ((st.krwawienie ?? 0) > 0) icons.push('🩸');
+      if ((st.zatrucie ?? 0) > 0) icons.push('☠️');
+      if ((st.strach ?? 0) > 0) icons.push('😱');
+      return icons;
+    }
+    if (engine.getEnemyBleedTurns(actorId) > 0) icons.push('🩸');
+    if (engine.getEnemyBurnTurns(actorId) > 0) icons.push('🔥');
+    if (engine.getEnemyPanicTurns(actorId) > 0) icons.push('😱');
+    return icons;
+  };
   sceneView.getActorStatuses = (actorId) => engine.getActorVisualStatuses(actorId);
   sceneView.getCombatMoveTilePreview = (destX, destY, moveApCost) =>
     engine.getCombatMoveTilePreview(destX, destY, moveApCost);

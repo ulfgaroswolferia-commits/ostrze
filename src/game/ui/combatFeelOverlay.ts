@@ -31,9 +31,10 @@ export class CombatFeelOverlay {
   private readonly flashEl: HTMLElement;
   private readonly calloutEl: HTMLElement;
   private readonly timedRoot: HTMLElement;
-  private readonly fastForwardEl: HTMLElement;
+  private readonly fastForwardEl: HTMLButtonElement;
   private readonly abortController = new AbortController();
   private disposed = false;
+  public onFastForwardToggle?: () => void;
 
   private flashTimer: ReturnType<typeof setTimeout> | null = null;
   private calloutTimer: ReturnType<typeof setTimeout> | null = null;
@@ -65,11 +66,21 @@ export class CombatFeelOverlay {
     this.timedRoot.className = 'ostrze-timed-strike-root';
     document.body.appendChild(this.timedRoot);
 
-    this.fastForwardEl = document.createElement('div');
+    this.fastForwardEl = document.createElement('button');
+    this.fastForwardEl.type = 'button';
     this.fastForwardEl.id = 'ostrze-ff-hint';
     this.fastForwardEl.className = 'ostrze-ff-hint';
-    this.fastForwardEl.setAttribute('aria-hidden', 'true');
-    this.fastForwardEl.innerHTML = `<kbd>Spacja</kbd> / <kbd>PPM</kbd> Przyspiesz turę`;
+    this.fastForwardEl.setAttribute('aria-label', 'Przyspiesz turę wroga');
+    this.fastForwardEl.setAttribute('aria-pressed', 'false');
+    this.fastForwardEl.innerHTML = `⏩ Przyspiesz turę <kbd>Spacja</kbd>`;
+    this.fastForwardEl.addEventListener?.(
+      'click',
+      (e) => {
+        e.stopPropagation();
+        this.onFastForwardToggle?.();
+      },
+      { signal: this.abortController.signal }
+    );
     document.body.appendChild(this.fastForwardEl);
 
     window.addEventListener(
@@ -325,12 +336,14 @@ export class CombatFeelOverlay {
     }
     if (visible && active) {
       this.fastForwardEl.classList.add('is-active');
+      this.fastForwardEl.setAttribute('aria-pressed', 'true');
     } else {
       this.fastForwardEl.classList.remove('is-active');
+      this.fastForwardEl.setAttribute('aria-pressed', 'false');
     }
     this.fastForwardEl.innerHTML = active
-      ? `⏩ Przyspieszanie tury (2x)`
-      : `<kbd>Spacja</kbd> Przyspiesz turę`;
+      ? `⏩ Przyspieszanie (2x)`
+      : `⏩ Przyspiesz turę <kbd>Spacja</kbd>`;
   }
 
   public destroy(): void {
