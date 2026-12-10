@@ -370,6 +370,7 @@ async function bootstrapOstrze(): Promise<void> {
     '.ostrze-fullscreen-fab',
     '.ostrze-attack-fab',
     '.ostrze-mobile-shell',
+    '.ostrze-mobile-thumb-cluster',
     '.ostrze-mobile-drawer-backdrop',
     '.ostrze-overlay',
     '.ostrze-toast',
@@ -1258,6 +1259,33 @@ async function bootstrapOstrze(): Promise<void> {
   `;
   document.body.appendChild(mobileShell);
 
+  const mobileThumbCluster = document.createElement('div');
+  mobileThumbCluster.className = 'ostrze-mobile-thumb-cluster';
+  mobileThumbCluster.setAttribute('role', 'toolbar');
+  mobileThumbCluster.setAttribute('aria-label', 'Szybkie akcje dotykowe');
+  mobileThumbCluster.innerHTML = `
+    <button type="button" class="ostrze-mobile-thumb-btn" data-mobile-thumb-action="highlight" aria-label="Podświetl etykiety" aria-pressed="false" title="Podświetl etykiety [Alt]">✦</button>
+    <button type="button" class="ostrze-mobile-thumb-btn" data-mobile-thumb-action="stealth" aria-label="Skradanie" aria-pressed="false" title="Skradanie [C]">👁️</button>
+    <button type="button" class="ostrze-mobile-thumb-btn" data-mobile-thumb-action="recenter" aria-label="Wycentruj kamerę" title="Wycentruj kamerę">⌖</button>
+  `;
+  document.body.appendChild(mobileThumbCluster);
+
+  mobileThumbCluster.querySelectorAll<HTMLButtonElement>('[data-mobile-thumb-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (modalUi.hasOpenModal() || engine.combatState.active) return;
+      const act = btn.dataset.mobileThumbAction;
+      ostrzeAudio.playUiClick();
+      if (act === 'highlight') {
+        sceneView.isHighlightPinned = !sceneView.isHighlightPinned;
+      } else if (act === 'stealth') {
+        engine.isStealthActive = !engine.isStealthActive;
+      } else if (act === 'recenter') {
+        sceneView.centerCameraOnPlayer();
+      }
+      refreshUi();
+    });
+  });
+
   const mobileDrawerBackdrop = document.createElement('div');
   mobileDrawerBackdrop.className = 'ostrze-mobile-drawer-backdrop';
   mobileDrawerBackdrop.style.display = 'none';
@@ -1267,6 +1295,7 @@ async function bootstrapOstrze(): Promise<void> {
         <span class="ostrze-mobile-drawer-title">Menu Ostrza</span>
         <button type="button" class="ostrze-mobile-drawer-close" data-mobile-drawer-action="close" aria-label="Zamknij menu">✕</button>
       </div>
+      <div class="ostrze-mobile-drawer-section-label">Rozgrywka</div>
       <div class="ostrze-mobile-drawer-grid">
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="char">📜 Postać</button>
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="gear">🎒 Ekwipunek</button>
@@ -1274,11 +1303,17 @@ async function bootstrapOstrze(): Promise<void> {
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="camp">🔥 Obóz</button>
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="stealth">👁️ Skradanie</button>
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="chronicle">▤ Kronika</button>
+      </div>
+      <div class="ostrze-mobile-drawer-section-label">Kamera i Widok</div>
+      <div class="ostrze-mobile-drawer-grid">
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="highlight">✦ Etykiety</button>
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="recenter">⌖ Centruj</button>
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="rot-ccw">⟲ Obróć -90°</button>
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="rot-cw">⟳ Obróć +90°</button>
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="fullscreen">⛶ Pełny ekran</button>
+      </div>
+      <div class="ostrze-mobile-drawer-section-label">System</div>
+      <div class="ostrze-mobile-drawer-grid">
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="pause">⏸️ Pauza / Zapis</button>
         <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="help">❓ Pomoc</button>
       </div>
@@ -1406,6 +1441,17 @@ async function bootstrapOstrze(): Promise<void> {
       setMobileDrawerOpen(false);
     }
     mobileShell.classList.toggle('is-hidden', hideFab);
+    mobileThumbCluster.classList.toggle('is-hidden', hideFab);
+    const thumbHighlightBtn = mobileThumbCluster.querySelector<HTMLButtonElement>('[data-mobile-thumb-action="highlight"]');
+    if (thumbHighlightBtn) {
+      thumbHighlightBtn.classList.toggle('is-active', sceneView.isHighlightPinned);
+      thumbHighlightBtn.setAttribute('aria-pressed', sceneView.isHighlightPinned ? 'true' : 'false');
+    }
+    const thumbStealthBtn = mobileThumbCluster.querySelector<HTMLButtonElement>('[data-mobile-thumb-action="stealth"]');
+    if (thumbStealthBtn) {
+      thumbStealthBtn.classList.toggle('is-active', engine.isStealthActive);
+      thumbStealthBtn.setAttribute('aria-pressed', engine.isStealthActive ? 'true' : 'false');
+    }
     const hpCur = engine.player.combat?.hp ?? 0;
     const hpMax = Math.max(1, engine.player.combat?.maxHp ?? 1);
     const hpPct = Math.max(0, Math.min(100, Math.round((hpCur / hpMax) * 100)));

@@ -7915,9 +7915,9 @@ button,
   }
 
   .ostrze-cs-tab {
-    min-height: 32px;
-    padding: 4px 9px !important;
-    font-size: 0.78rem !important;
+    min-height: 44px;
+    padding: 6px 12px !important;
+    font-size: 0.82rem !important;
     white-space: nowrap;
     flex-shrink: 0;
   }
@@ -7931,9 +7931,51 @@ button,
   }
 
   .ostrze-modal-close-x {
-    min-width: 36px;
-    min-height: 36px;
+    min-width: 44px;
+    min-height: 44px;
     font-size: 1.25rem;
+  }
+
+  .ostrze-btn,
+  .ostrze-btn-primary,
+  .ostrze-btn-secondary,
+  .ostrze-dialogue-opt {
+    min-height: 44px;
+  }
+
+  /* Unified single-scroll modal sheets on phones */
+  .ostrze-overlay {
+    overflow: hidden;
+  }
+
+  .ostrze-creator-card,
+  .ostrze-welcome-card,
+  .ostrze-campfire-card,
+  .ostrze-shop-card,
+  .ostrze-worldmap-card,
+  .ostrze-narrative-card,
+  .ostrze-help-card,
+  .ostrze-pause-card {
+    width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Phone Portrait: force single-column flow inside multi-column modals */
+@media (max-width: 720px) and (orientation: portrait) {
+  .ostrze-dialogue-layout,
+  .ostrze-worldmap-layout,
+  .ostrze-creator-grid,
+  .ostrze-shop-grid,
+  .ostrze-campfire-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+
+  .ostrze-mobile-status-pill {
+    height: 44px;
   }
 }
 
@@ -8034,8 +8076,19 @@ button,
    Dedicated Mobile Touch Shell (Zero Clutter Exploration + ☰ Slide-Over Drawer)
    ========================================================================== */
 
-.ostrze-mobile-shell {
+.ostrze-mobile-shell,
+.ostrze-mobile-thumb-cluster {
   display: none;
+}
+
+.ostrze-mobile-drawer-section-label {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(243, 205, 126, 0.78);
+  margin-top: 2px;
 }
 
 .ostrze-mobile-drawer-backdrop {
@@ -8084,13 +8137,13 @@ button,
 }
 
 .ostrze-mobile-drawer-close {
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
   border: 1px solid rgba(248, 113, 113, 0.65);
   background: rgba(153, 27, 27, 0.85);
   color: #fff;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -8226,13 +8279,13 @@ button,
 
   .ostrze-mobile-menu-btn {
     position: relative;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-radius: 10px;
     border: 1px solid rgba(196, 152, 78, 0.62);
     background: radial-gradient(circle at 35% 25%, rgba(212, 160, 76, 0.22), rgba(18, 15, 12, 0.94) 75%);
     color: #f6e1b4;
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
@@ -8259,6 +8312,116 @@ button,
     align-items: center;
     justify-content: center;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  }
+
+  /* Bottom-right quick-action thumb cluster (3 primary exploration controls) */
+  .ostrze-mobile-thumb-cluster {
+    position: fixed;
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 930;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .ostrze-mobile-thumb-cluster.is-hidden {
+    display: none !important;
+  }
+
+  .ostrze-mobile-thumb-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(196, 152, 78, 0.62);
+    background: radial-gradient(circle at 35% 25%, rgba(212, 160, 76, 0.2), rgba(16, 13, 10, 0.92) 75%);
+    color: #f6e1b4;
+    font-size: 1.1rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+    transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  }
+
+  .ostrze-mobile-thumb-btn.is-active {
+    border-color: #ffe299;
+    background: radial-gradient(circle at 40% 30%, rgba(246, 198, 92, 0.52), rgba(74, 48, 14, 0.96) 76%);
+    color: #fffbe8;
+    box-shadow:
+      0 0 16px rgba(245, 198, 92, 0.54),
+      inset 0 1px 0 rgba(255, 248, 210, 0.48),
+      0 6px 18px rgba(0, 0, 0, 0.65);
+  }
+}
+
+/* ==========================================================================
+   Tablet Touch Layout Tier (721px–1280px with coarse pointer)
+   ========================================================================== */
+@media (min-width: 721px) and (max-width: 1280px) and (pointer: coarse) {
+  .ostrze-help-fab,
+  .ostrze-highlight-fab,
+  .ostrze-recenter-fab,
+  .ostrze-fullscreen-fab {
+    top: calc(68px + env(safe-area-inset-top, 0px));
+    width: 44px;
+    height: 44px;
+    font-size: 1.15rem;
+  }
+
+  .ostrze-help-fab {
+    right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+
+  .ostrze-highlight-fab {
+    right: calc(64px + env(safe-area-inset-right, 0px));
+  }
+
+  .ostrze-recenter-fab {
+    right: calc(116px + env(safe-area-inset-right, 0px));
+  }
+
+  .ostrze-fullscreen-fab {
+    right: calc(168px + env(safe-area-inset-right, 0px));
+  }
+
+  .ostrze-attack-fab {
+    top: calc(68px + env(safe-area-inset-top, 0px));
+    right: calc(222px + env(safe-area-inset-right, 0px));
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  /* Centered tablet modal cards with safe 100dvh bounds & 44px touch targets */
+  .ostrze-overlay {
+    padding:
+      calc(14px + env(safe-area-inset-top, 0px))
+      calc(16px + env(safe-area-inset-right, 0px))
+      calc(14px + env(safe-area-inset-bottom, 0px))
+      calc(16px + env(safe-area-inset-left, 0px));
+  }
+
+  .ostrze-overlay > * {
+    max-width: min(92vw, 960px);
+    max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ostrze-btn,
+  .ostrze-btn-primary,
+  .ostrze-btn-secondary,
+  .ostrze-cs-tab,
+  .ostrze-dialogue-opt,
+  .ostrze-modal-close-x {
+    min-height: 44px;
+  }
+
+  .ostrze-modal-close-x {
+    min-width: 44px;
   }
 }
 

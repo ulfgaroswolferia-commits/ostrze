@@ -78,9 +78,26 @@ test.describe('Mobile Samsung Galaxy S24 compatibility (Landscape & Portrait)', 
     const menuBtn = page.locator('[data-action="toggle-mobile-drawer"]');
     await expect(menuBtn).toBeVisible();
     const menuBox = await menuBtn.boundingBox();
-    expect(menuBox?.width ?? 0).toBeGreaterThanOrEqual(38);
-    expect(menuBox?.height ?? 0).toBeGreaterThanOrEqual(38);
+    expect(menuBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(menuBox?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(menuBox?.y ?? 999).toBeLessThanOrEqual(16);
+
+    // 6a. Bottom-right quick-action thumb cluster (3 buttons >= 44x44px)
+    const thumbCluster = page.locator('.ostrze-mobile-thumb-cluster');
+    await expect(thumbCluster).toBeVisible();
+    for (const action of ['highlight', 'stealth', 'recenter'] as const) {
+      const btn = thumbCluster.locator(`[data-mobile-thumb-action="${action}"]`);
+      await expect(btn).toBeVisible();
+      const box = await btn.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+    const thumbStealth = thumbCluster.locator('[data-mobile-thumb-action="stealth"]');
+    await expect(thumbStealth).not.toHaveClass(/is-active/);
+    await thumbStealth.tap();
+    await expect(thumbStealth).toHaveClass(/is-active/);
+    await thumbStealth.tap();
+    await expect(thumbStealth).not.toHaveClass(/is-active/);
 
     // 6b. Open ☰ Mobile Slide-Over Drawer: auto-enabled highlight toggles cleanly, recenter & Character Sheet work
     await menuBtn.tap();
@@ -98,7 +115,11 @@ test.describe('Mobile Samsung Galaxy S24 compatibility (Landscape & Portrait)', 
     await expect(csCard).toBeVisible();
     const csBox = await csCard.boundingBox();
     expect(csBox?.height ?? 999).toBeLessThanOrEqual(390);
-    await page.locator('[data-cs-close-top="true"]').tap();
+    const closeTopBtn = page.locator('[data-cs-close-top="true"]');
+    const closeTopBox = await closeTopBtn.boundingBox();
+    expect(closeTopBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(closeTopBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await closeTopBtn.tap();
     await expect(csCard).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('s24-landscape-playable.png') });
 
@@ -245,6 +266,92 @@ test.describe('Mobile Samsung Galaxy S24 compatibility (Landscape & Portrait)', 
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
     expect(portraitOverflow).toBeLessThanOrEqual(2);
+    expect(pageErrors).toEqual([]);
+    await context.close();
+  });
+
+  test('Tablet Landscape (1024x768, touch): full tablet HUD, collapsed chronicle, 44px FABs & centered modal', async ({
+    browser
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({
+      viewport: { width: 1024, height: 768 },
+      hasTouch: true,
+      isMobile: true,
+      deviceScaleFactor: 2
+    });
+    const page = await context.newPage();
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/?auth=1');
+    await page.locator('#ostrze-auth-password').fill('ostrze');
+    await page.locator('#ostrze-auth-submit').tap();
+
+    await page.locator('#ostrze-welcome-name').fill('Tablet Adept');
+    await page.locator('#ostrze-welcome-form button[type="submit"]').tap();
+
+    for (let i = 0; i < 3; i += 1) {
+      const nextBtn = page.locator('[data-action="narrative-next"]');
+      await expect(nextBtn).toBeVisible();
+      await nextBtn.tap();
+    }
+
+    await expect(page.locator('.ostrze-creator-card')).toBeVisible();
+    const quickStartBtn = page.locator('[data-action="creator-quickstart"]');
+    if ((await quickStartBtn.count()) > 0) {
+      await quickStartBtn.tap();
+    } else {
+      for (let p = 0; p < 5; p += 1) {
+        await page.locator('[data-attr-inc="sila"]').tap();
+      }
+      await page.locator('[data-action="creator-submit"]').tap();
+    }
+
+    await expect(page.locator('.ostrze-creator-card')).toHaveCount(0);
+    await expect(page.locator('#viewport-container canvas')).toBeVisible();
+
+    // Tablet uses full HUD, NOT phone Mobile Shell
+    const topBar = page.locator('#hud-root .top-bar');
+    await expect(topBar).toBeVisible();
+    await expect(page.locator('.ostrze-mobile-shell')).toBeHidden();
+    await expect(page.locator('.ostrze-mobile-thumb-cluster')).toBeHidden();
+
+    // Chronicle log list is collapsed by default on tablet touch
+    await expect(page.locator('#hud-root .chronicle-log .log-list')).toBeHidden();
+
+    // FAB buttons are >= 44x44px and sit cleanly below top bar without overlapping it
+    const topBarBox = await topBar.boundingBox();
+    for (const sel of ['.ostrze-help-fab', '.ostrze-highlight-fab', '.ostrze-recenter-fab']) {
+      const fab = page.locator(sel);
+      await expect(fab).toBeVisible();
+      const fabBox = await fab.boundingBox();
+      expect(fabBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(fabBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+      if (topBarBox && fabBox) {
+        expect(fabBox.y).toBeGreaterThanOrEqual(topBarBox.y + topBarBox.height - 2);
+      }
+    }
+
+    // Open Character Sheet and verify centered bounds & 44px close button
+    await page.locator('#hud-root .hero-card [data-action="open-char-sheet"]').tap();
+    const csCard = page.locator('.ostrze-cs-card');
+    await expect(csCard).toBeVisible();
+    const csBox = await csCard.boundingBox();
+    expect(csBox?.height ?? 9999).toBeLessThanOrEqual(768);
+    expect(csBox?.width ?? 9999).toBeLessThanOrEqual(1024);
+    const closeBtn = page.locator('[data-cs-close-top="true"]');
+    const closeBox = await closeBtn.boundingBox();
+    expect(Math.round(closeBox?.width ?? 0)).toBeGreaterThanOrEqual(44);
+    expect(Math.round(closeBox?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: testInfo.outputPath('tablet-landscape-charsheet.png') });
+    await closeBtn.tap();
+    await expect(csCard).toHaveCount(0);
+
+    const tabletOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    expect(tabletOverflow).toBeLessThanOrEqual(2);
     expect(pageErrors).toEqual([]);
     await context.close();
   });
