@@ -1,7 +1,7 @@
 import type { OriginGameData, OstrzeGameState } from './originTypes';
 import { getOstrzeLocationMeta } from '../rules/travel';
 
-export type WorldMapRegionId = 'pogorze' | 'glusz' | 'gwiazdy' | 'front';
+export type WorldMapRegionId = 'pogorze' | 'glusz' | 'gwiazdy' | 'front' | 'stolica';
 
 export type WorldMapNodeKind = 'hub' | 'village' | 'wilds' | 'ruins' | 'pass';
 
@@ -96,6 +96,20 @@ export const WORLD_MAP_REGIONS: Record<WorldMapRegionId, WorldMapRegionMeta> = {
       { x: 185, y: 66, scale: 1.2 },
       { x: 525, y: 82, scale: 1.1 }
     ]
+  },
+  stolica: {
+    id: 'stolica',
+    label: '🏛️ Stolica',
+    subtitle: 'Akt IVb+c — Ulfgród, dzielnice stolicy, Pałac cesarski i Loch pod pałacem',
+    riverPath: 'M 40 335 C 165 310, 310 340, 445 300 C 525 278, 575 262, 620 250',
+    forestZones: [
+      { cx: 115, cy: 115, rx: 60, ry: 34 },
+      { cx: 525, cy: 112, rx: 65, ry: 34 }
+    ],
+    mountainPeaks: [
+      { x: 315, y: 62, scale: 1.3 },
+      { x: 380, y: 74, scale: 1.1 }
+    ]
   }
 };
 
@@ -149,7 +163,22 @@ export const WORLD_MAP_NODES: readonly WorldMapNode[] = [
   { id: 'wzgorze_wisielcow', region: 'front', x: 368, y: 332, icon: '🐦‍⬛', kind: 'wilds' },
   { id: 'jar_dezerterow', region: 'front', x: 118, y: 338, icon: '🌲', kind: 'village' },
   { id: 'okopy_saperow', region: 'front', x: 382, y: 212, icon: '💣', kind: 'wilds' },
-  { id: 'kurhan_chorazego', region: 'front', x: 122, y: 114, icon: '🛡️', kind: 'ruins' }
+  { id: 'kurhan_chorazego', region: 'front', x: 122, y: 114, icon: '🛡️', kind: 'ruins' },
+
+  // Stolica + Loch (13 locations)
+  { id: 'ulfgrod', region: 'stolica', x: 268, y: 214, icon: '🏛️', kind: 'hub' },
+  { id: 'targ_pod_murem', region: 'stolica', x: 162, y: 236, icon: '🧺', kind: 'village' },
+  { id: 'zaulek_szklarzy', region: 'stolica', x: 184, y: 142, icon: '🔮', kind: 'wilds' },
+  { id: 'dom_ciszy', region: 'stolica', x: 378, y: 146, icon: '🕯️', kind: 'village' },
+  { id: 'port_rzeczny', region: 'stolica', x: 232, y: 318, icon: '⚓', kind: 'wilds' },
+  { id: 'koszary', region: 'stolica', x: 392, y: 248, icon: '🛡️', kind: 'ruins' },
+  { id: 'cmentarz_zbiorowy', region: 'stolica', x: 102, y: 312, icon: '⚰️', kind: 'wilds' },
+  { id: 'palac', region: 'stolica', x: 492, y: 158, icon: '👑', kind: 'pass' },
+  { id: 'stare_wodociagi', region: 'stolica', x: 342, y: 316, icon: '💧', kind: 'ruins' },
+  { id: 'opuszczony_klasztor', region: 'stolica', x: 512, y: 294, icon: '⛪', kind: 'ruins' },
+  { id: 'piwnice_szklarzy', region: 'stolica', x: 112, y: 112, icon: '🧤', kind: 'ruins' },
+  { id: 'komora_sluz', region: 'stolica', x: 422, y: 354, icon: '🌊', kind: 'ruins' },
+  { id: 'loch_pod_palacem', region: 'stolica', x: 562, y: 128, icon: '⛓️', kind: 'pass' }
 ];
 
 export const WORLD_MAP_ROADS: readonly WorldMapRoad[] = [
@@ -205,7 +234,22 @@ export const WORLD_MAP_ROADS: readonly WorldMapRoad[] = [
   { region: 'front', from: 'oboz_cesarski_przedni', to: 'oboz_jarnowian_przedni', dashed: true },
   { region: 'front', from: 'spalona_wies', to: 'wzgorze_wisielcow' },
   { region: 'front', from: 'przeprawa_szarej', to: 'okopy_saperow', dashed: true },
-  { region: 'front', from: 'oboz_wronia', to: 'kurhan_chorazego', dashed: true }
+  { region: 'front', from: 'oboz_wronia', to: 'kurhan_chorazego', dashed: true },
+
+  // Stolica + Loch
+  { region: 'stolica', from: 'ulfgrod', to: 'targ_pod_murem' },
+  { region: 'stolica', from: 'ulfgrod', to: 'zaulek_szklarzy' },
+  { region: 'stolica', from: 'ulfgrod', to: 'dom_ciszy' },
+  { region: 'stolica', from: 'ulfgrod', to: 'port_rzeczny' },
+  { region: 'stolica', from: 'ulfgrod', to: 'koszary' },
+  { region: 'stolica', from: 'targ_pod_murem', to: 'cmentarz_zbiorowy', dashed: true },
+  { region: 'stolica', from: 'dom_ciszy', to: 'palac' },
+  { region: 'stolica', from: 'koszary', to: 'palac', dashed: true },
+  { region: 'stolica', from: 'port_rzeczny', to: 'stare_wodociagi' },
+  { region: 'stolica', from: 'stare_wodociagi', to: 'opuszczony_klasztor', dashed: true },
+  { region: 'stolica', from: 'zaulek_szklarzy', to: 'piwnice_szklarzy', dashed: true },
+  { region: 'stolica', from: 'stare_wodociagi', to: 'komora_sluz', dashed: true },
+  { region: 'stolica', from: 'palac', to: 'loch_pod_palacem', dashed: true }
 ];
 
 export function resolveExpeditionNodeId(destId: string): string {
@@ -225,7 +269,9 @@ const CHAPTER_DEFAULT_REGION: Record<string, WorldMapRegionId> = {
   chapter1: 'pogorze',
   chapter2: 'glusz',
   chapter3: 'gwiazdy',
-  chapter4a: 'front'
+  chapter4a: 'front',
+  chapter4b: 'stolica',
+  chapter4c: 'stolica'
 };
 
 export function getRegionForLocation(locationId: string | null | undefined): WorldMapRegionId {
@@ -262,7 +308,11 @@ const QUEST_HINT_KEYWORDS: ReadonlyArray<{ nodeId: string; keywords: string[] }>
   { nodeId: 'oboz_wronia', keywords: ['oboz_wronia', 'wroni', 'dobromi'] },
   { nodeId: 'okopy_saperow', keywords: ['okopy_saperow', 'okop', 'saper'] },
   { nodeId: 'kurhan_chorazego', keywords: ['kurhan_chorazego', 'chorąż', 'kurhan'] },
-  { nodeId: 'oboz_jarnowian_przedni', keywords: ['oboz_jarnowian', 'hauk', 'setnik'] }
+  { nodeId: 'oboz_jarnowian_przedni', keywords: ['oboz_jarnowian', 'hauk', 'setnik'] },
+  { nodeId: 'ulfgrod', keywords: ['ulfgrod', 'ulfgród', 'hjalmar', 'smyk'] },
+  { nodeId: 'piwnice_szklarzy', keywords: ['piwnice_szklarzy', 'piwnic'] },
+  { nodeId: 'komora_sluz', keywords: ['komora_sluz', 'śluz', 'sluz'] },
+  { nodeId: 'palac', keywords: ['palac', 'pałac', 'cesarz'] }
 ];
 
 /**

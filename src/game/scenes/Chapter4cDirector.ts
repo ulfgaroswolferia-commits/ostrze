@@ -1,0 +1,314 @@
+import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
+import { ostrzeAudio } from '../audio/ostrzeAudio';
+import { registerChapter4bcData } from '../data/chapter4bcData';
+import { ORIGIN_DATA } from '../data/originData';
+import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
+import { createLochPodPalacemScene } from '../maps/chapter4bcMaps';
+import { grantXp } from '../rules/character';
+import type { SeededRng } from '../rules/dice';
+import { getStats } from '../rules/stats';
+import { clockOf, timeOfDay } from '../rules/time';
+import { markOstrzeLocationVisited } from '../rules/travel';
+import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
+import { getChapterDescriptor, type IChapterDirector } from './chapterRegistry';
+
+export type EmperorFateChoice = 'bunt' | 'zamach' | 'pekniecie';
+
+export class Chapter4cDirector implements IChapterDirector {
+  public readonly engine: OstrzeEngineState;
+  public readonly data: OriginGameData;
+  public readonly state: OstrzeGameState;
+  public readonly rng: SeededRng;
+  private ui: OstrzeModalUi | null;
+  private readonly onUiRefresh?: () => void;
+
+  public chapter4cCompleted = false;
+  public bossActive = false;
+
+  public onSaveRequested?: () => void;
+  public onLoadRequested?: () => void;
+  public onAutoSave?: () => void;
+  public onKeyRequested?: () => void;
+  public onDefeatToPrologue?: () => void;
+  public onChapter4cCompleted?: () => void;
+  public onExportHeroKey?: () => void;
+  public onNewGame?: () => void;
+  public hasSave?: () => boolean;
+
+  constructor(opts: {
+    engine: OstrzeEngineState;
+    state: OstrzeGameState;
+    rng: SeededRng;
+    ui?: OstrzeModalUi | null;
+    data?: OriginGameData;
+    onUiRefresh?: () => void;
+  }) {
+    this.engine = opts.engine;
+    this.data = opts.data ?? ORIGIN_DATA;
+    this.state = opts.state;
+    this.rng = opts.rng;
+    this.ui = opts.ui ?? null;
+    this.onUiRefresh = opts.onUiRefresh;
+
+    registerChapter4bcData(this.data);
+    this.engine.registerCustomScene(
+      createLochPodPalacemScene({ bossDefeated: Boolean(this.state.flags.niespiacy_pokonany) })
+    );
+  }
+
+  private bindHooks(): void {
+    this.engine.onNpcInteract = (npcId) => this.handleNpcInteract(npcId);
+    this.engine.onPropInteract = (propId) => this.handlePropInteract(propId);
+    this.engine.onCombatEnded = (outcome) => this.handleCombatEnded(outcome);
+  }
+
+  private syncHeroTo25D(): void {
+    this.engine.syncFromOstrzeState(this.state, this.data);
+    this.onUiRefresh?.();
+  }
+
+  public enterDefaultScene(): void {
+    this.enterLoch(true);
+  }
+
+  public enterLoch(showIntro = true): void {
+    this.bindHooks();
+    this.state.world.location = 'loch_pod_palacem';
+    markOstrzeLocationVisited(this.state, 'loch_pod_palacem');
+    this.engine.registerCustomScene(
+      createLochPodPalacemScene({ bossDefeated: Boolean(this.state.flags.niespiacy_pokonany) })
+    );
+    this.engine.loadCustomScene('loch_pod_palacem');
+    ostrzeAudio.setAmbience('creepy_forest');
+    this.syncHeroTo25D();
+    this.refreshUiPanel();
+
+    if (showIntro && this.ui && !this.state.flags.akt4c_intro_seen) {
+      this.state.flags.akt4c_intro_seen = true;
+      this.ui.showNarrative({
+        title: 'Akt IVc — Loch pod pałacem',
+        subtitle: 'Komora Ciszy i los cesarza',
+        artId: 'loch_pod_palacem',
+        text: 'Pod marmurem Pałacu cesarskiego kryje się najstarsza komora Ulfgrodu. Pokonaj Nieśpiącego, a następnie zdecyduj o losie cesarza przed przeprawą na wyspę Jarnowian.',
+        buttonLabel: 'Wkrocz w mrok Lochu',
+        onContinue: () => {
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+    }
+  }
+
+  public activateForDevTeleport(): void {
+    this.bindHooks();
+    this.engine.registerCustomScene(
+      createLochPodPalacemScene({ bossDefeated: Boolean(this.state.flags.niespiacy_pokonany) })
+    );
+  }
+
+  public resetRuntimeState(): void {
+    this.bossActive = false;
+    this.chapter4cCompleted = false;
+  }
+
+  public restoreFromSave(): void {
+    this.chapter4cCompleted = Boolean(this.state.flags.akt4c_koniec);
+    this.enterLoch(false);
+  }
+
+  /**
+   * Records the canonical Emperor fate choice that feeds directly into Act VI Epilogue slides
+   * (`akt6_epilog_cesarz_bunt` / `zamach` / `pekniecie`).
+   */
+  public resolveEmperorFate(choice: EmperorFateChoice): void {
+    this.state.flags.cesarz_bunt = choice === 'bunt';
+    this.state.flags.cesarz_zamach = choice === 'zamach';
+    this.state.flags.cesarz_pekniecie = choice === 'pekniecie';
+    this.state.flags.akt4c_koniec = true;
+    this.chapter4cCompleted = true;
+    const xp = grantXp(this.state, 260, this.data);
+    this.engine.addLog(
+      `👑 Rozstrzygnięto los cesarza (${choice})! Droga ku przeprawie na Jarnowo otwarta (+260 XP, Poz. ${xp.newLevel}).`,
+      'important'
+    );
+    this.onAutoSave?.();
+    this.refreshUiPanel();
+  }
+
+  public requestSailToJarnowo(): void {
+    const ponr = getChapterDescriptor('chapter4c').pointOfNoReturn;
+    if (!this.ui || !ponr || !this.onChapter4cCompleted) {
+      this.onChapter4cCompleted?.();
+      return;
+    }
+    this.ui.showPointOfNoReturn({
+      title: ponr.title,
+      destinationLabel: ponr.destinationLabel,
+      warningText: ponr.warningText,
+      confirmLabel: ponr.confirmLabel,
+      onConfirm: () => {
+        this.onAutoSave?.();
+        this.onChapter4cCompleted?.();
+      },
+      onCancel: () => this.refreshUiPanel()
+    });
+  }
+
+  private handleNpcInteract(npcId: string): boolean {
+    const actor = this.engine.npcs.find((n) => n.id === npcId);
+    if (!actor) return false;
+    if (actor.combat?.isHostile && actor.combat.isAlive) {
+      this.bossActive = true;
+      this.ui?.setHubPanel(null);
+      this.engine.startCombatWithEnemy(actor.id);
+      return true;
+    }
+    return false;
+  }
+
+  private handlePropInteract(propId: string): boolean {
+    if (propId === 'loch_tron_ciszy') {
+      if (!this.state.flags.niespiacy_pokonany) {
+        this.ui?.showToast('Najpierw pokonaj Nieśpiącego strzegącego Komory Ciszy!', 'info');
+        return true;
+      }
+      this.openEmperorFateChoice();
+      return true;
+    }
+    if (propId === 'loch_chest') {
+      if (this.state.flags.loch_chest_looted) {
+        this.ui?.showToast('Skarbiec pod Pałacem jest już pusty.', 'info');
+        return true;
+      }
+      this.state.flags.loch_chest_looted = true;
+      if (this.state.character) this.state.character.money += 80;
+      grantXp(this.state, 70, this.data);
+      this.ui?.showToast('Otwarto Skarbiec pod Pałacem (+80 gr, +70 XP)', 'gold');
+      this.syncHeroTo25D();
+      this.onAutoSave?.();
+      return true;
+    }
+    return false;
+  }
+
+  private openEmperorFateChoice(): void {
+    if (!this.ui) {
+      this.resolveEmperorFate('pekniecie');
+      return;
+    }
+    this.ui.showNoticeBoard([
+      {
+        id: 'fate_bunt',
+        title: '🔥 Bunt w Stolicy',
+        author: 'Rozstrzygnięcie losu cesarza',
+        reward: 'Flaga epilogu: Bunt w Ulfgrodzie',
+        body: 'Otwierasz podziemne przejścia dla zbuntowanego garnizonu i ludu Ulfgrodu. Noc płonących pochodni kończy rządy cesarza.',
+        actionLabel: 'Wybierz: Bunt',
+        onAction: () => {
+          this.resolveEmperorFate('bunt');
+          this.requestSailToJarnowo();
+        }
+      },
+      {
+        id: 'fate_zamach',
+        title: '🗡️ Cichy Zamach',
+        author: 'Rozstrzygnięcie losu cesarza',
+        reward: 'Flaga epilogu: Nóż w ciszy',
+        body: 'Kierujesz ostrze prosto w serce reżimu bez rozlewu krwi na ulicach. Rankiem w Pałacu nikt nie przyznaje, co się stało.',
+        actionLabel: 'Wybierz: Zamach',
+        onAction: () => {
+          this.resolveEmperorFate('zamach');
+          this.requestSailToJarnowo();
+        }
+      },
+      {
+        id: 'fate_pekniecie',
+        title: '⚖️ Pęknięcie Układu',
+        author: 'Rozstrzygnięcie losu cesarza',
+        reward: 'Flaga epilogu: Komunikat o naturalnej śmierci',
+        body: 'Odcinać cesarza od rdzenia i układu z Istotą. System rozsypuje się od środka, a dwór ogłasza naturalną śmierć władcy.',
+        actionLabel: 'Wybierz: Pęknięcie',
+        onAction: () => {
+          this.resolveEmperorFate('pekniecie');
+          this.requestSailToJarnowo();
+        }
+      }
+    ]);
+  }
+
+  public handleCombatEnded(outcome: 'victory' | 'defeat' | 'fled'): void {
+    this.engine.combatState.active = false;
+    this.engine.combatState.participantIds = [];
+    this.engine.combatState.activeTurnActorId = null;
+    this.bossActive = false;
+
+    if (outcome === 'defeat') {
+      if (this.ui && this.onDefeatToPrologue) {
+        this.ui.showNarrative({
+          title: 'Poległeś w Lochu pod Pałacem',
+          text: 'Nieśpiący zamknął za tobą wrota ciszy. Wracasz na początek Prologu.',
+          buttonLabel: 'Wróć na początek Prologu',
+          onContinue: () => this.onDefeatToPrologue?.()
+        });
+      } else {
+        this.onDefeatToPrologue?.();
+      }
+      return;
+    }
+
+    if (this.state.character && this.engine.player.combat) {
+      this.state.character.hp = Math.max(1, this.engine.player.combat.hp);
+    }
+
+    for (let i = this.engine.npcs.length - 1; i >= 0; i--) {
+      if (this.engine.npcs[i].combat?.isHostile) {
+        this.engine.npcs.splice(i, 1);
+      }
+    }
+
+    if (outcome === 'victory') {
+      this.state.flags.niespiacy_pokonany = true;
+      this.engine.addLog('🏆 Nieśpiący pokonany! Podejdź do Komory Ciszy, aby rozstrzygnąć los cesarza.', 'important');
+      this.ui?.showToast('Nieśpiący pokonany! Zdecyduj o losie cesarza.', 'gold');
+    }
+
+    this.syncHeroTo25D();
+    this.refreshUiPanel();
+    this.onAutoSave?.();
+  }
+
+  public refreshUiPanel(): void {
+    if (!this.ui) return;
+    if (this.state.world.location !== 'loch_pod_palacem') {
+      this.ui.setHubPanel(null);
+      return;
+    }
+
+    const ch = this.state.character;
+    const hpMax = ch ? getStats(this.state, this.data).derived.hpMax : 0;
+    const c = clockOf(this.state.time.minutes);
+    const tod = timeOfDay(this.state.time.minutes, this.data.rules);
+    const clockText = `Dzień ${c.day}, ${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')} (${tod})`;
+
+    this.ui.setHubPanel({
+      title: 'Loch pod pałacem (Akt IVc)',
+      statusLine: ch
+        ? `${ch.name} · Poz. ${ch.level} · HP ${ch.hp}/${hpMax} · ${ch.money} gr · ${clockText}`
+        : clockText,
+      questsLine: this.state.flags.niespiacy_pokonany
+        ? 'Nieśpiący pokonany — rozstrzygnij los cesarza w Komorze Ciszy.'
+        : 'Pokonaj Nieśpiącego strzegącego Komory Ciszy pod Pałacem.',
+      actions: [
+        ...(this.state.flags.niespiacy_pokonany
+          ? [
+              {
+                id: 'ch4c_fate',
+                label: '👑 Rozstrzygnij los cesarza',
+                onClick: () => this.openEmperorFateChoice()
+              }
+            ]
+          : [])
+      ]
+    });
+  }
+}

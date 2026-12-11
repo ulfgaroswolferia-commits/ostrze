@@ -1,0 +1,782 @@
+import { generateRandomCharacterRecipe } from '@ulf/assets/characterBakery';
+import {
+  IsometricWorldMap,
+  MapId,
+  PropKind,
+  TileCell,
+  TileTerrainType,
+  WorldPropEntity
+} from '@ulf/core/worldMap';
+import { createDefaultProficiencies } from '@ulf/rpg/combatSystem';
+import { ActorEntity } from '@ulf/rpg/gameLoop';
+import type { CustomSceneConfig } from '../../engine-bridge/OstrzeEngineState';
+import { organicPatchNoise } from './terrainNoise';
+import { applyWorldDressing } from './worldDressing';
+
+function buildGrid(
+  width: number,
+  height: number,
+  tileFn: (x: number, y: number) => { z: number; terrain: TileTerrainType; walkable: boolean }
+): TileCell[][] {
+  const tiles: TileCell[][] = [];
+  for (let y = 0; y < height; y++) {
+    const row: TileCell[] = [];
+    for (let x = 0; x < width; x++) {
+      row.push({ x, y, ...tileFn(x, y) });
+    }
+    tiles.push(row);
+  }
+  return tiles;
+}
+
+function makeProp(
+  id: string,
+  name: string,
+  kind: PropKind,
+  x: number,
+  y: number,
+  z = 0,
+  opts?: {
+    variant?: number;
+    sizeX?: number;
+    sizeY?: number;
+    heightZ?: number;
+    blocksMovement?: boolean;
+    blocksSight?: boolean;
+    interactive?: boolean;
+  }
+): WorldPropEntity {
+  return {
+    id,
+    name,
+    kind,
+    variant: opts?.variant ?? 0,
+    x,
+    y,
+    z,
+    sizeX: opts?.sizeX ?? 1,
+    sizeY: opts?.sizeY ?? 1,
+    heightZ: opts?.heightZ ?? 1,
+    blocksMovement: opts?.blocksMovement ?? true,
+    blocksSight: opts?.blocksSight ?? false,
+    interactive: opts?.interactive ?? false
+  };
+}
+
+function makeCapitalActor(opts: {
+  id: string;
+  seed: number;
+  name: string;
+  title: string;
+  x: number;
+  y: number;
+  z?: number;
+  direction?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  torso?: string;
+  cloak?: string | null;
+  head?: string | null;
+  mainHand?: string | null;
+  hostile?: boolean;
+  difficulty?: 'easy' | 'normal' | 'very_hard';
+  hp?: number;
+  ap?: number;
+  xpReward?: number;
+  dialogueId?: string;
+}): ActorEntity {
+  const recipe = generateRandomCharacterRecipe(opts.seed, opts.id);
+  recipe.id = opts.id;
+  recipe.name = opts.name;
+  recipe.title = opts.title;
+  recipe.equipment = {
+    head: opts.head ?? null,
+    torso: opts.torso ?? 'torso_warden_brigandine',
+    cloak: opts.cloak ?? null,
+    legs: 'legs_leather_boots',
+    mainHand: opts.mainHand ?? null,
+    offHand: null
+  };
+
+  const actor: ActorEntity = {
+    id: opts.id,
+    recipe,
+    x: opts.x + 0.5,
+    y: opts.y + 0.5,
+    z: opts.z ?? 0,
+    tileX: opts.x,
+    tileY: opts.y,
+    direction: opts.direction ?? 4,
+    isMoving: false,
+    animFrame: 0,
+    animTimer: 0,
+    path: [],
+    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined)
+  };
+
+  if (opts.hostile) {
+    const hp = opts.hp ?? 46;
+    const ap = opts.ap ?? 7;
+    actor.combat = {
+      hp,
+      maxHp: hp,
+      ap,
+      maxAp: ap,
+      proficiencies: createDefaultProficiencies(),
+      isHostile: true,
+      isAlive: true,
+      xpReward: opts.xpReward ?? 85,
+      lootTable: [],
+      difficulty: opts.difficulty ?? 'normal',
+      aggroRadius: 16,
+      dazedHeadTurns: 0,
+      crippledLegsTurns: 0,
+      defending: false
+    };
+  }
+
+  return actor;
+}
+
+/**
+ * Akt IVb — Hub (44×36): Ulfgród (Cesarska Stolica).
+ */
+export function createUlfgrodScene(): CustomSceneConfig {
+  const width = 44;
+  const height = 36;
+  const tiles = buildGrid(width, height, (x, y) => {
+    const isBorder = x <= 1 || y <= 1 || x >= width - 2 || y >= height - 2;
+    const onAvenue =
+      (Math.abs(x - 22) <= 2 && y >= 6 && y <= height - 3) ||
+      (Math.abs(y - 18) <= 2 && x >= 6 && x <= width - 7);
+    const inPlaza = x >= 15 && x <= 29 && y >= 13 && y <= 24;
+    let terrain: TileTerrainType = 'mossy_cobble';
+    if (inPlaza) terrain = 'sanctum_marble';
+    else if (onAvenue) terrain = 'dungeon_stone';
+    else if (organicPatchNoise(x, y, 4501) < -0.3) terrain = 'dirt_path';
+    return { z: isBorder ? 1 : 0, terrain, walkable: !isBorder };
+  });
+
+  const props: WorldPropEntity[] = [
+    makeProp('ulf_karczma', 'Gospoda Hjalmara (Odpoczynek)', 'slavic_cottage', 9, 11, 0, {
+      sizeX: 3,
+      sizeY: 2,
+      heightZ: 3,
+      variant: 12,
+      blocksSight: true,
+      interactive: true
+    }),
+    makeProp('ulf_kancelaria', 'Dom Pisarza i Archiwum', 'slavic_cottage', 31, 11, 0, {
+      sizeX: 3,
+      sizeY: 2,
+      heightZ: 3,
+      variant: 1,
+      blocksSight: true
+    }),
+    makeProp('ulf_baszta_1', 'Baszta Miejska', 'watchtower', 21, 5, 0, {
+      sizeX: 2,
+      sizeY: 1,
+      heightZ: 3,
+      blocksSight: true
+    }),
+    makeProp('ulf_studnia', 'Wielka Studnia Miejska', 'slavic_well', 22, 18, 0, { heightZ: 2 }),
+    makeProp('ulf_stragan_1', 'Kram Miejski', 'market_stall', 15, 22, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
+    makeProp('ulf_stragan_2', 'Kram Miejski', 'market_stall', 27, 22, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
+    makeProp('ulf_drogowskaz', 'Brama Dzielnic Ulfgrodu (Mapa Świata)', 'travel_signpost', 22, 30, 0, {
+      heightZ: 2,
+      interactive: true
+    }),
+    makeProp('ulf_tablica_zlecen', 'Tablica Miejskich Zleceń Pobocznych', 'travel_signpost', 17, 25, 0, {
+      heightZ: 2,
+      variant: 1,
+      interactive: true
+    }),
+    makeProp('ulf_skrytka_smyka', 'Skrytka Smyka (Set Cienia Ulfgrodu)', 'chest', 11, 25, 0, {
+      interactive: true
+    }),
+    makeProp('ulf_sztandar_1', 'Sztandar Cesarski', 'school_banner', 19, 8, 0, { heightZ: 2 }),
+    makeProp('ulf_sztandar_2', 'Sztandar Cesarski', 'school_banner', 25, 8, 0, { heightZ: 2 }),
+    makeProp('ulf_kruk_1', 'Kruk na studni', 'perched_crow', 23, 18, 0, { blocksMovement: false }),
+    makeProp('ulf_kruk_2', 'Kruk przy bramie', 'perched_crow', 20, 29, 0, { blocksMovement: false }),
+    makeProp('ulf_beczki', 'Beczki portowe', 'dungeon_barrel', 30, 23, 0),
+    makeProp('ulf_skrzynie', 'Skrzynie kupieckie', 'dungeon_crate', 31, 24, 0)
+  ];
+
+  const actors: ActorEntity[] = [
+    makeCapitalActor({
+      id: 'npc_hjalmar',
+      seed: 4511,
+      name: 'Hjalmar (Karczmarz)',
+      title: 'Gospoda w Ulfgrodzie',
+      x: 12,
+      y: 14,
+      direction: 2,
+      dialogueId: 'hjalmar'
+    }),
+    makeCapitalActor({
+      id: 'npc_pisarz_stolica',
+      seed: 4512,
+      name: 'Pisarz Miejski',
+      title: 'Archiwum Ulfgrodu',
+      x: 31,
+      y: 14,
+      direction: 5,
+      dialogueId: 'pisarz'
+    }),
+    makeCapitalActor({
+      id: 'npc_smyk',
+      seed: 4513,
+      name: 'Smyk (Złodziejaszek)',
+      title: 'Zna każde drzwi w stolicy',
+      x: 16,
+      y: 26,
+      direction: 3,
+      dialogueId: 'smyk'
+    })
+  ];
+
+  const map: IsometricWorldMap = {
+    id: 'slavic_village' as MapId,
+    name: 'Ulfgród — Cesarska Stolica',
+    subtitle: 'Akt IVb: Stolica — Zaułki, patrole i droga pod Pałac',
+    width,
+    height,
+    maxElevation: 2,
+    tiles,
+    props,
+    lights: [
+      { id: 'ulf_l1', x: 22, y: 18, z: 1.2, color: { r: 255, g: 190, b: 105 }, radius: 7, intensity: 1.0, flickerSpeed: 2.0, enabled: true }
+    ]
+  };
+
+  applyWorldDressing(map, {
+    seed: 4501,
+    spawnX: 22,
+    spawnY: 28,
+    actors,
+    reservedPoints: [
+      { x: 22, y: 28, radius: 4 },
+      { x: 22, y: 18, radius: 7 }
+    ],
+    cliffSides: ['N'],
+    ruinsScatter: true,
+    beltDepth: 2
+  });
+
+  return {
+    id: 'ulfgrod',
+    map,
+    spawnX: 22,
+    spawnY: 28,
+    actors,
+    ambientLightIntensity: 0.78,
+    fogOfWarEnabled: false,
+    introLog: '🏛️ Ulfgród — wysokie mury, patrole miejskie i szepty w zaułkach pod samym Pałacem cesarskim.'
+  };
+}
+
+function buildCapitalDistrictScene(opts: {
+  id: string;
+  name: string;
+  subtitle: string;
+  width: number;
+  height: number;
+  seed: number;
+  primaryTerrain: TileTerrainType;
+  secondaryTerrain: TileTerrainType;
+  spawnX: number;
+  spawnY: number;
+  props: WorldPropEntity[];
+  actors: ActorEntity[];
+  ambientLightIntensity?: number;
+  introLog: string;
+}): CustomSceneConfig {
+  const { width, height, seed, primaryTerrain, secondaryTerrain } = opts;
+  const tiles = buildGrid(width, height, (x, y) => {
+    const isBorder = x <= 1 || y <= 1 || x >= width - 2 || y >= height - 2;
+    const onStreet = Math.abs(y - Math.round(height / 2)) <= 2 || Math.abs(x - Math.round(width / 2)) <= 2;
+    const patch = organicPatchNoise(x, y, seed);
+    const terrain: TileTerrainType = onStreet
+      ? primaryTerrain
+      : patch > 0
+        ? secondaryTerrain
+        : primaryTerrain;
+    return { z: isBorder ? 1 : 0, terrain, walkable: !isBorder };
+  });
+
+  const map: IsometricWorldMap = {
+    id: 'slavic_village' as MapId,
+    name: opts.name,
+    subtitle: opts.subtitle,
+    width,
+    height,
+    maxElevation: 2,
+    tiles,
+    props: [
+      makeProp(`${opts.id}_exit_sign`, 'Drogowskaz Dzielnicy (Mapa Świata)', 'travel_signpost', opts.spawnX - 2, opts.spawnY + 1, 0, {
+        heightZ: 2,
+        interactive: true
+      }),
+      ...opts.props
+    ],
+    lights: [
+      { id: `${opts.id}_torch`, x: Math.round(width * 0.5), y: Math.round(height * 0.45), z: 1.0, color: { r: 255, g: 175, b: 85 }, radius: 6, intensity: 0.9, flickerSpeed: 2.5, enabled: true }
+    ]
+  };
+
+  applyWorldDressing(map, {
+    seed,
+    spawnX: opts.spawnX,
+    spawnY: opts.spawnY,
+    actors: opts.actors,
+    reservedPoints: [
+      { x: opts.spawnX, y: opts.spawnY, radius: 4 },
+      { x: Math.round(width * 0.55), y: Math.round(height * 0.5), radius: 6 }
+    ],
+    ruinsScatter: true,
+    beltDepth: 2
+  });
+
+  return {
+    id: opts.id,
+    map,
+    spawnX: opts.spawnX,
+    spawnY: opts.spawnY,
+    actors: opts.actors,
+    ambientLightIntensity: opts.ambientLightIntensity ?? 0.72,
+    fogOfWarEnabled: false,
+    introLog: opts.introLog
+  };
+}
+
+export function createTargPodMuremScene(): CustomSceneConfig {
+  return buildCapitalDistrictScene({
+    id: 'targ_pod_murem',
+    name: 'Targ Pod Murem',
+    subtitle: 'Akt IVb — Gwar kramów, przekupki i szulerzy',
+    width: 36,
+    height: 30,
+    seed: 4511,
+    primaryTerrain: 'mossy_cobble',
+    secondaryTerrain: 'dirt_path',
+    spawnX: 8,
+    spawnY: 15,
+    props: [
+      makeProp('tpm_k1', 'Kram Przekupki', 'market_stall', 16, 11, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
+      makeProp('tpm_k2', 'Kram Szulerów', 'market_stall', 23, 18, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
+      makeProp('tpm_well', 'Studnia targowa', 'slavic_well', 20, 15, 0, { heightZ: 2 }),
+      makeProp('tpm_chest', 'Zapomniany kufer kupiecki', 'chest', 27, 12, 0, { interactive: true }),
+      makeProp('tpm_crow', 'Kruk na kramie', 'perched_crow', 17, 10, 0, { blocksMovement: false })
+    ],
+    actors: [
+      makeCapitalActor({ id: 'npc_przekupka', seed: 4521, name: 'Przekupka', title: 'Targ Pod Murem', x: 17, y: 13, dialogueId: 'przekupka' }),
+      makeCapitalActor({ id: 'npc_szulerzy', seed: 4522, name: 'Szulerzy', title: 'Stolik pod murem', x: 24, y: 19, dialogueId: 'szulerzy' })
+    ],
+    introLog: '🧺 Targ Pod Murem — zgiełk kramarzy i szybkie spojrzenia kieszonkowców.'
+  });
+}
+
+export function createZaulekSzklarzyScene(opts?: { cleared?: boolean }): CustomSceneConfig {
+  return buildCapitalDistrictScene({
+    id: 'zaulek_szklarzy',
+    name: 'Zaułek Szklarzy',
+    subtitle: 'Akt IVb — Dymiące piece i tajemnice ciemnego szkła',
+    width: 36,
+    height: 30,
+    seed: 4512,
+    primaryTerrain: 'dungeon_stone',
+    secondaryTerrain: 'mossy_cobble',
+    spawnX: 8,
+    spawnY: 15,
+    props: [
+      makeProp('zs_warsztat', 'Huta Szklarzy', 'slavic_cottage', 18, 10, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 4 }),
+      makeProp('zs_crys', 'Płyta z ciemnego szkła', 'arcane_crystal', 22, 15, 0, { heightZ: 2 }),
+      makeProp('zs_chest', 'Skrzynia huty', 'chest', 27, 16, 0, { interactive: true })
+    ],
+    actors: [
+      makeCapitalActor({ id: 'npc_zaulek_swiadek', seed: 4531, name: 'Czeladnik Szklarzy', title: 'Zaułek Szklarzy', x: 16, y: 14, dialogueId: 'rozstrzygniecie_kto_pali_w_zaulku' }),
+      ...(opts?.cleared
+        ? []
+        : [
+            makeCapitalActor({ id: 'enemy_zaulek_weszyciel', seed: 4532, name: 'Cesarski węszyciel', title: 'Patrol Zaułka', x: 24, y: 14, hostile: true, hp: 46, xpReward: 90 }),
+            makeCapitalActor({ id: 'enemy_zaulek_rzezimieszek', seed: 4533, name: 'Rzezimieszek z portu', title: 'Zaułek Szklarzy', x: 25, y: 18, hostile: true, hp: 42, xpReward: 80 })
+          ])
+    ],
+    introLog: '🔮 Zaułek Szklarzy — przez szczeliny okiennic bije niepokojący blask stopionego szkła.'
+  });
+}
+
+export function createDomCiszyScene(): CustomSceneConfig {
+  return buildCapitalDistrictScene({
+    id: 'dom_ciszy',
+    name: 'Dom Ciszy',
+    subtitle: 'Akt IVb — Klasztorny azyl Sióstr Ciszy',
+    width: 34,
+    height: 30,
+    seed: 4513,
+    primaryTerrain: 'sanctum_marble',
+    secondaryTerrain: 'mossy_cobble',
+    spawnX: 8,
+    spawnY: 15,
+    props: [
+      makeProp('dc_shrine', 'Ołtarz Ciszy', 'runic_altar', 20, 14, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
+      makeProp('dc_p1', 'Kolumna', 'pillar', 16, 11, 0, { heightZ: 3 }),
+      makeProp('dc_p2', 'Kolumna', 'pillar', 24, 11, 0, { heightZ: 3 }),
+      makeProp('dc_well', 'Studnia klasztorna', 'slavic_well', 14, 19, 0, { heightZ: 2 })
+    ],
+    actors: [
+      makeCapitalActor({ id: 'npc_siostra_ciszy', seed: 4541, name: 'Siostra Domu Ciszy', title: 'Opiekunka Domu Ciszy', x: 19, y: 16, dialogueId: 'siostra_domu_ciszy' })
+    ],
+    introLog: '🕯️ Dom Ciszy — za ciężką furtą gwar stolicy milknie niemal całkowicie.'
+  });
+}
+
+export function createPortRzecznyScene(opts?: { cleared?: boolean }): CustomSceneConfig {
+  return buildCapitalDistrictScene({
+    id: 'port_rzeczny',
+    name: 'Port rzeczny',
+    subtitle: 'Akt IVb — Nabrzeże, przemyt i łodzie ku morzu',
+    width: 36,
+    height: 30,
+    seed: 4514,
+    primaryTerrain: 'mossy_cobble',
+    secondaryTerrain: 'dirt_path',
+    spawnX: 8,
+    spawnY: 15,
+    props: [
+      makeProp('pr_magazyn', 'Magazyn portowy', 'slavic_cottage', 18, 9, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 2 }),
+      makeProp('pr_crates', 'Skrzynie z kontrabandą', 'dungeon_crate', 21, 15, 0),
+      makeProp('pr_barrels', 'Beczki portowe', 'dungeon_barrel', 22, 16, 0),
+      makeProp('pr_chest', 'Skrytka przemytników', 'chest', 27, 15, 0, { interactive: true }),
+      makeProp('pr_crow', 'Kruk portowy', 'perched_crow', 21, 14, 0, { blocksMovement: false })
+    ],
+    actors: [
+      makeCapitalActor({ id: 'npc_przemyt_port', seed: 4551, name: 'Szyper z Nabrzeża', title: 'Port rzeczny', x: 16, y: 15, dialogueId: 'rozstrzygniecie_przemyt_z_portu' }),
+      ...(opts?.cleared
+        ? []
+        : [
+            makeCapitalActor({ id: 'enemy_port_1', seed: 4552, name: 'Rzezimieszek z portu', title: 'Port rzeczny', x: 24, y: 13, hostile: true, hp: 44, xpReward: 85 }),
+            makeCapitalActor({ id: 'enemy_port_2', seed: 4553, name: 'Kieszonkowiec', title: 'Port rzeczny', x: 25, y: 18, hostile: true, hp: 38, xpReward: 75 })
+          ])
+    ],
+    introLog: '⚓ Port rzeczny — zapach smoły, ryb i mokrego drewna unosi się nad nabrzeżem.'
+  });
+}
+
+export function createKoszaryScene(opts?: { cleared?: boolean }): CustomSceneConfig {
+  return buildCapitalDistrictScene({
+    id: 'koszary',
+    name: 'Koszary miejskie',
+    subtitle: 'Akt IVb — Garnizon straży i patrole Ulfgrodu',
+    width: 36,
+    height: 30,
+    seed: 4515,
+    primaryTerrain: 'dungeon_stone',
+    secondaryTerrain: 'mossy_cobble',
+    spawnX: 8,
+    spawnY: 15,
+    props: [
+      makeProp('kosz_baszta', 'Wieża Koszar', 'watchtower', 22, 9, 0, { sizeX: 2, sizeY: 1, heightZ: 3 }),
+      makeProp('kosz_dummy', 'Manekin ćwiczebny', 'training_dummy', 18, 16, 0),
+      makeProp('kosz_chest', 'Zbrojownia koszar', 'chest', 27, 15, 0, { interactive: true })
+    ],
+    actors: [
+      makeCapitalActor({ id: 'npc_kwatermistrz_koszar', seed: 4561, name: 'Kwatermistrz Koszar', title: 'Koszary miejskie', x: 15, y: 14, dialogueId: 'kwatermistrz_koszar' }),
+      ...(opts?.cleared
+        ? []
+        : [
+            makeCapitalActor({ id: 'enemy_koszary_patrol_1', seed: 4562, name: 'Strażnik miejski', title: 'Patrol Koszar', x: 23, y: 13, hostile: true, hp: 48, xpReward: 90 }),
+            makeCapitalActor({ id: 'enemy_koszary_patrol_2', seed: 4563, name: 'Cesarski kusznik', title: 'Patrol Koszar', x: 25, y: 18, hostile: true, hp: 42, xpReward: 85 })
+          ])
+    ],
+    introLog: '🛡️ Koszary miejskie — tutaj rozpisuje się trasy patroli pilnujących bram Ulfgrodu.'
+  });
+}
+
+export function createCmentarzZbiorowyScene(): CustomSceneConfig {
+  return buildCapitalDistrictScene({
+    id: 'cmentarz_zbiorowy',
+    name: 'Cmentarz zbiorowy',
+    subtitle: 'Akt IVb — Bezimienne mogiły na przedmieściu stolicy',
+    width: 36,
+    height: 30,
+    seed: 4516,
+    primaryTerrain: 'forest_soil',
+    secondaryTerrain: 'mossy_cobble',
+    spawnX: 8,
+    spawnY: 15,
+    props: [
+      makeProp('cz_fence_1', 'Ogrodzenie cmentarne', 'graveyard_fence', 16, 12, 0),
+      makeProp('cz_fence_2', 'Ogrodzenie cmentarne', 'graveyard_fence', 17, 12, 0),
+      makeProp('cz_sarc', 'Mogiła zbiorowa', 'sarcophagus', 22, 15, 0, { sizeX: 1, sizeY: 2, heightZ: 2 }),
+      makeProp('cz_crow_1', 'Kruk cmentarny', 'perched_crow', 17, 11, 0, { blocksMovement: false }),
+      makeProp('cz_loot', 'Skrytka przy murze', 'ground_loot', 26, 16, 0, { blocksMovement: false, interactive: true })
+    ],
+    actors: [
+      makeCapitalActor({ id: 'npc_grabarz_stolica', seed: 4571, name: 'Grabarz ze Stolicy', title: 'Cmentarz zbiorowy', x: 18, y: 16, dialogueId: 'rozstrzygniecie_cmentarz_bez_nazwisk' })
+    ],
+    ambientLightIntensity: 0.62,
+    introLog: '⚰️ Cmentarz zbiorowy — rzędy świeżych mogił bez nazwisk przypominają o cenie wojny.'
+  });
+}
+
+export function createPalacScene(): CustomSceneConfig {
+  return buildCapitalDistrictScene({
+    id: 'palac',
+    name: 'Pałac cesarski',
+    subtitle: 'Akt IVb — Dziedziniec tronowy i zejście do Lochu pod Pałacem',
+    width: 38,
+    height: 32,
+    seed: 4517,
+    primaryTerrain: 'sanctum_marble',
+    secondaryTerrain: 'arcane_inlay',
+    spawnX: 8,
+    spawnY: 16,
+    props: [
+      makeProp('pal_p1', 'Kolumna pałacowa', 'pillar', 18, 10, 0, { heightZ: 3 }),
+      makeProp('pal_p2', 'Kolumna pałacowa', 'pillar', 28, 10, 0, { heightZ: 3 }),
+      makeProp('pal_p3', 'Kolumna pałacowa', 'pillar', 18, 22, 0, { heightZ: 3 }),
+      makeProp('pal_p4', 'Kolumna pałacowa', 'pillar', 28, 22, 0, { heightZ: 3 }),
+      makeProp('pal_tron', 'Zejście do Lochu pod Pałacem (Akt IVc)', 'runic_altar', 29, 16, 0, {
+        sizeX: 2,
+        sizeY: 1,
+        heightZ: 2,
+        interactive: true
+      }),
+      makeProp('pal_sztandar', 'Sztandar Cesarza', 'school_banner', 23, 12, 0, { heightZ: 2 })
+    ],
+    actors: [
+      makeCapitalActor({
+        id: 'npc_cesarz',
+        seed: 4581,
+        name: 'Cesarz',
+        title: 'Władca Ulfgrodu',
+        x: 24,
+        y: 16,
+        direction: 4,
+        dialogueId: 'cesarz'
+      })
+    ],
+    introLog: '👑 Pałac cesarski — marmurowa kolumnada prowadzi prosto przed oblicze Cesarza i zejście do Lochu.'
+  });
+}
+
+export function createStareWodociagiScene(opts?: { cleared?: boolean }): CustomSceneConfig {
+  return buildCapitalDistrictScene({
+    id: 'stare_wodociagi',
+    name: 'Stare wodociągi',
+    subtitle: 'Akt IVb — Podziemne kanały pod Ulfgrodem',
+    width: 36,
+    height: 30,
+    seed: 4518,
+    primaryTerrain: 'dungeon_stone',
+    secondaryTerrain: 'mossy_cobble',
+    spawnX: 8,
+    spawnY: 15,
+    props: [
+      makeProp('sw_sup_1', 'Podpora kanału', 'dungeon_support', 17, 12, 0, { heightZ: 2 }),
+      makeProp('sw_sup_2', 'Podpora kanału', 'dungeon_support', 24, 18, 0, { heightZ: 2 }),
+      makeProp('sw_chest', 'Skrytka kanałowa', 'chest', 27, 15, 0, { interactive: true })
+    ],
+    actors: opts?.cleared
+      ? []
+      : [
+          makeCapitalActor({ id: 'enemy_wodociagi_1', seed: 4591, name: 'Upiór schodów', title: 'Stare wodociągi', x: 21, y: 13, hostile: true, hp: 48, xpReward: 95 }),
+          makeCapitalActor({ id: 'enemy_wodociagi_2', seed: 4592, name: 'Cesarski węszyciel', title: 'Stare wodociągi', x: 24, y: 17, hostile: true, hp: 46, xpReward: 90 })
+        ],
+    ambientLightIntensity: 0.6,
+    introLog: '💧 Stare wodociągi — echo kroków odbija się od wilgotnych kamiennych sklepień.'
+  });
+}
+
+export function createOpuszczonyKlasztorScene(opts?: { cleared?: boolean }): CustomSceneConfig {
+  return buildCapitalDistrictScene({
+    id: 'opuszczony_klasztor',
+    name: 'Opuszczony klasztor',
+    subtitle: 'Akt IVb — Zrujnowane opactwo nad rzeką',
+    width: 36,
+    height: 30,
+    seed: 4519,
+    primaryTerrain: 'mossy_cobble',
+    secondaryTerrain: 'sanctum_marble',
+    spawnX: 8,
+    spawnY: 15,
+    props: [
+      makeProp('okl_sarc', 'Stary sarkofag', 'sarcophagus', 21, 14, 0, { sizeX: 1, sizeY: 2, heightZ: 2 }),
+      makeProp('okl_shrine', 'Zniszczona kapliczka', 'slavic_shrine', 15, 19, 0, { heightZ: 2 }),
+      makeProp('okl_chest', 'Relikwiarz klasztoru', 'chest', 27, 15, 0, { interactive: true })
+    ],
+    actors: opts?.cleared
+      ? []
+      : [
+          makeCapitalActor({ id: 'enemy_klasztor_1', seed: 4601, name: 'Upiór schodów', title: 'Opuszczony klasztor', x: 22, y: 13, hostile: true, hp: 50, xpReward: 95 }),
+          makeCapitalActor({ id: 'enemy_klasztor_2', seed: 4602, name: 'Upiór schodów', title: 'Opuszczony klasztor', x: 24, y: 18, hostile: true, hp: 50, xpReward: 95 })
+        ],
+    ambientLightIntensity: 0.62,
+    introLog: '⛪ Opuszczony klasztor — z pękniętych sklepień sypie się tynk, a w nawie krążą cienie.'
+  });
+}
+
+/** Side-quest mini-location 1 (30×26): Piwnice Szklarzy (Set: Rękawice Mistrza Szklarzy + Pieczęć Skarbnika). */
+export function createPiwniceSzklarzyScene(opts?: { cleared?: boolean }): CustomSceneConfig {
+  return buildCapitalDistrictScene({
+    id: 'piwnice_szklarzy',
+    name: 'Piwnice Szklarzy',
+    subtitle: 'Zlecenie poboczne — Skład ciemnego szkła i element setu Ulfgrodu',
+    width: 30,
+    height: 26,
+    seed: 4621,
+    primaryTerrain: 'dungeon_stone',
+    secondaryTerrain: 'mossy_cobble',
+    spawnX: 7,
+    spawnY: 13,
+    props: [
+      makeProp('psz_crys', 'Kryształ szklarski', 'arcane_crystal', 18, 12, 0, { heightZ: 2 }),
+      makeProp('psz_crates', 'Skrzynie ze szkłem', 'dungeon_crate', 15, 15, 0),
+      makeProp('psz_chest', 'Kufer Mistrza Szklarzy (Set Ulfgrodu)', 'chest', 23, 13, 0, { interactive: true })
+    ],
+    actors: opts?.cleared
+      ? []
+      : [
+          makeCapitalActor({ id: 'enemy_psz_1', seed: 4622, name: 'Cesarski węszyciel', title: 'Piwnice Szklarzy', x: 18, y: 11, hostile: true, hp: 46, xpReward: 90 }),
+          makeCapitalActor({ id: 'enemy_psz_2', seed: 4623, name: 'Rzezimieszek z portu', title: 'Piwnice Szklarzy', x: 20, y: 16, hostile: true, hp: 44, xpReward: 85 })
+        ],
+    ambientLightIntensity: 0.6,
+    introLog: '🧤 Piwnice Szklarzy — w ciemnym składzie węszyciele pilnują kufra mistrza.'
+  });
+}
+
+/** Side-quest mini-location 2 (30×26): Komora Śluz (Set: Płaszcz ze Starych Wodociągów + Kielich). */
+export function createKomoraSluzScene(opts?: { cleared?: boolean }): CustomSceneConfig {
+  return buildCapitalDistrictScene({
+    id: 'komora_sluz',
+    name: 'Komora Śluz',
+    subtitle: 'Zlecenie poboczne — Skarbiec przemytników w wodociągach',
+    width: 30,
+    height: 26,
+    seed: 4631,
+    primaryTerrain: 'dungeon_stone',
+    secondaryTerrain: 'sanctum_marble',
+    spawnX: 7,
+    spawnY: 13,
+    props: [
+      makeProp('ksl_p1', 'Kolumna śluzy', 'pillar', 15, 10, 0, { heightZ: 3 }),
+      makeProp('ksl_p2', 'Kolumna śluzy', 'pillar', 22, 16, 0, { heightZ: 3 }),
+      makeProp('ksl_chest', 'Skarbiec Przemytników (Set Ulfgrodu)', 'chest', 24, 13, 0, { interactive: true })
+    ],
+    actors: opts?.cleared
+      ? []
+      : [
+          makeCapitalActor({ id: 'enemy_ksl_1', seed: 4632, name: 'Upiór schodów', title: 'Komora Śluz', x: 18, y: 11, hostile: true, hp: 50, xpReward: 95 }),
+          makeCapitalActor({ id: 'enemy_ksl_2', seed: 4633, name: 'Upiór schodów', title: 'Komora Śluz', x: 21, y: 16, hostile: true, hp: 50, xpReward: 95 })
+        ],
+    ambientLightIntensity: 0.58,
+    introLog: '🌊 Komora Śluz — za zardzewiałymi kratami lśni przemytniczy skarbiec.'
+  });
+}
+
+/**
+ * Akt IVc (42×34): Loch pod pałacem — Boss #8 (Nieśpiący) & finał wątku cesarza (bunt / zamach / pęknięcie).
+ */
+export function createLochPodPalacemScene(opts?: { bossDefeated?: boolean }): CustomSceneConfig {
+  const width = 42;
+  const height = 34;
+  const tiles = buildGrid(width, height, (x, y) => {
+    const isBorder = x <= 1 || y <= 1 || x >= width - 2 || y >= height - 2;
+    const isChamber = x >= 18 && x <= 34 && y >= 10 && y <= 24;
+    const terrain: TileTerrainType = isChamber ? 'sanctum_marble' : 'dungeon_stone';
+    return { z: isBorder ? 1 : 0, terrain, walkable: !isBorder };
+  });
+
+  const actors: ActorEntity[] = opts?.bossDefeated
+    ? []
+    : [
+        makeCapitalActor({
+          id: 'boss_niespiacy_straznik',
+          seed: 4700,
+          name: 'Nieśpiący',
+          title: 'Boss Aktu IVc — Strażnik Lochu pod Pałacem',
+          x: 26,
+          y: 17,
+          hostile: true,
+          difficulty: 'very_hard',
+          hp: 116,
+          ap: 8,
+          xpReward: 280,
+          mainHand: 'weapon_sunblade_longsword',
+          cloak: 'cloak_forest'
+        }),
+        makeCapitalActor({
+          id: 'enemy_loch_upior_1',
+          seed: 4701,
+          name: 'Upiór schodów',
+          title: 'Loch pod pałacem',
+          x: 22,
+          y: 13,
+          hostile: true,
+          hp: 50,
+          xpReward: 95
+        }),
+        makeCapitalActor({
+          id: 'enemy_loch_upior_2',
+          seed: 4702,
+          name: 'Upiór schodów',
+          title: 'Loch pod pałacem',
+          x: 22,
+          y: 21,
+          hostile: true,
+          hp: 50,
+          xpReward: 95
+        })
+      ];
+
+  const map: IsometricWorldMap = {
+    id: 'sanctum_dungeon' as MapId,
+    name: 'Loch pod pałacem',
+    subtitle: 'Akt IVc — Podziemia Ulfgrodu i rozstrzygnięcie losu cesarza',
+    width,
+    height,
+    maxElevation: 2,
+    tiles,
+    props: [
+      makeProp('loch_tron_ciszy', 'Komora Ciszy (Rozstrzygnięcie Losu Cesarza)', 'runic_altar', 31, 17, 0, {
+        sizeX: 2,
+        sizeY: 1,
+        heightZ: 2,
+        interactive: true
+      }),
+      makeProp('loch_p1', 'Kolumna lochu', 'pillar', 19, 11, 0, { heightZ: 3 }),
+      makeProp('loch_p2', 'Kolumna lochu', 'pillar', 30, 11, 0, { heightZ: 3 }),
+      makeProp('loch_p3', 'Kolumna lochu', 'pillar', 19, 23, 0, { heightZ: 3 }),
+      makeProp('loch_p4', 'Kolumna lochu', 'pillar', 30, 23, 0, { heightZ: 3 }),
+      makeProp('loch_sarc', 'Stary sarkofag', 'sarcophagus', 14, 12, 0, { sizeX: 1, sizeY: 2, heightZ: 2 }),
+      makeProp('loch_oil', 'Beczka oliwy', 'dungeon_barrel', 20, 17, 0, { variant: 1, interactive: true }),
+      makeProp('loch_chest', 'Skarbiec pod Pałacem', 'chest', 33, 17, 0, { interactive: true })
+    ],
+    lights: [
+      { id: 'loch_l1', x: 26, y: 17, z: 1.0, color: { r: 120, g: 190, b: 255 }, radius: 8, intensity: 0.9, flickerSpeed: 1.5, enabled: true }
+    ]
+  };
+
+  applyWorldDressing(map, {
+    seed: 4700,
+    spawnX: 8,
+    spawnY: 17,
+    actors,
+    reservedPoints: [
+      { x: 8, y: 17, radius: 4 },
+      { x: 26, y: 17, radius: 7 }
+    ],
+    ruinsScatter: true,
+    beltDepth: 2
+  });
+
+  return {
+    id: 'loch_pod_palacem',
+    map,
+    spawnX: 8,
+    spawnY: 17,
+    actors,
+    ambientLightIntensity: 0.56,
+    fogOfWarEnabled: false,
+    introLog: '⛓️ Loch pod pałacem — chłód starego kamienia i ciężki krok Nieśpiącego strzegącego Komory Ciszy.'
+  };
+}

@@ -49,7 +49,9 @@ describe('Chapter Preloader & Loading Curtain', () => {
     expect(getNextChapterId('chapter1')).toBe('chapter2');
     expect(getNextChapterId('chapter2')).toBe('chapter3');
     expect(getNextChapterId('chapter3')).toBe('chapter4a');
-    expect(getNextChapterId('chapter4a')).toBeNull();
+    expect(getNextChapterId('chapter4a')).toBe('chapter4b');
+    expect(getNextChapterId('chapter4b')).toBe('chapter4c');
+    expect(getNextChapterId('chapter4c')).toBeNull();
   });
 
   it('skips background prefetch on Save-Data and slow 2G links', () => {

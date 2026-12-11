@@ -409,6 +409,124 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     danger: 4,
     ambience: 'creepy_forest',
     travelMinutes: 105
+  },
+  // Akt IVb — Stolica (10 lokacji kanonicznych + 2 poboczne mini-lokacje) + Akt IVc (Loch)
+  {
+    id: 'ulfgrod',
+    chapter: 'chapter4b',
+    name: 'Ulfgród',
+    subtitle: 'Cesarska stolica — gospoda Hjalmara, archiwum i skrytka Smyka',
+    danger: 1,
+    ambience: 'town',
+    travelMinutes: 45
+  },
+  {
+    id: 'targ_pod_murem',
+    chapter: 'chapter4b',
+    name: 'Targ Pod Murem',
+    subtitle: 'Kramy, przekupka i stolik szulerów',
+    danger: 2,
+    ambience: 'town',
+    travelMinutes: 40
+  },
+  {
+    id: 'zaulek_szklarzy',
+    chapter: 'chapter4b',
+    name: 'Zaułek Szklarzy',
+    subtitle: 'Piece szklarskie i patrole węszycieli',
+    danger: 2,
+    ambience: 'town',
+    travelMinutes: 45
+  },
+  {
+    id: 'dom_ciszy',
+    chapter: 'chapter4b',
+    name: 'Dom Ciszy',
+    subtitle: 'Klasztorny azyl Sióstr Ciszy',
+    danger: 1,
+    ambience: 'dawn',
+    travelMinutes: 40
+  },
+  {
+    id: 'port_rzeczny',
+    chapter: 'chapter4b',
+    name: 'Port rzeczny',
+    subtitle: 'Nabrzeże, przemyt i łodzie ku morzu',
+    danger: 3,
+    ambience: 'town',
+    travelMinutes: 55
+  },
+  {
+    id: 'koszary',
+    chapter: 'chapter4b',
+    name: 'Koszary miejskie',
+    subtitle: 'Garnizon straży i patrole Ulfgrodu',
+    danger: 3,
+    ambience: 'town',
+    travelMinutes: 55
+  },
+  {
+    id: 'cmentarz_zbiorowy',
+    chapter: 'chapter4b',
+    name: 'Cmentarz zbiorowy',
+    subtitle: 'Bezimienne mogiły i grabarz ze stolicy',
+    danger: 3,
+    ambience: 'creepy_forest',
+    travelMinutes: 60
+  },
+  {
+    id: 'palac',
+    chapter: 'chapter4b',
+    name: 'Pałac cesarski',
+    subtitle: 'Audiencja u Cesarza i zejście do Lochu pod Pałacem',
+    danger: 4,
+    ambience: 'dawn',
+    travelMinutes: 60
+  },
+  {
+    id: 'stare_wodociagi',
+    chapter: 'chapter4b',
+    name: 'Stare wodociągi',
+    subtitle: 'Podziemne kanały pod Ulfgrodem',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 70
+  },
+  {
+    id: 'opuszczony_klasztor',
+    chapter: 'chapter4b',
+    name: 'Opuszczony klasztor',
+    subtitle: 'Zrujnowane opactwo nad rzeką',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 75
+  },
+  {
+    id: 'piwnice_szklarzy',
+    chapter: 'chapter4b',
+    name: 'Piwnice Szklarzy',
+    subtitle: 'Zlecenie poboczne — skład szkła i Rękawice Mistrza Szklarzy',
+    danger: 3,
+    ambience: 'creepy_forest',
+    travelMinutes: 55
+  },
+  {
+    id: 'komora_sluz',
+    chapter: 'chapter4b',
+    name: 'Komora Śluz',
+    subtitle: 'Zlecenie poboczne — skarbiec w wodociągach i Płaszcz',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 65
+  },
+  {
+    id: 'loch_pod_palacem',
+    chapter: 'chapter4c',
+    name: 'Loch pod pałacem',
+    subtitle: 'Akt IVc — Nieśpiący i rozstrzygnięcie losu cesarza',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 30
   }
 ];
 

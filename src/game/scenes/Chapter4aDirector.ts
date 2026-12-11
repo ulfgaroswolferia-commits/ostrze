@@ -28,7 +28,7 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
-import type { IChapterDirector } from './chapterRegistry';
+import { getChapterDescriptor, type IChapterDirector } from './chapterRegistry';
 import {
   launchRoadEncounterCombatArena,
   runRoadTravelEncounter,
@@ -595,11 +595,17 @@ export class Chapter4aDirector implements IChapterDirector {
         this.onAutoSave?.();
         this.ui?.showNarrative({
           title: 'Koniec Aktu IVa — Front nad Szarą',
-          subtitle: 'Droga do Ulfgrodu (Akt IVb — w przygotowaniu)',
+          subtitle: 'Droga do Ulfgrodu (Akt IVb)',
           artId: 'oboz_wronia',
-          text: 'Setnik Hauk pada w dymie prochowym, a droga na trakt ku cesarskiej stolicy stoi otworem. Możesz jeszcze dokończyć poboczne zlecenia frontowe (Okopy Saperów, Kurhan Chorążego) albo zapisać postęp przed wejściem do Ulfgrodu.',
-          buttonLabel: 'Kontynuuj eksplorację',
-          onContinue: () => this.refreshUiPanel()
+          text: 'Setnik Hauk pada w dymie prochowym, a droga na trakt ku cesarskiej stolicy stoi otworem.',
+          buttonLabel: this.onChapter4aCompleted ? 'Wkrocz do Ulfgrodu (Akt IVb)' : 'Kontynuuj eksplorację',
+          onContinue: () => {
+            if (this.onChapter4aCompleted) {
+              this.requestEnterChapter4b();
+            } else {
+              this.refreshUiPanel();
+            }
+          }
         });
       }
     }
@@ -607,6 +613,30 @@ export class Chapter4aDirector implements IChapterDirector {
     this.syncHeroTo25D();
     this.refreshUiPanel();
     this.onAutoSave?.();
+  }
+
+  public requestEnterChapter4b(): void {
+    const ponr = getChapterDescriptor('chapter4a').pointOfNoReturn;
+    if (!this.ui || !ponr || !this.onChapter4aCompleted) {
+      this.onChapter4aCompleted?.();
+      return;
+    }
+    const activeQuestTitles = Object.entries(this.state.quests)
+      .filter(([, status]) => status === 'active')
+      .map(([questId]) => this.data.quests.find((q) => q.id === questId)?.name ?? questId);
+
+    this.ui.showPointOfNoReturn({
+      title: ponr.title,
+      destinationLabel: ponr.destinationLabel,
+      warningText: ponr.warningText,
+      confirmLabel: ponr.confirmLabel,
+      activeQuestTitles,
+      onConfirm: () => {
+        this.onAutoSave?.();
+        this.onChapter4aCompleted?.();
+      },
+      onCancel: () => this.refreshUiPanel()
+    });
   }
 
   public refreshUiPanel(): void {

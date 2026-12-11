@@ -21,7 +21,9 @@ export const CHAPTER_DEV_SCENES: ReadonlyArray<{ id: ChapterId; label: string }>
   { id: 'chapter1', label: 'Akt I — Wilczy Bród' },
   { id: 'chapter2', label: 'Akt II — Głuszec' },
   { id: 'chapter3', label: 'Akt III — Obserwatorium (Gwiazdy)' },
-  { id: 'chapter4a', label: 'Akt IVa — Front (Wronia Góra)' }
+  { id: 'chapter4a', label: 'Akt IVa — Front (Wronia Góra)' },
+  { id: 'chapter4b', label: 'Akt IVb — Ulfgród (Stolica)' },
+  { id: 'chapter4c', label: 'Akt IVc — Loch pod pałacem' }
 ];
 
 export function isValidChapterId(value: unknown): value is ChapterId {

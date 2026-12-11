@@ -7,7 +7,8 @@ export type BossArchetypeId =
   | 'dowodca_oblawy'
   | 'zmora_kopalni'
   | 'pelnomocnik_rdzenia'
-  | 'setnik_hauk';
+  | 'setnik_hauk'
+  | 'niespiacy_straznik';
 
 export interface BossTelegraphMeta {
   kind: BossTelegraphKind;
@@ -162,6 +163,17 @@ export const BOSS_PROFILES: Readonly<Record<BossArchetypeId, BossProfile>> = {
     phase1CooldownRounds: 3,
     phase2CooldownRounds: 2,
     summonsKind: 'zwiadowca'
+  },
+  niespiacy_straznik: {
+    id: 'niespiacy_straznik',
+    title: 'Nieśpiący — Strażnik Lochu',
+    phase2Name: 'PRZEBUDZENIE CISZY PAŁACOWEJ',
+    phase2Bark: 'Loch pod pałacem cichnie do zera — Nieśpiący unosi ciężkie ostrze!',
+    phase2Summary: 'Fala strachu · Widmowe Rozdarcie co 2 rundy',
+    primaryTelegraph: 'terror_howl',
+    phase2Telegraph: 'astral_rift',
+    phase1CooldownRounds: 3,
+    phase2CooldownRounds: 2
   }
 };
 
@@ -174,6 +186,9 @@ export function resolveBossArchetypeId(
   originId?: string | null
 ): BossArchetypeId | null {
   const low = `${actorId} ${actorName} ${originId ?? ''}`.toLowerCase();
+  if (low.includes('niespiacy') || low.includes('nieśpiący')) {
+    return 'niespiacy_straznik';
+  }
   if (low.includes('setnik_hauk') || low.includes('hauk')) {
     return 'setnik_hauk';
   }

@@ -175,6 +175,31 @@ export const EQUIPMENT_SETS: readonly EquipmentSetDef[] = [
         modifiers: { ap: 1, damage: 3, resist_ogluszenie: 15, resist_strach: 15 }
       }
     ]
+  },
+  {
+    id: 'cien_ulfgrodu',
+    name: 'Rynsztunek Cienia Ulfgrodu',
+    flavor: 'Cichy strój zaułków, wodociągów i dachów cesarskiej stolicy.',
+    memberBaseIds: [
+      'kaptur_cienia_ulfgrodu',
+      'rekawice_szklarza',
+      'plaszcz_wodociagow',
+      'sztylet_zbojecki',
+      'miecz_mistrza',
+      'para_wloczni_kutych'
+    ],
+    tiers: [
+      {
+        piecesRequired: 2,
+        summary: '+15 Skradanie, +10% Kryt, +2 Inicjatywa',
+        modifiers: { skradanie: 15, critChance: 10, initiative: 2 }
+      },
+      {
+        piecesRequired: 3,
+        summary: '+1 PA, +15 Obrona, +3 Obrażenia, +15 Wymowa',
+        modifiers: { ap: 1, defense: 15, damage: 3, wymowa: 15 }
+      }
+    ]
   }
 ];
 

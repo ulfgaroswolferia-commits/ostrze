@@ -122,7 +122,7 @@ export const CHAPTER_MANIFEST: readonly ChapterDescriptor[] = [
     devLabel: 'Akt IVb — Ulfgród (Stolica)',
     defaultSceneId: 'ulfgrod',
     urlQueryValue: '4b',
-    implemented: false,
+    implemented: true,
     pointOfNoReturn: {
       title: 'Zejście pod Pałac',
       destinationLabel: 'Akt IVc — Loch pod pałacem',
@@ -139,7 +139,7 @@ export const CHAPTER_MANIFEST: readonly ChapterDescriptor[] = [
     devLabel: 'Akt IVc — Loch pod pałacem',
     defaultSceneId: 'loch_pod_palacem',
     urlQueryValue: '4c',
-    implemented: false,
+    implemented: true,
     pointOfNoReturn: {
       title: 'Przeprawa na Jarnowo',
       destinationLabel: 'Akt V — Jarnowo (Przystań Jarnowo)',
@@ -225,7 +225,11 @@ export const CHAPTER_CHUNK_LOADERS: Partial<Record<ChapterId, () => Promise<unkn
   chapter3: () =>
     Promise.all([import('./Chapter3Director'), import('../data/chapter3Data')]),
   chapter4a: () =>
-    Promise.all([import('./Chapter4aDirector'), import('../data/chapter4aData')])
+    Promise.all([import('./Chapter4aDirector'), import('../data/chapter4aData')]),
+  chapter4b: () =>
+    Promise.all([import('./Chapter4bDirector'), import('../data/chapter4bcData')]),
+  chapter4c: () =>
+    Promise.all([import('./Chapter4cDirector'), import('../data/chapter4bcData')])
 };
 
 /**

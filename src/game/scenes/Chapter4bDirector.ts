@@ -1,0 +1,673 @@
+import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
+import { ostrzeAudio } from '../audio/ostrzeAudio';
+import { registerChapter4bcData } from '../data/chapter4bcData';
+import { ORIGIN_DATA } from '../data/originData';
+import type { OriginGameData, OriginTravelEventDef, OstrzeGameState } from '../data/originTypes';
+import {
+  createCmentarzZbiorowyScene,
+  createDomCiszyScene,
+  createKomoraSluzScene,
+  createKoszaryScene,
+  createOpuszczonyKlasztorScene,
+  createPalacScene,
+  createPiwniceSzklarzyScene,
+  createPortRzecznyScene,
+  createStareWodociagiScene,
+  createTargPodMuremScene,
+  createUlfgrodScene,
+  createZaulekSzklarzyScene
+} from '../maps/chapter4bcMaps';
+import { grantXp } from '../rules/character';
+import type { SeededRng } from '../rules/dice';
+import { startOstrzeDialogue } from '../rules/dialogueEngine';
+import { getStats } from '../rules/stats';
+import { advanceMinutes, clockOf, timeOfDay, waitUntilHour } from '../rules/time';
+import {
+  describeTravelEncounterPreview,
+  getOstrzeLocationMeta,
+  markOstrzeLocationVisited,
+  rollOriginTravelEncounter
+} from '../rules/travel';
+import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
+import { getChapterDescriptor, type IChapterDirector } from './chapterRegistry';
+import {
+  launchRoadEncounterCombatArena,
+  runRoadTravelEncounter,
+  type RoadEncounterCombatLaunch
+} from './roadEncounterRunner';
+
+export type Chapter4bCombatStage =
+  | 'none'
+  | 'zaulek_fight'
+  | 'port_fight'
+  | 'koszary_fight'
+  | 'wodociagi_fight'
+  | 'klasztor_fight'
+  | 'piwnice_fight'
+  | 'komora_sluz_fight'
+  | 'travel_encounter';
+
+export const CHAPTER4B_SCENES = new Set([
+  'ulfgrod',
+  'targ_pod_murem',
+  'zaulek_szklarzy',
+  'dom_ciszy',
+  'port_rzeczny',
+  'koszary',
+  'cmentarz_zbiorowy',
+  'palac',
+  'stare_wodociagi',
+  'opuszczony_klasztor',
+  'piwnice_szklarzy',
+  'komora_sluz'
+]);
+
+const CHAPTER4B_SCENE_TITLES: Readonly<Record<string, string>> = {
+  ulfgrod: 'Ulfgród — Cesarska Stolica (Akt IVb)',
+  targ_pod_murem: 'Targ Pod Murem (Akt IVb)',
+  zaulek_szklarzy: 'Zaułek Szklarzy (Akt IVb)',
+  dom_ciszy: 'Dom Ciszy (Akt IVb)',
+  port_rzeczny: 'Port rzeczny (Akt IVb)',
+  koszary: 'Koszary miejskie (Akt IVb)',
+  cmentarz_zbiorowy: 'Cmentarz zbiorowy (Akt IVb)',
+  palac: 'Pałac cesarski (Akt IVb)',
+  stare_wodociagi: 'Stare wodociągi (Akt IVb)',
+  opuszczony_klasztor: 'Opuszczony klasztor (Akt IVb)',
+  piwnice_szklarzy: 'Piwnice Szklarzy (Zlecenie poboczne)',
+  komora_sluz: 'Komora Śluz (Zlecenie poboczne)'
+};
+
+export class Chapter4bDirector implements IChapterDirector {
+  public readonly engine: OstrzeEngineState;
+  public readonly data: OriginGameData;
+  public readonly state: OstrzeGameState;
+  public readonly rng: SeededRng;
+  private ui: OstrzeModalUi | null;
+  private readonly onUiRefresh?: () => void;
+
+  public activeCombatStage: Chapter4bCombatStage = 'none';
+  public chapter4bCompleted = false;
+  /** Act IVb signature mechanic: city patrol alert level (0..3); lowered by stealth / hidden insignia. */
+  public patrolAlertLevel = 0;
+  private pendingTravel: {
+    destId: string;
+    afterVictoryText?: string;
+    afterFleeText?: string;
+    onContinueSteps?: () => void;
+  } | null = null;
+
+  public onSaveRequested?: () => void;
+  public onLoadRequested?: () => void;
+  public onAutoSave?: () => void;
+  public onKeyRequested?: () => void;
+  public onDefeatToPrologue?: () => void;
+  public onChapter4bCompleted?: () => void;
+  public onExportHeroKey?: () => void;
+  public onNewGame?: () => void;
+  public hasSave?: () => boolean;
+
+  constructor(opts: {
+    engine: OstrzeEngineState;
+    state: OstrzeGameState;
+    rng: SeededRng;
+    ui?: OstrzeModalUi | null;
+    data?: OriginGameData;
+    onUiRefresh?: () => void;
+  }) {
+    this.engine = opts.engine;
+    this.data = opts.data ?? ORIGIN_DATA;
+    this.state = opts.state;
+    this.rng = opts.rng;
+    this.ui = opts.ui ?? null;
+    this.onUiRefresh = opts.onUiRefresh;
+
+    registerChapter4bcData(this.data);
+    this.registerScenes();
+  }
+
+  private registerScenes(): void {
+    this.engine.registerCustomScene(createUlfgrodScene());
+    this.engine.registerCustomScene(createTargPodMuremScene());
+    this.engine.registerCustomScene(createZaulekSzklarzyScene({ cleared: Boolean(this.state.flags.zaulek_oczyszczony) }));
+    this.engine.registerCustomScene(createDomCiszyScene());
+    this.engine.registerCustomScene(createPortRzecznyScene({ cleared: Boolean(this.state.flags.port_oczyszczony) }));
+    this.engine.registerCustomScene(createKoszaryScene({ cleared: Boolean(this.state.flags.koszary_oczyszczone) }));
+    this.engine.registerCustomScene(createCmentarzZbiorowyScene());
+    this.engine.registerCustomScene(createPalacScene());
+    this.engine.registerCustomScene(createStareWodociagiScene({ cleared: Boolean(this.state.flags.wodociagi_oczyszczone) }));
+    this.engine.registerCustomScene(createOpuszczonyKlasztorScene({ cleared: Boolean(this.state.flags.klasztor_oczyszczony) }));
+    this.engine.registerCustomScene(createPiwniceSzklarzyScene({ cleared: Boolean(this.state.flags.piwnice_szklarzy_oczyszczone) }));
+    this.engine.registerCustomScene(createKomoraSluzScene({ cleared: Boolean(this.state.flags.komora_sluz_oczyszczona) }));
+  }
+
+  private bindHooks(): void {
+    this.engine.onNpcInteract = (npcId) => this.handleNpcInteract(npcId);
+    this.engine.onPropInteract = (propId) => this.handlePropInteract(propId);
+    this.engine.onCombatEnded = (outcome) => this.handleCombatEnded(outcome);
+  }
+
+  private syncHeroTo25D(): void {
+    this.engine.syncFromOstrzeState(this.state, this.data);
+    this.onUiRefresh?.();
+  }
+
+  private addItem(itemId: string, qty = 1): void {
+    const existing = this.state.inventory.items.find((i) => i.id === itemId);
+    if (existing) existing.qty += qty;
+    else this.state.inventory.items.push({ id: itemId, qty });
+  }
+
+  public enterDefaultScene(): void {
+    this.enterUlfgrod(true);
+  }
+
+  public enterUlfgrod(showIntro = true): void {
+    this.bindHooks();
+    this.state.world.location = 'ulfgrod';
+    markOstrzeLocationVisited(this.state, 'ulfgrod');
+    this.engine.registerCustomScene(createUlfgrodScene());
+    this.engine.loadCustomScene('ulfgrod');
+    ostrzeAudio.setAmbience('town');
+    this.syncHeroTo25D();
+    this.refreshUiPanel();
+
+    if (showIntro && this.ui && !this.state.flags.akt4b_intro_seen) {
+      this.state.flags.akt4b_intro_seen = true;
+      const introScene = this.data.story.scenes.find((s) => s.id === 'akt4_stolica_wejscie');
+      this.ui.showNarrative({
+        title: 'Akt IVb — Ulfgród (Cesarska Stolica)',
+        subtitle: 'Zaułki, patrole miejskie i droga do Pałacu',
+        artId: 'ulfgrod',
+        text:
+          typeof introScene?.text === 'string'
+            ? introScene.text
+            : 'Mury Ulfgrodu górują nad rzeką. Na ulicach krążą patrole i cesarscy węszyciele — porozmawiaj z Hjalmarem, Pisarzem i Smykiem, zbadaj dzielnice stolicy i przygotuj wejście do Pałacu cesarskiego.',
+        buttonLabel: 'Wkrocz do Ulfgrodu',
+        onContinue: () => {
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+    }
+  }
+
+  public enterLocation(locId: string, skipTimeAdvance = false): void {
+    this.bindHooks();
+    const target = CHAPTER4B_SCENES.has(locId) ? locId : 'ulfgrod';
+    const meta = getOstrzeLocationMeta(target);
+    if (!skipTimeAdvance && meta && target !== this.state.world.location) {
+      advanceMinutes(this.state, meta.travelMinutes, this.data);
+    }
+    this.state.world.location = target;
+    markOstrzeLocationVisited(this.state, target);
+
+    if (target === 'ulfgrod') this.engine.registerCustomScene(createUlfgrodScene());
+    else if (target === 'targ_pod_murem') this.engine.registerCustomScene(createTargPodMuremScene());
+    else if (target === 'zaulek_szklarzy') this.engine.registerCustomScene(createZaulekSzklarzyScene({ cleared: Boolean(this.state.flags.zaulek_oczyszczony) }));
+    else if (target === 'dom_ciszy') this.engine.registerCustomScene(createDomCiszyScene());
+    else if (target === 'port_rzeczny') this.engine.registerCustomScene(createPortRzecznyScene({ cleared: Boolean(this.state.flags.port_oczyszczony) }));
+    else if (target === 'koszary') this.engine.registerCustomScene(createKoszaryScene({ cleared: Boolean(this.state.flags.koszary_oczyszczone) }));
+    else if (target === 'cmentarz_zbiorowy') this.engine.registerCustomScene(createCmentarzZbiorowyScene());
+    else if (target === 'palac') this.engine.registerCustomScene(createPalacScene());
+    else if (target === 'stare_wodociagi') this.engine.registerCustomScene(createStareWodociagiScene({ cleared: Boolean(this.state.flags.wodociagi_oczyszczone) }));
+    else if (target === 'opuszczony_klasztor') this.engine.registerCustomScene(createOpuszczonyKlasztorScene({ cleared: Boolean(this.state.flags.klasztor_oczyszczony) }));
+    else if (target === 'piwnice_szklarzy') this.engine.registerCustomScene(createPiwniceSzklarzyScene({ cleared: Boolean(this.state.flags.piwnice_szklarzy_oczyszczone) }));
+    else if (target === 'komora_sluz') this.engine.registerCustomScene(createKomoraSluzScene({ cleared: Boolean(this.state.flags.komora_sluz_oczyszczona) }));
+
+    this.engine.loadCustomScene(target);
+    ostrzeAudio.setAmbience(meta?.ambience ?? 'town');
+    this.syncHeroTo25D();
+    this.refreshUiPanel();
+  }
+
+  public activateForDevTeleport(): void {
+    this.bindHooks();
+    this.registerScenes();
+  }
+
+  public resetRuntimeState(): void {
+    this.activeCombatStage = 'none';
+    this.pendingTravel = null;
+    this.chapter4bCompleted = false;
+    this.patrolAlertLevel = 0;
+  }
+
+  public restoreFromSave(sceneId: string): void {
+    this.chapter4bCompleted = Boolean(this.state.flags.akt4b_koniec);
+    this.enterLocation(CHAPTER4B_SCENES.has(sceneId) ? sceneId : 'ulfgrod', true);
+  }
+
+  public adjustPatrolAlert(delta: number): void {
+    this.patrolAlertLevel = Math.max(0, Math.min(3, this.patrolAlertLevel + delta));
+  }
+
+  public requestEnterLoch(): void {
+    const ponr = getChapterDescriptor('chapter4b').pointOfNoReturn;
+    if (!this.ui || !ponr || !this.onChapter4bCompleted) {
+      this.chapter4bCompleted = true;
+      this.state.flags.akt4b_koniec = true;
+      this.onChapter4bCompleted?.();
+      return;
+    }
+    const activeQuestTitles = Object.entries(this.state.quests)
+      .filter(([, status]) => status === 'active')
+      .map(([questId]) => this.data.quests.find((q) => q.id === questId)?.name ?? questId);
+
+    this.ui.showPointOfNoReturn({
+      title: ponr.title,
+      destinationLabel: ponr.destinationLabel,
+      warningText: ponr.warningText,
+      confirmLabel: ponr.confirmLabel,
+      activeQuestTitles,
+      onConfirm: () => {
+        this.chapter4bCompleted = true;
+        this.state.flags.akt4b_koniec = true;
+        this.onAutoSave?.();
+        this.onChapter4bCompleted?.();
+      },
+      onCancel: () => {
+        this.refreshUiPanel();
+      }
+    });
+  }
+
+  private handleNpcInteract(npcId: string): boolean {
+    const actor = this.engine.npcs.find((n) => n.id === npcId);
+    if (!actor) return false;
+
+    if (actor.combat?.isHostile && actor.combat.isAlive) {
+      this.adjustPatrolAlert(1);
+      this.startSceneCombat(actor.id);
+      return true;
+    }
+
+    if (actor.dialogueId && this.data.prologueDialogues[actor.dialogueId] && this.ui) {
+      const session = startOstrzeDialogue(actor.dialogueId, this.state, this.data);
+      this.ui.showDialogue(session, {
+        onClosed: () => {
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+      return true;
+    }
+    return false;
+  }
+
+  private startSceneCombat(enemyId: string): void {
+    const loc = this.state.world.location;
+    if (loc === 'zaulek_szklarzy') this.activeCombatStage = 'zaulek_fight';
+    else if (loc === 'port_rzeczny') this.activeCombatStage = 'port_fight';
+    else if (loc === 'koszary') this.activeCombatStage = 'koszary_fight';
+    else if (loc === 'stare_wodociagi') this.activeCombatStage = 'wodociagi_fight';
+    else if (loc === 'opuszczony_klasztor') this.activeCombatStage = 'klasztor_fight';
+    else if (loc === 'piwnice_szklarzy') this.activeCombatStage = 'piwnice_fight';
+    else if (loc === 'komora_sluz') this.activeCombatStage = 'komora_sluz_fight';
+
+    this.ui?.setHubPanel(null);
+    this.engine.startCombatWithEnemy(enemyId);
+  }
+
+  private handlePropInteract(propId: string): boolean {
+    if (propId === 'ulf_drogowskaz' || propId.endsWith('_exit_sign')) {
+      this.openTravelModal();
+      return true;
+    }
+
+    if (propId === 'ulf_tablica_zlecen') {
+      this.openSideQuestBoard();
+      return true;
+    }
+
+    if (propId === 'ulf_karczma') {
+      this.restAtInn();
+      return true;
+    }
+
+    if (propId === 'pal_tron') {
+      this.requestEnterLoch();
+      return true;
+    }
+
+    if (propId === 'ulf_skrytka_smyka') {
+      if (this.state.flags.ulf_skrytka_otwarta) {
+        this.ui?.showToast('Skrytka Smyka jest już pusta.', 'info');
+        return true;
+      }
+      this.state.flags.ulf_skrytka_otwarta = true;
+      this.addItem('kaptur_cienia_ulfgrodu', 1);
+      if (this.state.character) this.state.character.money += 40;
+      const xp = grantXp(this.state, 60, this.data);
+      this.engine.addLog(
+        `🥷 Odnaleziono Kaptur Cienia Ulfgrodu (Set 1/3), +40 gr, +60 XP (Poz. ${xp.newLevel})!`,
+        'important'
+      );
+      this.ui?.showToast('Zdobyto: Kaptur Cienia Ulfgrodu (Set)', 'gold');
+      this.syncHeroTo25D();
+      this.onAutoSave?.();
+      return true;
+    }
+
+    if (propId === 'psz_chest') {
+      if (this.state.flags.psz_chest_looted) {
+        this.ui?.showToast('Kufer Mistrza Szklarzy jest już pusty.', 'info');
+        return true;
+      }
+      if (this.engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive)) {
+        this.ui?.showToast('Najpierw rozbij szajkę w Piwnicach Szklarzy!', 'info');
+        return true;
+      }
+      this.state.flags.psz_chest_looted = true;
+      this.addItem('rekawice_szklarza', 1);
+      this.addItem('pieczec_skarbnika', 1);
+      if (this.state.character) this.state.character.money += 55;
+      this.state.quests.zlecenie_piwnice_szklarzy = 'completed';
+      const xp = grantXp(this.state, 150, this.data);
+      this.engine.addLog(
+        `🧤 Piwnice Szklarzy oczyszczone! Zdobyto Rękawice Mistrza Szklarzy (Set), Złotą Pieczęć, +55 gr, +150 XP (Poz. ${xp.newLevel}).`,
+        'important'
+      );
+      this.ui?.showToast('Zdobyto element setu: Rękawice Mistrza Szklarzy!', 'gold');
+      this.syncHeroTo25D();
+      this.onAutoSave?.();
+      return true;
+    }
+
+    if (propId === 'ksl_chest') {
+      if (this.state.flags.ksl_chest_looted) {
+        this.ui?.showToast('Skarbiec przemytników jest już pusty.', 'info');
+        return true;
+      }
+      if (this.engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive)) {
+        this.ui?.showToast('Najpierw pokonaj upiory w Komorze Śluz!', 'info');
+        return true;
+      }
+      this.state.flags.ksl_chest_looted = true;
+      this.addItem('plaszcz_wodociagow', 1);
+      this.addItem('kielich_klasztoru', 1);
+      if (this.state.character) this.state.character.money += 65;
+      this.state.quests.zlecenie_komora_sluz = 'completed';
+      const xp = grantXp(this.state, 165, this.data);
+      this.engine.addLog(
+        `🌊 Komora Śluz oczyszczona! Zdobyto Płaszcz ze Starych Wodociągów (Set), Srebrny Kielich, +65 gr, +165 XP (Poz. ${xp.newLevel}).`,
+        'important'
+      );
+      this.ui?.showToast('Zdobyto element setu: Płaszcz ze Starych Wodociągów!', 'gold');
+      this.syncHeroTo25D();
+      this.onAutoSave?.();
+      return true;
+    }
+
+    if (propId.endsWith('_chest') || propId.endsWith('_loot')) {
+      const flagKey = `ch4b_loot_${propId}`;
+      if (this.state.flags[flagKey]) {
+        this.ui?.showToast('To miejsce zostało już przeszukane.', 'info');
+        return true;
+      }
+      this.state.flags[flagKey] = true;
+      if (this.state.character) this.state.character.money += 40;
+      this.addItem('bandaz', 1);
+      grantXp(this.state, 45, this.data);
+      this.ui?.showToast('Przeszukano skrytkę (+40 gr, Bandaż, +45 XP)', 'success');
+      this.syncHeroTo25D();
+      this.onAutoSave?.();
+      return true;
+    }
+
+    return false;
+  }
+
+  private openSideQuestBoard(): void {
+    if (!this.ui) return;
+    this.ui.showNoticeBoard([
+      {
+        id: 'notice_piwnice',
+        title: '🧤 Zlecenie: Piwnice Szklarzy',
+        author: 'Smyk z Ulfgrodu',
+        reward: 'Rękawice Mistrza Szklarzy (Set) · Złota Pieczęć · 150 XP',
+        body: 'Pod Zaułkiem Szklarzy szajka węszycieli zagarnęła kufer mistrza. Wbij tam i odbierz towar.',
+        actionLabel:
+          this.state.quests.zlecenie_piwnice_szklarzy === 'completed'
+            ? 'Ukończono'
+            : this.state.quests.zlecenie_piwnice_szklarzy === 'active'
+              ? 'Przyjęte (Mapa Świata)'
+              : 'Przyjmij zlecenie',
+        actionDisabled: Boolean(this.state.quests.zlecenie_piwnice_szklarzy),
+        onAction: () => {
+          this.state.quests.zlecenie_piwnice_szklarzy = 'active';
+          markOstrzeLocationVisited(this.state, 'piwnice_szklarzy');
+          this.ui?.showToast('Przyjęto zlecenie: Piwnice Szklarzy!', 'gold');
+          this.refreshUiPanel();
+        }
+      },
+      {
+        id: 'notice_komora',
+        title: '🌊 Zlecenie: Komora Śluz',
+        author: 'Hjalmar z Gospody',
+        reward: 'Płaszcz ze Starych Wodociągów (Set) · Srebrny Kielich · 165 XP',
+        body: 'W komorze śluz pod kanałami przemytnicy zostawili skarbiec, lecz dziś straszą tam upiory schodów.',
+        actionLabel:
+          this.state.quests.zlecenie_komora_sluz === 'completed'
+            ? 'Ukończono'
+            : this.state.quests.zlecenie_komora_sluz === 'active'
+              ? 'Przyjęte (Mapa Świata)'
+              : 'Przyjmij zlecenie',
+        actionDisabled: Boolean(this.state.quests.zlecenie_komora_sluz),
+        onAction: () => {
+          this.state.quests.zlecenie_komora_sluz = 'active';
+          markOstrzeLocationVisited(this.state, 'komora_sluz');
+          this.ui?.showToast('Przyjęto zlecenie: Komora Śluz!', 'gold');
+          this.refreshUiPanel();
+        }
+      }
+    ]);
+  }
+
+  private restAtInn(): void {
+    const ch = this.state.character;
+    if (!ch) return;
+    const stats = getStats(this.state, this.data);
+    ch.hp = stats.derived.hpMax;
+    this.patrolAlertLevel = 0;
+    waitUntilHour(this.state, 6, this.data);
+    this.syncHeroTo25D();
+    this.ui?.showToast('Odpocząłeś w Gospodzie Hjalmara (pełne HP, alarm patroli opadł).', 'success');
+    this.refreshUiPanel();
+    this.onAutoSave?.();
+  }
+
+  public openTravelModal(): void {
+    if (!this.ui) return;
+    const currentLoc = this.engine.activeCustomSceneId ?? this.state.world.location;
+    const preRolledEncounters = new Map<string, OriginTravelEventDef | null>();
+    const destinations = [...CHAPTER4B_SCENES]
+      .map((id) => getOstrzeLocationMeta(id))
+      .filter((m): m is NonNullable<typeof m> => Boolean(m))
+      .map((m) => ({
+        id: m.id,
+        name: m.name,
+        subtitle: m.subtitle,
+        travelMinutes: m.travelMinutes,
+        isCurrent: currentLoc === m.id
+      }));
+
+    this.ui.showTravelModal(
+      destinations,
+      (destId) => {
+        const preRolled = preRolledEncounters.get(destId) ?? null;
+        if (preRolled) {
+          runRoadTravelEncounter(preRolled, destId, {
+            engine: this.engine,
+            state: this.state,
+            data: this.data,
+            ui: this.ui ?? undefined,
+            onSyncHero: () => this.syncHeroTo25D(),
+            onArrive: (targetId) => this.enterLocation(targetId),
+            onStartCombat: (launch) => this.startTravelCombatEncounter(launch)
+          });
+          return;
+        }
+        this.enterLocation(destId);
+      },
+      undefined,
+      {
+        currentLocationId: currentLoc,
+        onPreviewTravelEncounter: (destId) => {
+          const fromMeta = getOstrzeLocationMeta(currentLoc);
+          const destMeta = getOstrzeLocationMeta(destId);
+          if (!destMeta || ((fromMeta?.danger ?? 1) <= 1 && destMeta.danger <= 1)) {
+            preRolledEncounters.set(destId, null);
+            return null;
+          }
+          if (!preRolledEncounters.has(destId)) {
+            const rolled = rollOriginTravelEncounter(
+              this.state,
+              this.data,
+              this.rng,
+              currentLoc,
+              destId
+            );
+            preRolledEncounters.set(destId, rolled);
+          }
+          const ev = preRolledEncounters.get(destId);
+          return ev ? describeTravelEncounterPreview(ev) : null;
+        }
+      }
+    );
+  }
+
+  private startTravelCombatEncounter(launch: RoadEncounterCombatLaunch): void {
+    const { encounterId, scene: sc, destId, afterVictoryText, afterFleeText, onContinueSteps } =
+      launch;
+    const spawned = launchRoadEncounterCombatArena(this.engine, this.data, encounterId, sc);
+    this.syncHeroTo25D();
+    this.activeCombatStage = 'travel_encounter';
+    this.pendingTravel = { destId, afterVictoryText, afterFleeText, onContinueSteps };
+    this.ui?.setHubPanel(null);
+    this.engine.addLog(`⚔️ ${sc.title ?? 'Starcie w zaułkach Ulfgrodu'}!`, 'combat');
+    if (spawned[0]) {
+      this.engine.startCombatWithEnemy(spawned[0].id);
+    }
+  }
+
+  public handleCombatEnded(outcome: 'victory' | 'defeat' | 'fled'): void {
+    this.engine.combatState.active = false;
+    this.engine.combatState.participantIds = [];
+    this.engine.combatState.activeTurnActorId = null;
+
+    if (outcome === 'defeat') {
+      this.activeCombatStage = 'none';
+      this.pendingTravel = null;
+      if (this.ui && this.onDefeatToPrologue) {
+        this.ui.showNarrative({
+          title: 'Poległeś w Ulfgrodzie',
+          text: 'Cesarscy strażnicy domknęli kordon. Wracasz na początek Prologu.',
+          buttonLabel: 'Wróć na początek Prologu',
+          onContinue: () => this.onDefeatToPrologue?.()
+        });
+      } else {
+        this.onDefeatToPrologue?.();
+      }
+      return;
+    }
+
+    if (this.state.character && this.engine.player.combat) {
+      this.state.character.hp = Math.max(1, this.engine.player.combat.hp);
+    }
+
+    const stage = this.activeCombatStage;
+    this.activeCombatStage = 'none';
+    for (let i = this.engine.npcs.length - 1; i >= 0; i--) {
+      if (this.engine.npcs[i].combat?.isHostile) {
+        this.engine.npcs.splice(i, 1);
+      }
+    }
+
+    if (stage === 'travel_encounter') {
+      const pending = this.pendingTravel;
+      this.pendingTravel = null;
+      if (outcome === 'victory') {
+        this.state.flags.walka_wygrana = true;
+        if (pending?.onContinueSteps) {
+          this.syncHeroTo25D();
+          pending.onContinueSteps();
+          return;
+        }
+      }
+      if (pending?.destId) {
+        this.enterLocation(pending.destId, true);
+        return;
+      }
+    }
+
+    if (outcome === 'victory') {
+      if (stage === 'zaulek_fight') this.state.flags.zaulek_oczyszczony = true;
+      else if (stage === 'port_fight') this.state.flags.port_oczyszczony = true;
+      else if (stage === 'koszary_fight') this.state.flags.koszary_oczyszczone = true;
+      else if (stage === 'wodociagi_fight') this.state.flags.wodociagi_oczyszczone = true;
+      else if (stage === 'klasztor_fight') this.state.flags.klasztor_oczyszczony = true;
+      else if (stage === 'piwnice_fight') {
+        this.state.flags.piwnice_szklarzy_oczyszczone = true;
+        this.ui?.showToast('Piwnice oczyszczone! Otwórz kufer mistrza po element setu.', 'gold');
+      } else if (stage === 'komora_sluz_fight') {
+        this.state.flags.komora_sluz_oczyszczona = true;
+        this.ui?.showToast('Komora oczyszczona! Otwórz skarbiec po element setu.', 'gold');
+      }
+    }
+
+    this.syncHeroTo25D();
+    this.refreshUiPanel();
+    this.onAutoSave?.();
+  }
+
+  public refreshUiPanel(): void {
+    if (!this.ui) return;
+    const loc = this.state.world.location;
+    if (!CHAPTER4B_SCENES.has(loc)) {
+      this.ui.setHubPanel(null);
+      return;
+    }
+
+    const ch = this.state.character;
+    const hpMax = ch ? getStats(this.state, this.data).derived.hpMax : 0;
+    const c = clockOf(this.state.time.minutes);
+    const tod = timeOfDay(this.state.time.minutes, this.data.rules);
+    const clockText = `Dzień ${c.day}, ${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')} (${tod})`;
+    const alertTag = this.patrolAlertLevel > 0 ? ` · 🚨 Alarm ${this.patrolAlertLevel}/3` : '';
+
+    this.ui.setHubPanel({
+      title: CHAPTER4B_SCENE_TITLES[loc] ?? 'Ulfgród (Akt IVb)',
+      statusLine: ch
+        ? `${ch.name} · Poz. ${ch.level} · HP ${ch.hp}/${hpMax} · ${ch.money} gr · ${clockText}${alertTag}`
+        : clockText,
+      questsLine:
+        'Zbadaj dzielnice Ulfgrodu, porozmawiaj z Cesarzem w Pałacu i zejdź do Lochu pod Pałacem (Akt IVc).',
+      actions: [
+        {
+          id: 'ch4b_travel',
+          label: '🗺️ Mapa Świata [M]',
+          onClick: () => this.openTravelModal()
+        },
+        ...(loc === 'ulfgrod'
+          ? [
+              {
+                id: 'ch4b_board',
+                label: '📋 Zlecenia miejskie',
+                onClick: () => this.openSideQuestBoard()
+              }
+            ]
+          : []),
+        ...(loc === 'palac'
+          ? [
+              {
+                id: 'ch4b_enter_loch',
+                label: '⛓️ Zejdź do Lochu (Akt IVc)',
+                onClick: () => this.requestEnterLoch()
+              }
+            ]
+          : [])
+      ]
+    });
+  }
+}
