@@ -3,7 +3,17 @@ import type { OstrzeGameState } from '../data/originTypes';
 export const OSTRZE_SAVE_KEY = 'ostrze_25d_save_v1';
 export const OSTRZE_DEV_SAVE_KEY = `${OSTRZE_SAVE_KEY}_dev`;
 
-export const VALID_CHAPTER_IDS = ['prologue', 'chapter1', 'chapter2'] as const;
+export const VALID_CHAPTER_IDS = [
+  'prologue',
+  'chapter1',
+  'chapter2',
+  'chapter3',
+  'chapter4a',
+  'chapter4b',
+  'chapter4c',
+  'chapter5',
+  'chapter6'
+] as const;
 export type ChapterId = (typeof VALID_CHAPTER_IDS)[number];
 
 export const CHAPTER_DEV_SCENES: ReadonlyArray<{ id: ChapterId; label: string }> = [

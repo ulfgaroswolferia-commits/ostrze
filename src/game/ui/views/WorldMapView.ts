@@ -13,6 +13,7 @@ import {
 import { clockOf, timeOfDay } from '../../rules/time';
 import { getOstrzeLocationMeta } from '../../rules/travel';
 import { getWorldAtmosphere } from '../../rules/worldCycle';
+import { isRegionChronicleOnly } from '../../scenes/chapterRegistry';
 import { escapeHtml } from '../escapeHtml';
 import { mountModalCard } from '../mountModalCard';
 import type { TravelDestinationEntry } from '../OstrzeModalUi';
@@ -120,6 +121,8 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
   } = params;
 
   const normalizedCurrent = resolveExpeditionNodeId(currentLocationId);
+  const currentLocationMeta = getOstrzeLocationMeta(normalizedCurrent);
+  const activeChapter = currentLocationMeta?.chapter ?? 'chapter1';
   const visitedSet = new Set<string>(state.world.knownPlaces.map(resolveExpeditionNodeId));
   visitedSet.add(normalizedCurrent);
 
@@ -295,9 +298,14 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
         `
         : '';
 
+    const isActiveRegionChronicle = isRegionChronicleOnly(activeRegion, activeChapter);
+
     const actionsHtml = (() => {
       if (readOnly) {
         return `<div class="ostrze-worldmap-hint">Tryb podglądu mapy (Prolog). Podróż między lokacjami odblokuje się po dotarciu do Strażnicy Wilczy Bród.</div>`;
+      }
+      if (isActiveRegionChronicle) {
+        return `<div class="ostrze-worldmap-hint" data-worldmap-chronicle="true">📜 Kronika odwiedzonego regionu — ten rozdział masz już za sobą (punkt bez powrotu). Możesz przeglądać odwiedzone miejsca, ale nie wrócisz tu z bieżącego aktu.</div>`;
       }
       if (isSelectedCurrent) {
         return `<div class="ostrze-worldmap-hint">Znajdujesz się obecnie w tej lokacji. Kliknij inną pinezkę na mapie, aby wyznaczyć trasę.</div>`;
@@ -343,13 +351,15 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
                 .map((regId) => {
                   const reg = WORLD_MAP_REGIONS[regId];
                   const qCount = questCountByRegion[regId];
+                  const isChronicle = isRegionChronicleOnly(regId, activeChapter);
                   return `
                     <button type="button"
-                      class="ostrze-cs-tab ${activeRegion === regId ? 'is-active' : ''}"
+                      class="ostrze-cs-tab ${activeRegion === regId ? 'is-active' : ''} ${isChronicle ? 'is-chronicle' : ''}"
                       data-map-region="${regId}"
+                      ${isChronicle ? 'data-map-region-chronicle="true"' : ''}
                       role="tab"
                       aria-selected="${activeRegion === regId ? 'true' : 'false'}">
-                      ${escapeHtml(reg.label)}${qCount > 0 ? ` <span class="ostrze-worldmap-tab-quest" title="Aktywne zadania w regionie">!${qCount}</span>` : ''}
+                      ${escapeHtml(reg.label)}${isChronicle ? ' <span class="ostrze-worldmap-tab-chronicle" title="Kronika — region z ukończonego aktu">📜</span>' : ''}${qCount > 0 ? ` <span class="ostrze-worldmap-tab-quest" title="Aktywne zadania w regionie">!${qCount}</span>` : ''}
                     </button>
                   `;
                 })

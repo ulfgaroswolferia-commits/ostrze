@@ -12,6 +12,7 @@ import { Chapter2Director } from '../src/game/scenes/Chapter2Director';
 import {
   CHAPTER_MANIFEST,
   getChapterDescriptor,
+  getImplementedChapters,
   resolveChapterFromQuery
 } from '../src/game/scenes/chapterRegistry';
 
@@ -43,7 +44,18 @@ function makeHeroState(handelBonus = 0) {
 
 describe('Akt III+ Readiness & Code Review Regression Fixes', () => {
   it('resolves chapters from CHAPTER_MANIFEST and query parameters without hardcoded branches', () => {
-    expect(CHAPTER_MANIFEST.map((c) => c.id)).toEqual(['prologue', 'chapter1', 'chapter2']);
+    expect(getImplementedChapters().map((c) => c.id)).toEqual(['prologue', 'chapter1', 'chapter2']);
+    expect(CHAPTER_MANIFEST.map((c) => c.id)).toEqual([
+      'prologue',
+      'chapter1',
+      'chapter2',
+      'chapter3',
+      'chapter4a',
+      'chapter4b',
+      'chapter4c',
+      'chapter5',
+      'chapter6'
+    ]);
     expect(getChapterDescriptor('chapter2').defaultSceneId).toBe('gluszec');
     expect(resolveChapterFromQuery('2')).toBe('chapter2');
     expect(resolveChapterFromQuery('chapter1')).toBe('chapter1');

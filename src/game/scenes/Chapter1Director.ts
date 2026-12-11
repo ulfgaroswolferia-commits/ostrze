@@ -29,6 +29,7 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
+import { getChapterDescriptor } from './chapterRegistry';
 
 export type Chapter1CombatStage =
   | 'none'
@@ -204,7 +205,7 @@ export class Chapter1Director {
     }
     if (propId === 'wb_drogowskaz' || propId === 'brzezina_drogowskaz') {
       if (propId === 'wb_drogowskaz' && this.state.flags.akt2_koniec && !this.chapter1Completed) {
-        this.finishChapter1();
+        this.requestFinishChapter1();
       } else {
         this.openTravelModal();
       }
@@ -1466,6 +1467,32 @@ export class Chapter1Director {
     }
   }
 
+  public requestFinishChapter1(): void {
+    const ponr = getChapterDescriptor('chapter1').pointOfNoReturn;
+    if (!this.ui || !ponr || !this.onChapter1Completed) {
+      this.finishChapter1();
+      return;
+    }
+    const activeQuestTitles = Object.entries(this.state.quests)
+      .filter(([, status]) => status === 'active')
+      .map(([questId]) => this.data.quests.find((q) => q.id === questId)?.name ?? questId);
+
+    this.ui.showPointOfNoReturn({
+      title: ponr.title,
+      destinationLabel: ponr.destinationLabel,
+      warningText: ponr.warningText,
+      confirmLabel: ponr.confirmLabel,
+      activeQuestTitles,
+      onConfirm: () => {
+        this.onAutoSave?.();
+        this.finishChapter1();
+      },
+      onCancel: () => {
+        this.refreshHubPanel();
+      }
+    });
+  }
+
   public finishChapter1(): void {
     this.chapter1Completed = true;
     const scene = this.data.story.scenes.find((s) => s.id === 'akt2_koniec_scena');
@@ -1665,7 +1692,7 @@ export class Chapter1Director {
       } else if (destId === 'expedition:eskorta_ostromira') {
         this.startOstromirEscort();
       } else if (destId === 'expedition:finish_ch1') {
-        this.finishChapter1();
+        this.requestFinishChapter1();
       } else if (destId === 'wilczy_las') {
         this.enterWilczyLas();
       } else if (destId === 'stary_mlyn') {

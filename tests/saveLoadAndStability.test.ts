@@ -118,11 +118,23 @@ describe('Save/Load E2E, Portable Keys & Restore Stability', () => {
     expect(normalized!.state.world.eventsSeen).toEqual([]);
     expect(normalized!.state.character?.effects).toEqual([]);
 
-    expect(VALID_CHAPTER_IDS).toEqual(['prologue', 'chapter1', 'chapter2']);
-    expect(CHAPTER_DEV_SCENES.map((s) => s.id)).toEqual([...VALID_CHAPTER_IDS]);
+    expect(VALID_CHAPTER_IDS).toEqual([
+      'prologue',
+      'chapter1',
+      'chapter2',
+      'chapter3',
+      'chapter4a',
+      'chapter4b',
+      'chapter4c',
+      'chapter5',
+      'chapter6'
+    ]);
+    expect(CHAPTER_DEV_SCENES.map((s) => s.id)).toEqual(['prologue', 'chapter1', 'chapter2']);
     expect(isValidChapterId('prologue')).toBe(true);
     expect(isValidChapterId('chapter1')).toBe(true);
     expect(isValidChapterId('chapter2')).toBe(true);
+    expect(isValidChapterId('chapter3')).toBe(true);
+    expect(isValidChapterId('chapter6')).toBe(true);
     expect(isValidChapterId('unknown_chapter')).toBe(false);
     expect(normalizeSavePayload({ ...legacyRaw, chapter: 'unknown_chapter' })).toBeNull();
   });

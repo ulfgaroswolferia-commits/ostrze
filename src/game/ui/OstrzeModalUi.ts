@@ -75,6 +75,10 @@ import type { CampaignSummaryOptions } from './views/CampaignSummaryView';
 import type { PauseMenuOptions } from './views/PauseMenuView';
 import type { CreditsLicenseTab } from './views/CreditsLicenseView';
 import { renderLoginGateView } from './views/LoginGateView';
+import {
+  renderPointOfNoReturnView,
+  type PointOfNoReturnOptions
+} from './views/PointOfNoReturnView';
 import type { AuthSession } from '../auth/authService';
 
 const LAZY_VIEW_IN_FLIGHT = new Map<string, Promise<unknown>>();
@@ -198,6 +202,7 @@ export class OstrzeModalUi {
   private isCombatActiveFn: (() => boolean) | null = null;
   private activeCampfire: CampfireModalOptions | null = null;
   private activeShrine: ShrineModalOptions | null = null;
+  private activePointOfNoReturn: PointOfNoReturnOptions | null = null;
   private activePauseMenu: PauseMenuOptions | null = null;
   private activeCampaignSummary: CampaignSummaryOptions | null = null;
   private activeHelp: { initialTab?: HelpModalTab; onClosed?: () => void } | null = null;
@@ -346,6 +351,15 @@ export class OstrzeModalUi {
           e.stopImmediatePropagation();
           const cb = this.activeHelp.onClosed;
           this.activeHelp = null;
+          this.lastEscapeClosedAt = performance.now();
+          this.render();
+          cb?.();
+          return;
+        }
+        if (this.activePointOfNoReturn) {
+          e.stopImmediatePropagation();
+          const cb = this.activePointOfNoReturn.onCancel;
+          this.activePointOfNoReturn = null;
           this.lastEscapeClosedAt = performance.now();
           this.render();
           cb?.();
@@ -588,6 +602,7 @@ export class OstrzeModalUi {
         this.activeTravel ||
         this.activeCampfire ||
         this.activeShrine ||
+        this.activePointOfNoReturn ||
         this.creatorOpen
     );
   }
@@ -603,6 +618,11 @@ export class OstrzeModalUi {
 
   public showCampaignSummary(opts: CampaignSummaryOptions): void {
     this.activeCampaignSummary = opts;
+    this.render();
+  }
+
+  public showPointOfNoReturn(opts: PointOfNoReturnOptions): void {
+    this.activePointOfNoReturn = opts;
     this.render();
   }
 
@@ -705,6 +725,7 @@ export class OstrzeModalUi {
     this.activeTravel = null;
     this.activeCampfire = null;
     this.activeShrine = null;
+    this.activePointOfNoReturn = null;
     this.creatorOpen = false;
     this.render();
   }
@@ -754,6 +775,24 @@ export class OstrzeModalUi {
     }
     if (this.activeHelp) {
       this.renderHelpModal();
+      return;
+    }
+    if (this.activePointOfNoReturn) {
+      const opts = this.activePointOfNoReturn;
+      renderPointOfNoReturnView({
+        root: this.root,
+        options: opts,
+        onConfirm: () => {
+          this.activePointOfNoReturn = null;
+          this.render();
+          opts.onConfirm();
+        },
+        onCancel: () => {
+          this.activePointOfNoReturn = null;
+          this.render();
+          opts.onCancel?.();
+        }
+      });
       return;
     }
     if (this.activePauseMenu) {
@@ -854,7 +893,8 @@ export class OstrzeModalUi {
       this.activeNoticeBoard ||
       this.activeTravel ||
       this.activeCampfire ||
-      this.activeShrine
+      this.activeShrine ||
+      this.activePointOfNoReturn
     ) {
       this.lastHubHtml = '';
       this.hubRoot.innerHTML = '';

@@ -1,4 +1,4 @@
-import { CHAPTER_MANIFEST } from './chapterRegistry';
+import { CHAPTER_CHUNK_LOADERS, CHAPTER_MANIFEST } from './chapterRegistry';
 import type { ChapterId } from '../state/saveManager';
 
 export interface NetworkConnectionLike {
@@ -7,9 +7,22 @@ export interface NetworkConnectionLike {
 }
 
 /**
- * Resolves the next campaign chapter from CHAPTER_MANIFEST (prologue -> chapter1 -> chapter2 -> ...).
+ * Resolves the next playable (implemented) campaign chapter from CHAPTER_MANIFEST
+ * (prologue -> chapter1 -> chapter2 -> ...). Returns null if the next chapter is not yet implemented.
  */
 export function getNextChapterId(current: ChapterId): ChapterId | null {
+  const idx = CHAPTER_MANIFEST.findIndex((c) => c.id === current);
+  if (idx < 0 || idx + 1 >= CHAPTER_MANIFEST.length) {
+    return null;
+  }
+  const next = CHAPTER_MANIFEST[idx + 1];
+  return next.implemented ? next.id : null;
+}
+
+/**
+ * Resolves the canonical next campaign chapter regardless of whether its milestone is implemented yet.
+ */
+export function getNextCampaignChapterId(current: ChapterId): ChapterId | null {
   const idx = CHAPTER_MANIFEST.findIndex((c) => c.id === current);
   if (idx < 0 || idx + 1 >= CHAPTER_MANIFEST.length) {
     return null;
@@ -48,14 +61,7 @@ export interface ChapterPreloaderOptions {
   delayMs?: number;
 }
 
-const DEFAULT_LOADERS: Partial<Record<ChapterId, () => Promise<unknown>>> = {
-  chapter1: () => import('./Chapter1Director'),
-  chapter2: () =>
-    Promise.all([
-      import('./Chapter2Director'),
-      import('../data/chapter2Data')
-    ])
-};
+const DEFAULT_LOADERS: Partial<Record<ChapterId, () => Promise<unknown>>> = CHAPTER_CHUNK_LOADERS;
 
 function warmImageUrls(urls: readonly string[]): void {
   if (typeof Image === 'undefined') return;

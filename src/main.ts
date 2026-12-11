@@ -643,11 +643,16 @@ async function bootstrapOstrze(): Promise<void> {
     return ch2;
   };
 
+  const chapterFactories: Partial<Record<ChapterId, () => Promise<IChapterDirector>>> = {
+    chapter1: ensureChapter1,
+    chapter2: ensureChapter2
+  };
+
   const ensureChapterDirector = async (chapterId: ChapterId): Promise<IChapterDirector> => {
     const existing = directorCache[chapterId];
     if (existing) return existing;
-    if (chapterId === 'chapter1') return ensureChapter1();
-    if (chapterId === 'chapter2') return ensureChapter2();
+    const factory = chapterFactories[chapterId];
+    if (factory) return factory();
     return prologue;
   };
 
