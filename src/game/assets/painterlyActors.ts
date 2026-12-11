@@ -240,7 +240,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /zona|żona|corka|córka|halina|zielarka|znachorka|wdowa|jaga|kobieta|borkowa|brygid/i.test(
+      /zona|żona|corka|córka|halina|zielarka|znachorka|wdowa|jaga|kobieta|borkowa|brygid|medyczk|dobromi/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
@@ -267,7 +267,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|kurier|zolnierz|żołnierz/i.test(
+      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|kurier|zolnierz|żołnierz|pikinier|kusznik|kapitan|setnik|hauk/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
@@ -278,7 +278,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /bandyt|maruder|rozbój|zbój|herszt|najemnik|rabus|rabuś|klusownik|kłusownik|lucznik|łucznik|oblawa|obława|kustosz|szeptacz/i.test(
+      /bandyt|maruder|rozbój|zbój|herszt|najemnik|rabus|rabuś|klusownik|kłusownik|lucznik|łucznik|oblawa|obława|kustosz|szeptacz|szabrownik|jarnowsk|strzelec|dezerter/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },

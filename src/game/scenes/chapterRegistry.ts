@@ -105,7 +105,7 @@ export const CHAPTER_MANIFEST: readonly ChapterDescriptor[] = [
     devLabel: 'Akt IVa — Front (Wronia Góra)',
     defaultSceneId: 'oboz_wronia',
     urlQueryValue: '4a',
-    implemented: false,
+    implemented: true,
     pointOfNoReturn: {
       title: 'Droga do Ulfgrodu',
       destinationLabel: 'Akt IVb — Stolica (Ulfgród)',
@@ -223,7 +223,9 @@ export const CHAPTER_CHUNK_LOADERS: Partial<Record<ChapterId, () => Promise<unkn
   chapter2: () =>
     Promise.all([import('./Chapter2Director'), import('../data/chapter2Data')]),
   chapter3: () =>
-    Promise.all([import('./Chapter3Director'), import('../data/chapter3Data')])
+    Promise.all([import('./Chapter3Director'), import('../data/chapter3Data')]),
+  chapter4a: () =>
+    Promise.all([import('./Chapter4aDirector'), import('../data/chapter4aData')])
 };
 
 /**

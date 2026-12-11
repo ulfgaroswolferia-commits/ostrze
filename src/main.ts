@@ -588,6 +588,7 @@ async function bootstrapOstrze(): Promise<void> {
   type Chapter1DirectorType = import('./game/scenes/Chapter1Director').Chapter1Director;
   type Chapter2DirectorType = import('./game/scenes/Chapter2Director').Chapter2Director;
   type Chapter3DirectorType = import('./game/scenes/Chapter3Director').Chapter3Director;
+  type Chapter4aDirectorType = import('./game/scenes/Chapter4aDirector').Chapter4aDirector;
 
   const ensureChapter1 = async (): Promise<Chapter1DirectorType> => {
     const existing = directorCache.chapter1 as Chapter1DirectorType | undefined;
@@ -676,16 +677,55 @@ async function bootstrapOstrze(): Promise<void> {
       onUiRefresh: refreshUi
     });
     wireCommonDirectorCallbacks(ch3);
+    ch3.onChapter3Completed = () => {
+      void loadingCurtain.runWithTransition(
+        {
+          title: 'Akt IVa — Obóz na Wroniej Górze (Front)',
+          subtitle: 'Wymarsz ku linii frontu nad rzeką Szarą…',
+          progress: 32,
+          mode: 'chapter'
+        },
+        async (updateProgress) => {
+          const ch4a = await ensureChapter4a();
+          updateProgress(84, 'Przygotowanie Obozu na Wroniej Górze…');
+          activeChapter = 'chapter4a';
+          ch4a.enterObozWronia(true);
+          performSave(true);
+          refreshUi();
+          if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter4a');
+        }
+      );
+    };
     ch3.onExportHeroKey = () => openSaveKeyModal();
     ch3.onNewGame = () => startNewGame();
     directorCache.chapter3 = ch3;
     return ch3;
   };
 
+  const ensureChapter4a = async (): Promise<Chapter4aDirectorType> => {
+    const existing = directorCache.chapter4a as Chapter4aDirectorType | undefined;
+    if (existing) return existing;
+    const { Chapter4aDirector } = await import('./game/scenes/Chapter4aDirector');
+    const ch4a = new Chapter4aDirector({
+      engine,
+      state: prologue.state,
+      rng: prologue.rng,
+      ui: modalUi,
+      data: prologue.data,
+      onUiRefresh: refreshUi
+    });
+    wireCommonDirectorCallbacks(ch4a);
+    ch4a.onExportHeroKey = () => openSaveKeyModal();
+    ch4a.onNewGame = () => startNewGame();
+    directorCache.chapter4a = ch4a;
+    return ch4a;
+  };
+
   const chapterFactories: Partial<Record<ChapterId, () => Promise<IChapterDirector>>> = {
     chapter1: ensureChapter1,
     chapter2: ensureChapter2,
-    chapter3: ensureChapter3
+    chapter3: ensureChapter3,
+    chapter4a: ensureChapter4a
   };
 
   const ensureChapterDirector = async (chapterId: ChapterId): Promise<IChapterDirector> => {

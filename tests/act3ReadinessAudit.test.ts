@@ -48,7 +48,8 @@ describe('Akt III+ Readiness & Code Review Regression Fixes', () => {
       'prologue',
       'chapter1',
       'chapter2',
-      'chapter3'
+      'chapter3',
+      'chapter4a'
     ]);
     expect(CHAPTER_MANIFEST.map((c) => c.id)).toEqual([
       'prologue',
@@ -65,7 +66,7 @@ describe('Akt III+ Readiness & Code Review Regression Fixes', () => {
     expect(resolveChapterFromQuery('2')).toBe('chapter2');
     expect(resolveChapterFromQuery('chapter1')).toBe('chapter1');
     expect(resolveChapterFromQuery(null)).toBe('prologue');
-    expect(WORLD_MAP_REGION_IDS).toEqual(['pogorze', 'glusz', 'gwiazdy']);
+    expect(WORLD_MAP_REGION_IDS).toEqual(['pogorze', 'glusz', 'gwiazdy', 'front']);
     expect(getRegionForLocation('gluszec')).toBe('glusz');
     expect(getRegionForLocation('wilczy_brod')).toBe('pogorze');
   });

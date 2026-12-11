@@ -309,6 +309,106 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     danger: 4,
     ambience: 'creepy_forest',
     travelMinutes: 105
+  },
+  // Akt IVa — Front (9 lokacji kanonicznych + 2 poboczne mini-lokacje setowe)
+  {
+    id: 'oboz_wronia',
+    chapter: 'chapter4a',
+    name: 'Obóz na Wroniej Górze',
+    subtitle: 'Główny obóz frontowy, szpital polowy Dobromiły i kantyna',
+    danger: 1,
+    ambience: 'dawn',
+    travelMinutes: 60
+  },
+  {
+    id: 'przeprawa_szarej',
+    chapter: 'chapter4a',
+    name: 'Przeprawa przez Szarą',
+    subtitle: 'Zerwany most i posterunki po obu brzegach',
+    danger: 2,
+    ambience: 'forest',
+    travelMinutes: 85
+  },
+  {
+    id: 'pole_bitwy',
+    chapter: 'chapter4a',
+    name: 'Pole sprzed trzech dni',
+    subtitle: 'Pobojowisko, szulerzy i stada kruków',
+    danger: 3,
+    ambience: 'creepy_forest',
+    travelMinutes: 95
+  },
+  {
+    id: 'spalona_wies',
+    chapter: 'chapter4a',
+    name: 'Skjeldowo, pogorzelisko',
+    subtitle: 'Spalone chałupy i zatruta studnia pod Skjeldowem',
+    danger: 2,
+    ambience: 'creepy_forest',
+    travelMinutes: 90
+  },
+  {
+    id: 'ruiny_fortu',
+    chapter: 'chapter4a',
+    name: 'Ruiny fortu granicznego',
+    subtitle: 'Stara twierdza na linii frontu',
+    danger: 3,
+    ambience: 'dawn',
+    travelMinutes: 115
+  },
+  {
+    id: 'oboz_cesarski_przedni',
+    chapter: 'chapter4a',
+    name: 'Przedni obóz cesarski',
+    subtitle: 'Wysunięta reduta cesarskich pikinierów i kuszników',
+    danger: 3,
+    ambience: 'dawn',
+    travelMinutes: 120
+  },
+  {
+    id: 'oboz_jarnowian_przedni',
+    chapter: 'chapter4a',
+    name: 'Przedni obóz Jarnowian',
+    subtitle: 'Reduta strzelców i finałowe starcie z Setnikiem Haukiem',
+    danger: 4,
+    ambience: 'dawn',
+    travelMinutes: 130
+  },
+  {
+    id: 'wzgorze_wisielcow',
+    chapter: 'chapter4a',
+    name: 'Wzgórze Wisielców',
+    subtitle: 'Ponure wzgórze przy głównym trakcie wojennym',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 110
+  },
+  {
+    id: 'jar_dezerterow',
+    chapter: 'chapter4a',
+    name: 'Jar Dezerterów',
+    subtitle: 'Ukryty wąwóz ludzi, którzy opuścili obie armie',
+    danger: 3,
+    ambience: 'forest',
+    travelMinutes: 125
+  },
+  {
+    id: 'okopy_saperow',
+    chapter: 'chapter4a',
+    name: 'Okopy Saperów',
+    subtitle: 'Zlecenie poboczne — linia okopów, zapas prochu i element setu Frontu',
+    danger: 3,
+    ambience: 'creepy_forest',
+    travelMinutes: 95
+  },
+  {
+    id: 'kurhan_chorazego',
+    chapter: 'chapter4a',
+    name: 'Kurhan Chorążego',
+    subtitle: 'Zlecenie poboczne — mogiła pułkowa i Napierśnik Chorążego',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 105
   }
 ];
 

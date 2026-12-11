@@ -64,14 +64,17 @@ describe('Milestone 0 — Chapter Registry, Lazy-Loading, Point of No Return & C
       'prologue',
       'chapter1',
       'chapter2',
-      'chapter3'
+      'chapter3',
+      'chapter4a'
     ]);
     expect(isChapterImplemented('chapter2')).toBe(true);
     expect(isChapterImplemented('chapter3')).toBe(true);
-    expect(isChapterImplemented('chapter4a')).toBe(false);
+    expect(isChapterImplemented('chapter4a')).toBe(true);
+    expect(isChapterImplemented('chapter4b')).toBe(false);
     expect(resolveChapterFromQuery('3')).toBe('chapter3');
     expect(resolveChapterFromQuery('chapter3')).toBe('chapter3');
-    expect(resolveChapterFromQuery('4a')).toBe('prologue');
+    expect(resolveChapterFromQuery('4a')).toBe('chapter4a');
+    expect(resolveChapterFromQuery('4b')).toBe('prologue');
     expect(resolveChapterFromQuery('2')).toBe('chapter2');
     expect(getChapterDescriptor('chapter3').defaultSceneId).toBe('obserwatorium');
     expect(getChapterDescriptor('chapter6').defaultSceneId).toBe('wir_lysa_skala');
@@ -83,7 +86,8 @@ describe('Milestone 0 — Chapter Registry, Lazy-Loading, Point of No Return & C
     expect(getNextChapterId('prologue')).toBe('chapter1');
     expect(getNextChapterId('chapter1')).toBe('chapter2');
     expect(getNextChapterId('chapter2')).toBe('chapter3');
-    expect(getNextChapterId('chapter3')).toBeNull();
+    expect(getNextChapterId('chapter3')).toBe('chapter4a');
+    expect(getNextChapterId('chapter4a')).toBeNull();
     expect(getNextCampaignChapterId('chapter2')).toBe('chapter3');
     expect(getNextCampaignChapterId('chapter3')).toBe('chapter4a');
     expect(getNextCampaignChapterId('chapter5')).toBe('chapter6');

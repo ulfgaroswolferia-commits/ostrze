@@ -1,7 +1,7 @@
 import type { OriginGameData, OstrzeGameState } from './originTypes';
 import { getOstrzeLocationMeta } from '../rules/travel';
 
-export type WorldMapRegionId = 'pogorze' | 'glusz' | 'gwiazdy';
+export type WorldMapRegionId = 'pogorze' | 'glusz' | 'gwiazdy' | 'front';
 
 export type WorldMapNodeKind = 'hub' | 'village' | 'wilds' | 'ruins' | 'pass';
 
@@ -81,6 +81,21 @@ export const WORLD_MAP_REGIONS: Record<WorldMapRegionId, WorldMapRegionMeta> = {
       { x: 465, y: 84, scale: 1.25 },
       { x: 556, y: 120, scale: 1.15 }
     ]
+  },
+  front: {
+    id: 'front',
+    label: '🔥 Front',
+    subtitle: 'Akt IVa — Obóz na Wroniej Górze, Przeprawa przez Szarą, Skjeldowo i dwa obozy',
+    riverPath: 'M 290 40 C 310 130, 275 215, 315 295 C 340 345, 355 375, 365 405',
+    forestZones: [
+      { cx: 130, cy: 130, rx: 75, ry: 42 },
+      { cx: 510, cy: 315, rx: 82, ry: 40 }
+    ],
+    mountainPeaks: [
+      { x: 115, y: 74, scale: 1.15 },
+      { x: 185, y: 66, scale: 1.2 },
+      { x: 525, y: 82, scale: 1.1 }
+    ]
   }
 };
 
@@ -121,7 +136,20 @@ export const WORLD_MAP_NODES: readonly WorldMapNode[] = [
   { id: 'rozbita_lodz', region: 'gwiazdy', x: 472, y: 204, icon: '🛸', kind: 'ruins' },
   { id: 'ruiny_stacji', region: 'gwiazdy', x: 558, y: 142, icon: '🏛️', kind: 'pass' },
   { id: 'szczelina_odlamkow', region: 'gwiazdy', x: 315, y: 202, icon: '💎', kind: 'wilds' },
-  { id: 'krypta_astrolabium', region: 'gwiazdy', x: 148, y: 325, icon: '🧭', kind: 'ruins' }
+  { id: 'krypta_astrolabium', region: 'gwiazdy', x: 148, y: 325, icon: '🧭', kind: 'ruins' },
+
+  // Front (11 locations: 9 canonical Act IVa + 2 optional side-quest mini-locations)
+  { id: 'oboz_wronia', region: 'front', x: 142, y: 214, icon: '🏕️', kind: 'hub' },
+  { id: 'przeprawa_szarej', region: 'front', x: 298, y: 196, icon: '🌊', kind: 'wilds' },
+  { id: 'pole_bitwy', region: 'front', x: 232, y: 118, icon: '⚔️', kind: 'ruins' },
+  { id: 'spalona_wies', region: 'front', x: 215, y: 304, icon: '🏚️', kind: 'village' },
+  { id: 'ruiny_fortu', region: 'front', x: 388, y: 108, icon: '🏰', kind: 'ruins' },
+  { id: 'oboz_cesarski_przedni', region: 'front', x: 458, y: 274, icon: '🚩', kind: 'ruins' },
+  { id: 'oboz_jarnowian_przedni', region: 'front', x: 548, y: 168, icon: '💥', kind: 'pass' },
+  { id: 'wzgorze_wisielcow', region: 'front', x: 368, y: 332, icon: '🐦‍⬛', kind: 'wilds' },
+  { id: 'jar_dezerterow', region: 'front', x: 118, y: 338, icon: '🌲', kind: 'village' },
+  { id: 'okopy_saperow', region: 'front', x: 382, y: 212, icon: '💣', kind: 'wilds' },
+  { id: 'kurhan_chorazego', region: 'front', x: 122, y: 114, icon: '🛡️', kind: 'ruins' }
 ];
 
 export const WORLD_MAP_ROADS: readonly WorldMapRoad[] = [
@@ -164,7 +192,20 @@ export const WORLD_MAP_ROADS: readonly WorldMapRoad[] = [
   { region: 'gwiazdy', from: 'krater_gwiazdy', to: 'ruiny_stacji' },
   { region: 'gwiazdy', from: 'rozbita_lodz', to: 'ruiny_stacji', dashed: true },
   { region: 'gwiazdy', from: 'pole_szkla', to: 'szczelina_odlamkow', dashed: true },
-  { region: 'gwiazdy', from: 'obserwatorium', to: 'krypta_astrolabium', dashed: true }
+  { region: 'gwiazdy', from: 'obserwatorium', to: 'krypta_astrolabium', dashed: true },
+
+  // Front
+  { region: 'front', from: 'oboz_wronia', to: 'przeprawa_szarej' },
+  { region: 'front', from: 'oboz_wronia', to: 'pole_bitwy' },
+  { region: 'front', from: 'oboz_wronia', to: 'spalona_wies' },
+  { region: 'front', from: 'spalona_wies', to: 'jar_dezerterow', dashed: true },
+  { region: 'front', from: 'przeprawa_szarej', to: 'ruiny_fortu' },
+  { region: 'front', from: 'przeprawa_szarej', to: 'oboz_cesarski_przedni' },
+  { region: 'front', from: 'ruiny_fortu', to: 'oboz_jarnowian_przedni' },
+  { region: 'front', from: 'oboz_cesarski_przedni', to: 'oboz_jarnowian_przedni', dashed: true },
+  { region: 'front', from: 'spalona_wies', to: 'wzgorze_wisielcow' },
+  { region: 'front', from: 'przeprawa_szarej', to: 'okopy_saperow', dashed: true },
+  { region: 'front', from: 'oboz_wronia', to: 'kurhan_chorazego', dashed: true }
 ];
 
 export function resolveExpeditionNodeId(destId: string): string {
@@ -183,7 +224,8 @@ const CHAPTER_DEFAULT_REGION: Record<string, WorldMapRegionId> = {
   prologue: 'pogorze',
   chapter1: 'pogorze',
   chapter2: 'glusz',
-  chapter3: 'gwiazdy'
+  chapter3: 'gwiazdy',
+  chapter4a: 'front'
 };
 
 export function getRegionForLocation(locationId: string | null | undefined): WorldMapRegionId {
@@ -216,7 +258,11 @@ const QUEST_HINT_KEYWORDS: ReadonlyArray<{ nodeId: string; keywords: string[] }>
   { nodeId: 'obserwatorium', keywords: ['obserwatorium', 'hieronim', 'brygid'] },
   { nodeId: 'szczelina_odlamkow', keywords: ['szczelina_odlamkow', 'szczelin', 'odłamk'] },
   { nodeId: 'krypta_astrolabium', keywords: ['krypta_astrolabium', 'astrolabium', 'krypt'] },
-  { nodeId: 'ruiny_stacji', keywords: ['ruiny_stacji', 'pełnomocnik', 'stacj'] }
+  { nodeId: 'ruiny_stacji', keywords: ['ruiny_stacji', 'pełnomocnik', 'stacj'] },
+  { nodeId: 'oboz_wronia', keywords: ['oboz_wronia', 'wroni', 'dobromi'] },
+  { nodeId: 'okopy_saperow', keywords: ['okopy_saperow', 'okop', 'saper'] },
+  { nodeId: 'kurhan_chorazego', keywords: ['kurhan_chorazego', 'chorąż', 'kurhan'] },
+  { nodeId: 'oboz_jarnowian_przedni', keywords: ['oboz_jarnowian', 'hauk', 'setnik'] }
 ];
 
 /**

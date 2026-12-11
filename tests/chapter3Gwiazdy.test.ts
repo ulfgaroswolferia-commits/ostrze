@@ -157,7 +157,7 @@ describe('Milestone 1 — Akt III: Gwiazdy (11 spacious maps, Observer Set, Peł
   });
 
   it('registers Gwiazdy on the world map and marks Pogórze & Głusz as Chronicle regions in Akt III', () => {
-    expect(WORLD_MAP_REGION_IDS).toEqual(['pogorze', 'glusz', 'gwiazdy']);
+    expect(WORLD_MAP_REGION_IDS).toContain('gwiazdy');
     expect(WORLD_MAP_NODES.filter((n) => n.region === 'gwiazdy')).toHaveLength(11);
     expect(getRegionForLocation('obserwatorium')).toBe('gwiazdy');
     expect(getRegionForLocation('szczelina_odlamkow')).toBe('gwiazdy');

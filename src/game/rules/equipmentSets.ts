@@ -150,6 +150,31 @@ export const EQUIPMENT_SETS: readonly EquipmentSetDef[] = [
         modifiers: { ap: 1, defense: 15, damage: 3, resist_strach: 20 }
       }
     ]
+  },
+  {
+    id: 'weteran_frontu',
+    name: 'Rynsztunek Weterana Frontu',
+    flavor: 'Stal i woskowana skóra ze strefy wojny nad rzeką Szarą — stworzone pod ogień rusznic.',
+    memberBaseIds: [
+      'helm_pikiniera',
+      'plaszcz_sapera',
+      'napiersnik_chorazego',
+      'rusznica',
+      'pistolet_wojskowy',
+      'kusza_cesarska'
+    ],
+    tiers: [
+      {
+        piecesRequired: 2,
+        summary: '+2 Pancerz, +12 maks. HP, +10 Strzelecka',
+        modifiers: { armor: 2, hpMax: 12, strzelecka: 10 }
+      },
+      {
+        piecesRequired: 3,
+        summary: '+1 PA, +3 Obrażenia, +15% odp. Ogłuszenie, +15% odp. Strach',
+        modifiers: { ap: 1, damage: 3, resist_ogluszenie: 15, resist_strach: 15 }
+      }
+    ]
   }
 ];
 

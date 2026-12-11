@@ -28,7 +28,7 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
-import type { IChapterDirector } from './chapterRegistry';
+import { getChapterDescriptor, type IChapterDirector } from './chapterRegistry';
 import {
   launchRoadEncounterCombatArena,
   runRoadTravelEncounter,
@@ -97,6 +97,7 @@ export class Chapter3Director implements IChapterDirector {
   public onAutoSave?: () => void;
   public onKeyRequested?: () => void;
   public onDefeatToPrologue?: () => void;
+  public onChapter3Completed?: () => void;
   public onExportHeroKey?: () => void;
   public onNewGame?: () => void;
   public hasSave?: () => boolean;
@@ -666,11 +667,17 @@ export class Chapter3Director implements IChapterDirector {
         this.onAutoSave?.();
         this.ui?.showNarrative({
           title: 'Ruiny Stacji — Koniec Aktu III (Gwiazdy)',
-          subtitle: 'Droga na Front (Akt IVa — w przygotowaniu)',
+          subtitle: 'Droga na Front (Akt IVa)',
           artId: 'ruiny_stacji',
-          text: 'Pełnomocnik Rdzenia milknie, a szklane linie gasną pod posadzką stacji. Za wzgórzami widać już dymy płonących wiosek na linii frontu. Możesz nadal eksplorować Szklane Wzgórze, ukończyć poboczne zlecenia setowe lub zapisać postęp przed Aktem IVa.',
-          buttonLabel: 'Kontynuuj eksplorację',
-          onContinue: () => this.refreshUiPanel()
+          text: 'Pełnomocnik Rdzenia milknie, a szklane linie gasną pod posadzką stacji. Za wzgórzami widać już dymy płonących wiosek na linii frontu nad rzeką Szarą.',
+          buttonLabel: this.onChapter3Completed ? 'Ruszaj na Front (Akt IVa)' : 'Kontynuuj eksplorację',
+          onContinue: () => {
+            if (this.onChapter3Completed) {
+              this.requestEnterChapter4a();
+            } else {
+              this.refreshUiPanel();
+            }
+          }
         });
       }
     }
@@ -678,6 +685,32 @@ export class Chapter3Director implements IChapterDirector {
     this.syncHeroTo25D();
     this.refreshUiPanel();
     this.onAutoSave?.();
+  }
+
+  public requestEnterChapter4a(): void {
+    const ponr = getChapterDescriptor('chapter3').pointOfNoReturn;
+    if (!this.ui || !ponr || !this.onChapter3Completed) {
+      this.onChapter3Completed?.();
+      return;
+    }
+    const activeQuestTitles = Object.entries(this.state.quests)
+      .filter(([, status]) => status === 'active')
+      .map(([questId]) => this.data.quests.find((q) => q.id === questId)?.name ?? questId);
+
+    this.ui.showPointOfNoReturn({
+      title: ponr.title,
+      destinationLabel: ponr.destinationLabel,
+      warningText: ponr.warningText,
+      confirmLabel: ponr.confirmLabel,
+      activeQuestTitles,
+      onConfirm: () => {
+        this.onAutoSave?.();
+        this.onChapter3Completed?.();
+      },
+      onCancel: () => {
+        this.refreshUiPanel();
+      }
+    });
   }
 
   public refreshUiPanel(): void {
