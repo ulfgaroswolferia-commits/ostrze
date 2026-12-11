@@ -27,10 +27,17 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
-import { getChapterDescriptor, type IChapterDirector } from './chapterRegistry';
+import {
+  addInventoryItem,
+  finishPendingTravelAfterCombat,
+  openChapterTravelModal,
+  removeHostileNpcs,
+  requestChapterPointOfNoReturn,
+  type PendingTravelResolution
+} from './chapterDirectorHelpers';
+import { type IChapterDirector } from './chapterRegistry';
 import {
   launchRoadEncounterCombatArena,
-  runRoadTravelEncounter,
   type RoadEncounterCombatLaunch
 } from './roadEncounterRunner';
 
@@ -69,6 +76,14 @@ const CHAPTER5_SCENE_TITLES: Readonly<Record<string, string>> = {
   rafy_wrakow: 'Rafy Wraków (Zlecenie poboczne)'
 };
 
+const CHAPTER5_COMBAT_STAGE_BY_LOC: Readonly<Record<string, Chapter5CombatStage>> = {
+  cmentarz_lodzi: 'cmentarz_lodzi_fight',
+  dom_czarnego_szkla: 'dom_czarnego_szkla_boss',
+  wraki_floty: 'wraki_floty_fight',
+  jaskinia_szypra: 'jaskinia_szypra_fight',
+  rafy_wrakow: 'rafy_wrakow_fight'
+};
+
 export class Chapter5Director implements IChapterDirector {
   public readonly engine: OstrzeEngineState;
   public readonly data: OriginGameData;
@@ -79,12 +94,7 @@ export class Chapter5Director implements IChapterDirector {
 
   public activeCombatStage: Chapter5CombatStage = 'none';
   public chapter5Completed = false;
-  private pendingTravel: {
-    destId: string;
-    afterVictoryText?: string;
-    afterFleeText?: string;
-    onContinueSteps?: () => void;
-  } | null = null;
+  private pendingTravel: PendingTravelResolution | null = null;
 
   public onSaveRequested?: () => void;
   public onLoadRequested?: () => void;
@@ -140,9 +150,7 @@ export class Chapter5Director implements IChapterDirector {
   }
 
   private addItem(itemId: string, qty = 1): void {
-    const existing = this.state.inventory.items.find((i) => i.id === itemId);
-    if (existing) existing.qty += qty;
-    else this.state.inventory.items.push({ id: itemId, qty });
+    addInventoryItem(this.state, itemId, qty);
   }
 
   public enterDefaultScene(): void {
@@ -238,31 +246,102 @@ export class Chapter5Director implements IChapterDirector {
     this.onAutoSave?.();
   }
 
-  public requestEnterWir(): void {
-    const ponr = getChapterDescriptor('chapter5').pointOfNoReturn;
-    if (!this.ui || !ponr || !this.onChapter5Completed) {
-      this.chapter5Completed = true;
-      this.state.flags.akt5_koniec = true;
-      this.onChapter5Completed?.();
+  public openPowderArsenalChoice(): void {
+    if (!this.ui) {
+      this.decidePowderArsenal('ukryty');
       return;
     }
-    const activeQuestTitles = Object.entries(this.state.quests)
-      .filter(([, status]) => status === 'active')
-      .map(([questId]) => this.data.quests.find((q) => q.id === questId)?.name ?? questId);
+    this.ui.showNoticeBoard([
+      {
+        id: 'powder_ukryty',
+        title: '🏝️ Ukryj beczki prochu w wydmach',
+        author: 'Decyzja wojenna — Stocznia Jarnowa',
+        reward: 'Flaga epilogu: Cztery beczki ukryte w wydmach',
+        body: 'Z pomocą starego szypra chowasz ostatnie beczki prochu poza zasięgiem obu armii.',
+        actionLabel: 'Wybierz: Ukryj proch',
+        onAction: () => this.decidePowderArsenal('ukryty')
+      },
+      {
+        id: 'powder_konwoj',
+        title: '🚢 Przekaż proch konwojowi Przystani',
+        author: 'Decyzja wojenna — Stocznia Jarnowa',
+        reward: 'Flaga epilogu: Arsenał wydaje ostatnie beczki',
+        body: 'Pozwalasz załodze wysłać zapas prochu ostatnim konwojem na linię frontu.',
+        actionLabel: 'Wybierz: Puść konwój',
+        onAction: () => this.decidePowderArsenal('konwój')
+      },
+      {
+        id: 'powder_zabrany',
+        title: '💥 Zniszcz / zabierz zapasy arsenału',
+        author: 'Decyzja wojenna — Stocznia Jarnowa',
+        reward: 'Flaga epilogu: Ciche ostatnie salwy',
+        body: 'Opróżniasz magazyn tak, by na froncie zabrakło prochu na ostatnie salwy.',
+        actionLabel: 'Wybierz: Zabierz proch',
+        onAction: () => this.decidePowderArsenal('zabrany')
+      }
+    ]);
+  }
 
-    this.ui.showPointOfNoReturn({
-      title: ponr.title,
-      destinationLabel: ponr.destinationLabel,
-      warningText: ponr.warningText,
-      confirmLabel: ponr.confirmLabel,
-      activeQuestTitles,
-      onConfirm: () => {
+  public openIslandForgesChoice(): void {
+    if (!this.ui) {
+      this.decideIslandForges('spokoj');
+      return;
+    }
+    this.ui.showNoticeBoard([
+      {
+        id: 'forges_spokoj',
+        title: '⚒️ Zostaw kuźnie Ragnara w spokoju',
+        author: 'Decyzja wojenna — Kuźnie wyspiarzy',
+        reward: 'Flaga epilogu: Młoty milkną po wojnie',
+        body: 'Przekonujesz kowali, by wstrzymali produkcję rusznic bez niszczenia warsztatów.',
+        actionLabel: 'Wybierz: Zostaw w spokoju',
+        onAction: () => this.decideIslandForges('spokoj')
+      },
+      {
+        id: 'forges_sabotaz',
+        title: '🔥 Sabotuj formy rusznic',
+        author: 'Decyzja wojenna — Kuźnie wyspiarzy',
+        reward: 'Flaga epilogu: Wadliwe lufy z kuźni Ragnara',
+        body: 'Wprowadzasz skazę w odlewach luf, przyspieszając upadek ognia rusznicowego.',
+        actionLabel: 'Wybierz: Sabotaż kuźni',
+        onAction: () => this.decideIslandForges('sabotaz')
+      }
+    ]);
+  }
+
+  public openMainlandNewsDialogue(): void {
+    if (!this.ui) return;
+    if (this.data.prologueDialogues.rozstrzygniecie_wiesci_z_ladu) {
+      const session = startOstrzeDialogue('rozstrzygniecie_wiesci_z_ladu', this.state, this.data);
+      this.ui.showDialogue(session, {
+        onClosed: () => {
+          this.state.flags.list_z_ladu_przeczytany = true;
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+    }
+  }
+
+  public requestEnterWir(): void {
+    if (!this.onChapter5Completed) {
+      this.chapter5Completed = true;
+      this.state.flags.akt5_koniec = true;
+      return;
+    }
+    requestChapterPointOfNoReturn({
+      chapterId: 'chapter5',
+      state: this.state,
+      data: this.data,
+      ui: this.ui,
+      onConfirmed: () => {
         this.chapter5Completed = true;
         this.state.flags.akt5_koniec = true;
         this.onAutoSave?.();
         this.onChapter5Completed?.();
       },
-      onCancel: () => this.refreshUiPanel()
+      onCancelled: () => this.refreshUiPanel()
     });
   }
 
@@ -291,11 +370,7 @@ export class Chapter5Director implements IChapterDirector {
 
   private startSceneCombat(enemyId: string): void {
     const loc = this.state.world.location;
-    if (loc === 'cmentarz_lodzi') this.activeCombatStage = 'cmentarz_lodzi_fight';
-    else if (loc === 'dom_czarnego_szkla') this.activeCombatStage = 'dom_czarnego_szkla_boss';
-    else if (loc === 'wraki_floty') this.activeCombatStage = 'wraki_floty_fight';
-    else if (loc === 'jaskinia_szypra') this.activeCombatStage = 'jaskinia_szypra_fight';
-    else if (loc === 'rafy_wrakow') this.activeCombatStage = 'rafy_wrakow_fight';
+    this.activeCombatStage = CHAPTER5_COMBAT_STAGE_BY_LOC[loc] ?? 'none';
 
     this.ui?.setHubPanel(null);
     this.engine.startCombatWithEnemy(enemyId);
@@ -318,17 +393,29 @@ export class Chapter5Director implements IChapterDirector {
     }
 
     if (propId === 'ls_brama') {
+      if (
+        this.ui &&
+        this.data.prologueDialogues.brama_z_wiru &&
+        !this.state.flags.dlg_brama_z_wiru_seen
+      ) {
+        this.state.flags.dlg_brama_z_wiru_seen = true;
+        const session = startOstrzeDialogue('brama_z_wiru', this.state, this.data);
+        this.ui.showDialogue(session, {
+          onClosed: () => this.requestEnterWir()
+        });
+        return true;
+      }
       this.requestEnterWir();
       return true;
     }
 
     if (propId === 'st_proch') {
-      this.decidePowderArsenal('ukryty');
+      this.openPowderArsenalChoice();
       return true;
     }
 
     if (propId === 'kuz_kowadlo') {
-      this.decideIslandForges('spokoj');
+      this.openIslandForgesChoice();
       return true;
     }
 
@@ -485,63 +572,17 @@ export class Chapter5Director implements IChapterDirector {
   }
 
   public openTravelModal(): void {
-    if (!this.ui) return;
-    const currentLoc = this.engine.activeCustomSceneId ?? this.state.world.location;
-    const preRolledEncounters = new Map<string, OriginTravelEventDef | null>();
-    const destinations = [...CHAPTER5_SCENES]
-      .map((id) => getOstrzeLocationMeta(id))
-      .filter((m): m is NonNullable<typeof m> => Boolean(m))
-      .map((m) => ({
-        id: m.id,
-        name: m.name,
-        subtitle: m.subtitle,
-        travelMinutes: m.travelMinutes,
-        isCurrent: currentLoc === m.id
-      }));
-
-    this.ui.showTravelModal(
-      destinations,
-      (destId) => {
-        const preRolled = preRolledEncounters.get(destId) ?? null;
-        if (preRolled) {
-          runRoadTravelEncounter(preRolled, destId, {
-            engine: this.engine,
-            state: this.state,
-            data: this.data,
-            ui: this.ui ?? undefined,
-            onSyncHero: () => this.syncHeroTo25D(),
-            onArrive: (targetId) => this.enterLocation(targetId),
-            onStartCombat: (launch) => this.startTravelCombatEncounter(launch)
-          });
-          return;
-        }
-        this.enterLocation(destId);
-      },
-      undefined,
-      {
-        currentLocationId: currentLoc,
-        onPreviewTravelEncounter: (destId) => {
-          const fromMeta = getOstrzeLocationMeta(currentLoc);
-          const destMeta = getOstrzeLocationMeta(destId);
-          if (!destMeta || ((fromMeta?.danger ?? 1) <= 1 && destMeta.danger <= 1)) {
-            preRolledEncounters.set(destId, null);
-            return null;
-          }
-          if (!preRolledEncounters.has(destId)) {
-            const rolled = rollOriginTravelEncounter(
-              this.state,
-              this.data,
-              this.rng,
-              currentLoc,
-              destId
-            );
-            preRolledEncounters.set(destId, rolled);
-          }
-          const ev = preRolledEncounters.get(destId);
-          return ev ? describeTravelEncounterPreview(ev) : null;
-        }
-      }
-    );
+    openChapterTravelModal({
+      sceneIds: CHAPTER5_SCENES,
+      engine: this.engine,
+      state: this.state,
+      data: this.data,
+      rng: this.rng,
+      ui: this.ui,
+      onSyncHero: () => this.syncHeroTo25D(),
+      onEnterLocation: (destId) => this.enterLocation(destId),
+      onStartTravelCombat: (launch) => this.startTravelCombatEncounter(launch)
+    });
   }
 
   private startTravelCombatEncounter(launch: RoadEncounterCombatLaunch): void {
@@ -585,30 +626,27 @@ export class Chapter5Director implements IChapterDirector {
 
     const stage = this.activeCombatStage;
     this.activeCombatStage = 'none';
-    for (let i = this.engine.npcs.length - 1; i >= 0; i--) {
-      if (this.engine.npcs[i].combat?.isHostile) {
-        this.engine.npcs.splice(i, 1);
-      }
-    }
 
     if (stage === 'travel_encounter') {
+      removeHostileNpcs(this.engine);
       const pending = this.pendingTravel;
       this.pendingTravel = null;
-      if (outcome === 'victory') {
-        this.state.flags.walka_wygrana = true;
-        if (pending?.onContinueSteps) {
-          this.syncHeroTo25D();
-          pending.onContinueSteps();
-          return;
-        }
-      }
-      if (pending?.destId) {
-        this.enterLocation(pending.destId, true);
+      if (
+        finishPendingTravelAfterCombat({
+          outcome,
+          pending,
+          state: this.state,
+          ui: this.ui,
+          onSyncHero: () => this.syncHeroTo25D(),
+          onArrive: (destId) => this.enterLocation(destId, true)
+        })
+      ) {
         return;
       }
     }
 
     if (outcome === 'victory') {
+      removeHostileNpcs(this.engine);
       if (stage === 'cmentarz_lodzi_fight') this.state.flags.cmentarz_lodzi_oczyszczony = true;
       else if (stage === 'wraki_floty_fight') this.state.flags.wraki_floty_oczyszczone = true;
       else if (stage === 'jaskinia_szypra_fight') {
@@ -666,6 +704,11 @@ export class Chapter5Director implements IChapterDirector {
                 id: 'ch5_board',
                 label: '📋 Zlecenia wyspiarzy',
                 onClick: () => this.openSideQuestBoard()
+              },
+              {
+                id: 'ch5_news',
+                label: '📜 Wieści z lądu',
+                onClick: () => this.openMainlandNewsDialogue()
               }
             ]
           : []),

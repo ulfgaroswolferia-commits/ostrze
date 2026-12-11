@@ -5,6 +5,7 @@ import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
 import { createWirLysaSkalaScene } from '../maps/chapter6Maps';
 import { grantXp } from '../rules/character';
 import type { SeededRng } from '../rules/dice';
+import { startOstrzeDialogue } from '../rules/dialogueEngine';
 import {
   resolveCampaignEpilogue,
   type CampaignEndingKind,
@@ -14,6 +15,7 @@ import { getStats } from '../rules/stats';
 import { clockOf, timeOfDay } from '../rules/time';
 import { getOstrzeLocationMeta, markOstrzeLocationVisited } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
+import { removeHostileNpcs } from './chapterDirectorHelpers';
 import type { IChapterDirector } from './chapterRegistry';
 
 export type Chapter6CombatStage = 'none' | 'wir_final_boss';
@@ -56,7 +58,52 @@ export class Chapter6Director implements IChapterDirector {
     this.ui = opts.ui ?? null;
     this.onUiRefresh = opts.onUiRefresh;
 
+    this.registerChapter6Dialogues();
     this.registerScenes();
+  }
+
+  private registerChapter6Dialogues(): void {
+    if (!this.data.prologueDialogues.akt6_wir_konfrontacja) {
+      this.data.prologueDialogues.akt6_wir_konfrontacja = {
+        id: 'akt6_wir_konfrontacja',
+        portrait: 'portret_istota',
+        start: 'start',
+        nodes: {
+          start: {
+            speaker: 'Istota zza Gwiazd',
+            text: '„Przyniosłeś mi ciężar Długu i ostrze wykute z mojego odłamka. Na progu Łysej Skały nie ma już trzeciej drogi — albo przetniesz tę więź siłą Woli, albo pozwolisz mi odejść i zamkniesz Bramę w ciszy.”',
+            options: [
+              {
+                text: '„Czym był Dług, którym spętałaś tych ludzi?”',
+                goto: 'dlug_pytanie'
+              },
+              {
+                text: '„Spłacam dług ostrzem. Nie wyjdziesz stąd żywa!” [Walka — Święty spokój]',
+                actions: [{ setFlag: 'akt6_wybor_walka', addVar: { wola: 1 } }]
+              },
+              {
+                text: '„Zamykam Bramę bez rozlewu krwi. Odejdź za gwiazdy.” [Cisza po wirze]',
+                actions: [{ setFlag: 'akt6_wybor_cisza', addVar: { dlug: 1 } }]
+              }
+            ]
+          },
+          dlug_pytanie: {
+            speaker: 'Istota zza Gwiazd',
+            text: '„Każdy, kto podniósł broń z czarnego szkła, podpisał rachunek. Ty jeden dotarłeś aż tutaj, by go zamknąć. Wybieraj: krew i Święty Spokój, czy Cisza po Wirze.”',
+            options: [
+              {
+                text: '„Staję do walki — niech zamilknie na zawsze!” [Walka — Święty spokój]',
+                actions: [{ setFlag: 'akt6_wybor_walka', addVar: { wola: 1 } }]
+              },
+              {
+                text: '„Nie będę więcej zabijać za cudze sprawy. Zamykam Bramę.” [Cisza po wirze]',
+                actions: [{ setFlag: 'akt6_wybor_cisza' }]
+              }
+            ]
+          }
+        }
+      };
+    }
   }
 
   private registerScenes(): void {
@@ -128,6 +175,7 @@ export class Chapter6Director implements IChapterDirector {
 
   public activateForDevTeleport(): void {
     this.bindHooks();
+    this.registerChapter6Dialogues();
     this.registerScenes();
   }
 
@@ -193,9 +241,37 @@ export class Chapter6Director implements IChapterDirector {
     return summary;
   }
 
+  public openFinalConfrontationDialogue(): void {
+    if (!this.ui || !this.data.prologueDialogues.akt6_wir_konfrontacja) {
+      this.startFinalBossBattle();
+      return;
+    }
+    this.state.flags.akt6_wybor_walka = false;
+    this.state.flags.akt6_wybor_cisza = false;
+    const session = startOstrzeDialogue('akt6_wir_konfrontacja', this.state, this.data);
+    this.ui.showDialogue(session, {
+      onClosed: () => {
+        this.syncHeroTo25D();
+        if (this.state.flags.akt6_wybor_cisza) {
+          this.releaseEntityPeacefully();
+        } else if (this.state.flags.akt6_wybor_walka) {
+          this.startFinalBossBattle();
+        } else {
+          this.refreshUiPanel();
+        }
+      }
+    });
+  }
+
   private handleNpcInteract(npcId: string): boolean {
     const actor = this.engine.npcs.find((n) => n.id === npcId);
     if (!actor) return false;
+
+    if (actor.id === 'boss_istota_wir' && actor.combat?.isAlive && this.ui && !this.state.flags.dlg_akt6_istota_seen) {
+      this.state.flags.dlg_akt6_istota_seen = true;
+      this.openFinalConfrontationDialogue();
+      return true;
+    }
 
     if (actor.combat?.isHostile && actor.combat.isAlive) {
       this.activeCombatStage = 'wir_final_boss';
@@ -212,7 +288,11 @@ export class Chapter6Director implements IChapterDirector {
         this.openEpilogueSlides(this.state.flags.istota_zginela ? 'swiety_spokoj' : 'cisza_po_wirze');
         return true;
       }
-      this.releaseEntityPeacefully();
+      if (this.ui) {
+        this.openFinalConfrontationDialogue();
+      } else {
+        this.releaseEntityPeacefully();
+      }
       return true;
     }
 
@@ -291,11 +371,7 @@ export class Chapter6Director implements IChapterDirector {
     this.activeCombatStage = 'none';
 
     if (outcome === 'victory' && stage === 'wir_final_boss') {
-      for (let i = this.engine.npcs.length - 1; i >= 0; i--) {
-        if (this.engine.npcs[i].combat?.isHostile) {
-          this.engine.npcs.splice(i, 1);
-        }
-      }
+      removeHostileNpcs(this.engine);
       this.state.flags.istota_zginela = true;
       this.state.flags.akt6_koniec = true;
       this.chapter6Completed = true;

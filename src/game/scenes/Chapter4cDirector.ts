@@ -10,6 +10,8 @@ import { getStats } from '../rules/stats';
 import { clockOf, timeOfDay } from '../rules/time';
 import { markOstrzeLocationVisited } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
+import { startOstrzeDialogue } from '../rules/dialogueEngine';
+import { removeHostileNpcs } from './chapterDirectorHelpers';
 import { getChapterDescriptor, type IChapterDirector } from './chapterRegistry';
 
 export type EmperorFateChoice = 'bunt' | 'zamach' | 'pekniecie';
@@ -192,6 +194,25 @@ export class Chapter4cDirector implements IChapterDirector {
   }
 
   private openEmperorFateChoice(): void {
+    if (
+      this.ui &&
+      this.data.prologueDialogues.mul_cesarz &&
+      !this.state.flags.dlg_mul_cesarz_seen
+    ) {
+      this.state.flags.dlg_mul_cesarz_seen = true;
+      const session = startOstrzeDialogue('mul_cesarz', this.state, this.data);
+      this.ui.showDialogue(session, {
+        onClosed: () => {
+          this.syncHeroTo25D();
+          this.showEmperorFateBoard();
+        }
+      });
+      return;
+    }
+    this.showEmperorFateBoard();
+  }
+
+  private showEmperorFateBoard(): void {
     if (!this.ui) {
       this.resolveEmperorFate('pekniecie');
       return;
@@ -260,16 +281,14 @@ export class Chapter4cDirector implements IChapterDirector {
       this.state.character.hp = Math.max(1, this.engine.player.combat.hp);
     }
 
-    for (let i = this.engine.npcs.length - 1; i >= 0; i--) {
-      if (this.engine.npcs[i].combat?.isHostile) {
-        this.engine.npcs.splice(i, 1);
-      }
-    }
-
     if (outcome === 'victory') {
+      removeHostileNpcs(this.engine);
       this.state.flags.niespiacy_pokonany = true;
       this.engine.addLog('🏆 Nieśpiący pokonany! Podejdź do Komory Ciszy, aby rozstrzygnąć los cesarza.', 'important');
       this.ui?.showToast('Nieśpiący pokonany! Zdecyduj o losie cesarza.', 'gold');
+    } else if (outcome === 'fled') {
+      this.engine.addLog('🏃 Wycofałeś się w głąb korytarza — Nieśpiący nadal strzeże Komory Ciszy.', 'info');
+      this.ui?.showToast('Nieśpiący nadal blokuje Komorę Ciszy — przygotuj się i wróć do walki.', 'info');
     }
 
     this.syncHeroTo25D();

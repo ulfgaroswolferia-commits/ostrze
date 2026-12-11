@@ -25,7 +25,7 @@ export const CHAPTER_DEV_SCENES: ReadonlyArray<{ id: ChapterId; label: string }>
   { id: 'chapter4b', label: 'Akt IVb — Ulfgród (Stolica)' },
   { id: 'chapter4c', label: 'Akt IVc — Loch pod pałacem' },
   { id: 'chapter5', label: 'Akt V — Przystań Jarnowo' },
-  { id: 'chapter6', label: 'Akt VI — Wir na Łysej Skale (Finał)' }
+  { id: 'chapter6', label: 'Akt VI — Wir na Łysej Skale' }
 ];
 
 export function isValidChapterId(value: unknown): value is ChapterId {

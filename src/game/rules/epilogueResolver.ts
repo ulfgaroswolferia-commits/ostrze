@@ -1,4 +1,5 @@
 import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
+import { evaluateAchievements } from './achievements';
 import { clockOf } from './time';
 
 export type CampaignEndingKind = 'swiety_spokoj' | 'cisza_po_wirze';
@@ -26,8 +27,25 @@ export interface CampaignFinaleSummary {
     wola: number;
     dlug: number;
     visitedLocations: number;
+    defeatedBosses: number;
+    totalBosses: number;
+    unlockedAchievements: number;
+    totalAchievements: number;
   };
 }
+
+const CAMPAIGN_BOSS_FLAGS: readonly string[] = [
+  'basior_pokonany',
+  'herszt_pokonany',
+  'bagna_utopce_pokonane',
+  'wzgorze_oblawa_pokonana',
+  'stara_kopalnia_oczyszczona',
+  'akt3b_koniec',
+  'akt4a_koniec',
+  'niespiacy_pokonany',
+  'straznik_szkla_pokonany',
+  'istota_zginela'
+];
 
 function getStoryText(data: OriginGameData, id: string, fallback: string): string {
   const scene = data.story.scenes.find((s) => s.id === id);
@@ -115,23 +133,46 @@ export function resolveCampaignEpilogue(
     : state.flags.cesarz_zamach
       ? 'akt6_epilog_cesarz_zamach'
       : 'akt6_epilog_cesarz_pekniecie';
-  slides.push({
-    id: 'slide_cesarz',
-    eyebrow: 'Epilog II · Los Cesarstwa',
-    title: 'Echa z Ulfgrodu',
-    icon: '👑',
-    paragraphs: [
-      getStoryText(
-        data,
-        emperorId,
-        'O cesarzu mówi się w karczmach coraz rzadziej. Ci, którzy pamiętają noc w stolicy, nie dopowiadają końca.'
-      ),
+  const emperorParagraphs: string[] = [
+    getStoryText(
+      data,
+      emperorId,
+      'O cesarzu mówi się w karczmach coraz rzadziej. Ci, którzy pamiętają noc w stolicy, nie dopowiadają końca.'
+    )
+  ];
+  if (!state.flags.dobromila_zginela) {
+    emperorParagraphs.push(
       getStoryText(
         data,
         'akt6_epilog_ranni',
         'Dobromiła wciąż zszywa jarnowskich i cesarskich pod jednym dachem i nikogo nie pyta o barwy.'
       )
-    ]
+    );
+  }
+  if (state.flags.przeprawa_oczyszczona || state.flags.most_ocalony) {
+    emperorParagraphs.push(
+      getStoryText(
+        data,
+        'akt6_epilog_most',
+        'Przez odbudowany most na Szarej znów ciągną wozy kupieckie — pierwszy raz od dwóch zim bez zbrojnej eskorty.'
+      )
+    );
+  }
+  if (state.flags.studnia_oczyszczona || state.flags.gluszec_studnia) {
+    emperorParagraphs.push(
+      getStoryText(
+        data,
+        'akt6_epilog_studnia',
+        'Woda w studniach na pograniczu znów jest czysta, choć starzy wciąż rzucają na dno szczyptę soli.'
+      )
+    );
+  }
+  slides.push({
+    id: 'slide_cesarz',
+    eyebrow: 'Epilog II · Los Cesarstwa i Pogranicza',
+    title: 'Echa z Ulfgrodu i rzeki Szarej',
+    icon: '👑',
+    paragraphs: emperorParagraphs
   });
 
   // Slide 3: Letters from Companions & Allies
@@ -140,12 +181,27 @@ export function resolveCampaignEpilogue(
       data,
       'akt6_epilog_list_wedrowcy',
       'Z Głuszca przychodzi list podpisany kilkoma rękami. Karczma ma nowy dach, a przy ogniu wciąż czeka ława dla ciebie.'
-    ),
-    getStoryText(
-      data,
-      'akt6_epilog_list_astrolog',
-      'Hieronim pisze długo i niewyraźnie o tym, co udało mu się odczytać z odłamków. Brygida dopisuje na marginesie: „Nie czytaj jego listów od razu, bo nie skończysz do wiosny.”'
-    ),
+    )
+  ];
+  if (!state.flags.tomasz_zginal) {
+    letters.push(
+      getStoryText(
+        data,
+        'akt6_epilog_list_tomasz',
+        'Tomasz pisze krótko, równym pismem starego żołnierza: „Drogi znów są przejezdne. Gdybyś kiedyś wracał na Pogórze, pamiętaj, gdzie wisi mój płaszcz.”'
+      )
+    );
+  }
+  if (!state.flags.hieronim_zginal) {
+    letters.push(
+      getStoryText(
+        data,
+        'akt6_epilog_list_astrolog',
+        'Hieronim pisze długo i niewyraźnie o tym, co udało mu się odczytać z odłamków. Brygida dopisuje na marginesie: „Nie czytaj jego listów od razu, bo nie skończysz do wiosny.”'
+      )
+    );
+  }
+  letters.push(
     getStoryText(
       data,
       'akt6_epilog_list_straznik',
@@ -156,7 +212,7 @@ export function resolveCampaignEpilogue(
       'akt6_epilog_list_smyk',
       'Smyk przysyła kartkę z jednym zdaniem napisanym lewą ręką: „Pałac zamknęli, ale ja znam inne drzwi.” Pod spodem narysował ślimaka.'
     )
-  ];
+  );
   slides.push({
     id: 'slide_listy',
     eyebrow: 'Epilog III · Listy ze Szlaku',
@@ -166,34 +222,57 @@ export function resolveCampaignEpilogue(
     paragraphs: letters
   });
 
-  // Slide 4: Star-Metal Weapon & Moral Axis (Wola / Dług)
+  // Slide 4: Star-Metal Weapon, Truth, Black Glass & Moral Axis (Wola / Dług)
   const weaponId = state.flags.bron_gwiazd_wykuta
     ? 'akt6_epilog_ostrze_w'
     : 'akt6_epilog_ostrze_p';
   const doorId = state.flags.istota_zginela ? 'akt6_pods_zginela' : 'akt6_pods_uciekla';
-  slides.push({
-    id: 'slide_ostrze',
-    eyebrow: 'Epilog IV · Ostrze i Dług',
-    title: 'Ciężar gwiezdnego metalu',
-    icon: '✨',
-    portraitId: 'portret_istota',
-    paragraphs: [
+  const legacyParagraphs: string[] = [
+    getStoryText(
+      data,
+      weaponId,
+      'Broń z gwiezdnego metalu wisi nad kominkiem przydrożnej karczmy. Gdy ktoś pyta, co to jest, mówisz, że rodzinna pamiątka.'
+    ),
+    getStoryText(
+      data,
+      doorId,
+      'Zamknąłeś drzwi, które ktoś zostawił otwarte, i nikt już przez nie nie przejdzie.'
+    )
+  ];
+  if (state.flags.prawda_ujawniona || state.flags.hieronim_notatki || state.flags.akt3b_koniec) {
+    legacyParagraphs.push(
       getStoryText(
         data,
-        weaponId,
-        'Broń z gwiezdnego metalu wisi nad kominkiem przydrożnej karczmy. Gdy ktoś pyta, co to jest, mówisz, że rodzinna pamiątka.'
-      ),
+        'akt6_epilog_prawda',
+        'Prawda o tym, co spadło na Szklane Wzgórze, przetrwała w księgach Hieronima — nie jako baśń, lecz jako ostrzeżenie.'
+      )
+    );
+  }
+  if (state.flags.straznik_szkla_pokonany || state.flags.czarne_szklo_zbadane) {
+    legacyParagraphs.push(
       getStoryText(
         data,
-        doorId,
-        'Zamknąłeś drzwi, które ktoś zostawił otwarte, i nikt już przez nie nie przejdzie.'
-      ),
+        'akt6_epilog_szklo',
+        'Dom z Czarnego Szkła na Jarnowie milczy. Nawet fale omijają jego chłodne ściany.'
+      )
+    );
+  }
+  if (dlug > 0 || state.flags.akt6_koniec) {
+    legacyParagraphs.push(
       getStoryText(
         data,
         'akt6_epilog_dlug',
         'Dług jest spłacony. Czasem sprawdzasz, czy to nie tylko słowo, ale nic już nie ciągnie cię za ramię.'
       )
-    ]
+    );
+  }
+  slides.push({
+    id: 'slide_ostrze',
+    eyebrow: 'Epilog IV · Ostrze, Prawda i Dług',
+    title: 'Ciężar gwiezdnego metalu',
+    icon: '✨',
+    portraitId: 'portret_istota',
+    paragraphs: legacyParagraphs
   });
 
   // Slide 5: Main Ending ("Święty spokój" vs "Cisza po wirze")
@@ -223,6 +302,10 @@ export function resolveCampaignEpilogue(
 
   const ch = state.character;
   const { day } = clockOf(state.time.minutes);
+  const achievements = evaluateAchievements(state, data);
+  const unlockedAchievements = achievements.filter((a) => a.unlocked).length;
+  const defeatedBosses = CAMPAIGN_BOSS_FLAGS.filter((flag) => Boolean(state.flags[flag])).length;
+
   return {
     endingKind,
     endingTitle,
@@ -236,7 +319,11 @@ export function resolveCampaignEpilogue(
       days: Math.max(1, day),
       wola,
       dlug,
-      visitedLocations: state.world.knownPlaces.length
+      visitedLocations: state.world.knownPlaces.length,
+      defeatedBosses,
+      totalBosses: CAMPAIGN_BOSS_FLAGS.length,
+      unlockedAchievements,
+      totalAchievements: achievements.length
     }
   };
 }

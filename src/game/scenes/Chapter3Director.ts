@@ -28,10 +28,18 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
-import { getChapterDescriptor, type IChapterDirector } from './chapterRegistry';
+import {
+  addInventoryItem,
+  finishPendingTravelAfterCombat,
+  formatChapterHudStatus,
+  openChapterTravelModal,
+  removeHostileNpcs,
+  requestChapterPointOfNoReturn,
+  type PendingTravelResolution
+} from './chapterDirectorHelpers';
+import { type IChapterDirector } from './chapterRegistry';
 import {
   launchRoadEncounterCombatArena,
-  runRoadTravelEncounter,
   type RoadEncounterCombatLaunch
 } from './roadEncounterRunner';
 
@@ -75,6 +83,17 @@ const CHAPTER3_SCENE_TITLES: Readonly<Record<string, string>> = {
   krypta_astrolabium: 'Krypta Astrolabium (Zlecenie poboczne)'
 };
 
+const CHAPTER3_COMBAT_STAGE_BY_LOC: Readonly<Record<string, Chapter3CombatStage>> = {
+  pole_szkla: 'pole_szkla_fight',
+  krater_gwiazdy: 'krater_fight',
+  wrak_maszyny: 'wrak_fight',
+  zapadlisko_ciszy: 'zapadlisko_fight',
+  rozbita_lodz: 'lodz_fight',
+  ruiny_stacji: 'ruiny_stacji_boss',
+  szczelina_odlamkow: 'szczelina_odlamkow_fight',
+  krypta_astrolabium: 'krypta_astrolabium_fight'
+};
+
 export class Chapter3Director implements IChapterDirector {
   public readonly engine: OstrzeEngineState;
   public readonly data: OriginGameData;
@@ -85,12 +104,8 @@ export class Chapter3Director implements IChapterDirector {
 
   public activeCombatStage: Chapter3CombatStage = 'none';
   public chapter3Completed = false;
-  private pendingTravel: {
-    destId: string;
-    afterVictoryText?: string;
-    afterFleeText?: string;
-    onContinueSteps?: () => void;
-  } | null = null;
+  public glassResonanceActive = false;
+  private pendingTravel: PendingTravelResolution | null = null;
 
   public onSaveRequested?: () => void;
   public onLoadRequested?: () => void;
@@ -147,9 +162,7 @@ export class Chapter3Director implements IChapterDirector {
   }
 
   private addItem(itemId: string, qty = 1): void {
-    const existing = this.state.inventory.items.find((i) => i.id === itemId);
-    if (existing) existing.qty += qty;
-    else this.state.inventory.items.push({ id: itemId, qty });
+    addInventoryItem(this.state, itemId, qty);
   }
 
   public enterDefaultScene(): void {
@@ -247,6 +260,19 @@ export class Chapter3Director implements IChapterDirector {
     if (!actor) return false;
 
     if (actor.combat?.isHostile && actor.combat.isAlive) {
+      const dlgId = actor.dialogueId;
+      const seenFlag = dlgId ? `dlg_${dlgId}_seen` : '';
+      if (dlgId && this.data.prologueDialogues[dlgId] && this.ui && !this.state.flags[seenFlag]) {
+        this.state.flags[seenFlag] = true;
+        const session = startOstrzeDialogue(dlgId, this.state, this.data);
+        this.ui.showDialogue(session, {
+          onClosed: () => {
+            this.syncHeroTo25D();
+            this.startSceneCombat(actor.id);
+          }
+        });
+        return true;
+      }
       this.startSceneCombat(actor.id);
       return true;
     }
@@ -267,17 +293,33 @@ export class Chapter3Director implements IChapterDirector {
 
   private startSceneCombat(enemyId: string): void {
     const loc = this.state.world.location;
-    if (loc === 'pole_szkla') this.activeCombatStage = 'pole_szkla_fight';
-    else if (loc === 'krater_gwiazdy') this.activeCombatStage = 'krater_fight';
-    else if (loc === 'wrak_maszyny') this.activeCombatStage = 'wrak_fight';
-    else if (loc === 'zapadlisko_ciszy') this.activeCombatStage = 'zapadlisko_fight';
-    else if (loc === 'rozbita_lodz') this.activeCombatStage = 'lodz_fight';
-    else if (loc === 'ruiny_stacji') this.activeCombatStage = 'ruiny_stacji_boss';
-    else if (loc === 'szczelina_odlamkow') this.activeCombatStage = 'szczelina_odlamkow_fight';
-    else if (loc === 'krypta_astrolabium') this.activeCombatStage = 'krypta_astrolabium_fight';
+    this.activeCombatStage = CHAPTER3_COMBAT_STAGE_BY_LOC[loc] ?? 'none';
 
     this.ui?.setHubPanel(null);
     this.engine.startCombatWithEnemy(enemyId);
+  }
+
+  public activateGlassResonance(): void {
+    const sceneFlag = `ch3_resonance_${this.state.world.location}`;
+    if (this.state.flags[sceneFlag]) {
+      this.ui?.showToast('Kryształ rezonansu w tej strefie już wygasł.', 'info');
+      return;
+    }
+    this.state.flags[sceneFlag] = true;
+    this.glassResonanceActive = true;
+    if (this.engine.player.combat) {
+      this.engine.player.combat.ap = Math.min(
+        this.engine.player.combat.maxAp + 2,
+        this.engine.player.combat.ap + 2
+      );
+    }
+    this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
+    this.engine.addLog(
+      '✨ Rezonans szklanego pola! Kryształ wzmacnia Ostrze (+2 AP w nadchodzącej turze, +1 Wola).',
+      'important'
+    );
+    this.ui?.showToast('✨ Pole Rezonansu: +2 AP i +1 Wola!', 'gold');
+    this.refreshUiPanel();
   }
 
   private handlePropInteract(propId: string): boolean {
@@ -297,7 +339,16 @@ export class Chapter3Director implements IChapterDirector {
     }
 
     if (propId === 'obs_altar_kuznia' || propId === 'obs_kuznia_brygidy') {
-      this.forgeStarWeapon();
+      if (this.ui && !this.state.flags.bron_gwiazd_wykuta && (this.state.flags.krater_zbadany || this.state.flags.stara_kopalnia_oczyszczona)) {
+        this.openForgeStarWeaponChoice();
+      } else {
+        this.forgeStarWeapon();
+      }
+      return true;
+    }
+
+    if (propId.includes('_crys') || propId.includes('_rezonans')) {
+      this.activateGlassResonance();
       return true;
     }
 
@@ -482,7 +533,35 @@ export class Chapter3Director implements IChapterDirector {
     this.onAutoSave?.();
   }
 
-  public forgeStarWeapon(): void {
+  public openForgeStarWeaponChoice(): void {
+    if (!this.ui) {
+      this.forgeStarWeapon('bogdana');
+      return;
+    }
+    const isSpear = this.state.character?.classId === 'wlocznia';
+    this.ui.showNoticeBoard([
+      {
+        id: 'forge_bogdana',
+        title: `⚒️ Kucie Mistrzyni Brygidy (${isSpear ? 'Para Gwiazd Bogdana' : 'Ostrze Gwiazd Bogdana'})`,
+        author: 'Kuźnia w Obserwatorium',
+        reward: 'Wyważona broń z gwiezdnego metalu (Element setu Obserwatora) · +100 XP',
+        body: 'Brygida przekuwa gwiezdną rudę według schematu Bogdana — czyste, zbalansowane ostrze o wysokiej precyzji.',
+        actionLabel: 'Wykuj wariant Bogdana',
+        onAction: () => this.forgeStarWeapon('bogdana')
+      },
+      {
+        id: 'forge_surowe',
+        title: `⚡ Surowe Kucie Gwiazd (${isSpear ? 'Para Gwiazd Surowa' : 'Ostrze Gwiazd Surowe'})`,
+        author: 'Kuźnia w Obserwatorium',
+        reward: 'Surowy wariant rezonansowy (+1 Wola, element setu Obserwatora) · +100 XP',
+        body: 'Pozostawiasz w metalu nieujarzmiony rezonans upadłej gwiazdy — cięższe, dziksze ostrze niosące ślad Wiru.',
+        actionLabel: 'Wykuj wariant Surowy',
+        onAction: () => this.forgeStarWeapon('surowe')
+      }
+    ]);
+  }
+
+  public forgeStarWeapon(variant: 'bogdana' | 'surowe' = 'bogdana'): void {
     if (this.state.flags.bron_gwiazd_wykuta) {
       this.ui?.showToast('Twoja broń z gwiezdnego metalu została już wykuta.', 'info');
       return;
@@ -492,16 +571,27 @@ export class Chapter3Director implements IChapterDirector {
       return;
     }
     const isSpear = this.state.character?.classId === 'wlocznia';
-    const forgedId = isSpear ? 'para_gwiazd_bogdana' : 'ostrze_gwiazd_bogdana';
+    const forgedId =
+      variant === 'surowe'
+        ? isSpear
+          ? 'para_gwiazd_surowa'
+          : 'ostrze_gwiazd_surowe'
+        : isSpear
+          ? 'para_gwiazd_bogdana'
+          : 'ostrze_gwiazd_bogdana';
     this.state.flags.bron_gwiazd_wykuta = true;
+    this.state.flags.bron_gwiazd_surowa = variant === 'surowe';
+    if (variant === 'surowe') {
+      this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
+    }
     this.addItem(forgedId, 1);
     const xp = grantXp(this.state, 100, this.data);
     this.engine.addLog(
-      `⚒️ Wykuto legendarną broń z gwiezdnego metalu (${isSpear ? 'Para Gwiazd' : 'Ostrze Gwiazd'})! +100 XP (Poz. ${xp.newLevel}).`,
+      `⚒️ Wykuto legendarną broń z gwiezdnego metalu (${forgedId})! +100 XP (Poz. ${xp.newLevel}).`,
       'important'
     );
     this.ui?.showToast(
-      `Wykuto: ${isSpear ? 'Para Gwiazd' : 'Ostrze Gwiazd'}! (Element setu Obserwatora)`,
+      `Wykuto: ${isSpear ? 'Para Gwiazd' : 'Ostrze Gwiazd'} (${variant === 'surowe' ? 'Surowe' : 'Bogdana'})!`,
       'gold'
     );
     this.syncHeroTo25D();
@@ -509,75 +599,17 @@ export class Chapter3Director implements IChapterDirector {
   }
 
   public openTravelModal(): void {
-    if (!this.ui) return;
-    const currentLoc = this.engine.activeCustomSceneId ?? this.state.world.location;
-    const preRolledEncounters = new Map<string, OriginTravelEventDef | null>();
-    const destinations = [
-      'obserwatorium',
-      'pole_szkla',
-      'krater_gwiazdy',
-      'menhiry',
-      'wrak_maszyny',
-      'zapadlisko_ciszy',
-      'ostatnia_strazica',
-      'rozbita_lodz',
-      'ruiny_stacji',
-      'szczelina_odlamkow',
-      'krypta_astrolabium'
-    ]
-      .map((id) => getOstrzeLocationMeta(id))
-      .filter((m): m is NonNullable<typeof m> => Boolean(m))
-      .map((m) => ({
-        id: m.id,
-        name: m.name,
-        subtitle: m.subtitle,
-        travelMinutes: m.travelMinutes,
-        isCurrent: currentLoc === m.id
-      }));
-
-    this.ui.showTravelModal(
-      destinations,
-      (destId) => {
-        const preRolled = preRolledEncounters.get(destId) ?? null;
-        if (preRolled) {
-          runRoadTravelEncounter(preRolled, destId, {
-            engine: this.engine,
-            state: this.state,
-            data: this.data,
-            ui: this.ui ?? undefined,
-            onSyncHero: () => this.syncHeroTo25D(),
-            onArrive: (targetId) => this.enterLocation(targetId),
-            onStartCombat: (launch) => this.startTravelCombatEncounter(launch)
-          });
-          return;
-        }
-        this.enterLocation(destId);
-      },
-      undefined,
-      {
-        currentLocationId: currentLoc,
-        onPreviewTravelEncounter: (destId) => {
-          const fromMeta = getOstrzeLocationMeta(currentLoc);
-          const destMeta = getOstrzeLocationMeta(destId);
-          if (!destMeta || ((fromMeta?.danger ?? 1) <= 1 && destMeta.danger <= 1)) {
-            preRolledEncounters.set(destId, null);
-            return null;
-          }
-          if (!preRolledEncounters.has(destId)) {
-            const rolled = rollOriginTravelEncounter(
-              this.state,
-              this.data,
-              this.rng,
-              currentLoc,
-              destId
-            );
-            preRolledEncounters.set(destId, rolled);
-          }
-          const ev = preRolledEncounters.get(destId);
-          return ev ? describeTravelEncounterPreview(ev) : null;
-        }
-      }
-    );
+    openChapterTravelModal({
+      sceneIds: CHAPTER3_SCENES,
+      engine: this.engine,
+      state: this.state,
+      data: this.data,
+      rng: this.rng,
+      ui: this.ui,
+      onSyncHero: () => this.syncHeroTo25D(),
+      onEnterLocation: (destId) => this.enterLocation(destId),
+      onStartTravelCombat: (launch) => this.startTravelCombatEncounter(launch)
+    });
   }
 
   private startTravelCombatEncounter(launch: RoadEncounterCombatLaunch): void {
@@ -621,30 +653,27 @@ export class Chapter3Director implements IChapterDirector {
 
     const stage = this.activeCombatStage;
     this.activeCombatStage = 'none';
-    for (let i = this.engine.npcs.length - 1; i >= 0; i--) {
-      if (this.engine.npcs[i].combat?.isHostile) {
-        this.engine.npcs.splice(i, 1);
-      }
-    }
 
     if (stage === 'travel_encounter') {
+      removeHostileNpcs(this.engine);
       const pending = this.pendingTravel;
       this.pendingTravel = null;
-      if (outcome === 'victory') {
-        this.state.flags.walka_wygrana = true;
-        if (pending?.onContinueSteps) {
-          this.syncHeroTo25D();
-          pending.onContinueSteps();
-          return;
-        }
-      }
-      if (pending?.destId) {
-        this.enterLocation(pending.destId, true);
+      if (
+        finishPendingTravelAfterCombat({
+          outcome,
+          pending,
+          state: this.state,
+          ui: this.ui,
+          onSyncHero: () => this.syncHeroTo25D(),
+          onArrive: (destId) => this.enterLocation(destId, true)
+        })
+      ) {
         return;
       }
     }
 
     if (outcome === 'victory') {
+      removeHostileNpcs(this.engine);
       if (stage === 'pole_szkla_fight') this.state.flags.pole_szkla_oczyszczone = true;
       else if (stage === 'krater_fight') this.state.flags.krater_oczyszczony = true;
       else if (stage === 'wrak_fight') this.state.flags.wrak_oczyszczony = true;
@@ -688,28 +717,17 @@ export class Chapter3Director implements IChapterDirector {
   }
 
   public requestEnterChapter4a(): void {
-    const ponr = getChapterDescriptor('chapter3').pointOfNoReturn;
-    if (!this.ui || !ponr || !this.onChapter3Completed) {
-      this.onChapter3Completed?.();
-      return;
-    }
-    const activeQuestTitles = Object.entries(this.state.quests)
-      .filter(([, status]) => status === 'active')
-      .map(([questId]) => this.data.quests.find((q) => q.id === questId)?.name ?? questId);
-
-    this.ui.showPointOfNoReturn({
-      title: ponr.title,
-      destinationLabel: ponr.destinationLabel,
-      warningText: ponr.warningText,
-      confirmLabel: ponr.confirmLabel,
-      activeQuestTitles,
-      onConfirm: () => {
+    if (!this.onChapter3Completed) return;
+    requestChapterPointOfNoReturn({
+      chapterId: 'chapter3',
+      state: this.state,
+      data: this.data,
+      ui: this.ui,
+      onConfirmed: () => {
         this.onAutoSave?.();
         this.onChapter3Completed?.();
       },
-      onCancel: () => {
-        this.refreshUiPanel();
-      }
+      onCancelled: () => this.refreshUiPanel()
     });
   }
 

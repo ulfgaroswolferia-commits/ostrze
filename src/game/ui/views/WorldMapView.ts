@@ -504,6 +504,9 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
         typeof requestAnimationFrame !== 'function' ||
         typeof document === 'undefined'
       ) {
+        if (fromNode?.id !== toNode?.id) {
+          onPreviewTravelEncounter?.(destId);
+        }
         onSelectDestination(destId);
         return;
       }

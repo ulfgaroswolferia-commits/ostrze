@@ -28,10 +28,17 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
-import { getChapterDescriptor, type IChapterDirector } from './chapterRegistry';
+import {
+  addInventoryItem,
+  finishPendingTravelAfterCombat,
+  openChapterTravelModal,
+  removeHostileNpcs,
+  requestChapterPointOfNoReturn,
+  type PendingTravelResolution
+} from './chapterDirectorHelpers';
+import { type IChapterDirector } from './chapterRegistry';
 import {
   launchRoadEncounterCombatArena,
-  runRoadTravelEncounter,
   type RoadEncounterCombatLaunch
 } from './roadEncounterRunner';
 
@@ -75,6 +82,17 @@ const CHAPTER4A_SCENE_TITLES: Readonly<Record<string, string>> = {
   kurhan_chorazego: 'Kurhan Chorążego (Zlecenie poboczne)'
 };
 
+const CHAPTER4A_COMBAT_STAGE_BY_LOC: Readonly<Record<string, Chapter4aCombatStage>> = {
+  przeprawa_szarej: 'przeprawa_fight',
+  pole_bitwy: 'pole_bitwy_fight',
+  ruiny_fortu: 'ruiny_fortu_fight',
+  oboz_cesarski_przedni: 'oboz_cesarski_fight',
+  oboz_jarnowian_przedni: 'oboz_jarnowian_boss',
+  wzgorze_wisielcow: 'wzgorze_wisielcow_fight',
+  okopy_saperow: 'okopy_saperow_fight',
+  kurhan_chorazego: 'kurhan_chorazego_fight'
+};
+
 export class Chapter4aDirector implements IChapterDirector {
   public readonly engine: OstrzeEngineState;
   public readonly data: OriginGameData;
@@ -87,12 +105,8 @@ export class Chapter4aDirector implements IChapterDirector {
   public chapter4aCompleted = false;
   /** Act IVa signature tactical buff: powder smoke screen ignited from battlefield barrels. */
   public powderSmokeActive = false;
-  private pendingTravel: {
-    destId: string;
-    afterVictoryText?: string;
-    afterFleeText?: string;
-    onContinueSteps?: () => void;
-  } | null = null;
+  public powderSmokeTurns = 0;
+  private pendingTravel: PendingTravelResolution | null = null;
 
   public onSaveRequested?: () => void;
   public onLoadRequested?: () => void;
@@ -149,9 +163,7 @@ export class Chapter4aDirector implements IChapterDirector {
   }
 
   private addItem(itemId: string, qty = 1): void {
-    const existing = this.state.inventory.items.find((i) => i.id === itemId);
-    if (existing) existing.qty += qty;
-    else this.state.inventory.items.push({ id: itemId, qty });
+    addInventoryItem(this.state, itemId, qty);
   }
 
   public enterDefaultScene(): void {
@@ -239,6 +251,19 @@ export class Chapter4aDirector implements IChapterDirector {
     if (!actor) return false;
 
     if (actor.combat?.isHostile && actor.combat.isAlive) {
+      const dlgId = actor.dialogueId;
+      const seenFlag = dlgId ? `dlg_${dlgId}_seen` : '';
+      if (dlgId && this.data.prologueDialogues[dlgId] && this.ui && !this.state.flags[seenFlag]) {
+        this.state.flags[seenFlag] = true;
+        const session = startOstrzeDialogue(dlgId, this.state, this.data);
+        this.ui.showDialogue(session, {
+          onClosed: () => {
+            this.syncHeroTo25D();
+            this.startSceneCombat(actor.id);
+          }
+        });
+        return true;
+      }
       this.startSceneCombat(actor.id);
       return true;
     }
@@ -259,14 +284,7 @@ export class Chapter4aDirector implements IChapterDirector {
 
   private startSceneCombat(enemyId: string): void {
     const loc = this.state.world.location;
-    if (loc === 'przeprawa_szarej') this.activeCombatStage = 'przeprawa_fight';
-    else if (loc === 'pole_bitwy') this.activeCombatStage = 'pole_bitwy_fight';
-    else if (loc === 'ruiny_fortu') this.activeCombatStage = 'ruiny_fortu_fight';
-    else if (loc === 'oboz_cesarski_przedni') this.activeCombatStage = 'oboz_cesarski_fight';
-    else if (loc === 'oboz_jarnowian_przedni') this.activeCombatStage = 'oboz_jarnowian_boss';
-    else if (loc === 'wzgorze_wisielcow') this.activeCombatStage = 'wzgorze_wisielcow_fight';
-    else if (loc === 'okopy_saperow') this.activeCombatStage = 'okopy_saperow_fight';
-    else if (loc === 'kurhan_chorazego') this.activeCombatStage = 'kurhan_chorazego_fight';
+    this.activeCombatStage = CHAPTER4A_COMBAT_STAGE_BY_LOC[loc] ?? 'none';
 
     this.ui?.setHubPanel(null);
     this.engine.startCombatWithEnemy(enemyId);
@@ -274,11 +292,20 @@ export class Chapter4aDirector implements IChapterDirector {
 
   public triggerPowderSmokeCover(): void {
     this.powderSmokeActive = true;
+    this.powderSmokeTurns = 2;
+    let affected = 0;
+    for (const npc of this.engine.npcs) {
+      if (npc.combat?.isHostile && npc.combat.isAlive) {
+        npc.combat.dazedHeadTurns = Math.max(npc.combat.dazedHeadTurns ?? 0, 2);
+        affected += 1;
+      }
+    }
     this.engine.addLog(
-      '💨 Zasłona z dymu prochowego! Kłęby dymu utrudniają wrogim strzelcom celowanie na polu bitwy.',
+      `💨 Zasłona z dymu prochowego (2 tury)! Dym oślepia wrogich strzelców (${affected} celów: kara do celności/oszołomienie).`,
       'important'
     );
-    this.ui?.showToast('💨 Dym prochowy — zasłona przed ogniem rusznic!', 'info');
+    this.ui?.showToast('💨 Dym prochowy — wrogowie oślepieni na 2 tury!', 'gold');
+    this.refreshUiPanel();
   }
 
   private handlePropInteract(propId: string): boolean {
@@ -449,63 +476,17 @@ export class Chapter4aDirector implements IChapterDirector {
   }
 
   public openTravelModal(): void {
-    if (!this.ui) return;
-    const currentLoc = this.engine.activeCustomSceneId ?? this.state.world.location;
-    const preRolledEncounters = new Map<string, OriginTravelEventDef | null>();
-    const destinations = [...CHAPTER4A_SCENES]
-      .map((id) => getOstrzeLocationMeta(id))
-      .filter((m): m is NonNullable<typeof m> => Boolean(m))
-      .map((m) => ({
-        id: m.id,
-        name: m.name,
-        subtitle: m.subtitle,
-        travelMinutes: m.travelMinutes,
-        isCurrent: currentLoc === m.id
-      }));
-
-    this.ui.showTravelModal(
-      destinations,
-      (destId) => {
-        const preRolled = preRolledEncounters.get(destId) ?? null;
-        if (preRolled) {
-          runRoadTravelEncounter(preRolled, destId, {
-            engine: this.engine,
-            state: this.state,
-            data: this.data,
-            ui: this.ui ?? undefined,
-            onSyncHero: () => this.syncHeroTo25D(),
-            onArrive: (targetId) => this.enterLocation(targetId),
-            onStartCombat: (launch) => this.startTravelCombatEncounter(launch)
-          });
-          return;
-        }
-        this.enterLocation(destId);
-      },
-      undefined,
-      {
-        currentLocationId: currentLoc,
-        onPreviewTravelEncounter: (destId) => {
-          const fromMeta = getOstrzeLocationMeta(currentLoc);
-          const destMeta = getOstrzeLocationMeta(destId);
-          if (!destMeta || ((fromMeta?.danger ?? 1) <= 1 && destMeta.danger <= 1)) {
-            preRolledEncounters.set(destId, null);
-            return null;
-          }
-          if (!preRolledEncounters.has(destId)) {
-            const rolled = rollOriginTravelEncounter(
-              this.state,
-              this.data,
-              this.rng,
-              currentLoc,
-              destId
-            );
-            preRolledEncounters.set(destId, rolled);
-          }
-          const ev = preRolledEncounters.get(destId);
-          return ev ? describeTravelEncounterPreview(ev) : null;
-        }
-      }
-    );
+    openChapterTravelModal({
+      sceneIds: CHAPTER4A_SCENES,
+      engine: this.engine,
+      state: this.state,
+      data: this.data,
+      rng: this.rng,
+      ui: this.ui,
+      onSyncHero: () => this.syncHeroTo25D(),
+      onEnterLocation: (destId) => this.enterLocation(destId),
+      onStartTravelCombat: (launch) => this.startTravelCombatEncounter(launch)
+    });
   }
 
   private startTravelCombatEncounter(launch: RoadEncounterCombatLaunch): void {
@@ -549,30 +530,29 @@ export class Chapter4aDirector implements IChapterDirector {
 
     const stage = this.activeCombatStage;
     this.activeCombatStage = 'none';
-    for (let i = this.engine.npcs.length - 1; i >= 0; i--) {
-      if (this.engine.npcs[i].combat?.isHostile) {
-        this.engine.npcs.splice(i, 1);
-      }
-    }
+    this.powderSmokeActive = false;
+    this.powderSmokeTurns = 0;
 
     if (stage === 'travel_encounter') {
+      removeHostileNpcs(this.engine);
       const pending = this.pendingTravel;
       this.pendingTravel = null;
-      if (outcome === 'victory') {
-        this.state.flags.walka_wygrana = true;
-        if (pending?.onContinueSteps) {
-          this.syncHeroTo25D();
-          pending.onContinueSteps();
-          return;
-        }
-      }
-      if (pending?.destId) {
-        this.enterLocation(pending.destId, true);
+      if (
+        finishPendingTravelAfterCombat({
+          outcome,
+          pending,
+          state: this.state,
+          ui: this.ui,
+          onSyncHero: () => this.syncHeroTo25D(),
+          onArrive: (destId) => this.enterLocation(destId, true)
+        })
+      ) {
         return;
       }
     }
 
     if (outcome === 'victory') {
+      removeHostileNpcs(this.engine);
       if (stage === 'przeprawa_fight') this.state.flags.przeprawa_oczyszczona = true;
       else if (stage === 'pole_bitwy_fight') this.state.flags.pole_bitwy_oczyszczone = true;
       else if (stage === 'ruiny_fortu_fight') this.state.flags.ruiny_fortu_oczyszczone = true;
@@ -616,26 +596,17 @@ export class Chapter4aDirector implements IChapterDirector {
   }
 
   public requestEnterChapter4b(): void {
-    const ponr = getChapterDescriptor('chapter4a').pointOfNoReturn;
-    if (!this.ui || !ponr || !this.onChapter4aCompleted) {
-      this.onChapter4aCompleted?.();
-      return;
-    }
-    const activeQuestTitles = Object.entries(this.state.quests)
-      .filter(([, status]) => status === 'active')
-      .map(([questId]) => this.data.quests.find((q) => q.id === questId)?.name ?? questId);
-
-    this.ui.showPointOfNoReturn({
-      title: ponr.title,
-      destinationLabel: ponr.destinationLabel,
-      warningText: ponr.warningText,
-      confirmLabel: ponr.confirmLabel,
-      activeQuestTitles,
-      onConfirm: () => {
+    if (!this.onChapter4aCompleted) return;
+    requestChapterPointOfNoReturn({
+      chapterId: 'chapter4a',
+      state: this.state,
+      data: this.data,
+      ui: this.ui,
+      onConfirmed: () => {
         this.onAutoSave?.();
         this.onChapter4aCompleted?.();
       },
-      onCancel: () => this.refreshUiPanel()
+      onCancelled: () => this.refreshUiPanel()
     });
   }
 

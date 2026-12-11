@@ -49,6 +49,8 @@ export function renderEpilogueSlidesView(params: {
           <div><strong>Majątek:</strong> ${summary.stats.money} gr</div>
           <div><strong>Wola / Dług:</strong> ${summary.stats.wola} / ${summary.stats.dlug}</div>
           <div><strong>Odkryte lokacje:</strong> ${summary.stats.visitedLocations}</div>
+          <div><strong>Pokonani bossowie:</strong> ${summary.stats.defeatedBosses}/${summary.stats.totalBosses}</div>
+          <div><strong>Osiągnięcia:</strong> ${summary.stats.unlockedAchievements}/${summary.stats.totalAchievements}</div>
         </div>
       `
       : '';
