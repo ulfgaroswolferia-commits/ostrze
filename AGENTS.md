@@ -31,6 +31,10 @@ Statyczne sprite'y 2.5D aktorów (dawne Etapy D i E) zostały **zastąpione peł
   - 10 postaci (`radogost_aa`, `szkarad_aa`, `dobrogost_aa`, `wiesniak_mlody_aa`, `gornik_drwal_aa`, `kramarz_aa`, `zielarka_aa`, `bandyta_lucznik_aa`, `soltys_aa`, `maruder_ciezki_aa`) + 2 bronie (`weapon_club_bandit`, `weapon_pickaxe_miner`) (~410 kr.).
 - **Partia 8 — Akt III: Gwiazdy (KONCEPTY GOTOWE 8/10 + PORTRETY 4/4 GOTOWE — DO WYGENEROWANIA W MESHY):**
   - `boss_pelnomocnik_rdzenia`, `straz_szklanna_aa`, `straznik_progu_aa` (komplet `front.png` + `back.png`), `szeptacz_aa`, `kustosz_kabli_aa` (mają `front.png`; dogenerować `back.png` po resecie kwoty Nano Banana) (~185 kr.). Portrety olejne `portret_hieronim.webp`, `portret_brygida.webp`, `portret_stary_zolnierz.webp`, `portret_pelnomocnik.webp` są już wypalone i podpięte.
+- **Partia 9 — Akt IVa–IVc: Front, Stolica & Loch (KONCEPTY + PORTRETY 2D DO WYGENEROWANIA PO RESECIE KWOTY):**
+  - 7 modeli Meshy (`boss_setnik_hauk`, `boss_niespiacy_straznik`, `jarnowski_strzelec_aa`, `cesarski_pikinier_aa`, `cesarski_weszyciel_aa`, `upior_schodow_aa`, `rzezimieszek_port_aa`, ~280 kr.) + 6 portretów olejnych (`dobromila`, `setnik_hauk`, `hjalmar`, `smyk`, `cesarz`, `niespiacy`).
+- **Partia 10 — Akt V–VI: Jarnowo & Wir (KONCEPTY + PORTRETY 2D DO WYGENEROWANIA PO RESECIE KWOTY):**
+  - 5 modeli Meshy (`boss_straznik_czarnego_szkla`, `boss_istota_wir`, `sluga_wiru_aa`, `jarnowski_kowal_aa`, `szabrownik_wrakow_aa`, ~190 kr.) + 4 portrety olejne (`hetman`, `kowal_wyspy`, `kapitan_przystani`, `straznik_szkla`).
 
 ## Zasady pracy nad partiami 3D AA
 - **Przed rozpoczęciem sesji:** sprawdzić `git pull --rebase origin main`.

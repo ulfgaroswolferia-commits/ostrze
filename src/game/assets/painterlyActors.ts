@@ -223,7 +223,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     targetHeightPx: 94,
     anchorY: 0.88,
     defaultFacing: 'right',
-    matcher: (a) => /istot|pelnomocnik|pełnomocnik|niespiacy|nieśpiący/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) => /istot|pelnomocnik|pełnomocnik|niespiacy|nieśpiący|czarnego_szkla|sługa wiru|sluga_wiru|straznik_wiru/i.test(`${a.id} ${a.name ?? ''}`)
   },
   {
     key: 'wojowniczka',
@@ -267,7 +267,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|kurier|zolnierz|żołnierz|pikinier|kusznik|kapitan|setnik|hauk|patrol|weszyciel|węszyciel|cesarz/i.test(
+      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|kurier|zolnierz|żołnierz|pikinier|kusznik|kapitan|setnik|hauk|patrol|weszyciel|węszyciel|cesarz|hetman/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },

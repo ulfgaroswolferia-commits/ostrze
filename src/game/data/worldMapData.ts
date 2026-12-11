@@ -1,7 +1,7 @@
 import type { OriginGameData, OstrzeGameState } from './originTypes';
 import { getOstrzeLocationMeta } from '../rules/travel';
 
-export type WorldMapRegionId = 'pogorze' | 'glusz' | 'gwiazdy' | 'front' | 'stolica';
+export type WorldMapRegionId = 'pogorze' | 'glusz' | 'gwiazdy' | 'front' | 'stolica' | 'jarnowo';
 
 export type WorldMapNodeKind = 'hub' | 'village' | 'wilds' | 'ruins' | 'pass';
 
@@ -110,6 +110,20 @@ export const WORLD_MAP_REGIONS: Record<WorldMapRegionId, WorldMapRegionMeta> = {
       { x: 315, y: 62, scale: 1.3 },
       { x: 380, y: 74, scale: 1.1 }
     ]
+  },
+  jarnowo: {
+    id: 'jarnowo',
+    label: '⚓ Jarnowo',
+    subtitle: 'Akt V — Przystań Jarnowo, Stocznia, Kuźnie wyspiarzy, Dom z Czarnego Szkła i Łysa Skała',
+    riverPath: 'M 30 350 C 165 370, 325 385, 495 345 C 555 328, 595 295, 625 255',
+    forestZones: [
+      { cx: 185, cy: 130, rx: 72, ry: 36 },
+      { cx: 435, cy: 270, rx: 64, ry: 34 }
+    ],
+    mountainPeaks: [
+      { x: 485, y: 82, scale: 1.35 },
+      { x: 552, y: 98, scale: 1.25 }
+    ]
   }
 };
 
@@ -178,7 +192,19 @@ export const WORLD_MAP_NODES: readonly WorldMapNode[] = [
   { id: 'opuszczony_klasztor', region: 'stolica', x: 512, y: 294, icon: '⛪', kind: 'ruins' },
   { id: 'piwnice_szklarzy', region: 'stolica', x: 112, y: 112, icon: '🧤', kind: 'ruins' },
   { id: 'komora_sluz', region: 'stolica', x: 422, y: 354, icon: '🌊', kind: 'ruins' },
-  { id: 'loch_pod_palacem', region: 'stolica', x: 562, y: 128, icon: '⛓️', kind: 'pass' }
+  { id: 'loch_pod_palacem', region: 'stolica', x: 562, y: 128, icon: '⛓️', kind: 'pass' },
+
+  // Jarnowo (10 locations: 8 canonical Act V + 2 optional side-quest mini-locations)
+  { id: 'przystan_jarnowo', region: 'jarnowo', x: 168, y: 248, icon: '⚓', kind: 'hub' },
+  { id: 'stocznia', region: 'jarnowo', x: 122, y: 158, icon: '⛵', kind: 'village' },
+  { id: 'kuznie', region: 'jarnowo', x: 268, y: 162, icon: '⚒️', kind: 'village' },
+  { id: 'cmentarz_lodzi', region: 'jarnowo', x: 252, y: 316, icon: '🪵', kind: 'wilds' },
+  { id: 'oboz_hetmana', region: 'jarnowo', x: 372, y: 214, icon: '🚩', kind: 'village' },
+  { id: 'dom_czarnego_szkla', region: 'jarnowo', x: 446, y: 132, icon: '🖤', kind: 'ruins' },
+  { id: 'wraki_floty', region: 'jarnowo', x: 392, y: 322, icon: '🌊', kind: 'ruins' },
+  { id: 'lysa_skala', region: 'jarnowo', x: 548, y: 156, icon: '🌀', kind: 'pass' },
+  { id: 'jaskinia_szypra', region: 'jarnowo', x: 118, y: 332, icon: '🧭', kind: 'wilds' },
+  { id: 'rafy_wrakow', region: 'jarnowo', x: 512, y: 288, icon: '🦪', kind: 'ruins' }
 ];
 
 export const WORLD_MAP_ROADS: readonly WorldMapRoad[] = [
@@ -249,7 +275,19 @@ export const WORLD_MAP_ROADS: readonly WorldMapRoad[] = [
   { region: 'stolica', from: 'stare_wodociagi', to: 'opuszczony_klasztor', dashed: true },
   { region: 'stolica', from: 'zaulek_szklarzy', to: 'piwnice_szklarzy', dashed: true },
   { region: 'stolica', from: 'stare_wodociagi', to: 'komora_sluz', dashed: true },
-  { region: 'stolica', from: 'palac', to: 'loch_pod_palacem', dashed: true }
+  { region: 'stolica', from: 'palac', to: 'loch_pod_palacem', dashed: true },
+
+  // Jarnowo
+  { region: 'jarnowo', from: 'przystan_jarnowo', to: 'stocznia' },
+  { region: 'jarnowo', from: 'przystan_jarnowo', to: 'kuznie' },
+  { region: 'jarnowo', from: 'przystan_jarnowo', to: 'cmentarz_lodzi' },
+  { region: 'jarnowo', from: 'kuznie', to: 'oboz_hetmana' },
+  { region: 'jarnowo', from: 'oboz_hetmana', to: 'dom_czarnego_szkla' },
+  { region: 'jarnowo', from: 'cmentarz_lodzi', to: 'wraki_floty' },
+  { region: 'jarnowo', from: 'dom_czarnego_szkla', to: 'lysa_skala' },
+  { region: 'jarnowo', from: 'oboz_hetmana', to: 'lysa_skala', dashed: true },
+  { region: 'jarnowo', from: 'przystan_jarnowo', to: 'jaskinia_szypra', dashed: true },
+  { region: 'jarnowo', from: 'wraki_floty', to: 'rafy_wrakow', dashed: true }
 ];
 
 export function resolveExpeditionNodeId(destId: string): string {
@@ -271,7 +309,8 @@ const CHAPTER_DEFAULT_REGION: Record<string, WorldMapRegionId> = {
   chapter3: 'gwiazdy',
   chapter4a: 'front',
   chapter4b: 'stolica',
-  chapter4c: 'stolica'
+  chapter4c: 'stolica',
+  chapter5: 'jarnowo'
 };
 
 export function getRegionForLocation(locationId: string | null | undefined): WorldMapRegionId {
@@ -312,7 +351,11 @@ const QUEST_HINT_KEYWORDS: ReadonlyArray<{ nodeId: string; keywords: string[] }>
   { nodeId: 'ulfgrod', keywords: ['ulfgrod', 'ulfgród', 'hjalmar', 'smyk'] },
   { nodeId: 'piwnice_szklarzy', keywords: ['piwnice_szklarzy', 'piwnic'] },
   { nodeId: 'komora_sluz', keywords: ['komora_sluz', 'śluz', 'sluz'] },
-  { nodeId: 'palac', keywords: ['palac', 'pałac', 'cesarz'] }
+  { nodeId: 'palac', keywords: ['palac', 'pałac', 'cesarz'] },
+  { nodeId: 'przystan_jarnowo', keywords: ['jarnowo', 'przystan', 'hetman'] },
+  { nodeId: 'jaskinia_szypra', keywords: ['jaskinia_szypra', 'szypra'] },
+  { nodeId: 'rafy_wrakow', keywords: ['rafy_wrakow', 'rafy'] },
+  { nodeId: 'lysa_skala', keywords: ['lysa_skala', 'łysa skała', 'wir'] }
 ];
 
 /**

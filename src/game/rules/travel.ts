@@ -527,6 +527,97 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     danger: 4,
     ambience: 'creepy_forest',
     travelMinutes: 30
+  },
+  // Akt V — Jarnowo (8 lokacji kanonicznych + 2 poboczne mini-lokacje)
+  {
+    id: 'przystan_jarnowo',
+    chapter: 'chapter5',
+    name: 'Przystań Jarnowo',
+    subtitle: 'Główny port wyspiarzy, kapitanat, Brygida i tablica zleceń',
+    danger: 1,
+    ambience: 'town',
+    travelMinutes: 50
+  },
+  {
+    id: 'stocznia',
+    chapter: 'chapter5',
+    name: 'Stocznia',
+    subtitle: 'Kadłuby okrętów i decyzja o arsenale prochu',
+    danger: 2,
+    ambience: 'town',
+    travelMinutes: 55
+  },
+  {
+    id: 'kuznie',
+    chapter: 'chapter5',
+    name: 'Kuźnie wyspiarzy',
+    subtitle: 'Kuźnia Ragnara i decyzja o produkcji rusznic',
+    danger: 2,
+    ambience: 'town',
+    travelMinutes: 60
+  },
+  {
+    id: 'cmentarz_lodzi',
+    chapter: 'chapter5',
+    name: 'Cmentarz Łodzi',
+    subtitle: 'Spalone kadłuby i szabrownicy wraków',
+    danger: 3,
+    ambience: 'creepy_forest',
+    travelMinutes: 75
+  },
+  {
+    id: 'oboz_hetmana',
+    chapter: 'chapter5',
+    name: 'Obóz hetmana',
+    subtitle: 'Kwatera Hetmana Skjeldomira',
+    danger: 3,
+    ambience: 'dawn',
+    travelMinutes: 80
+  },
+  {
+    id: 'dom_czarnego_szkla',
+    chapter: 'chapter5',
+    name: 'Dom z Czarnego Szkła',
+    subtitle: 'Monolity wyspy i Strażnik Czarnego Szkła',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 90
+  },
+  {
+    id: 'wraki_floty',
+    chapter: 'chapter5',
+    name: 'Wraki floty',
+    subtitle: 'Zniszczone okręty na skałach wybrzeża',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 95
+  },
+  {
+    id: 'lysa_skala',
+    chapter: 'chapter5',
+    name: 'Łysa Skała',
+    subtitle: 'Grań przed Bramą Wiru — wejście do Aktu VI (Finał)',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 100
+  },
+  {
+    id: 'jaskinia_szypra',
+    chapter: 'chapter5',
+    name: 'Jaskinia Szypra',
+    subtitle: 'Zlecenie poboczne — grota wraków i Buty Morskie z Jarnowa',
+    danger: 3,
+    ambience: 'creepy_forest',
+    travelMinutes: 65
+  },
+  {
+    id: 'rafy_wrakow',
+    chapter: 'chapter5',
+    name: 'Rafy Wraków',
+    subtitle: 'Zlecenie poboczne — mielizna sług Wiru i Pas Kapitana Floty',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 75
   }
 ];
 

@@ -23,7 +23,8 @@ export const CHAPTER_DEV_SCENES: ReadonlyArray<{ id: ChapterId; label: string }>
   { id: 'chapter3', label: 'Akt III — Obserwatorium (Gwiazdy)' },
   { id: 'chapter4a', label: 'Akt IVa — Front (Wronia Góra)' },
   { id: 'chapter4b', label: 'Akt IVb — Ulfgród (Stolica)' },
-  { id: 'chapter4c', label: 'Akt IVc — Loch pod pałacem' }
+  { id: 'chapter4c', label: 'Akt IVc — Loch pod pałacem' },
+  { id: 'chapter5', label: 'Akt V — Przystań Jarnowo' }
 ];
 
 export function isValidChapterId(value: unknown): value is ChapterId {

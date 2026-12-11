@@ -591,6 +591,7 @@ async function bootstrapOstrze(): Promise<void> {
   type Chapter4aDirectorType = import('./game/scenes/Chapter4aDirector').Chapter4aDirector;
   type Chapter4bDirectorType = import('./game/scenes/Chapter4bDirector').Chapter4bDirector;
   type Chapter4cDirectorType = import('./game/scenes/Chapter4cDirector').Chapter4cDirector;
+  type Chapter5DirectorType = import('./game/scenes/Chapter5Director').Chapter5Director;
 
   const ensureChapter1 = async (): Promise<Chapter1DirectorType> => {
     const existing = directorCache.chapter1 as Chapter1DirectorType | undefined;
@@ -793,10 +794,48 @@ async function bootstrapOstrze(): Promise<void> {
       onUiRefresh: refreshUi
     });
     wireCommonDirectorCallbacks(ch4c);
+    ch4c.onChapter4cCompleted = () => {
+      void loadingCurtain.runWithTransition(
+        {
+          title: 'Akt V — Przystań Jarnowo',
+          subtitle: 'Przeprawa morska na wyspę Jarnowian…',
+          progress: 32,
+          mode: 'chapter'
+        },
+        async (updateProgress) => {
+          const ch5 = await ensureChapter5();
+          updateProgress(84, 'Dobijanie do Przystani Jarnowo…');
+          activeChapter = 'chapter5';
+          ch5.enterPrzystanJarnowo(true);
+          performSave(true);
+          refreshUi();
+          if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter5');
+        }
+      );
+    };
     ch4c.onExportHeroKey = () => openSaveKeyModal();
     ch4c.onNewGame = () => startNewGame();
     directorCache.chapter4c = ch4c;
     return ch4c;
+  };
+
+  const ensureChapter5 = async (): Promise<Chapter5DirectorType> => {
+    const existing = directorCache.chapter5 as Chapter5DirectorType | undefined;
+    if (existing) return existing;
+    const { Chapter5Director } = await import('./game/scenes/Chapter5Director');
+    const ch5 = new Chapter5Director({
+      engine,
+      state: prologue.state,
+      rng: prologue.rng,
+      ui: modalUi,
+      data: prologue.data,
+      onUiRefresh: refreshUi
+    });
+    wireCommonDirectorCallbacks(ch5);
+    ch5.onExportHeroKey = () => openSaveKeyModal();
+    ch5.onNewGame = () => startNewGame();
+    directorCache.chapter5 = ch5;
+    return ch5;
   };
 
   const chapterFactories: Partial<Record<ChapterId, () => Promise<IChapterDirector>>> = {
@@ -805,7 +844,8 @@ async function bootstrapOstrze(): Promise<void> {
     chapter3: ensureChapter3,
     chapter4a: ensureChapter4a,
     chapter4b: ensureChapter4b,
-    chapter4c: ensureChapter4c
+    chapter4c: ensureChapter4c,
+    chapter5: ensureChapter5
   };
 
   const ensureChapterDirector = async (chapterId: ChapterId): Promise<IChapterDirector> => {

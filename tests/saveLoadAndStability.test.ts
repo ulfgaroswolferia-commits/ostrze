@@ -9,6 +9,7 @@ import { Chapter3Director } from '../src/game/scenes/Chapter3Director';
 import { Chapter4aDirector } from '../src/game/scenes/Chapter4aDirector';
 import { Chapter4bDirector } from '../src/game/scenes/Chapter4bDirector';
 import { Chapter4cDirector } from '../src/game/scenes/Chapter4cDirector';
+import { Chapter5Director } from '../src/game/scenes/Chapter5Director';
 import { PrologueDirector } from '../src/game/scenes/PrologueDirector';
 import { OSTRZE_LOCATIONS } from '../src/game/rules/travel';
 import {
@@ -140,7 +141,8 @@ describe('Save/Load E2E, Portable Keys & Restore Stability', () => {
       'chapter3',
       'chapter4a',
       'chapter4b',
-      'chapter4c'
+      'chapter4c',
+      'chapter5'
     ]);
     expect(isValidChapterId('prologue')).toBe(true);
     expect(isValidChapterId('chapter1')).toBe(true);
@@ -205,6 +207,7 @@ describe('Save/Load E2E, Portable Keys & Restore Stability', () => {
     const chapter4a = new Chapter4aDirector({ engine, state: prologue.state, rng: createRng(2026) });
     const chapter4b = new Chapter4bDirector({ engine, state: prologue.state, rng: createRng(2026) });
     const chapter4c = new Chapter4cDirector({ engine, state: prologue.state, rng: createRng(2026) });
+    const chapter5 = new Chapter5Director({ engine, state: prologue.state, rng: createRng(2026) });
     const sourceState = createSampleState();
     sourceState.time.minutes = 17 * 60 + 25;
     sourceState.quests.wilcza_nora = 'active';
@@ -216,7 +219,7 @@ describe('Save/Load E2E, Portable Keys & Restore Stability', () => {
     const expectedFlags = JSON.stringify(sourceState.flags);
     const expectedQuests = JSON.stringify(sourceState.quests);
 
-    expect(OSTRZE_LOCATIONS.length).toBe(56);
+    expect(OSTRZE_LOCATIONS.length).toBe(66);
     for (const location of OSTRZE_LOCATIONS) {
       sourceState.world.location = location.id;
       const payload = importSaveKey(
@@ -243,6 +246,8 @@ describe('Save/Load E2E, Portable Keys & Restore Stability', () => {
         chapter4b.restoreFromSave(location.id);
       } else if (location.chapter === 'chapter4c') {
         chapter4c.restoreFromSave();
+      } else if (location.chapter === 'chapter5') {
+        chapter5.restoreFromSave(location.id);
       } else {
         chapter1.restoreFromSave(location.id);
       }

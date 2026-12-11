@@ -156,7 +156,7 @@ export const CHAPTER_MANIFEST: readonly ChapterDescriptor[] = [
     devLabel: 'Akt V — Przystań Jarnowo',
     defaultSceneId: 'przystan_jarnowo',
     urlQueryValue: '5',
-    implemented: false,
+    implemented: true,
     pointOfNoReturn: {
       title: 'Wejście na Łysą Skałę',
       destinationLabel: 'Akt VI — Wir na Łysej Skale (Finał)',
@@ -229,7 +229,9 @@ export const CHAPTER_CHUNK_LOADERS: Partial<Record<ChapterId, () => Promise<unkn
   chapter4b: () =>
     Promise.all([import('./Chapter4bDirector'), import('../data/chapter4bcData')]),
   chapter4c: () =>
-    Promise.all([import('./Chapter4cDirector'), import('../data/chapter4bcData')])
+    Promise.all([import('./Chapter4cDirector'), import('../data/chapter4bcData')]),
+  chapter5: () =>
+    Promise.all([import('./Chapter5Director'), import('../data/chapter5Data')])
 };
 
 /**

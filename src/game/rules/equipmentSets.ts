@@ -200,6 +200,31 @@ export const EQUIPMENT_SETS: readonly EquipmentSetDef[] = [
         modifiers: { ap: 1, defense: 15, damage: 3, wymowa: 15 }
       }
     ]
+  },
+  {
+    id: 'zeglarz_jarnowa',
+    name: 'Rynsztunek Żeglarza z Jarnowa',
+    flavor: 'Hartowany sztormem i solą rynsztunek wyspiarzy z Przystani Jarnowo.',
+    memberBaseIds: [
+      'kurtka_szypra',
+      'buty_morskie_jarnowa',
+      'pas_kapitana_floty',
+      'rusznica',
+      'ostrze_gwiazd_bogdana',
+      'para_gwiazd_bogdana'
+    ],
+    tiers: [
+      {
+        piecesRequired: 2,
+        summary: '+2 Pancerz, +12 Obrona, +3 Inicjatywa',
+        modifiers: { armor: 2, defense: 12, initiative: 3 }
+      },
+      {
+        piecesRequired: 3,
+        summary: '+1 PA, +4 Obrażenia, +15% Kryt, +20% odp. Strach',
+        modifiers: { ap: 1, damage: 4, critChance: 15, resist_strach: 20 }
+      }
+    ]
   }
 ];
 

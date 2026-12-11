@@ -229,6 +229,40 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 ---
 
+### PARTIA 9 — Akt IVa–IVc: Front, Stolica Ulfgród & Loch pod Pałacem
+*Szacowany koszt w Meshy: ~280 kredytów (5 frakcyjnych przeciwników Tier A + 2 bossowie Tier S). Do czasu resetu kredytów Meshy wszystkie role korzystają z dopasowanych 8-kierunkowych modeli 3D AA w `painterlyActors.ts`.*
+
+| # | `modelId` | Rola / Pokrywa | Referencja portretu (2D do wygenerowania po resecie Nano Banana) | Koncept 2D | Model 3D |
+|---|---|---|---|---|---|
+| 9.1 | `boss_setnik_hauk` | Setnik Hauk (Boss Aktu IVa — Przedni obóz Jarnowian, Tier S) | `portret_setnik_hauk.webp` *(do wygenerowania)* | [ ] | [ ] *(tymcz. `straznik_aa`)* |
+| 9.2 | `boss_niespiacy_straznik` | Nieśpiący (Boss Aktu IVc — Loch pod Pałacem, Tier S) | `portret_niespiacy.webp` *(do wygenerowania)* | [ ] | [ ] *(tymcz. `istota_aa`)* |
+| 9.3 | `jarnowski_strzelec_aa` | Jarnowski Strzelec z rusznicą (Front & Jarnowo) | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
+| 9.4 | `cesarski_pikinier_aa` | Cesarski Pikinier & Kusznik (Front & Stolica) | — | [ ] | [ ] *(tymcz. `straznik_aa`)* |
+| 9.5 | `cesarski_weszyciel_aa` | Cesarski Węszyciel & Patrol Miejski (Ulfgród) | — | [ ] | [ ] *(tymcz. `straznik_aa`)* |
+| 9.6 | `upior_schodow_aa` | Upiór Schodów (Wodociągi, Klasztor, Loch) | — | [ ] | [ ] *(tymcz. `upior_aa`)* |
+| 9.7 | `rzezimieszek_port_aa` | Rzezimieszek z Portu, Szabrownik & Kieszonkowiec | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
+
+**Portrety olejne 2D Aktu IVa–IVc (do wygenerowania po resecie kwoty Nano Banana):**
+- `portret_dobromila.webp` (Medyczka Dobromiła), `portret_setnik_hauk.webp`, `portret_hjalmar.webp`, `portret_smyk.webp`, `portret_cesarz.webp`, `portret_niespiacy.webp`.
+
+---
+
+### PARTIA 10 — Akt V–VI: Jarnowo & Wir na Łysej Skale (Finał Kampanii)
+*Szacowany koszt w Meshy: ~190 kredytów (3 przeciwników Tier A + 2 bossowie Tier S).*
+
+| # | `modelId` | Rola / Pokrywa | Referencja portretu (2D do wygenerowania po resecie Nano Banana) | Koncept 2D | Model 3D |
+|---|---|---|---|---|---|
+| 10.1 | `boss_straznik_czarnego_szkla` | Strażnik Czarnego Szkła (Boss Aktu V — Dom z Czarnego Szkła, Tier S) | `portret_straznik_szkla.webp` *(do wygenerowania)* | [ ] | [ ] *(tymcz. `istota_aa`)* |
+| 10.2 | `boss_istota_wir` | Istota Szklana (Boss Finałowy Aktu VI — Wir na Łysej Skale, Tier S) | `portret_istota.webp` *(gotowy)* | [ ] | [ ] *(tymcz. `istota_aa`)* |
+| 10.3 | `sluga_wiru_aa` | Sługa Wiru & Strażnik Wiru (Łysa Skała & Wir) | — | [ ] | [ ] *(tymcz. `upior_aa`)* |
+| 10.4 | `jarnowski_kowal_aa` | Jarnowski Kowal & Weteran Wyspiarzy | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
+| 10.5 | `szabrownik_wrakow_aa` | Szabrownik Wraków (Cmentarz Łodzi, Wraki Floty, Rafy) | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
+
+**Portrety olejne 2D Aktu V–VI (do wygenerowania po resecie kwoty Nano Banana):**
+- `portret_hetman.webp` (Hetman Skjeldomir), `portret_kowal_wyspy.webp` (Kowal Ragnar), `portret_kapitan_przystani.webp`, `portret_straznik_szkla.webp`.
+
+---
+
 ## 4. Szablon Promptu 2D (do generowania konceptów w `docs/assets-3d/concepts/`)
 
 ### Przód (`front.png`):

@@ -8,7 +8,8 @@ export type BossArchetypeId =
   | 'zmora_kopalni'
   | 'pelnomocnik_rdzenia'
   | 'setnik_hauk'
-  | 'niespiacy_straznik';
+  | 'niespiacy_straznik'
+  | 'straznik_czarnego_szkla';
 
 export interface BossTelegraphMeta {
   kind: BossTelegraphKind;
@@ -174,6 +175,17 @@ export const BOSS_PROFILES: Readonly<Record<BossArchetypeId, BossProfile>> = {
     phase2Telegraph: 'astral_rift',
     phase1CooldownRounds: 3,
     phase2CooldownRounds: 2
+  },
+  straznik_czarnego_szkla: {
+    id: 'straznik_czarnego_szkla',
+    title: 'Strażnik Czarnego Szkła',
+    phase2Name: 'ODBICIE CZARNEJ TAFLI',
+    phase2Bark: 'Czarne szkło pęka zimnym blaskiem — Strażnik wzywa echo Wiru!',
+    phase2Summary: 'Widmowe Rozdarcie co 2 rundy · +20% obrażeń',
+    primaryTelegraph: 'astral_rift',
+    phase2Telegraph: 'terror_howl',
+    phase1CooldownRounds: 3,
+    phase2CooldownRounds: 2
   }
 };
 
@@ -186,6 +198,9 @@ export function resolveBossArchetypeId(
   originId?: string | null
 ): BossArchetypeId | null {
   const low = `${actorId} ${actorName} ${originId ?? ''}`.toLowerCase();
+  if (low.includes('czarnego_szkla') || low.includes('czarnego szkła')) {
+    return 'straznik_czarnego_szkla';
+  }
   if (low.includes('niespiacy') || low.includes('nieśpiący')) {
     return 'niespiacy_straznik';
   }
