@@ -39,7 +39,13 @@ export const REQUIRED_PAINTERLY_PORTRAITS: readonly PainterlyPortraitSpec[] = [
   { id: 'portret_lesniczy', label: 'Leśniczy', pattern: /leśnicz/i },
   { id: 'portret_zwiadowcy', label: 'Zwiadowca', pattern: /zwiadowc/i },
   { id: 'portret_wedrowiec', label: 'Wędrowiec', pattern: /wędrowiec/i },
-  { id: 'portret_pielgrzym', label: 'Pielgrzym', pattern: /pielgrzym/i }
+  { id: 'portret_pielgrzym', label: 'Pielgrzym', pattern: /pielgrzym/i },
+
+  // Act III (Gwiazdy) cast
+  { id: 'portret_hieronim', label: 'Hieronim (Astrolog z Obserwatorium)', pattern: /hieronim/i },
+  { id: 'portret_brygida', label: 'Brygida (Rzemieślniczka)', pattern: /brygid/i },
+  { id: 'portret_stary_zolnierz', label: 'Stary Żołnierz (Ostatnia Strażnica)', pattern: /stary.*żołnierz|stary_zolnierz/i },
+  { id: 'portret_pelnomocnik', label: 'Pełnomocnik Rdzenia (Boss Aktu III)', pattern: /pełnomocnik|pelnomocnik/i }
 ];
 
 // Auto-discover any baked WebP portraits placed in src/game/assets/portraits/*.webp

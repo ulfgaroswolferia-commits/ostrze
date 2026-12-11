@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OstrzeEngineState } from '../src/engine-bridge/OstrzeEngineState';
+import { resolvePainterlyPortraitUrl } from '../src/game/assets/painterlyPortraits';
 import {
   CHAPTER3_BONUS_ITEMS,
   CHAPTER3_DIALOGUES,
@@ -164,5 +165,12 @@ describe('Milestone 1 — Akt III: Gwiazdy (11 spacious maps, Observer Set, Peł
     expect(isRegionChronicleOnly('pogorze', 'chapter3')).toBe(true);
     expect(isRegionChronicleOnly('glusz', 'chapter3')).toBe(true);
     expect(isRegionChronicleOnly('gwiazdy', 'chapter3')).toBe(false);
+  });
+
+  it('resolves all 4 new Act III oil-painted WebP portraits cleanly', () => {
+    expect(resolvePainterlyPortraitUrl('Hieronim (Astrolog)')).not.toBeNull();
+    expect(resolvePainterlyPortraitUrl('Brygida (Rzemieślniczka)')).not.toBeNull();
+    expect(resolvePainterlyPortraitUrl('Stary Żołnierz')).not.toBeNull();
+    expect(resolvePainterlyPortraitUrl('Pełnomocnik Rdzenia')).not.toBeNull();
   });
 });

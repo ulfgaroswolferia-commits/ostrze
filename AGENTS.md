@@ -29,6 +29,8 @@ Statyczne sprite'y 2.5D aktorów (dawne Etapy D i E) zostały **zastąpione peł
   - `prop_oltarz_runiczny`, `prop_brama_szlaku`, `prop_manekin_treningowy`, `prop_woz_kupiecki` (~120 kr.).
 - **Partia 7 — Różnorodność Świata & Brakujący Portretowi NPC (DO WYGENEROWANIA W MESHY):**
   - 10 postaci (`radogost_aa`, `szkarad_aa`, `dobrogost_aa`, `wiesniak_mlody_aa`, `gornik_drwal_aa`, `kramarz_aa`, `zielarka_aa`, `bandyta_lucznik_aa`, `soltys_aa`, `maruder_ciezki_aa`) + 2 bronie (`weapon_club_bandit`, `weapon_pickaxe_miner`) (~410 kr.).
+- **Partia 8 — Akt III: Gwiazdy (KONCEPTY GOTOWE 8/10 + PORTRETY 4/4 GOTOWE — DO WYGENEROWANIA W MESHY):**
+  - `boss_pelnomocnik_rdzenia`, `straz_szklanna_aa`, `straznik_progu_aa` (komplet `front.png` + `back.png`), `szeptacz_aa`, `kustosz_kabli_aa` (mają `front.png`; dogenerować `back.png` po resecie kwoty Nano Banana) (~185 kr.). Portrety olejne `portret_hieronim.webp`, `portret_brygida.webp`, `portret_stary_zolnierz.webp`, `portret_pelnomocnik.webp` są już wypalone i podpięte.
 
 ## Zasady pracy nad partiami 3D AA
 - **Przed rozpoczęciem sesji:** sprawdzić `git pull --rebase origin main`.

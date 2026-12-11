@@ -213,6 +213,22 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 ---
 
+### PARTIA 8 — Akt III: Gwiazdy (5 nowych modeli wrogów i bossa Szklanego Wzgórza)
+*Szacowany koszt w Meshy: ~185 kredytów (4 przeciwników Tier A + 1 boss Tier S). Do czasu resetu kredytów Meshy wszystkie 5 ról korzysta z istniejących 8-kierunkowych modeli 3D AA z `painterlyActors.ts` (zero braków wizualnych w grze).*
+
+| # | `modelId` | Rola / Pokrywa | Referencja portretu | Koncept 2D (`front` / `back`) | Model 3D |
+|---|---|---|---|---|---|
+| 8.1 | `boss_pelnomocnik_rdzenia` | Pełnomocnik Rdzenia (Boss Aktu III — Ruiny Stacji, Tier S) | `portret_pelnomocnik.webp` | [x] `front.png` + `back.png` | [ ] *(tymcz. `istota_aa`)* |
+| 8.2 | `straz_szklanna_aa` | Strażnik Szklany (Pole Szkła, Szczelina Odłamków, Łódź) | — | [x] `front.png` + `back.png` | [ ] *(tymcz. `straznik_aa`)* |
+| 8.3 | `straznik_progu_aa` | Strażnik Progu (Wrak Maszyny, Krypta Astrolabium, Stacja) | — | [x] `front.png` + `back.png` | [ ] *(tymcz. `straznik_aa`)* |
+| 8.4 | `szeptacz_aa` | Szeptacz (Krater, Zapadlisko Ciszy, Szczelina Odłamków) | — | [~] `front.png` *(brakuje `back.png` — limit 429)* | [ ] *(tymcz. `bandyta_aa`)* |
+| 8.5 | `kustosz_kabli_aa` | Kustosz Kabli (Krater, Krypta Astrolabium, Stacja) | — | [~] `front.png` *(brakuje `back.png` — limit 429)* | [ ] *(tymcz. `bandyta_aa`)* |
+
+**Portrety olejne Aktu III (100% GOTOWE w `src/game/assets/portraits/`):**
+- `portret_hieronim.webp`, `portret_brygida.webp`, `portret_stary_zolnierz.webp`, `portret_pelnomocnik.webp`.
+
+---
+
 ## 4. Szablon Promptu 2D (do generowania konceptów w `docs/assets-3d/concepts/`)
 
 ### Przód (`front.png`):

@@ -219,11 +219,11 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
   // 8 Human & Unique NPC Archetypes
   {
     key: 'istota',
-    label: 'Istota zza Gwiazd (Twarz z Czarnego Szkła)',
-    targetHeightPx: 92,
+    label: 'Istota zza Gwiazd / Pełnomocnik Rdzenia (tymcz. 3D do Partii 8 Meshy)',
+    targetHeightPx: 94,
     anchorY: 0.88,
     defaultFacing: 'right',
-    matcher: (a) => /istot/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) => /istot|pelnomocnik|pełnomocnik/i.test(`${a.id} ${a.name ?? ''}`)
   },
   {
     key: 'wojowniczka',
@@ -240,7 +240,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /zona|żona|corka|córka|halina|zielarka|znachorka|wdowa|jaga|kobieta|borkowa/i.test(
+      /zona|żona|corka|córka|halina|zielarka|znachorka|wdowa|jaga|kobieta|borkowa|brygid/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
@@ -250,7 +250,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     targetHeightPx: 90,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /gnieworad|radogost|instruktor|mistrz/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) => /gnieworad|radogost|instruktor|mistrz|hieronim/i.test(`${a.id} ${a.name ?? ''}`)
   },
   {
     key: 'zwiadowca',
@@ -267,7 +267,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|kurier/i.test(
+      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|kurier|zolnierz|żołnierz/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
@@ -278,7 +278,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /bandyt|maruder|rozbój|zbój|herszt|najemnik|rabus|rabuś|klusownik|kłusownik|lucznik|łucznik|oblawa|obława/i.test(
+      /bandyt|maruder|rozbój|zbój|herszt|najemnik|rabus|rabuś|klusownik|kłusownik|lucznik|łucznik|oblawa|obława|kustosz|szeptacz/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
