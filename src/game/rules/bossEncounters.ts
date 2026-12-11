@@ -9,7 +9,8 @@ export type BossArchetypeId =
   | 'pelnomocnik_rdzenia'
   | 'setnik_hauk'
   | 'niespiacy_straznik'
-  | 'straznik_czarnego_szkla';
+  | 'straznik_czarnego_szkla'
+  | 'istota_wir';
 
 export interface BossTelegraphMeta {
   kind: BossTelegraphKind;
@@ -186,6 +187,17 @@ export const BOSS_PROFILES: Readonly<Record<BossArchetypeId, BossProfile>> = {
     phase2Telegraph: 'terror_howl',
     phase1CooldownRounds: 3,
     phase2CooldownRounds: 2
+  },
+  istota_wir: {
+    id: 'istota_wir',
+    title: 'Istota zza Gwiazd — Serce Wiru',
+    phase2Name: 'ROZDARCIE BRAMY WIRU',
+    phase2Bark: '„Dług miał trwać wiecznie. Zobacz więc, co kryje się za drzwiami!”',
+    phase2Summary: 'Widmowe Rozdarcie i Fala Ciszy co 2 rundy · ostateczna próba Woli',
+    primaryTelegraph: 'astral_rift',
+    phase2Telegraph: 'terror_howl',
+    phase1CooldownRounds: 2,
+    phase2CooldownRounds: 2
   }
 };
 
@@ -198,6 +210,9 @@ export function resolveBossArchetypeId(
   originId?: string | null
 ): BossArchetypeId | null {
   const low = `${actorId} ${actorName} ${originId ?? ''}`.toLowerCase();
+  if (low.includes('istota_wir') || low.includes('istota_szklanna') || low.includes('serce wiru')) {
+    return 'istota_wir';
+  }
   if (low.includes('czarnego_szkla') || low.includes('czarnego szkła')) {
     return 'straznik_czarnego_szkla';
   }

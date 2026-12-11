@@ -79,6 +79,10 @@ import {
   renderPointOfNoReturnView,
   type PointOfNoReturnOptions
 } from './views/PointOfNoReturnView';
+import {
+  renderEpilogueSlidesView,
+  type EpilogueSlidesOptions
+} from './views/EpilogueSlidesView';
 import type { WorldMapEncounterPreview } from './views/WorldMapView';
 import type { AuthSession } from '../auth/authService';
 
@@ -205,6 +209,7 @@ export class OstrzeModalUi {
   private activeCampfire: CampfireModalOptions | null = null;
   private activeShrine: ShrineModalOptions | null = null;
   private activePointOfNoReturn: PointOfNoReturnOptions | null = null;
+  private activeEpilogueSlides: EpilogueSlidesOptions | null = null;
   private activePauseMenu: PauseMenuOptions | null = null;
   private activeCampaignSummary: CampaignSummaryOptions | null = null;
   private activeHelp: { initialTab?: HelpModalTab; onClosed?: () => void } | null = null;
@@ -358,7 +363,19 @@ export class OstrzeModalUi {
           cb?.();
           return;
         }
-        if (this.activePointOfNoReturn) {
+        if (this.activeEpilogueSlides) {
+      const opts = this.activeEpilogueSlides;
+      renderEpilogueSlidesView({
+        root: this.root,
+        options: opts,
+        onClose: () => {
+          this.activeEpilogueSlides = null;
+          this.render();
+        }
+      });
+      return;
+    }
+    if (this.activePointOfNoReturn) {
           e.stopImmediatePropagation();
           const cb = this.activePointOfNoReturn.onCancel;
           this.activePointOfNoReturn = null;
@@ -605,6 +622,7 @@ export class OstrzeModalUi {
         this.activeCampfire ||
         this.activeShrine ||
         this.activePointOfNoReturn ||
+        this.activeEpilogueSlides ||
         this.creatorOpen
     );
   }
@@ -625,6 +643,11 @@ export class OstrzeModalUi {
 
   public showPointOfNoReturn(opts: PointOfNoReturnOptions): void {
     this.activePointOfNoReturn = opts;
+    this.render();
+  }
+
+  public showEpilogueSlides(opts: EpilogueSlidesOptions): void {
+    this.activeEpilogueSlides = opts;
     this.render();
   }
 
@@ -733,6 +756,7 @@ export class OstrzeModalUi {
     this.activeCampfire = null;
     this.activeShrine = null;
     this.activePointOfNoReturn = null;
+    this.activeEpilogueSlides = null;
     this.creatorOpen = false;
     this.render();
   }
@@ -782,6 +806,18 @@ export class OstrzeModalUi {
     }
     if (this.activeHelp) {
       this.renderHelpModal();
+      return;
+    }
+    if (this.activeEpilogueSlides) {
+      const opts = this.activeEpilogueSlides;
+      renderEpilogueSlidesView({
+        root: this.root,
+        options: opts,
+        onClose: () => {
+          this.activeEpilogueSlides = null;
+          this.render();
+        }
+      });
       return;
     }
     if (this.activePointOfNoReturn) {
@@ -901,7 +937,8 @@ export class OstrzeModalUi {
       this.activeTravel ||
       this.activeCampfire ||
       this.activeShrine ||
-      this.activePointOfNoReturn
+      this.activePointOfNoReturn ||
+      this.activeEpilogueSlides
     ) {
       this.lastHubHtml = '';
       this.hubRoot.innerHTML = '';

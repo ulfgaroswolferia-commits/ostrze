@@ -618,6 +618,16 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     danger: 4,
     ambience: 'creepy_forest',
     travelMinutes: 75
+  },
+  // Akt VI — Wir na Łysej Skale (Finał kampanii)
+  {
+    id: 'wir_lysa_skala',
+    chapter: 'chapter6',
+    name: 'Wir na Łysej Skale',
+    subtitle: 'Akt VI — Finał kampanii: Istota zza Gwiazd, Dług i Wola',
+    danger: 5,
+    ambience: 'creepy_forest',
+    travelMinutes: 0
   }
 ];
 

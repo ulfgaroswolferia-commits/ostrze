@@ -1,7 +1,7 @@
 import type { OriginGameData, OstrzeGameState } from './originTypes';
 import { getOstrzeLocationMeta } from '../rules/travel';
 
-export type WorldMapRegionId = 'pogorze' | 'glusz' | 'gwiazdy' | 'front' | 'stolica' | 'jarnowo';
+export type WorldMapRegionId = 'pogorze' | 'glusz' | 'gwiazdy' | 'front' | 'stolica' | 'jarnowo' | 'wir';
 
 export type WorldMapNodeKind = 'hub' | 'village' | 'wilds' | 'ruins' | 'pass';
 
@@ -124,6 +124,18 @@ export const WORLD_MAP_REGIONS: Record<WorldMapRegionId, WorldMapRegionMeta> = {
       { x: 485, y: 82, scale: 1.35 },
       { x: 552, y: 98, scale: 1.25 }
     ]
+  },
+  wir: {
+    id: 'wir',
+    label: '🌀 Wir',
+    subtitle: 'Akt VI — Finał na Łysej Skale: Istota zza Gwiazd i ilustrowane Epilogi',
+    riverPath: 'M 40 365 C 180 345, 340 370, 610 325',
+    forestZones: [],
+    mountainPeaks: [
+      { x: 220, y: 112, scale: 1.3 },
+      { x: 325, y: 86, scale: 1.5 },
+      { x: 435, y: 112, scale: 1.3 }
+    ]
   }
 };
 
@@ -204,7 +216,10 @@ export const WORLD_MAP_NODES: readonly WorldMapNode[] = [
   { id: 'wraki_floty', region: 'jarnowo', x: 392, y: 322, icon: '🌊', kind: 'ruins' },
   { id: 'lysa_skala', region: 'jarnowo', x: 548, y: 156, icon: '🌀', kind: 'pass' },
   { id: 'jaskinia_szypra', region: 'jarnowo', x: 118, y: 332, icon: '🧭', kind: 'wilds' },
-  { id: 'rafy_wrakow', region: 'jarnowo', x: 512, y: 288, icon: '🦪', kind: 'ruins' }
+  { id: 'rafy_wrakow', region: 'jarnowo', x: 512, y: 288, icon: '🦪', kind: 'ruins' },
+
+  // Wir (Akt VI — Finał)
+  { id: 'wir_lysa_skala', region: 'wir', x: 325, y: 210, icon: '🌀', kind: 'pass' }
 ];
 
 export const WORLD_MAP_ROADS: readonly WorldMapRoad[] = [
@@ -310,7 +325,8 @@ const CHAPTER_DEFAULT_REGION: Record<string, WorldMapRegionId> = {
   chapter4a: 'front',
   chapter4b: 'stolica',
   chapter4c: 'stolica',
-  chapter5: 'jarnowo'
+  chapter5: 'jarnowo',
+  chapter6: 'wir'
 };
 
 export function getRegionForLocation(locationId: string | null | undefined): WorldMapRegionId {

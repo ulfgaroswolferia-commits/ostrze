@@ -1,0 +1,242 @@
+import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
+import { clockOf } from './time';
+
+export type CampaignEndingKind = 'swiety_spokoj' | 'cisza_po_wirze';
+
+export interface EpilogueSlide {
+  id: string;
+  eyebrow: string;
+  title: string;
+  icon: string;
+  paragraphs: string[];
+  portraitId?: string;
+}
+
+export interface CampaignFinaleSummary {
+  endingKind: CampaignEndingKind;
+  endingTitle: string;
+  slides: EpilogueSlide[];
+  stats: {
+    heroName: string;
+    classLabel: string;
+    level: number;
+    xp: number;
+    money: number;
+    days: number;
+    wola: number;
+    dlug: number;
+    visitedLocations: number;
+  };
+}
+
+function getStoryText(data: OriginGameData, id: string, fallback: string): string {
+  const scene = data.story.scenes.find((s) => s.id === id);
+  return typeof scene?.text === 'string' && scene.text.trim().length > 0 ? scene.text.trim() : fallback;
+}
+
+/**
+ * Resolves the canonical Act VI Epilogue slide deck directly from campaign flags,
+ * moral axes (`wola` vs `dlug`), and `origin/data/story.json` prose.
+ */
+export function resolveCampaignEpilogue(
+  state: OstrzeGameState,
+  data: OriginGameData,
+  overrideEnding?: CampaignEndingKind
+): CampaignFinaleSummary {
+  const wola = state.vars.wola ?? 0;
+  const dlug = state.vars.dlug ?? 0;
+  const endingKind: CampaignEndingKind =
+    overrideEnding ??
+    (state.flags.istota_zginela || wola >= dlug ? 'swiety_spokoj' : 'cisza_po_wirze');
+
+  const slides: EpilogueSlide[] = [];
+
+  // Slide 1: End of the War (Hetman, Powder Arsenal, Island Forges)
+  const warParagraphs: string[] = [
+    getStoryText(
+      data,
+      'akt6_wojna_wstep',
+      'Rusznice przestają się odzywać po kolei, jak psy, kiedy wiatr zmienia kierunek. Do Przystani dociera wieść, że Istota nie podtrzymuje już wojny.'
+    )
+  ];
+  if (state.flags.epilog_proch_u) {
+    warParagraphs.push(
+      getStoryText(
+        data,
+        'akt6_wojna_proch_u',
+        'Gdzieś w wydmach leżą cztery beczki prochu, o których wie tylko szyper i ty.'
+      )
+    );
+  } else if (state.flags.epilog_proch_k) {
+    warParagraphs.push(
+      getStoryText(
+        data,
+        'akt6_wojna_proch_k',
+        'Arsenał Przystani wydaje ostatnie beczki bez entuzjazmu i bez pytań.'
+      )
+    );
+  } else {
+    warParagraphs.push(
+      getStoryText(
+        data,
+        'akt6_wojna_proch_z',
+        'W arsenale brakuje prochu na ostatnie salwy, więc ostatnie strzały są ciche.'
+      )
+    );
+  }
+  if (state.flags.epilog_kuznia_b) {
+    warParagraphs.push(
+      getStoryText(
+        data,
+        'akt6_wojna_kuznia_b',
+        'Co dziesiąta rusznica z kuźni Ragnara rozerwała się w rękach strzelca.'
+      )
+    );
+  } else {
+    warParagraphs.push(
+      getStoryText(
+        data,
+        'akt6_wojna_kuznia_s',
+        'W kuźniach wyspiarzy milczą młoty. Ostatnie rusznice nigdy nie opuściły warsztatów.'
+      )
+    );
+  }
+  slides.push({
+    id: 'slide_wojna',
+    eyebrow: 'Epilog I · Koniec Wojny',
+    title: 'Cisza nad rzeką Szarą i Przystanią Jarnowo',
+    icon: '⚔️',
+    paragraphs: warParagraphs
+  });
+
+  // Slide 2: Fate of the Emperor (from Act IVc Loch)
+  const emperorId = state.flags.cesarz_bunt
+    ? 'akt6_epilog_cesarz_bunt'
+    : state.flags.cesarz_zamach
+      ? 'akt6_epilog_cesarz_zamach'
+      : 'akt6_epilog_cesarz_pekniecie';
+  slides.push({
+    id: 'slide_cesarz',
+    eyebrow: 'Epilog II · Los Cesarstwa',
+    title: 'Echa z Ulfgrodu',
+    icon: '👑',
+    paragraphs: [
+      getStoryText(
+        data,
+        emperorId,
+        'O cesarzu mówi się w karczmach coraz rzadziej. Ci, którzy pamiętają noc w stolicy, nie dopowiadają końca.'
+      ),
+      getStoryText(
+        data,
+        'akt6_epilog_ranni',
+        'Dobromiła wciąż zszywa jarnowskich i cesarskich pod jednym dachem i nikogo nie pyta o barwy.'
+      )
+    ]
+  });
+
+  // Slide 3: Letters from Companions & Allies
+  const letters: string[] = [
+    getStoryText(
+      data,
+      'akt6_epilog_list_wedrowcy',
+      'Z Głuszca przychodzi list podpisany kilkoma rękami. Karczma ma nowy dach, a przy ogniu wciąż czeka ława dla ciebie.'
+    ),
+    getStoryText(
+      data,
+      'akt6_epilog_list_astrolog',
+      'Hieronim pisze długo i niewyraźnie o tym, co udało mu się odczytać z odłamków. Brygida dopisuje na marginesie: „Nie czytaj jego listów od razu, bo nie skończysz do wiosny.”'
+    ),
+    getStoryText(
+      data,
+      'akt6_epilog_list_straznik',
+      'Stary żołnierz z Ostatniej Strażnicy przysyła wiadomość w trzech słowach: „Strażnica stoi. Wróć.”'
+    ),
+    getStoryText(
+      data,
+      'akt6_epilog_list_smyk',
+      'Smyk przysyła kartkę z jednym zdaniem napisanym lewą ręką: „Pałac zamknęli, ale ja znam inne drzwi.” Pod spodem narysował ślimaka.'
+    )
+  ];
+  slides.push({
+    id: 'slide_listy',
+    eyebrow: 'Epilog III · Listy ze Szlaku',
+    title: 'Wieści od tych, którzy zostali za tobą',
+    icon: '📜',
+    portraitId: 'portret_hieronim',
+    paragraphs: letters
+  });
+
+  // Slide 4: Star-Metal Weapon & Moral Axis (Wola / Dług)
+  const weaponId = state.flags.bron_gwiazd_wykuta
+    ? 'akt6_epilog_ostrze_w'
+    : 'akt6_epilog_ostrze_p';
+  const doorId = state.flags.istota_zginela ? 'akt6_pods_zginela' : 'akt6_pods_uciekla';
+  slides.push({
+    id: 'slide_ostrze',
+    eyebrow: 'Epilog IV · Ostrze i Dług',
+    title: 'Ciężar gwiezdnego metalu',
+    icon: '✨',
+    portraitId: 'portret_istota',
+    paragraphs: [
+      getStoryText(
+        data,
+        weaponId,
+        'Broń z gwiezdnego metalu wisi nad kominkiem przydrożnej karczmy. Gdy ktoś pyta, co to jest, mówisz, że rodzinna pamiątka.'
+      ),
+      getStoryText(
+        data,
+        doorId,
+        'Zamknąłeś drzwi, które ktoś zostawił otwarte, i nikt już przez nie nie przejdzie.'
+      ),
+      getStoryText(
+        data,
+        'akt6_epilog_dlug',
+        'Dług jest spłacony. Czasem sprawdzasz, czy to nie tylko słowo, ale nic już nie ciągnie cię za ramię.'
+      )
+    ]
+  });
+
+  // Slide 5: Main Ending ("Święty spokój" vs "Cisza po wirze")
+  const endingId =
+    endingKind === 'swiety_spokoj' ? 'akt6_koniec_swiety_spokoj' : 'akt6_koniec_cisza_po_wirze';
+  const endingTitle = endingKind === 'swiety_spokoj' ? 'Święty spokój' : 'Cisza po wirze';
+  slides.push({
+    id: 'slide_final',
+    eyebrow: 'Zakończenie Kampanii · Ostrze Gwiazd',
+    title: endingTitle,
+    icon: endingKind === 'swiety_spokoj' ? '🍲' : '🌌',
+    paragraphs: [
+      getStoryText(
+        data,
+        'akt6_podsumowanie',
+        'Wyplątałeś się z cudzej sprawy, której nie wybierałeś. Zostały po niej blizny, parę listów i cisza.'
+      ),
+      getStoryText(
+        data,
+        endingId,
+        endingKind === 'swiety_spokoj'
+          ? 'ŚWIĘTY SPOKÓJ — Przydrożna karczma, miska zupy, nikt nie pyta o imię.'
+          : 'CISZA PO WIRZE — Przydrożna karczma, miska zupy, czasem spojrzenie w niebo bez strachu.'
+      )
+    ]
+  });
+
+  const ch = state.character;
+  const { day } = clockOf(state.time.minutes);
+  return {
+    endingKind,
+    endingTitle,
+    slides,
+    stats: {
+      heroName: ch?.name ?? 'Adept',
+      classLabel: ch?.classId === 'wlocznia' ? 'Włóczniczka' : 'Szermierz',
+      level: ch?.level ?? 1,
+      xp: ch?.xp ?? 0,
+      money: ch?.money ?? 0,
+      days: Math.max(1, day),
+      wola,
+      dlug,
+      visitedLocations: state.world.knownPlaces.length
+    }
+  };
+}

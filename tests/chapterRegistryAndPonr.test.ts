@@ -68,7 +68,8 @@ describe('Milestone 0 — Chapter Registry, Lazy-Loading, Point of No Return & C
       'chapter4a',
       'chapter4b',
       'chapter4c',
-      'chapter5'
+      'chapter5',
+      'chapter6'
     ]);
     expect(isChapterImplemented('chapter2')).toBe(true);
     expect(isChapterImplemented('chapter3')).toBe(true);
@@ -76,14 +77,14 @@ describe('Milestone 0 — Chapter Registry, Lazy-Loading, Point of No Return & C
     expect(isChapterImplemented('chapter4b')).toBe(true);
     expect(isChapterImplemented('chapter4c')).toBe(true);
     expect(isChapterImplemented('chapter5')).toBe(true);
-    expect(isChapterImplemented('chapter6')).toBe(false);
+    expect(isChapterImplemented('chapter6')).toBe(true);
     expect(resolveChapterFromQuery('3')).toBe('chapter3');
     expect(resolveChapterFromQuery('chapter3')).toBe('chapter3');
     expect(resolveChapterFromQuery('4a')).toBe('chapter4a');
     expect(resolveChapterFromQuery('4b')).toBe('chapter4b');
     expect(resolveChapterFromQuery('4c')).toBe('chapter4c');
     expect(resolveChapterFromQuery('5')).toBe('chapter5');
-    expect(resolveChapterFromQuery('6')).toBe('prologue');
+    expect(resolveChapterFromQuery('6')).toBe('chapter6');
     expect(resolveChapterFromQuery('2')).toBe('chapter2');
     expect(getChapterDescriptor('chapter3').defaultSceneId).toBe('obserwatorium');
     expect(getChapterDescriptor('chapter6').defaultSceneId).toBe('wir_lysa_skala');
@@ -99,7 +100,8 @@ describe('Milestone 0 — Chapter Registry, Lazy-Loading, Point of No Return & C
     expect(getNextChapterId('chapter4a')).toBe('chapter4b');
     expect(getNextChapterId('chapter4b')).toBe('chapter4c');
     expect(getNextChapterId('chapter4c')).toBe('chapter5');
-    expect(getNextChapterId('chapter5')).toBeNull();
+    expect(getNextChapterId('chapter5')).toBe('chapter6');
+    expect(getNextChapterId('chapter6')).toBeNull();
     expect(getNextCampaignChapterId('chapter2')).toBe('chapter3');
     expect(getNextCampaignChapterId('chapter3')).toBe('chapter4a');
     expect(getNextCampaignChapterId('chapter5')).toBe('chapter6');

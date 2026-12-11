@@ -173,7 +173,7 @@ export const CHAPTER_MANIFEST: readonly ChapterDescriptor[] = [
     devLabel: 'Akt VI — Wir na Łysej Skale',
     defaultSceneId: 'wir_lysa_skala',
     urlQueryValue: '6',
-    implemented: false
+    implemented: true
   }
 ] as const;
 
@@ -231,7 +231,8 @@ export const CHAPTER_CHUNK_LOADERS: Partial<Record<ChapterId, () => Promise<unkn
   chapter4c: () =>
     Promise.all([import('./Chapter4cDirector'), import('../data/chapter4bcData')]),
   chapter5: () =>
-    Promise.all([import('./Chapter5Director'), import('../data/chapter5Data')])
+    Promise.all([import('./Chapter5Director'), import('../data/chapter5Data')]),
+  chapter6: () => import('./Chapter6Director')
 };
 
 /**

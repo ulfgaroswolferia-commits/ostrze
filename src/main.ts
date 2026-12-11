@@ -592,6 +592,7 @@ async function bootstrapOstrze(): Promise<void> {
   type Chapter4bDirectorType = import('./game/scenes/Chapter4bDirector').Chapter4bDirector;
   type Chapter4cDirectorType = import('./game/scenes/Chapter4cDirector').Chapter4cDirector;
   type Chapter5DirectorType = import('./game/scenes/Chapter5Director').Chapter5Director;
+  type Chapter6DirectorType = import('./game/scenes/Chapter6Director').Chapter6Director;
 
   const ensureChapter1 = async (): Promise<Chapter1DirectorType> => {
     const existing = directorCache.chapter1 as Chapter1DirectorType | undefined;
@@ -832,10 +833,47 @@ async function bootstrapOstrze(): Promise<void> {
       onUiRefresh: refreshUi
     });
     wireCommonDirectorCallbacks(ch5);
+    ch5.onChapter5Completed = () => {
+      void loadingCurtain.runWithTransition(
+        {
+          title: 'Akt VI — Wir na Łysej Skale',
+          subtitle: 'Przekraczanie progu Bramy Wiru…',
+          progress: 32,
+          mode: 'chapter'
+        },
+        async (updateProgress) => {
+          const ch6 = await ensureChapter6();
+          updateProgress(84, 'Otwieranie kręgu Łysej Skały…');
+          activeChapter = 'chapter6';
+          ch6.enterWirLysaSkala(true);
+          performSave(true);
+          refreshUi();
+        }
+      );
+    };
     ch5.onExportHeroKey = () => openSaveKeyModal();
     ch5.onNewGame = () => startNewGame();
     directorCache.chapter5 = ch5;
     return ch5;
+  };
+
+  const ensureChapter6 = async (): Promise<Chapter6DirectorType> => {
+    const existing = directorCache.chapter6 as Chapter6DirectorType | undefined;
+    if (existing) return existing;
+    const { Chapter6Director } = await import('./game/scenes/Chapter6Director');
+    const ch6 = new Chapter6Director({
+      engine,
+      state: prologue.state,
+      rng: prologue.rng,
+      ui: modalUi,
+      data: prologue.data,
+      onUiRefresh: refreshUi
+    });
+    wireCommonDirectorCallbacks(ch6);
+    ch6.onExportHeroKey = () => openSaveKeyModal();
+    ch6.onNewGame = () => startNewGame();
+    directorCache.chapter6 = ch6;
+    return ch6;
   };
 
   const chapterFactories: Partial<Record<ChapterId, () => Promise<IChapterDirector>>> = {
@@ -845,7 +883,8 @@ async function bootstrapOstrze(): Promise<void> {
     chapter4a: ensureChapter4a,
     chapter4b: ensureChapter4b,
     chapter4c: ensureChapter4c,
-    chapter5: ensureChapter5
+    chapter5: ensureChapter5,
+    chapter6: ensureChapter6
   };
 
   const ensureChapterDirector = async (chapterId: ChapterId): Promise<IChapterDirector> => {
