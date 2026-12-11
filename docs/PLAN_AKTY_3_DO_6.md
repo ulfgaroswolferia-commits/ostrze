@@ -22,6 +22,17 @@
    - Pełna kompatybilność wsteczna zapisów `v1` (`saveManager.ts`).
 6. **Finał i Ekran Epilogów (Akt VI):**
    - Autozapis „Przed Wirem”, wielowarstwowa sekwencja **Slajdów Epilogów** (styl Fallout / Pillars of Eternity): wynik wojny, los cesarza, listy od towarzyszy (Tomasz, Głuszec, Ostatnia Strażnica, Hieronim & Brygida, Smyk), los broni z gwiezdnego metalu oraz jedno z dwóch głównych zakończeń (*Święty spokój* / *Cisza po wirze*) + podsumowanie statystyk przejścia.
+7. **Większa skala map i bogatsza eksploracja (standard od Aktu III+ oraz przyszły pass dla Aktu I–II):**
+   - Nowy standard wymiarów map: **Huby `40×34 – 44×38`**, **lokacje satelitarne `34×30 – 38×32`**, **poboczne mini-lokacje / areny losowe `28×24 – 32×26`** — ok. 2× więcej przestrzeni niż w Akcie II (`24×24`), aby 8-kierunkowe modele 3D AA mogły swobodnie manewrować, flankować i błyszczeć w otoczeniu.
+   - Mapy wzbogacane o zawartość pozafabularną: ukryte skrytki, opcjonalne potyczki, kapliczki, obozowiska i środowiskowe detale.
+   - Po domknięciu nowych aktów (lub równolegle) planowany jest dedykowany pass powiększenia i rozbudowy map Pogórza i Głuszu.
+8. **Animowana podróż po mapie świata + rozwinięte 2.5D Random Encounters:**
+   - Każda podróż między lokacjami odtwarza krótką animację marszu pionka po pergaminowej mapie SVG (`WorldMapView`) z rysującym się śladem i postępem czasu.
+   - W trakcie podróży mogą przerwać ją losowe spotkania (rozwijające bazę 101 zdarzeń z `origin/data/travel.json`):
+     - **Potyczki 2.5D na losowej arenie:** wataha wilków, gniazdo żmij, napad bandytów na karawanę kupca (ocalony kupiec wynagradza bohatera groszami, XP i otwiera kram) oraz warianty biomowe w późniejszych aktach.
+     - **Spotkania pokojowe i handlowe:** wędrowni kupcy, pielgrzymi, dezerterzy i kapliczki przydrożne.
+9. **Poboczne questy łupieżcze i sety ekwipunku w każdym akcie:**
+   - W każdym akcie (począwszy od Aktu III `gwiazdy`, a docelowo także jako rozszerzenie Aktu I–II) dodajemy 1–2 opcjonalne zlecenia poboczne prowadzące do dedykowanych mini-lokacji bojowych z dodatkowym XP, cennymi trofeami na sprzedaż oraz nowymi **setami ekwipunku z bonusami** w `src/game/rules/equipmentSets.ts`.
 
 ---
 
@@ -47,8 +58,11 @@
 - Tryb **Kroniki** na `WorldMapView.ts`: zakładki poprzednich regionów (z ukończonych aktów) oznaczane jako `📜 Kronika` z czytelnym komunikatem o jednokierunkowym przejściu.
 - Testy jednostkowe pokrywające manifest, lazy-loading, kompatybilność zapisów `v1` i modal „Punkt bez powrotu”.
 
-### Milestone 1 — Akt III: Gwiazdy (`chapter3`, region `gwiazdy`, 9 lokacji)
-- **Lokacje (`origin/data/travel.json`):** `obserwatorium` (hub), `pole_szkla`, `krater_gwiazdy`, `menhiry`, `wrak_maszyny`, `zapadlisko_ciszy`, `ostatnia_strazica`, `rozbita_lodz`, `ruiny_stacji`.
+### Milestone 1 — Akt III: Gwiazdy (`chapter3`, region `gwiazdy`, 9 lokacji + 2 mini-lokacje poboczne)
+- **Lokacje (`origin/data/travel.json`):** `obserwatorium` (hub `42×36`), `pole_szkla`, `krater_gwiazdy`, `menhiry`, `wrak_maszyny`, `zapadlisko_ciszy`, `ostatnia_strazica`, `rozbita_lodz`, `ruiny_stacji` (satelity `34×30 – 38×32`).
+- **Poboczne mini-lokacje bojowo-łupieżcze (zestaw setowy „Rynsztunek Gwiezdnego Obserwatora”):**
+  - `szczelina_odlamkow` (`30×26`) — opcjonalne zlecenie oczyszczenia gniazda szklanych strażników z bogatym łupem i elementami setu.
+  - `krypta_astrolabium` (`30×26`) — zapomniana komora pod wzgórzem z zagadką runiczną, walką i wartościowymi artefaktami na sprzedaż / do setu.
 - **Nowe assety 2D (Nano Banana → WebP):**
   - Tereny bezszwowe (2): `teren_szklo_popiol`, `teren_krater_metal`.
   - Propy 2.5D (~10): teleskop/kopuła obserwatorium, szklane iglice, wrak kapsuły z nieba, krąg menhirów z runami, konsoleta/rdzeń stacji, gwiezdne kowadło, szczątki kabli, krater meteorytu.

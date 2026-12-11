@@ -2,7 +2,7 @@ import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
 import { ostrzeAudio } from '../audio/ostrzeAudio';
 import { registerChapter2Dialogues } from '../data/chapter2Data';
 import { ORIGIN_DATA } from '../data/originData';
-import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
+import type { OriginGameData, OriginTravelEventDef, OstrzeGameState } from '../data/originTypes';
 import {
   createBagnaSzarejWodyScene,
   createBorKlusownikowScene,
@@ -19,8 +19,18 @@ import type { SeededRng } from '../rules/dice';
 import { startOstrzeDialogue } from '../rules/dialogueEngine';
 import { getStats } from '../rules/stats';
 import { advanceMinutes, clockOf, timeOfDay, waitUntilHour } from '../rules/time';
-import { markOstrzeLocationVisited } from '../rules/travel';
+import {
+  describeTravelEncounterPreview,
+  getOstrzeLocationMeta,
+  markOstrzeLocationVisited,
+  rollOriginTravelEncounter
+} from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
+import {
+  launchRoadEncounterCombatArena,
+  runRoadTravelEncounter,
+  type RoadEncounterCombatLaunch
+} from './roadEncounterRunner';
 
 export type Chapter2CombatStage =
   | 'none'
@@ -30,7 +40,8 @@ export type Chapter2CombatStage =
   | 'bagna_szarej_wody_hunt'
   | 'wzgorze_oblawa'
   | 'spalona_osada_hunt'
-  | 'stara_kopalnia_hunt';
+  | 'stara_kopalnia_hunt'
+  | 'travel_encounter';
 
 const CHAPTER2_SCENES = new Set([
   'gluszec',
@@ -69,6 +80,12 @@ export class Chapter2Director {
   private readonly onUiRefresh?: () => void;
 
   public activeCombatStage: Chapter2CombatStage = 'none';
+  private pendingTravel: {
+    destId: string;
+    afterVictoryText?: string;
+    afterFleeText?: string;
+    onContinueSteps?: () => void;
+  } | null = null;
   public chapter2Completed = false;
   public onSaveRequested?: () => void;
   public onLoadRequested?: () => void;
@@ -1032,6 +1049,7 @@ export class Chapter2Director {
   public openTravelModal(): void {
     if (!this.ui) return;
     const currentLoc = this.engine.activeCustomSceneId ?? this.state.world.location;
+    const preRolledEncounters = new Map<string, OriginTravelEventDef | null>();
     this.ui.showTravelModal(
       [
         {
@@ -1099,17 +1117,74 @@ export class Chapter2Director {
         }
       ],
       (destId) => {
-        if (destId === 'gluszec') this.returnToGluszec();
-        else if (destId === 'bor_klusownikow') this.enterBorKlusownikow(false);
-        else if (destId === 'stary_trakt') this.enterStaryTrakt(false);
-        else if (destId === 'kapliczka_rozstaje') this.enterKapliczkaRozstaje();
-        else if (destId === 'kamieniolom') this.enterKamieniolom(false);
-        else if (destId === 'bagna_szarej_wody') this.enterBagnaSzarejWody(false);
-        else if (destId === 'wzgorze_wartownicze') this.enterWzgorzeWartownicze(false);
-        else if (destId === 'spalona_osada') this.enterSpalonaOsada(false);
-        else if (destId === 'stara_kopalnia') this.enterStaraKopalnia(false);
+        const hasPreRoll = preRolledEncounters.has(destId);
+        const preRolled = hasPreRoll ? preRolledEncounters.get(destId) ?? null : null;
+        if (preRolled) {
+          runRoadTravelEncounter(preRolled, destId, {
+            engine: this.engine,
+            state: this.state,
+            data: this.data,
+            ui: this.ui ?? undefined,
+            onSyncHero: () => this.syncHeroTo25D(),
+            onArrive: (targetId) => this.arriveAtChapter2Location(targetId),
+            onStartCombat: (launch) => this.startTravelCombatEncounter(launch)
+          });
+          return;
+        }
+        this.arriveAtChapter2Location(destId);
+      },
+      undefined,
+      {
+        currentLocationId: currentLoc,
+        onPreviewTravelEncounter: (destId) => {
+          const fromMeta = getOstrzeLocationMeta(currentLoc);
+          const destMeta = getOstrzeLocationMeta(destId);
+          // Safe village <-> shrine strolls stay peaceful without random road ambushes
+          if (!destMeta || ((fromMeta?.danger ?? 1) <= 1 && destMeta.danger <= 1)) {
+            preRolledEncounters.set(destId, null);
+            return null;
+          }
+          if (!preRolledEncounters.has(destId)) {
+            const rolled = rollOriginTravelEncounter(
+              this.state,
+              this.data,
+              this.rng,
+              currentLoc,
+              destId
+            );
+            preRolledEncounters.set(destId, rolled);
+          }
+          const ev = preRolledEncounters.get(destId);
+          return ev ? describeTravelEncounterPreview(ev) : null;
+        }
       }
     );
+  }
+
+  private arriveAtChapter2Location(destId: string): void {
+    if (destId === 'gluszec') this.returnToGluszec();
+    else if (destId === 'bor_klusownikow') this.enterBorKlusownikow(false);
+    else if (destId === 'stary_trakt') this.enterStaryTrakt(false);
+    else if (destId === 'kapliczka_rozstaje') this.enterKapliczkaRozstaje();
+    else if (destId === 'kamieniolom') this.enterKamieniolom(false);
+    else if (destId === 'bagna_szarej_wody') this.enterBagnaSzarejWody(false);
+    else if (destId === 'wzgorze_wartownicze') this.enterWzgorzeWartownicze(false);
+    else if (destId === 'spalona_osada') this.enterSpalonaOsada(false);
+    else if (destId === 'stara_kopalnia') this.enterStaraKopalnia(false);
+  }
+
+  private startTravelCombatEncounter(launch: RoadEncounterCombatLaunch): void {
+    const { encounterId, scene: sc, destId, afterVictoryText, afterFleeText, onContinueSteps } =
+      launch;
+    const spawned = launchRoadEncounterCombatArena(this.engine, this.data, encounterId, sc);
+    this.syncHeroTo25D();
+    this.activeCombatStage = 'travel_encounter';
+    this.pendingTravel = { destId, afterVictoryText, afterFleeText, onContinueSteps };
+    this.ui?.setHubPanel(null);
+    this.engine.addLog(`⚔️ ${sc.title ?? 'Zasadzka na trakcie'}!`, 'combat');
+    if (spawned[0]) {
+      this.engine.startCombatWithEnemy(spawned[0].id);
+    }
   }
 
   public handleCombatEnded(outcome: 'victory' | 'defeat' | 'fled'): void {
@@ -1141,6 +1216,46 @@ export class Chapter2Director {
     for (let i = this.engine.npcs.length - 1; i >= 0; i--) {
       if (this.engine.npcs[i].combat?.isHostile) {
         this.engine.npcs.splice(i, 1);
+      }
+    }
+
+    if (stage === 'travel_encounter') {
+      const pending = this.pendingTravel;
+      this.pendingTravel = null;
+      if (outcome === 'victory') {
+        this.state.flags.walka_wygrana = true;
+        this.engine.addLog('🏆 Zasadzka na trakcie odparta!', 'important');
+        if (pending?.onContinueSteps) {
+          this.syncHeroTo25D();
+          pending.onContinueSteps();
+          return;
+        }
+        if (pending?.afterVictoryText && this.ui) {
+          this.ui.showNarrative({
+            title: 'Starcie na Trakcie',
+            subtitle: 'Zwycięstwo',
+            text: pending.afterVictoryText,
+            buttonLabel: 'Kontynuuj podróż',
+            onContinue: () => this.arriveAtChapter2Location(pending.destId)
+          });
+          return;
+        }
+      } else if (outcome === 'fled') {
+        this.state.flags.walka_wygrana = false;
+        if (pending?.afterFleeText && this.ui) {
+          this.ui.showNarrative({
+            title: 'Ucieczka',
+            subtitle: 'Ocalenie',
+            text: pending.afterFleeText,
+            buttonLabel: 'Dalej w drogę',
+            onContinue: () => this.arriveAtChapter2Location(pending.destId)
+          });
+          return;
+        }
+      }
+      if (pending?.destId) {
+        this.arriveAtChapter2Location(pending.destId);
+        return;
       }
     }
 

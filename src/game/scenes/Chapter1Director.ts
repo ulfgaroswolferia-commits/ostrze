@@ -23,6 +23,7 @@ import { startOstrzeDialogue } from '../rules/dialogueEngine';
 import { getStats } from '../rules/stats';
 import { advanceMinutes, clockOf, timeOfDay, waitUntilHour } from '../rules/time';
 import {
+  describeTravelEncounterPreview,
   getOstrzeLocationMeta,
   getVisitedOstrzeLocations,
   markOstrzeLocationVisited,
@@ -30,6 +31,11 @@ import {
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
 import { getChapterDescriptor } from './chapterRegistry';
+import {
+  launchRoadEncounterCombatArena,
+  runRoadTravelEncounter,
+  type RoadEncounterCombatLaunch
+} from './roadEncounterRunner';
 
 export type Chapter1CombatStage =
   | 'none'
@@ -76,6 +82,7 @@ export class Chapter1Director {
     destId: string;
     afterVictoryText?: string;
     afterFleeText?: string;
+    onContinueSteps?: () => void;
   } | null = null;
   public onSaveRequested?: () => void;
   public onLoadRequested?: () => void;
@@ -1407,8 +1414,16 @@ export class Chapter1Director {
     if (this.activeCombatStage === 'travel_encounter') {
       this.activeCombatStage = 'none';
       if (outcome === 'victory') {
+        this.state.flags.walka_wygrana = true;
         const xp = grantXp(this.state, 35, this.data);
         this.engine.addLog(`🏆 Zwycięstwo w starciu na trakcie! +35 XP (Poz. ${xp.newLevel}).`, 'important');
+        if (this.pendingTravel?.onContinueSteps) {
+          const cont = this.pendingTravel.onContinueSteps;
+          this.pendingTravel = null;
+          this.syncHeroTo25D();
+          cont();
+          return;
+        }
         if (this.pendingTravel?.afterVictoryText && this.ui) {
           const dest = this.pendingTravel.destId;
           this.ui.showNarrative({
@@ -1686,43 +1701,73 @@ export class Chapter1Director {
       });
     }
 
-    this.ui.showTravelModal(destinations, (destId) => {
-      if (destId === 'expedition:wilcza_nora') {
-        this.startWilczaNoraQuest();
-      } else if (destId === 'expedition:eskorta_ostromira') {
-        this.startOstromirEscort();
-      } else if (destId === 'expedition:finish_ch1') {
-        this.requestFinishChapter1();
-      } else if (destId === 'wilczy_las') {
-        this.enterWilczyLas();
-      } else if (destId === 'stary_mlyn') {
-        this.enterStaryMlyn();
-      } else if (destId === 'trakt_kupiecki') {
-        this.enterTraktKupiecki();
-      } else if (destId === 'lesniczowka') {
-        this.enterLesniczowka();
-      } else if (destId === 'ruiny_straznicy') {
-        this.enterRuinyStraznicy();
-      } else {
-        this.startTravelTo(destId);
+    const preRolledEncounters = new Map<string, OriginTravelEventDef | null>();
+    this.ui.showTravelModal(
+      destinations,
+      (destId) => {
+        if (destId === 'expedition:wilcza_nora') {
+          this.startWilczaNoraQuest();
+        } else if (destId === 'expedition:eskorta_ostromira') {
+          this.startOstromirEscort();
+        } else if (destId === 'expedition:finish_ch1') {
+          this.requestFinishChapter1();
+        } else if (destId === 'wilczy_las') {
+          this.enterWilczyLas();
+        } else if (destId === 'stary_mlyn') {
+          this.enterStaryMlyn();
+        } else if (destId === 'trakt_kupiecki') {
+          this.enterTraktKupiecki();
+        } else if (destId === 'lesniczowka') {
+          this.enterLesniczowka();
+        } else if (destId === 'ruiny_straznicy') {
+          this.enterRuinyStraznicy();
+        } else {
+          const hasPreRoll = preRolledEncounters.has(destId);
+          this.startTravelTo(
+            destId,
+            hasPreRoll ? preRolledEncounters.get(destId) ?? null : undefined
+          );
+        }
+      },
+      undefined,
+      {
+        currentLocationId: currentLoc,
+        onPreviewTravelEncounter: (destId) => {
+          if (destId.startsWith('expedition:')) return null;
+          const destMeta = getOstrzeLocationMeta(destId);
+          const fromMeta = getOstrzeLocationMeta(currentLoc);
+          if (!destMeta || ((fromMeta?.danger ?? 1) <= 1 && destMeta.danger <= 1)) {
+            preRolledEncounters.set(destId, null);
+            return null;
+          }
+          if (!preRolledEncounters.has(destId)) {
+            const rolled = rollOriginTravelEncounter(
+              this.state,
+              this.data,
+              this.rng,
+              currentLoc,
+              destId
+            );
+            preRolledEncounters.set(destId, rolled);
+          }
+          const ev = preRolledEncounters.get(destId);
+          return ev ? describeTravelEncounterPreview(ev) : null;
+        }
       }
-    });
+    );
   }
 
-  public startTravelTo(destId: string): void {
+  public startTravelTo(destId: string, preRolledEncounter?: OriginTravelEventDef | null): void {
     const currentLoc = this.engine.activeCustomSceneId ?? this.state.world.location;
     if (destId === currentLoc) return;
     const dest = getOstrzeLocationMeta(destId);
     if (!dest) return;
 
     advanceMinutes(this.state, dest.travelMinutes, this.data);
-    const encounter = rollOriginTravelEncounter(
-      this.state,
-      this.data,
-      this.rng,
-      currentLoc,
-      destId
-    );
+    const encounter =
+      preRolledEncounter !== undefined
+        ? preRolledEncounter
+        : rollOriginTravelEncounter(this.state, this.data, this.rng, currentLoc, destId);
 
     if (!encounter) {
       this.arriveAtLocation(destId);
@@ -1733,179 +1778,30 @@ export class Chapter1Director {
   }
 
   private handleTravelEvent(ev: OriginTravelEventDef, destId: string): void {
-    const scenes = ev.scenes ?? [];
-    if (scenes.length === 0) {
-      this.arriveAtLocation(destId);
-      return;
-    }
-
-    const runStep = (idx: number): void => {
-      if (idx >= scenes.length) {
-        this.arriveAtLocation(destId);
-        return;
-      }
-      const sc = scenes[idx];
-      if (sc.if && !evaluateCondition(sc.if, this.state, this.data)) {
-        runStep(idx + 1);
-        return;
-      }
-
-      if (sc.type === 'narration') {
-        if (!this.ui || !sc.text) {
-          runStep(idx + 1);
-          return;
-        }
-        const c = clockOf(this.state.time.minutes);
-        const clockText = `Dzień ${c.day}, ${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`;
-        this.ui.showNarrative({
-          title: sc.title ?? 'Wydarzenie na Trakcie',
-          subtitle: `${getOstrzeLocationMeta(destId)?.name ?? 'Podróż'} · ${clockText}`,
-          artId: (sc as { art?: string }).art ?? 'trakt',
-          text: sc.text,
-          buttonLabel: 'Dalej',
-          onContinue: () => runStep(idx + 1)
-        });
-        return;
-      }
-
-      if (sc.type === 'item') {
-        for (const itemId of sc.items ?? []) {
-          const existing = this.state.inventory.items.find((i) => i.id === itemId);
-          if (existing) existing.qty += 1;
-          else this.state.inventory.items.push({ id: itemId, qty: 1 });
-        }
-        if ((sc.items?.length ?? 0) > 0) {
-          this.ui?.showToast(`Otrzymano: ${sc.items!.join(', ')}`, 'success');
-        }
-        runStep(idx + 1);
-        return;
-      }
-
-      if (sc.type === 'shop' && sc.shop) {
-        if (!this.ui) {
-          runStep(idx + 1);
-          return;
-        }
-        this.ui.showShop(sc.shop, () => runStep(idx + 1));
-        return;
-      }
-
-      if (sc.type === 'dialogue' && sc.dialogue) {
-        const dlgFile = this.data.prologueDialogues[sc.dialogue];
-        if (!dlgFile || !this.ui) {
-          runStep(idx + 1);
-          return;
-        }
-        const session = startOstrzeDialogue(sc.dialogue, this.state, this.data);
-        this.ui.showDialogue(session, {
-          onClosed: () => {
-            this.syncHeroTo25D();
-            runStep(idx + 1);
-          }
-        });
-        return;
-      }
-
-      if (sc.type === 'combat') {
-        const afterVictory = scenes.find((s, i) => i > idx && s.type === 'narration' && s.id !== sc.onFlee);
-        const afterFlee = sc.onFlee ? scenes.find((s) => s.id === sc.onFlee) : undefined;
-        this.startTravelCombatEncounter(sc, destId, afterVictory?.text, afterFlee?.text);
-        return;
-      }
-
-      runStep(idx + 1);
-    };
-
-    runStep(0);
+    runRoadTravelEncounter(ev, destId, {
+      engine: this.engine,
+      state: this.state,
+      data: this.data,
+      ui: this.ui ?? undefined,
+      onSyncHero: () => this.syncHeroTo25D(),
+      onArrive: (targetId) => this.arriveAtLocation(targetId),
+      onStartCombat: (launch) => this.startTravelCombatEncounter(launch)
+    });
   }
 
-  private startTravelCombatEncounter(
-    sc: OriginTravelSceneDef,
-    destId: string,
-    afterVictoryText?: string,
-    afterFleeText?: string
-  ): void {
-    const roadScene = { ...createTraktZasadzkaScene(), id: 'trakt_podroz' };
-    this.engine.registerCustomScene(roadScene);
-    this.engine.loadCustomScene('trakt_podroz');
-    this.engine.npcs.length = 0;
-
-    const specs = sc.enemies ?? [{ id: 'wilk', count: 2 }];
-    const spawned: ActorEntity[] = [];
-    let idx = 0;
-    for (const spec of specs) {
-      const enemyDef = findOriginEnemy(spec.id, this.data);
-      const count = Math.max(1, spec.count ?? 1);
-      for (let c = 0; c < count; c++) {
-        const x = 10 + (idx % 3) * 2;
-        const y = 8 + Math.floor(idx / 3) * 2;
-        const z = this.engine.map.tiles[y]?.[x]?.z ?? 0;
-        const actorId = `travel_enemy_${idx}`;
-        const recipe = generateRandomCharacterRecipe(900 + idx * 17, actorId);
-        recipe.name = enemyDef?.name ?? spec.id;
-        recipe.title = 'Zasadzka na trakcie';
-        const isNonHuman =
-          spec.id === 'wilk' ||
-          spec.id === 'dzik' ||
-          spec.id === 'zmija_lesna' ||
-          spec.id === 'blednik' ||
-          spec.id === 'skrzat_zlosnik' ||
-          spec.id === 'utopiec' ||
-          spec.id === 'upior_zwiadowca' ||
-          spec.id === 'upior_nocy';
-        recipe.id = actorId;
-        recipe.equipment = {
-          head: isNonHuman ? null : 'helm_shadow_hood',
-          torso: 'torso_przeszywanica',
-          cloak: null,
-          legs: 'legs_leather_boots',
-          mainHand: isNonHuman ? null : 'weapon_iron_longsword',
-          offHand: null
-        };
-        const hp = enemyDef?.hp ?? 18;
-        spawned.push({
-          id: actorId,
-          recipe,
-          tileX: x,
-          tileY: y,
-          x: x + 0.5,
-          y: y + 0.5,
-          z,
-          direction: 4,
-          path: [],
-          isMoving: false,
-          animFrame: 0,
-          animTimer: 0,
-          dialogueId: undefined,
-          combat: {
-            hp,
-            maxHp: hp,
-            ap: 7,
-            maxAp: 7,
-            proficiencies: createDefaultProficiencies(),
-            isHostile: true,
-            isAlive: true,
-            xpReward: enemyDef?.xp ?? 20,
-            lootTable: [],
-            difficulty: 'normal',
-            aggroRadius: 14,
-            dazedHeadTurns: 0,
-            crippledLegsTurns: 0,
-            defending: false
-          }
-        });
-        idx++;
-      }
-    }
-
-    this.engine.npcs.push(...spawned);
+  private startTravelCombatEncounter(launch: RoadEncounterCombatLaunch): void {
+    const { encounterId, scene: sc, destId, afterVictoryText, afterFleeText, onContinueSteps } =
+      launch;
+    const spawned = launchRoadEncounterCombatArena(this.engine, this.data, encounterId, sc);
     ostrzeAudio.setAmbience('forest');
     this.syncHeroTo25D();
     this.activeCombatStage = 'travel_encounter';
-    this.pendingTravel = { destId, afterVictoryText, afterFleeText };
+    this.pendingTravel = { destId, afterVictoryText, afterFleeText, onContinueSteps };
     this.ui?.setHubPanel(null);
     this.engine.addLog(`⚔️ ${sc.title ?? 'Zasadzka na trakcie'}!`, 'combat');
-    this.engine.startCombatWithEnemy(spawned[0].id);
+    if (spawned[0]) {
+      this.engine.startCombatWithEnemy(spawned[0].id);
+    }
     this.onUiRefresh?.();
   }
 

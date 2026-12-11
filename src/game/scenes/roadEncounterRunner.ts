@@ -1,0 +1,241 @@
+import { generateRandomCharacterRecipe } from '@ulf/assets/characterBakery';
+import { createDefaultProficiencies } from '@ulf/rpg/combatSystem';
+import type { ActorEntity } from '@ulf/rpg/gameLoop';
+import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
+import { findOriginEnemy } from '../data/originData';
+import type {
+  OriginGameData,
+  OriginTravelEventDef,
+  OriginTravelSceneDef,
+  OstrzeGameState
+} from '../data/originTypes';
+import { createRoadEncounterArenaScene } from '../maps/randomEncounterMaps';
+import { evaluateCondition } from '../rules/conditions';
+import { startOstrzeDialogue } from '../rules/dialogueEngine';
+import { clockOf } from '../rules/time';
+import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
+
+export interface RoadEncounterCombatLaunch {
+  encounterId: string;
+  scene: OriginTravelSceneDef;
+  destId: string;
+  afterVictoryText?: string;
+  afterFleeText?: string;
+  onContinueSteps?: () => void;
+}
+
+export interface RoadEncounterRunnerDeps {
+  engine: OstrzeEngineState;
+  state: OstrzeGameState;
+  data: OriginGameData;
+  ui?: OstrzeModalUi;
+  onSyncHero: () => void;
+  onArrive: (destId: string) => void;
+  onStartCombat: (launch: RoadEncounterCombatLaunch) => void;
+}
+
+const NON_HUMAN_ROAD_ENEMIES = new Set([
+  'wilk',
+  'dzik',
+  'zmija_lesna',
+  'blednik',
+  'skrzat_zlosnik',
+  'utopiec',
+  'upior_zwiadowca',
+  'upior_nocy',
+  'pies'
+]);
+
+/**
+ * Spawns a spacious 30×26 – 32×26 2.5D road encounter arena (wolf pack clearing,
+ * rocky viper nest, or merchant caravan ambush highway) with well-spaced 3D AA enemies.
+ */
+export function launchRoadEncounterCombatArena(
+  engine: OstrzeEngineState,
+  data: OriginGameData,
+  encounterId: string,
+  sc: OriginTravelSceneDef
+): ActorEntity[] {
+  const specs = sc.enemies ?? [{ id: 'wilk', count: 2 }];
+  const enemyIds = specs.map((s) => s.id);
+  const roadScene = createRoadEncounterArenaScene(encounterId, enemyIds);
+  engine.registerCustomScene(roadScene);
+  engine.loadCustomScene(roadScene.id);
+  engine.npcs.length = 0;
+
+  const spawned: ActorEntity[] = [];
+  let idx = 0;
+  for (const spec of specs) {
+    const enemyDef = findOriginEnemy(spec.id, data);
+    const count = Math.max(1, spec.count ?? 1);
+    for (let c = 0; c < count; c++) {
+      const x = 16 + (idx % 3) * 3;
+      const y = 9 + Math.floor(idx / 3) * 4 + (idx % 2);
+      const z = engine.map.tiles[y]?.[x]?.z ?? 0;
+      const actorId = `travel_enemy_${spec.id}_${idx}`;
+      const recipe = generateRandomCharacterRecipe(900 + idx * 17, actorId);
+      recipe.name = enemyDef?.name ?? spec.id;
+      recipe.title = 'Zasadzka na trakcie';
+      const isNonHuman = NON_HUMAN_ROAD_ENEMIES.has(spec.id);
+      recipe.id = actorId;
+      recipe.equipment = {
+        head: isNonHuman ? null : 'helm_shadow_hood',
+        torso: 'torso_przeszywanica',
+        cloak: null,
+        legs: 'legs_leather_boots',
+        mainHand: isNonHuman ? null : 'weapon_iron_longsword',
+        offHand: null
+      };
+      const hp = enemyDef?.hp ?? 18;
+      spawned.push({
+        id: actorId,
+        recipe,
+        tileX: x,
+        tileY: y,
+        x: x + 0.5,
+        y: y + 0.5,
+        z,
+        direction: 4,
+        path: [],
+        isMoving: false,
+        animFrame: 0,
+        animTimer: 0,
+        dialogueId: undefined,
+        combat: {
+          hp,
+          maxHp: hp,
+          ap: 7,
+          maxAp: 7,
+          proficiencies: createDefaultProficiencies(),
+          isHostile: true,
+          isAlive: true,
+          xpReward: enemyDef?.xp ?? 20,
+          lootTable: [],
+          difficulty: 'normal',
+          aggroRadius: 18,
+          dazedHeadTurns: 0,
+          crippledLegsTurns: 0,
+          defending: false
+        }
+      });
+      idx += 1;
+    }
+  }
+
+  for (const enemy of spawned) {
+    engine.npcs.push(enemy);
+  }
+  return spawned;
+}
+
+/**
+ * Executes a multi-step travel encounter (`dialogue`, `combat`, `shop`, `narration`)
+ * and continues seamlessly to the destination once all steps resolve.
+ */
+export function runRoadTravelEncounter(
+  ev: OriginTravelEventDef,
+  destId: string,
+  deps: RoadEncounterRunnerDeps
+): void {
+  const { state, data, ui, onSyncHero, onArrive, onStartCombat } = deps;
+  const scenes = ev.scenes ?? [];
+  if (scenes.length === 0) {
+    onArrive(destId);
+    return;
+  }
+
+  const runStep = (idx: number): void => {
+    if (idx >= scenes.length) {
+      onArrive(destId);
+      return;
+    }
+    const sc = scenes[idx];
+    if (sc.if && !evaluateCondition(sc.if, state, data)) {
+      runStep(idx + 1);
+      return;
+    }
+
+    if (sc.type === 'narration') {
+      if (!ui || !sc.text) {
+        runStep(idx + 1);
+        return;
+      }
+      const c = clockOf(state.time.minutes);
+      const clockText = `Dzień ${c.day}, ${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`;
+      ui.showNarrative({
+        title: sc.title ?? 'Zdarzenie na Trakcie',
+        subtitle: clockText,
+        artId: (sc as { art?: string }).art,
+        text: sc.text,
+        buttonLabel: 'Dalej',
+        onContinue: () => runStep(idx + 1)
+      });
+      return;
+    }
+
+    if (sc.type === 'item') {
+      for (const itemId of sc.items ?? []) {
+        const existing = state.inventory.items.find((i) => i.id === itemId);
+        if (existing) existing.qty += 1;
+        else state.inventory.items.push({ id: itemId, qty: 1 });
+      }
+      if ((sc.items?.length ?? 0) > 0) {
+        ui?.showToast(`Otrzymano: ${sc.items!.join(', ')}`, 'success');
+      }
+      runStep(idx + 1);
+      return;
+    }
+
+    if (sc.type === 'shop' && sc.shop) {
+      if (!ui) {
+        runStep(idx + 1);
+        return;
+      }
+      ui.showShop(sc.shop, () => {
+        onSyncHero();
+        runStep(idx + 1);
+      });
+      return;
+    }
+
+    if (sc.type === 'dialogue' && sc.dialogue) {
+      const dlgFile = data.prologueDialogues[sc.dialogue];
+      if (!dlgFile || !ui) {
+        runStep(idx + 1);
+        return;
+      }
+      const session = startOstrzeDialogue(sc.dialogue, state, data);
+      ui.showDialogue(session, {
+        onClosed: () => {
+          onSyncHero();
+          runStep(idx + 1);
+        }
+      });
+      return;
+    }
+
+    if (sc.type === 'combat') {
+      const remainingSteps = scenes.slice(idx + 1);
+      const hasRichFollowUp = remainingSteps.some(
+        (s) => s.type === 'dialogue' || s.type === 'shop'
+      );
+      const afterVictory = scenes.find(
+        (s, i) => i > idx && s.type === 'narration' && s.id !== sc.onFlee
+      );
+      const afterFlee = sc.onFlee ? scenes.find((s) => s.id === sc.onFlee) : undefined;
+      onStartCombat({
+        encounterId: ev.id,
+        scene: sc,
+        destId,
+        afterVictoryText: hasRichFollowUp ? undefined : afterVictory?.text,
+        afterFleeText: afterFlee?.text,
+        onContinueSteps: hasRichFollowUp ? () => runStep(idx + 1) : undefined
+      });
+      return;
+    }
+
+    runStep(idx + 1);
+  };
+
+  runStep(0);
+}

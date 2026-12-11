@@ -79,6 +79,7 @@ import {
   renderPointOfNoReturnView,
   type PointOfNoReturnOptions
 } from './views/PointOfNoReturnView';
+import type { WorldMapEncounterPreview } from './views/WorldMapView';
 import type { AuthSession } from '../auth/authService';
 
 const LAZY_VIEW_IN_FLIGHT = new Map<string, Promise<unknown>>();
@@ -195,6 +196,7 @@ export class OstrzeModalUi {
     onClosed?: () => void;
     readOnly?: boolean;
     currentLocationId?: string;
+    onPreviewTravelEncounter?: (destId: string) => WorldMapEncounterPreview | null;
   } | null = null;
   private hubPanel: HubPanelData | null = null;
   private hubCollapsed = false;
@@ -652,14 +654,19 @@ export class OstrzeModalUi {
     destinations: TravelDestinationEntry[],
     onSelect: (id: string) => void,
     onClosed?: () => void,
-    options?: { readOnly?: boolean; currentLocationId?: string }
+    options?: {
+      readOnly?: boolean;
+      currentLocationId?: string;
+      onPreviewTravelEncounter?: (destId: string) => WorldMapEncounterPreview | null;
+    }
   ): void {
     this.activeTravel = {
       destinations,
       onSelect,
       onClosed,
       readOnly: options?.readOnly,
-      currentLocationId: options?.currentLocationId
+      currentLocationId: options?.currentLocationId,
+      onPreviewTravelEncounter: options?.onPreviewTravelEncounter
     };
     this.render();
   }
@@ -1873,6 +1880,7 @@ export class OstrzeModalUi {
       destinations: modal.destinations,
       currentLocationId: currentLoc,
       readOnly: modal.readOnly,
+      onPreviewTravelEncounter: modal.onPreviewTravelEncounter,
       onSelectDestination: (destId) => {
         ostrzeAudio.playUiClick();
         this.activeTravel = null;

@@ -19,6 +19,12 @@ import { mountModalCard } from '../mountModalCard';
 import type { TravelDestinationEntry } from '../OstrzeModalUi';
 import { getPhenomenonVisualMeta } from '../phenomenonOverlay';
 
+export interface WorldMapEncounterPreview {
+  title: string;
+  icon: string;
+  kind: 'combat' | 'merchant' | 'event';
+}
+
 export interface WorldMapViewParams {
   root: HTMLElement;
   state: OstrzeGameState;
@@ -28,8 +34,41 @@ export interface WorldMapViewParams {
   readOnly?: boolean;
   initialRegion?: WorldMapRegionId;
   initialSelectedNodeId?: string;
+  /** Optional peek callback to display an encounter stop mid-way along the animated map route. */
+  onPreviewTravelEncounter?: (destId: string) => WorldMapEncounterPreview | null;
   onSelectDestination: (destId: string) => void;
   onClose: () => void;
+}
+
+export interface WorldMapTravelCurve {
+  from: { x: number; y: number };
+  control: { x: number; y: number };
+  to: { x: number; y: number };
+  pathD: string;
+  sample: (t: number) => { x: number; y: number };
+}
+
+/**
+ * Computes a smooth quadratic Bezier route between two map nodes for the SVG travel animation.
+ */
+export function computeWorldMapTravelCurve(
+  from: { x: number; y: number },
+  to: { x: number; y: number }
+): WorldMapTravelCurve {
+  const control = {
+    x: (from.x + to.x) / 2,
+    y: (from.y + to.y) / 2 - 14
+  };
+  const pathD = `M ${from.x} ${from.y} Q ${control.x} ${control.y} ${to.x} ${to.y}`;
+  const sample = (rawT: number): { x: number; y: number } => {
+    const t = Math.max(0, Math.min(1, rawT));
+    const u = 1 - t;
+    return {
+      x: u * u * from.x + 2 * u * t * control.x + t * t * to.x,
+      y: u * u * from.y + 2 * u * t * control.y + t * t * to.y
+    };
+  };
+  return { from, control, to, pathD, sample };
 }
 
 export interface TravelForecast {
@@ -116,6 +155,7 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
     destinations,
     currentLocationId,
     readOnly = false,
+    onPreviewTravelEncounter,
     onSelectDestination,
     onClose
   } = params;
@@ -155,6 +195,21 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
     (WORLD_MAP_NODES.some((n) => n.id === normalizedCurrent)
       ? normalizedCurrent
       : WORLD_MAP_NODES.find((n) => n.region === activeRegion)?.id ?? 'wilczy_brod');
+  let travelAnimationInFlight = false;
+  let travelRafId: number | null = null;
+  let travelEncounterTimer: number | null = null;
+
+  const cancelTravelAnimation = (): void => {
+    if (travelRafId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(travelRafId);
+      travelRafId = null;
+    }
+    if (travelEncounterTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(travelEncounterTimer);
+      travelEncounterTimer = null;
+    }
+    travelAnimationInFlight = false;
+  };
 
   const draw = (): void => {
     const regionMeta = WORLD_MAP_REGIONS[activeRegion];
@@ -384,6 +439,7 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
                 <path d="${regionMeta.riverPath}" class="ostrze-map-river" />
                 ${mountainsSvg}
                 ${roadsSvg}
+                <g class="ostrze-map-travel-layer" data-worldmap-travel-layer="true"></g>
                 ${pinsSvg}
                 <g class="ostrze-map-compass" transform="translate(56, 56)">
                   <circle r="20" fill="rgba(18,14,10,0.6)" stroke="#8c6a37" stroke-width="1.2" />
@@ -424,11 +480,136 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
             <button type="button" class="ostrze-hub-btn" id="ostrze-travel-close">Zamknij <kbd class="ostrze-kbd">ESC</kbd> / <kbd class="ostrze-kbd">M</kbd></button>
           </div>
       `,
-      { dataset: { worldmapModal: 'true' }, onOverlayBackdropClick: onClose }
+      {
+        dataset: { worldmapModal: 'true' },
+        onOverlayBackdropClick: () => {
+          cancelTravelAnimation();
+          onClose();
+        }
+      }
     );
+
+    const startAnimatedTravel = (destId: string): void => {
+      if (travelAnimationInFlight) return;
+      const targetNodeId = resolveExpeditionNodeId(destId);
+      const fromNode = nodeById.get(normalizedCurrent);
+      const toNode = nodeById.get(targetNodeId);
+      const travelLayer = root.querySelector<SVGGElement>('[data-worldmap-travel-layer]');
+
+      if (
+        !fromNode ||
+        !toNode ||
+        fromNode.id === toNode.id ||
+        !travelLayer ||
+        typeof requestAnimationFrame !== 'function' ||
+        typeof document === 'undefined'
+      ) {
+        onSelectDestination(destId);
+        return;
+      }
+
+      travelAnimationInFlight = true;
+      const encounterPreview = onPreviewTravelEncounter?.(destId) ?? null;
+      const curve = computeWorldMapTravelCurve(fromNode, toNode);
+      const stopT = encounterPreview ? 0.56 : 1;
+      const durationMs = encounterPreview ? 720 : 880;
+      const destMeta = getOstrzeLocationMeta(targetNodeId);
+      const destLabel = destMeta?.name ?? targetNodeId;
+
+      const svgNs = 'http://www.w3.org/2000/svg';
+      const trailPath = document.createElementNS(svgNs, 'path');
+      trailPath.setAttribute('d', curve.pathD);
+      trailPath.setAttribute('fill', 'none');
+      trailPath.setAttribute('stroke', '#f2c97d');
+      trailPath.setAttribute('stroke-width', '3.5');
+      trailPath.setAttribute('stroke-linecap', 'round');
+      trailPath.setAttribute('stroke-dasharray', '7 5');
+      trailPath.setAttribute('data-worldmap-travel-trail', 'true');
+      travelLayer.innerHTML = '';
+      travelLayer.appendChild(trailPath);
+
+      const pawnGroup = document.createElementNS(svgNs, 'g');
+      pawnGroup.setAttribute('data-worldmap-traveler', 'true');
+      pawnGroup.setAttribute('transform', `translate(${fromNode.x}, ${fromNode.y})`);
+      pawnGroup.innerHTML = `
+        <circle r="13" fill="rgba(242,201,125,0.22)" stroke="#f2c97d" stroke-width="1.8" />
+        <circle r="8.5" fill="#231a11" stroke="#f2c97d" stroke-width="1.4" />
+        <text y="3.8" text-anchor="middle" font-size="10">🥾</text>
+      `;
+      travelLayer.appendChild(pawnGroup);
+
+      const detailActions = root.querySelector<HTMLElement>('.ostrze-worldmap-actions');
+      if (detailActions) {
+        detailActions.innerHTML = `
+          <div class="ostrze-worldmap-marching" data-worldmap-marching="true" style="display:flex;flex-direction:column;gap:8px;width:100%;">
+            <div style="font-weight:700;color:#f3cf8a;font-size:0.92rem;" data-worldmap-march-label="true">
+              🥾 W drodze do: ${escapeHtml(destLabel)}…
+            </div>
+            <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
+              <div data-worldmap-march-bar="true" style="height:100%;width:4%;background:linear-gradient(90deg,#c88b3a,#f2c97d);transition:width 60ms linear;"></div>
+            </div>
+            <button type="button" class="ostrze-btn" data-worldmap-march-skip="true" style="align-self:flex-end;padding:4px 10px;font-size:0.82rem;">
+              Pomiń animację ⏭️
+            </button>
+          </div>
+        `;
+        detailActions
+          .querySelector<HTMLButtonElement>('[data-worldmap-march-skip]')
+          ?.addEventListener('click', () => {
+            cancelTravelAnimation();
+            onSelectDestination(destId);
+          });
+      }
+
+      const startTs = performance.now();
+      const finish = (): void => {
+        cancelTravelAnimation();
+        onSelectDestination(destId);
+      };
+
+      const step = (now: number): void => {
+        if (!travelAnimationInFlight) return;
+        const rawProgress = Math.min(1, (now - startTs) / durationMs);
+        const eased = 1 - Math.pow(1 - rawProgress, 2);
+        const t = eased * stopT;
+        const pos = curve.sample(t);
+        pawnGroup.setAttribute('transform', `translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`);
+
+        const bar = root.querySelector<HTMLElement>('[data-worldmap-march-bar]');
+        if (bar) {
+          bar.style.width = `${Math.round(Math.max(4, t * 100))}%`;
+        }
+
+        if (rawProgress < 1) {
+          travelRafId = requestAnimationFrame(step);
+          return;
+        }
+
+        travelRafId = null;
+        if (encounterPreview) {
+          const isCombat = encounterPreview.kind === 'combat';
+          pawnGroup.innerHTML = `
+            <circle r="17" fill="${isCombat ? 'rgba(214,69,65,0.28)' : 'rgba(242,201,125,0.32)'}" stroke="${isCombat ? '#f06a65' : '#f2c97d'}" stroke-width="2" />
+            <circle r="10" fill="#231a11" stroke="${isCombat ? '#f06a65' : '#f2c97d'}" stroke-width="1.6" />
+            <text y="4" text-anchor="middle" font-size="11">${encounterPreview.icon}</text>
+          `;
+          const lbl = root.querySelector<HTMLElement>('[data-worldmap-march-label]');
+          if (lbl) {
+            lbl.style.color = isCombat ? '#ff9d94' : '#f3cf8a';
+            lbl.textContent = `${encounterPreview.icon} ${encounterPreview.title}!`;
+          }
+          travelEncounterTimer = window.setTimeout(finish, 620);
+        } else {
+          finish();
+        }
+      };
+
+      travelRafId = requestAnimationFrame(step);
+    };
 
     root.querySelectorAll<HTMLButtonElement>('[data-map-region]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (travelAnimationInFlight) return;
         const reg = btn.dataset.mapRegion as WorldMapRegionId | undefined;
         if (reg && reg !== activeRegion) {
           activeRegion = reg;
@@ -439,6 +620,7 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
 
     root.querySelectorAll<SVGGElement>('[data-map-node]').forEach((pin) => {
       const selectPin = (): void => {
+        if (travelAnimationInFlight) return;
         const nodeId = pin.dataset.mapNode;
         if (nodeId && nodeId !== selectedNodeId) {
           selectedNodeId = nodeId;
@@ -458,12 +640,13 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
       btn.addEventListener('click', () => {
         const destId = btn.dataset.travelDest;
         if (destId) {
-          onSelectDestination(destId);
+          startAnimatedTravel(destId);
         }
       });
     });
 
     root.querySelector<HTMLButtonElement>('#ostrze-travel-close')?.addEventListener('click', () => {
+      cancelTravelAnimation();
       onClose();
     });
   };

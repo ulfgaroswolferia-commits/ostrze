@@ -110,15 +110,18 @@ describe('Tactical Combat (Weapon Maneuvers, Oil Barrels, Cover) & Road Encounte
     expect(engine.findNearbyOilBarrel()).toBeNull();
   });
 
-  it('wires all 10 one-time road encounters and their dialogues cleanly into ORIGIN_DATA', () => {
-    expect(ROAD_ENCOUNTER_TRAVEL_EVENTS.length).toBe(10);
+  it('wires all 10 one-time road encounters plus 4 repeatable 2.5D combat/merchant encounters into ORIGIN_DATA', () => {
+    expect(ROAD_ENCOUNTER_TRAVEL_EVENTS.length).toBe(14);
+    const oneTimeEvents = ROAD_ENCOUNTER_TRAVEL_EVENTS.filter((ev) => ev.once);
+    expect(oneTimeEvents.length).toBe(10);
     for (const ev of ROAD_ENCOUNTER_TRAVEL_EVENTS) {
-      expect(ev.once).toBe(true);
       expect(ORIGIN_DATA.travelEvents.some((t) => t.id === ev.id)).toBe(true);
       for (const sc of ev.scenes ?? []) {
-        expect(sc.dialogue).toBeDefined();
-        expect(ROAD_ENCOUNTER_DIALOGUES[sc.dialogue!]).toBeDefined();
-        expect(ORIGIN_DATA.prologueDialogues[sc.dialogue!]).toBeDefined();
+        if (sc.type === 'dialogue') {
+          expect(sc.dialogue).toBeDefined();
+          expect(ROAD_ENCOUNTER_DIALOGUES[sc.dialogue!]).toBeDefined();
+          expect(ORIGIN_DATA.prologueDialogues[sc.dialogue!]).toBeDefined();
+        }
       }
     }
   });

@@ -530,6 +530,53 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
         options: [{ text: 'Kontynuuj podróż.' }]
       }
     }
+  },
+
+  road_karawana_nagroda: {
+    id: 'road_karawana_nagroda',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Ocalony Kupiec (Karawana)',
+        text: 'Kupiec wyczołguje się spod wozu, wciąż drżąc, lecz z wyraźną ulgą na twarzy. „Niech ci bogowie wynagrodzą, zbrojny! Gdyby nie ty, nie zostałoby po mnie nawet koło. Przyjmij 35 groszy i ten pakunek z zapasów — a jeśli chcesz, zajrzyj na mój wóz przed dalszą drogą!”',
+        actions: [
+          { giveMoney: 35 },
+          { giveXp: 55 },
+          { giveItem: { id: 'bandaz', qty: 2 } },
+          { addVar: { wola: 1 } }
+        ],
+        options: [
+          { id: 'accept', text: 'Przyjmij wdzięczność i obejrzyj jego towary.' },
+          { id: 'leave', text: '„Ruszaj bezpiecznie, kupcze.”' }
+        ]
+      }
+    }
+  },
+
+  road_kupiec_wedrowny: {
+    id: 'road_kupiec_wedrowny',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Wędrowny Kramarz na Trakcie',
+        text: 'Na poboczu gościńca stoi niski wóz obwieszony kociołkami, ziołami i rzemieniami. Kramarz unosi czapkę. „Dobra pora na handel, wędrowcze! Mam świeże opatrunki, olej i skupię każde trofeum z lasu po uczciwej cenie.”',
+        options: [
+          { id: 'trade', text: 'Pokaż, co masz na wozie.' },
+          {
+            id: 'rumor',
+            text: 'Wypytaj o plotki z okolicznych traktów.',
+            goto: 'rumor'
+          },
+          { id: 'leave', text: 'Nie tym razem, bywaj zdrów.' }
+        ]
+      },
+      rumor: {
+        speaker: 'Wędrowny Kramarz na Trakcie',
+        text: '„Gadają, że w dziczy coraz więcej wilków i żmij, a zbójcy czają się na pojedyncze wozy. Kto nosi porządny kompletny rynsztunek i parę opatrunków w pasie, ten wraca z traktu z pełną sakiewką.”',
+        actions: [{ giveXp: 15 }],
+        options: [{ text: 'Podziękuj za wieści i zajrzyj do kramu.' }]
+      }
+    }
   }
 };
 
@@ -603,5 +650,77 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     weight: 14,
     once: true,
     scenes: [{ id: 'sc_road_kurhan_straznika', type: 'dialogue', dialogue: 'road_kurhan_straznika' }]
+  },
+  {
+    id: 'ev_road_wataha_wilkow',
+    kind: 'attack',
+    weight: 18,
+    scenes: [
+      {
+        id: 'sc_road_wataha_combat',
+        type: 'combat',
+        enemies: [{ id: 'wilk', count: 3 }]
+      },
+      {
+        id: 'sc_road_wataha_win',
+        type: 'narration',
+        if: { flag: 'walka_wygrana' },
+        text: 'Wataha rozprasza się w gąszczu. Z pola walki zbierasz cenne skóry i ruszasz dalej w drogę.'
+      }
+    ]
+  },
+  {
+    id: 'ev_road_gniazdo_zmij',
+    kind: 'attack',
+    weight: 16,
+    scenes: [
+      {
+        id: 'sc_road_zmije_combat',
+        type: 'combat',
+        enemies: [{ id: 'zmija_lesna', count: 3 }]
+      },
+      {
+        id: 'sc_road_zmije_win',
+        type: 'narration',
+        if: { flag: 'walka_wygrana' },
+        text: 'Żmijowisko cichnie. Między głazami znajdujesz kępę leczniczych ziół i ruszasz dalej.'
+      }
+    ]
+  },
+  {
+    id: 'ev_road_bandyci_karawana',
+    kind: 'attack',
+    weight: 18,
+    scenes: [
+      {
+        id: 'sc_road_karawana_combat',
+        type: 'combat',
+        enemies: [
+          { id: 'bandyta', count: 2 },
+          { id: 'rabus_lucznik', count: 1 }
+        ]
+      },
+      {
+        id: 'sc_road_karawana_reward',
+        type: 'dialogue',
+        if: { flag: 'walka_wygrana' },
+        dialogue: 'road_karawana_nagroda'
+      },
+      {
+        id: 'sc_road_karawana_shop',
+        type: 'shop',
+        if: { flag: 'walka_wygrana' },
+        shop: 'kram_ostromira'
+      }
+    ]
+  },
+  {
+    id: 'ev_road_kupiec_wedrowny',
+    kind: 'encounter',
+    weight: 18,
+    scenes: [
+      { id: 'sc_road_kupiec_dlg', type: 'dialogue', dialogue: 'road_kupiec_wedrowny' },
+      { id: 'sc_road_kupiec_shop', type: 'shop', shop: 'kram_ostromira' }
+    ]
   }
 ];

@@ -319,3 +319,41 @@ export function rollOriginTravelEncounter(
 
   return picked;
 }
+
+export interface TravelEncounterPreviewMeta {
+  title: string;
+  icon: string;
+  kind: 'combat' | 'merchant' | 'event';
+}
+
+/**
+ * Maps a rolled road travel event to a compact animated-map stop banner.
+ */
+export function describeTravelEncounterPreview(
+  ev: OriginTravelEventDef
+): TravelEncounterPreviewMeta {
+  const idLower = ev.id.toLowerCase();
+  if (ev.kind === 'attack') {
+    if (idLower.includes('karawan') || idLower.includes('bandyc')) {
+      return { title: 'Napad na karawanę na trakcie', icon: '⚔️', kind: 'combat' };
+    }
+    if (idLower.includes('zmij')) {
+      return { title: 'Gniazdo żmij przy trakcie', icon: '🐍', kind: 'combat' };
+    }
+    if (idLower.includes('wilk') || idLower.includes('watah')) {
+      return { title: 'Zasadzka watahy wilków', icon: '🐺', kind: 'combat' };
+    }
+    return { title: 'Zasadzka na trakcie', icon: '⚔️', kind: 'combat' };
+  }
+  if (
+    idLower.includes('kupiec') ||
+    idLower.includes('kram') ||
+    ev.scenes?.some((s) => s.type === 'shop')
+  ) {
+    return { title: 'Wędrowny kupiec na trakcie', icon: '💰', kind: 'merchant' };
+  }
+  if (ev.kind === 'weather') {
+    return { title: 'Nagła zmiana pogody', icon: '🌩️', kind: 'event' };
+  }
+  return { title: 'Spotkanie na trakcie', icon: '❗', kind: 'event' };
+}
