@@ -1,7 +1,7 @@
 import type { OriginGameData, OstrzeGameState } from './originTypes';
 import { getOstrzeLocationMeta } from '../rules/travel';
 
-export type WorldMapRegionId = 'pogorze' | 'glusz';
+export type WorldMapRegionId = 'pogorze' | 'glusz' | 'gwiazdy';
 
 export type WorldMapNodeKind = 'hub' | 'village' | 'wilds' | 'ruins' | 'pass';
 
@@ -65,6 +65,22 @@ export const WORLD_MAP_REGIONS: Record<WorldMapRegionId, WorldMapRegionMeta> = {
       { x: 520, y: 88, scale: 1.3 },
       { x: 572, y: 168, scale: 1.05 }
     ]
+  },
+  gwiazdy: {
+    id: 'gwiazdy',
+    label: '🔭 Gwiazdy',
+    subtitle: 'Akt III — Obserwatorium na Szklanym Wzgórzu, Pole Szkła, Krater i Ruiny Stacji',
+    riverPath: 'M 70 365 C 155 330, 235 280, 320 265 C 415 248, 505 290, 595 240',
+    forestZones: [
+      { cx: 145, cy: 135, rx: 74, ry: 40 },
+      { cx: 435, cy: 318, rx: 86, ry: 42 }
+    ],
+    mountainPeaks: [
+      { x: 225, y: 82, scale: 1.2 },
+      { x: 325, y: 68, scale: 1.35 },
+      { x: 465, y: 84, scale: 1.25 },
+      { x: 556, y: 120, scale: 1.15 }
+    ]
   }
 };
 
@@ -92,7 +108,20 @@ export const WORLD_MAP_NODES: readonly WorldMapNode[] = [
   { id: 'stara_kopalnia', region: 'glusz', x: 486, y: 104, icon: '💎', kind: 'ruins' },
   { id: 'spalona_osada', region: 'glusz', x: 374, y: 318, icon: '🔥', kind: 'ruins' },
   { id: 'bagna_szarej_wody', region: 'glusz', x: 492, y: 268, icon: '🌿', kind: 'wilds' },
-  { id: 'wzgorze_wartownicze', region: 'glusz', x: 558, y: 184, icon: '🚩', kind: 'pass' }
+  { id: 'wzgorze_wartownicze', region: 'glusz', x: 558, y: 184, icon: '🚩', kind: 'pass' },
+
+  // Gwiazdy (11 locations: 9 canonical Act III + 2 optional side-quest mini-locations)
+  { id: 'obserwatorium', region: 'gwiazdy', x: 165, y: 210, icon: '🔭', kind: 'hub' },
+  { id: 'pole_szkla', region: 'gwiazdy', x: 275, y: 145, icon: '✨', kind: 'wilds' },
+  { id: 'krater_gwiazdy', region: 'gwiazdy', x: 395, y: 112, icon: '☄️', kind: 'ruins' },
+  { id: 'menhiry', region: 'gwiazdy', x: 245, y: 295, icon: '🪨', kind: 'village' },
+  { id: 'wrak_maszyny', region: 'gwiazdy', x: 365, y: 248, icon: '⚙️', kind: 'ruins' },
+  { id: 'zapadlisko_ciszy', region: 'gwiazdy', x: 342, y: 348, icon: '🌫️', kind: 'wilds' },
+  { id: 'ostatnia_strazica', region: 'gwiazdy', x: 122, y: 108, icon: '🏰', kind: 'village' },
+  { id: 'rozbita_lodz', region: 'gwiazdy', x: 472, y: 204, icon: '🛸', kind: 'ruins' },
+  { id: 'ruiny_stacji', region: 'gwiazdy', x: 558, y: 142, icon: '🏛️', kind: 'pass' },
+  { id: 'szczelina_odlamkow', region: 'gwiazdy', x: 315, y: 202, icon: '💎', kind: 'wilds' },
+  { id: 'krypta_astrolabium', region: 'gwiazdy', x: 148, y: 325, icon: '🧭', kind: 'ruins' }
 ];
 
 export const WORLD_MAP_ROADS: readonly WorldMapRoad[] = [
@@ -122,7 +151,20 @@ export const WORLD_MAP_ROADS: readonly WorldMapRoad[] = [
   { region: 'glusz', from: 'spalona_osada', to: 'bagna_szarej_wody', dashed: true },
   { region: 'glusz', from: 'gluszec', to: 'bagna_szarej_wody' },
   { region: 'glusz', from: 'bagna_szarej_wody', to: 'wzgorze_wartownicze' },
-  { region: 'glusz', from: 'stara_kopalnia', to: 'wzgorze_wartownicze', dashed: true }
+  { region: 'glusz', from: 'stara_kopalnia', to: 'wzgorze_wartownicze', dashed: true },
+
+  // Gwiazdy
+  { region: 'gwiazdy', from: 'obserwatorium', to: 'pole_szkla' },
+  { region: 'gwiazdy', from: 'pole_szkla', to: 'krater_gwiazdy' },
+  { region: 'gwiazdy', from: 'obserwatorium', to: 'menhiry' },
+  { region: 'gwiazdy', from: 'menhiry', to: 'wrak_maszyny' },
+  { region: 'gwiazdy', from: 'menhiry', to: 'zapadlisko_ciszy', dashed: true },
+  { region: 'gwiazdy', from: 'obserwatorium', to: 'ostatnia_strazica' },
+  { region: 'gwiazdy', from: 'wrak_maszyny', to: 'rozbita_lodz' },
+  { region: 'gwiazdy', from: 'krater_gwiazdy', to: 'ruiny_stacji' },
+  { region: 'gwiazdy', from: 'rozbita_lodz', to: 'ruiny_stacji', dashed: true },
+  { region: 'gwiazdy', from: 'pole_szkla', to: 'szczelina_odlamkow', dashed: true },
+  { region: 'gwiazdy', from: 'obserwatorium', to: 'krypta_astrolabium', dashed: true }
 ];
 
 export function resolveExpeditionNodeId(destId: string): string {
@@ -140,7 +182,8 @@ export const WORLD_MAP_REGION_IDS: readonly WorldMapRegionId[] = Object.keys(
 const CHAPTER_DEFAULT_REGION: Record<string, WorldMapRegionId> = {
   prologue: 'pogorze',
   chapter1: 'pogorze',
-  chapter2: 'glusz'
+  chapter2: 'glusz',
+  chapter3: 'gwiazdy'
 };
 
 export function getRegionForLocation(locationId: string | null | undefined): WorldMapRegionId {
@@ -169,7 +212,11 @@ const QUEST_HINT_KEYWORDS: ReadonlyArray<{ nodeId: string; keywords: string[] }>
   { nodeId: 'wzgorze_wartownicze', keywords: ['wzgorze_wartownicze', 'wzgórze', 'obław'] },
   { nodeId: 'spalona_osada', keywords: ['spalona_osada', 'spalon', 'zgliszcz'] },
   { nodeId: 'stara_kopalnia', keywords: ['stara_kopalnia', 'kopalni', 'gwiezdn'] },
-  { nodeId: 'gluszec', keywords: ['gluszec', 'głuszec', 'sołtys', 'bogdan', 'kogut'] }
+  { nodeId: 'gluszec', keywords: ['gluszec', 'głuszec', 'sołtys', 'bogdan', 'kogut'] },
+  { nodeId: 'obserwatorium', keywords: ['obserwatorium', 'hieronim', 'brygid'] },
+  { nodeId: 'szczelina_odlamkow', keywords: ['szczelina_odlamkow', 'szczelin', 'odłamk'] },
+  { nodeId: 'krypta_astrolabium', keywords: ['krypta_astrolabium', 'astrolabium', 'krypt'] },
+  { nodeId: 'ruiny_stacji', keywords: ['ruiny_stacji', 'pełnomocnik', 'stacj'] }
 ];
 
 /**

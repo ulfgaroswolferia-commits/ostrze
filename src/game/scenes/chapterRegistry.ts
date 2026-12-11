@@ -88,7 +88,7 @@ export const CHAPTER_MANIFEST: readonly ChapterDescriptor[] = [
     devLabel: 'Akt III — Obserwatorium (Gwiazdy)',
     defaultSceneId: 'obserwatorium',
     urlQueryValue: '3',
-    implemented: false,
+    implemented: true,
     pointOfNoReturn: {
       title: 'Wymarsz na Front',
       destinationLabel: 'Akt IVa — Front (Obóz na Wroniej Górze)',
@@ -221,7 +221,9 @@ export function resolveChapterFromQuery(queryValue: string | null): ChapterId {
 export const CHAPTER_CHUNK_LOADERS: Partial<Record<ChapterId, () => Promise<unknown>>> = {
   chapter1: () => import('./Chapter1Director'),
   chapter2: () =>
-    Promise.all([import('./Chapter2Director'), import('../data/chapter2Data')])
+    Promise.all([import('./Chapter2Director'), import('../data/chapter2Data')]),
+  chapter3: () =>
+    Promise.all([import('./Chapter3Director'), import('../data/chapter3Data')])
 };
 
 /**

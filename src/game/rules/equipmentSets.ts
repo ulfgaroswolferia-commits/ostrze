@@ -124,6 +124,32 @@ export const EQUIPMENT_SETS: readonly EquipmentSetDef[] = [
         modifiers: { ap: 1, initiative: 2, critChance: 8 }
       }
     ]
+  },
+  {
+    id: 'gwiezdny_obserwator',
+    name: 'Rynsztunek Gwiezdnego Obserwatora',
+    flavor: 'Artefakty ze Szklanego Wzgórza i Krypty Astrolabium — rezonują z gwiezdnym metalem.',
+    memberBaseIds: [
+      'plaszcz_obserwatora',
+      'rekawice_szklane',
+      'helm_astrolabium',
+      'ostrze_gwiazd_bogdana',
+      'ostrze_gwiazd_surowe',
+      'para_gwiazd_bogdana',
+      'para_gwiazd_surowa'
+    ],
+    tiers: [
+      {
+        piecesRequired: 2,
+        summary: '+12% Kryt, +2 Pancerz, +10 Wiedza tajemna',
+        modifiers: { critChance: 12, armor: 2, wiedza_tajemna: 10 }
+      },
+      {
+        piecesRequired: 3,
+        summary: '+1 PA, +15 Obrona, +3 Obrażenia, +20% odp. Strach',
+        modifiers: { ap: 1, defense: 15, damage: 3, resist_strach: 20 }
+      }
+    ]
   }
 ];
 

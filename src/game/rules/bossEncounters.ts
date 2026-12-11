@@ -5,7 +5,8 @@ export type BossArchetypeId =
   | 'herszt_zbojcow'
   | 'pradawny_topielec'
   | 'dowodca_oblawy'
-  | 'zmora_kopalni';
+  | 'zmora_kopalni'
+  | 'pelnomocnik_rdzenia';
 
 export interface BossTelegraphMeta {
   kind: BossTelegraphKind;
@@ -137,6 +138,17 @@ export const BOSS_PROFILES: Readonly<Record<BossArchetypeId, BossProfile>> = {
     phase2Telegraph: 'astral_rift',
     phase1CooldownRounds: 3,
     phase2CooldownRounds: 2
+  },
+  pelnomocnik_rdzenia: {
+    id: 'pelnomocnik_rdzenia',
+    title: 'Pełnomocnik Rdzenia',
+    phase2Name: 'PRZECIĄŻENIE RDZENIA STACJI',
+    phase2Bark: 'Szkło wokół stacji wpada w wysoki rezonans — Pełnomocnik otwiera szczelinę energii!',
+    phase2Summary: 'Impuls rezonansu (+25% obr.) · Widmowe Rozdarcie co 2 rundy',
+    primaryTelegraph: 'astral_rift',
+    phase2Telegraph: 'terror_howl',
+    phase1CooldownRounds: 3,
+    phase2CooldownRounds: 2
   }
 };
 
@@ -149,6 +161,9 @@ export function resolveBossArchetypeId(
   originId?: string | null
 ): BossArchetypeId | null {
   const low = `${actorId} ${actorName} ${originId ?? ''}`.toLowerCase();
+  if (low.includes('pelnomocnik') || low.includes('pełnomocnik')) {
+    return 'pelnomocnik_rdzenia';
+  }
   if (low.includes('zmora') || low.includes('upior_nocy') || low.includes('upiór nocy')) {
     return 'zmora_kopalni';
   }

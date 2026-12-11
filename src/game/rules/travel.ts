@@ -209,6 +209,106 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     danger: 4,
     ambience: 'creepy_forest',
     travelMinutes: 150
+  },
+  // Akt III — Gwiazdy (9 lokacji kanonicznych + 2 poboczne mini-lokacje setowe)
+  {
+    id: 'obserwatorium',
+    chapter: 'chapter3',
+    name: 'Obserwatorium na Szklanym Wzgórzu',
+    subtitle: 'Siedziba Hieronima, kuźnia Brygidy i tablica zleceń',
+    danger: 1,
+    ambience: 'dawn',
+    travelMinutes: 60
+  },
+  {
+    id: 'pole_szkla',
+    chapter: 'chapter3',
+    name: 'Pole Szkła',
+    subtitle: 'Szklista pustka i strefy rezonansu odłamków',
+    danger: 3,
+    ambience: 'dawn',
+    travelMinutes: 80
+  },
+  {
+    id: 'krater_gwiazdy',
+    chapter: 'chapter3',
+    name: 'Krater Spadłej Gwiazdy',
+    subtitle: 'Miejsce uderzenia i żyła gwiezdnego metalu',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 140
+  },
+  {
+    id: 'menhiry',
+    chapter: 'chapter3',
+    name: 'Krąg Menhirów',
+    subtitle: 'Kamienie na wzgórzu i szałas pustelnika',
+    danger: 2,
+    ambience: 'forest',
+    travelMinutes: 100
+  },
+  {
+    id: 'wrak_maszyny',
+    chapter: 'chapter3',
+    name: 'Wrak Maszyny',
+    subtitle: 'Obca konstrukcja i panel sterowniczy',
+    danger: 3,
+    ambience: 'creepy_forest',
+    travelMinutes: 110
+  },
+  {
+    id: 'zapadlisko_ciszy',
+    chapter: 'chapter3',
+    name: 'Zapadlisko Ciszy',
+    subtitle: 'Mglista kotlina, w której milkną ptaki',
+    danger: 3,
+    ambience: 'creepy_forest',
+    travelMinutes: 120
+  },
+  {
+    id: 'ostatnia_strazica',
+    chapter: 'chapter3',
+    name: 'Ostatnia Strażnica',
+    subtitle: 'Wieża na górskiej grani i Stary Żołnierz',
+    danger: 2,
+    ambience: 'dawn',
+    travelMinutes: 130
+  },
+  {
+    id: 'rozbita_lodz',
+    chapter: 'chapter3',
+    name: 'Rozbita łódź z nieba',
+    subtitle: 'Rdzawy kadłub pod Szklanymi Wzgórzami',
+    danger: 3,
+    ambience: 'creepy_forest',
+    travelMinutes: 135
+  },
+  {
+    id: 'ruiny_stacji',
+    chapter: 'chapter3',
+    name: 'Ruiny stacji',
+    subtitle: 'Zimna wieża Rdzenia i Pełnomocnik Rdzenia',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 160
+  },
+  {
+    id: 'szczelina_odlamkow',
+    chapter: 'chapter3',
+    name: 'Szczelina Odłamków',
+    subtitle: 'Zlecenie poboczne — gniazdo szkła i element setu Obserwatora',
+    danger: 3,
+    ambience: 'creepy_forest',
+    travelMinutes: 90
+  },
+  {
+    id: 'krypta_astrolabium',
+    chapter: 'chapter3',
+    name: 'Krypta Astrolabium',
+    subtitle: 'Zlecenie poboczne — dawna komora Bractwa Gwiazd i relikty setu',
+    danger: 4,
+    ambience: 'creepy_forest',
+    travelMinutes: 105
   }
 ];
 

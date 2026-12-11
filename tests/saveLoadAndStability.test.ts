@@ -5,6 +5,7 @@ import { createCharacter, createEmptyOstrzeState } from '../src/game/rules/chara
 import { createRng } from '../src/game/rules/dice';
 import { Chapter1Director } from '../src/game/scenes/Chapter1Director';
 import { Chapter2Director } from '../src/game/scenes/Chapter2Director';
+import { Chapter3Director } from '../src/game/scenes/Chapter3Director';
 import { PrologueDirector } from '../src/game/scenes/PrologueDirector';
 import { OSTRZE_LOCATIONS } from '../src/game/rules/travel';
 import {
@@ -129,7 +130,12 @@ describe('Save/Load E2E, Portable Keys & Restore Stability', () => {
       'chapter5',
       'chapter6'
     ]);
-    expect(CHAPTER_DEV_SCENES.map((s) => s.id)).toEqual(['prologue', 'chapter1', 'chapter2']);
+    expect(CHAPTER_DEV_SCENES.map((s) => s.id)).toEqual([
+      'prologue',
+      'chapter1',
+      'chapter2',
+      'chapter3'
+    ]);
     expect(isValidChapterId('prologue')).toBe(true);
     expect(isValidChapterId('chapter1')).toBe(true);
     expect(isValidChapterId('chapter2')).toBe(true);
@@ -189,6 +195,7 @@ describe('Save/Load E2E, Portable Keys & Restore Stability', () => {
     const prologue = new PrologueDirector({ engine, seed: 2026 });
     const chapter1 = new Chapter1Director({ engine, state: prologue.state, rng: createRng(2026) });
     const chapter2 = new Chapter2Director({ engine, state: prologue.state, rng: createRng(2026) });
+    const chapter3 = new Chapter3Director({ engine, state: prologue.state, rng: createRng(2026) });
     const sourceState = createSampleState();
     sourceState.time.minutes = 17 * 60 + 25;
     sourceState.quests.wilcza_nora = 'active';
@@ -200,7 +207,7 @@ describe('Save/Load E2E, Portable Keys & Restore Stability', () => {
     const expectedFlags = JSON.stringify(sourceState.flags);
     const expectedQuests = JSON.stringify(sourceState.quests);
 
-    expect(OSTRZE_LOCATIONS.length).toBe(21);
+    expect(OSTRZE_LOCATIONS.length).toBe(32);
     for (const location of OSTRZE_LOCATIONS) {
       sourceState.world.location = location.id;
       const payload = importSaveKey(
@@ -219,6 +226,8 @@ describe('Save/Load E2E, Portable Keys & Restore Stability', () => {
         prologue.restoreFromSave(phaseByScene[location.id as keyof typeof phaseByScene], location.id);
       } else if (location.chapter === 'chapter2') {
         chapter2.restoreFromSave(location.id);
+      } else if (location.chapter === 'chapter3') {
+        chapter3.restoreFromSave(location.id);
       } else {
         chapter1.restoreFromSave(location.id);
       }

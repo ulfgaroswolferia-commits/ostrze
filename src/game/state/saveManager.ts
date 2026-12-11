@@ -19,7 +19,8 @@ export type ChapterId = (typeof VALID_CHAPTER_IDS)[number];
 export const CHAPTER_DEV_SCENES: ReadonlyArray<{ id: ChapterId; label: string }> = [
   { id: 'prologue', label: 'Prolog — Brzezina' },
   { id: 'chapter1', label: 'Akt I — Wilczy Bród' },
-  { id: 'chapter2', label: 'Akt II — Głuszec' }
+  { id: 'chapter2', label: 'Akt II — Głuszec' },
+  { id: 'chapter3', label: 'Akt III — Obserwatorium (Gwiazdy)' }
 ];
 
 export function isValidChapterId(value: unknown): value is ChapterId {

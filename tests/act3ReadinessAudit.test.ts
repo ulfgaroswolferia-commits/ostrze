@@ -44,7 +44,12 @@ function makeHeroState(handelBonus = 0) {
 
 describe('Akt III+ Readiness & Code Review Regression Fixes', () => {
   it('resolves chapters from CHAPTER_MANIFEST and query parameters without hardcoded branches', () => {
-    expect(getImplementedChapters().map((c) => c.id)).toEqual(['prologue', 'chapter1', 'chapter2']);
+    expect(getImplementedChapters().map((c) => c.id)).toEqual([
+      'prologue',
+      'chapter1',
+      'chapter2',
+      'chapter3'
+    ]);
     expect(CHAPTER_MANIFEST.map((c) => c.id)).toEqual([
       'prologue',
       'chapter1',
@@ -60,7 +65,7 @@ describe('Akt III+ Readiness & Code Review Regression Fixes', () => {
     expect(resolveChapterFromQuery('2')).toBe('chapter2');
     expect(resolveChapterFromQuery('chapter1')).toBe('chapter1');
     expect(resolveChapterFromQuery(null)).toBe('prologue');
-    expect(WORLD_MAP_REGION_IDS).toEqual(['pogorze', 'glusz']);
+    expect(WORLD_MAP_REGION_IDS).toEqual(['pogorze', 'glusz', 'gwiazdy']);
     expect(getRegionForLocation('gluszec')).toBe('glusz');
     expect(getRegionForLocation('wilczy_brod')).toBe('pogorze');
   });

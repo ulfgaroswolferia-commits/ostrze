@@ -26,6 +26,7 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
+import { getChapterDescriptor } from './chapterRegistry';
 import {
   launchRoadEncounterCombatArena,
   runRoadTravelEncounter,
@@ -92,6 +93,7 @@ export class Chapter2Director {
   public onAutoSave?: () => void;
   public onKeyRequested?: () => void;
   public onDefeatToPrologue?: () => void;
+  public onChapter2Completed?: () => void;
   public onExportHeroKey?: () => void;
   public onNewGame?: () => void;
   public hasSave?: () => boolean;
@@ -641,10 +643,40 @@ export class Chapter2Director {
       storyText,
       onStayFreeRoam: () => {
         this.engine.addLog('🏁 Akt II ukończony! Otwarto szlak na Szklane Wzgórza (Akt III).', 'important');
-        this.refreshHubPanel();
+        if (this.onChapter2Completed) {
+          this.requestEnterChapter3();
+        } else {
+          this.refreshHubPanel();
+        }
       },
       onExportHeroKey: this.onExportHeroKey,
       onNewGame: this.onNewGame
+    });
+  }
+
+  public requestEnterChapter3(): void {
+    const ponr = getChapterDescriptor('chapter2').pointOfNoReturn;
+    if (!this.ui || !ponr || !this.onChapter2Completed) {
+      this.onChapter2Completed?.();
+      return;
+    }
+    const activeQuestTitles = Object.entries(this.state.quests)
+      .filter(([, status]) => status === 'active')
+      .map(([questId]) => this.data.quests.find((q) => q.id === questId)?.name ?? questId);
+
+    this.ui.showPointOfNoReturn({
+      title: ponr.title,
+      destinationLabel: ponr.destinationLabel,
+      warningText: ponr.warningText,
+      confirmLabel: ponr.confirmLabel,
+      activeQuestTitles,
+      onConfirm: () => {
+        this.onAutoSave?.();
+        this.onChapter2Completed?.();
+      },
+      onCancel: () => {
+        this.refreshHubPanel();
+      }
     });
   }
 

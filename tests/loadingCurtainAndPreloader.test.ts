@@ -47,7 +47,8 @@ describe('Chapter Preloader & Loading Curtain', () => {
   it('resolves the next chapter sequentially from CHAPTER_MANIFEST', () => {
     expect(getNextChapterId('prologue')).toBe('chapter1');
     expect(getNextChapterId('chapter1')).toBe('chapter2');
-    expect(getNextChapterId('chapter2')).toBeNull();
+    expect(getNextChapterId('chapter2')).toBe('chapter3');
+    expect(getNextChapterId('chapter3')).toBeNull();
   });
 
   it('skips background prefetch on Save-Data and slow 2G links', () => {

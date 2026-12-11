@@ -587,6 +587,7 @@ async function bootstrapOstrze(): Promise<void> {
 
   type Chapter1DirectorType = import('./game/scenes/Chapter1Director').Chapter1Director;
   type Chapter2DirectorType = import('./game/scenes/Chapter2Director').Chapter2Director;
+  type Chapter3DirectorType = import('./game/scenes/Chapter3Director').Chapter3Director;
 
   const ensureChapter1 = async (): Promise<Chapter1DirectorType> => {
     const existing = directorCache.chapter1 as Chapter1DirectorType | undefined;
@@ -637,15 +638,54 @@ async function bootstrapOstrze(): Promise<void> {
       onUiRefresh: refreshUi
     });
     wireCommonDirectorCallbacks(ch2);
+    ch2.onChapter2Completed = () => {
+      void loadingCurtain.runWithTransition(
+        {
+          title: 'Akt III — Obserwatorium na Szklanym Wzgórzu',
+          subtitle: 'Droga ku Szklanym Wzgórzom…',
+          progress: 32,
+          mode: 'chapter'
+        },
+        async (updateProgress) => {
+          const ch3 = await ensureChapter3();
+          updateProgress(84, 'Przygotowanie Obserwatorium…');
+          activeChapter = 'chapter3';
+          ch3.enterObserwatorium(true);
+          performSave(true);
+          refreshUi();
+          if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter3');
+        }
+      );
+    };
     ch2.onExportHeroKey = () => openSaveKeyModal();
     ch2.onNewGame = () => startNewGame();
     directorCache.chapter2 = ch2;
     return ch2;
   };
 
+  const ensureChapter3 = async (): Promise<Chapter3DirectorType> => {
+    const existing = directorCache.chapter3 as Chapter3DirectorType | undefined;
+    if (existing) return existing;
+    const { Chapter3Director } = await import('./game/scenes/Chapter3Director');
+    const ch3 = new Chapter3Director({
+      engine,
+      state: prologue.state,
+      rng: prologue.rng,
+      ui: modalUi,
+      data: prologue.data,
+      onUiRefresh: refreshUi
+    });
+    wireCommonDirectorCallbacks(ch3);
+    ch3.onExportHeroKey = () => openSaveKeyModal();
+    ch3.onNewGame = () => startNewGame();
+    directorCache.chapter3 = ch3;
+    return ch3;
+  };
+
   const chapterFactories: Partial<Record<ChapterId, () => Promise<IChapterDirector>>> = {
     chapter1: ensureChapter1,
-    chapter2: ensureChapter2
+    chapter2: ensureChapter2,
+    chapter3: ensureChapter3
   };
 
   const ensureChapterDirector = async (chapterId: ChapterId): Promise<IChapterDirector> => {

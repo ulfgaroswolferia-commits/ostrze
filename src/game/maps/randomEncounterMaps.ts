@@ -125,7 +125,14 @@ export function createWolfPackArenaScene(sceneId = 'trakt_podroz_wilki'): Custom
       makeProp('re_wolf_rock_1', 'Głaz polodowcowy', 'rock_cliff', 14, 16, 0, { variant: 0 }),
       makeProp('re_wolf_rock_2', 'Głaz', 'rock_cliff', 18, 8, 0, { variant: 2 }),
       makeProp('re_wolf_bush_1', 'Krzak jagód', 'berry_bush', 9, 18, 0, { blocksMovement: false, variant: 1 }),
-      makeProp('re_wolf_bush_2', 'Krzak jagód', 'berry_bush', 22, 10, 0, { blocksMovement: false, variant: 0 })
+      makeProp('re_wolf_bush_2', 'Krzak jagód', 'berry_bush', 22, 10, 0, { blocksMovement: false, variant: 0 }),
+      makeProp('re_wolf_camp', 'Wygasłe ognisko myśliwych', 'campfire', 12, 11, 0, { blocksMovement: false }),
+      makeProp('re_wolf_tent', 'Porzucony namiot zwiadowcy', 'ranger_tent', 10, 6, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
+      makeProp('re_wolf_well', 'Stara studnia leśna', 'slavic_well', 22, 19, 0, { heightZ: 2 }),
+      makeProp('re_wolf_crow_1', 'Kruk na pniu', 'perched_crow', 11, 7, 0, { blocksMovement: false }),
+      makeProp('re_wolf_crow_2', 'Kruk na głazie', 'perched_crow', 18, 7, 0, { blocksMovement: false }),
+      makeProp('re_wolf_flowers', 'Polne zioła', 'wildflower_patch', 15, 19, 0, { blocksMovement: false }),
+      makeProp('re_wolf_loot', 'Porzucona sakwa wędrowca', 'ground_loot', 12, 7, 0, { blocksMovement: false, interactive: true })
     ],
     lights: []
   };
@@ -195,7 +202,13 @@ export function createViperNestArenaScene(sceneId = 'trakt_podroz_zmije'): Custo
       makeProp('re_vip_rock_5', 'Głaz', 'rock_cliff', 11, 18, 0, { variant: 1 }),
       makeProp('re_vip_stump', 'Uschnięty pień', 'tree_stump', 21, 11, 0),
       makeProp('re_vip_bush', 'Dziki krzew', 'berry_bush', 15, 7, 0, { blocksMovement: false, variant: 1 }),
-      makeProp('re_vip_shrine', 'Przydrożna kapliczka', 'slavic_shrine', 6, 19, 0, { heightZ: 2 })
+      makeProp('re_vip_shrine', 'Przydrożna kapliczka', 'slavic_shrine', 6, 19, 0, { heightZ: 2 }),
+      makeProp('re_vip_dead_1', 'Uschnięte drzewo', 'dead_tree', 22, 19, 0, { heightZ: 3, blocksSight: true }),
+      makeProp('re_vip_dead_2', 'Uschnięte drzewo', 'dead_tree', 8, 6, 0, { heightZ: 3, variant: 1, blocksSight: true }),
+      makeProp('re_vip_pillar', 'Zawalony filar graniczny', 'pillar', 15, 19, 0, { heightZ: 2 }),
+      makeProp('re_vip_crow_1', 'Kruk na kapliczce', 'perched_crow', 7, 19, 0, { blocksMovement: false }),
+      makeProp('re_vip_crow_2', 'Kruk na skale', 'perched_crow', 13, 8, 0, { blocksMovement: false }),
+      makeProp('re_vip_chest', 'Stara skrzynia pod skałą', 'chest', 21, 18, 0, { interactive: true })
     ],
     lights: []
   };
@@ -273,7 +286,22 @@ export function createCaravanAmbushArenaScene(sceneId = 'trakt_podroz_karawana')
       makeProp('re_car_tree_2', 'Sosna', 'pine_tree', 25, 6, 0, { heightZ: 3, variant: 1, blocksSight: true }),
       makeProp('re_car_tree_3', 'Dąb', 'ancient_oak', 7, 20, 0, { heightZ: 3, variant: 2, blocksSight: true }),
       makeProp('re_car_tree_4', 'Sosna', 'pine_tree', 26, 20, 0, { heightZ: 3, blocksSight: true }),
-      makeProp('re_car_log', 'Zwalony pień', 'fallen_log', 21, 9, 0, { sizeY: 2, variant: 1 })
+      makeProp('re_car_log', 'Zwalony pień', 'fallen_log', 21, 9, 0, { sizeY: 2, variant: 1 }),
+      makeProp('re_car_cottage', 'Przydrożna chata dróżnika', 'slavic_cottage', 11, 5, 0, {
+        sizeX: 2,
+        sizeY: 1,
+        heightZ: 2,
+        variant: 2,
+        blocksSight: true
+      }),
+      makeProp('re_car_well', 'Studnia przy gościńcu', 'slavic_well', 15, 6, 0, { heightZ: 2 }),
+      makeProp('re_car_fence_1', 'Płot pleciony', 'wattle_fence', 10, 7, 0),
+      makeProp('re_car_fence_2', 'Płot pleciony', 'wattle_fence', 11, 7, 0),
+      makeProp('re_car_fence_3', 'Płot pleciony', 'wattle_fence', 12, 7, 0),
+      makeProp('re_car_camp', 'Ognisko podróżne', 'campfire', 10, 17, 0, { blocksMovement: false }),
+      makeProp('re_car_crow_1', 'Kruk na płocie', 'perched_crow', 12, 6, 0, { blocksMovement: false }),
+      makeProp('re_car_crow_2', 'Kruk przy wozie', 'perched_crow', 16, 10, 0, { blocksMovement: false }),
+      makeProp('re_car_flowers', 'Przydrożne kwiaty', 'wildflower_patch', 22, 18, 0, { blocksMovement: false })
     ],
     lights: []
   };
