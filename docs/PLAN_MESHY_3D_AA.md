@@ -221,8 +221,8 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 | 8.1 | `boss_pelnomocnik_rdzenia` | Pełnomocnik Rdzenia (Boss Aktu III — Ruiny Stacji, Tier S) | `portret_pelnomocnik.webp` | [x] `front.png` + `back.png` | [ ] *(tymcz. `istota_aa`)* |
 | 8.2 | `straz_szklanna_aa` | Strażnik Szklany (Pole Szkła, Szczelina Odłamków, Łódź) | — | [x] `front.png` + `back.png` | [ ] *(tymcz. `straznik_aa`)* |
 | 8.3 | `straznik_progu_aa` | Strażnik Progu (Wrak Maszyny, Krypta Astrolabium, Stacja) | — | [x] `front.png` + `back.png` | [ ] *(tymcz. `straznik_aa`)* |
-| 8.4 | `szeptacz_aa` | Szeptacz (Krater, Zapadlisko Ciszy, Szczelina Odłamków) | — | [~] `front.png` *(brakuje `back.png` — limit 429)* | [ ] *(tymcz. `bandyta_aa`)* |
-| 8.5 | `kustosz_kabli_aa` | Kustosz Kabli (Krater, Krypta Astrolabium, Stacja) | — | [~] `front.png` *(brakuje `back.png` — limit 429)* | [ ] *(tymcz. `bandyta_aa`)* |
+| 8.4 | `szeptacz_aa` | Szeptacz (Krater, Zapadlisko Ciszy, Szczelina Odłamków) | — | [x] `front.png` + `back.png` | [ ] *(tymcz. `bandyta_aa`)* |
+| 8.5 | `kustosz_kabli_aa` | Kustosz Kabli (Krater, Krypta Astrolabium, Stacja) | — | [x] `front.png` + `back.png` | [ ] *(tymcz. `bandyta_aa`)* |
 
 **Portrety olejne Aktu III (100% GOTOWE w `src/game/assets/portraits/`):**
 - `portret_hieronim.webp`, `portret_brygida.webp`, `portret_stary_zolnierz.webp`, `portret_pelnomocnik.webp`.
@@ -232,17 +232,17 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 ### PARTIA 9 — Akt IVa–IVc: Front, Stolica Ulfgród & Loch pod Pałacem
 *Szacowany koszt w Meshy: ~280 kredytów (5 frakcyjnych przeciwników Tier A + 2 bossowie Tier S). Do czasu resetu kredytów Meshy wszystkie role korzystają z dopasowanych 8-kierunkowych modeli 3D AA w `painterlyActors.ts`.*
 
-| # | `modelId` | Rola / Pokrywa | Referencja portretu (2D do wygenerowania po resecie Nano Banana) | Koncept 2D | Model 3D |
+| # | `modelId` | Rola / Pokrywa | Referencja portretu (100% GOTOWE) | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|
-| 9.1 | `boss_setnik_hauk` | Setnik Hauk (Boss Aktu IVa — Przedni obóz Jarnowian, Tier S) | `portret_setnik_hauk.webp` *(do wygenerowania)* | [ ] | [ ] *(tymcz. `straznik_aa`)* |
-| 9.2 | `boss_niespiacy_straznik` | Nieśpiący (Boss Aktu IVc — Loch pod Pałacem, Tier S) | `portret_niespiacy.webp` *(do wygenerowania)* | [ ] | [ ] *(tymcz. `istota_aa`)* |
+| 9.1 | `boss_setnik_hauk` | Setnik Hauk (Boss Aktu IVa — Przedni obóz Jarnowian, Tier S) | `portret_setnik_hauk.webp` *(gotowy)* | [ ] | [ ] *(tymcz. `straznik_aa`)* |
+| 9.2 | `boss_niespiacy_straznik` | Nieśpiący (Boss Aktu IVc — Loch pod Pałacem, Tier S) | `portret_niespiacy.webp` *(gotowy)* | [~] `front.png` *(brakuje `back.png`)* | [ ] *(tymcz. `istota_aa`)* |
 | 9.3 | `jarnowski_strzelec_aa` | Jarnowski Strzelec z rusznicą (Front & Jarnowo) | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
 | 9.4 | `cesarski_pikinier_aa` | Cesarski Pikinier & Kusznik (Front & Stolica) | — | [ ] | [ ] *(tymcz. `straznik_aa`)* |
 | 9.5 | `cesarski_weszyciel_aa` | Cesarski Węszyciel & Patrol Miejski (Ulfgród) | — | [ ] | [ ] *(tymcz. `straznik_aa`)* |
 | 9.6 | `upior_schodow_aa` | Upiór Schodów (Wodociągi, Klasztor, Loch) | — | [ ] | [ ] *(tymcz. `upior_aa`)* |
 | 9.7 | `rzezimieszek_port_aa` | Rzezimieszek z Portu, Szabrownik & Kieszonkowiec | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
 
-**Portrety olejne 2D Aktu IVa–IVc (do wygenerowania po resecie kwoty Nano Banana):**
+**Portrety olejne 2D Aktu IVa–IVc (100% GOTOWE w `src/game/assets/portraits/`):**
 - `portret_dobromila.webp` (Medyczka Dobromiła), `portret_setnik_hauk.webp`, `portret_hjalmar.webp`, `portret_smyk.webp`, `portret_cesarz.webp`, `portret_niespiacy.webp`.
 
 ---
@@ -250,15 +250,15 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 ### PARTIA 10 — Akt V–VI: Jarnowo & Wir na Łysej Skale (Finał Kampanii)
 *Szacowany koszt w Meshy: ~190 kredytów (3 przeciwników Tier A + 2 bossowie Tier S).*
 
-| # | `modelId` | Rola / Pokrywa | Referencja portretu (2D do wygenerowania po resecie Nano Banana) | Koncept 2D | Model 3D |
+| # | `modelId` | Rola / Pokrywa | Referencja portretu (100% GOTOWE) | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|
-| 10.1 | `boss_straznik_czarnego_szkla` | Strażnik Czarnego Szkła (Boss Aktu V — Dom z Czarnego Szkła, Tier S) | `portret_straznik_szkla.webp` *(do wygenerowania)* | [ ] | [ ] *(tymcz. `istota_aa`)* |
+| 10.1 | `boss_straznik_czarnego_szkla` | Strażnik Czarnego Szkła (Boss Aktu V — Dom z Czarnego Szkła, Tier S) | `portret_straznik_szkla.webp` *(gotowy)* | [ ] | [ ] *(tymcz. `istota_aa`)* |
 | 10.2 | `boss_istota_wir` | Istota Szklana (Boss Finałowy Aktu VI — Wir na Łysej Skale, Tier S) | `portret_istota.webp` *(gotowy)* | [ ] | [ ] *(tymcz. `istota_aa`)* |
 | 10.3 | `sluga_wiru_aa` | Sługa Wiru & Strażnik Wiru (Łysa Skała & Wir) | — | [ ] | [ ] *(tymcz. `upior_aa`)* |
 | 10.4 | `jarnowski_kowal_aa` | Jarnowski Kowal & Weteran Wyspiarzy | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
 | 10.5 | `szabrownik_wrakow_aa` | Szabrownik Wraków (Cmentarz Łodzi, Wraki Floty, Rafy) | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
 
-**Portrety olejne 2D Aktu V–VI (do wygenerowania po resecie kwoty Nano Banana):**
+**Portrety olejne 2D Aktu V–VI (100% GOTOWE w `src/game/assets/portraits/`):**
 - `portret_hetman.webp` (Hetman Skjeldomir), `portret_kowal_wyspy.webp` (Kowal Ragnar), `portret_kapitan_przystani.webp`, `portret_straznik_szkla.webp`.
 
 ---

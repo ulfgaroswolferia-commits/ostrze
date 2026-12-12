@@ -45,7 +45,21 @@ export const REQUIRED_PAINTERLY_PORTRAITS: readonly PainterlyPortraitSpec[] = [
   { id: 'portret_hieronim', label: 'Hieronim (Astrolog z Obserwatorium)', pattern: /hieronim/i },
   { id: 'portret_brygida', label: 'Brygida (Rzemieślniczka)', pattern: /brygid/i },
   { id: 'portret_stary_zolnierz', label: 'Stary Żołnierz (Ostatnia Strażnica)', pattern: /stary.*żołnierz|stary_zolnierz/i },
-  { id: 'portret_pelnomocnik', label: 'Pełnomocnik Rdzenia (Boss Aktu III)', pattern: /pełnomocnik|pelnomocnik/i }
+  { id: 'portret_pelnomocnik', label: 'Pełnomocnik Rdzenia (Boss Aktu III)', pattern: /pełnomocnik|pelnomocnik/i },
+
+  // Act IVa–IVc (Front, Stolica Ulfgród & Loch) cast
+  { id: 'portret_dobromila', label: 'Medyczka Dobromiła', pattern: /dobromi|medyczk/i },
+  { id: 'portret_setnik_hauk', label: 'Setnik Hauk', pattern: /hauk/i },
+  { id: 'portret_hjalmar', label: 'Hjalmar (Karczmarz w Ulfgrodzie)', pattern: /hjalmar/i },
+  { id: 'portret_smyk', label: 'Smyk (Uliczny Informator)', pattern: /smyk/i },
+  { id: 'portret_cesarz', label: 'Cesarz Ragnomir', pattern: /cesarz|ragnomir/i },
+  { id: 'portret_niespiacy', label: 'Nieśpiący (Strażnik Lochu)', pattern: /nieśpiąc|niespiac/i },
+
+  // Act V–VI (Jarnowo & Wir na Łysej Skale) cast
+  { id: 'portret_hetman', label: 'Hetman Skjeldomir', pattern: /hetman|skjeldomir/i },
+  { id: 'portret_kowal_wyspy', label: 'Kowal Ragnar (Jarnowo)', pattern: /ragnar|kowal.*wysp/i },
+  { id: 'portret_kapitan_przystani', label: 'Kapitan Wars (Przystań)', pattern: /kapitan.*wars|kapitan.*przystan/i },
+  { id: 'portret_straznik_szkla', label: 'Strażnik Czarnego Szkła', pattern: /strażnik.*szkł|straznik.*szkl/i }
 ];
 
 // Auto-discover any baked WebP portraits placed in src/game/assets/portraits/*.webp
@@ -73,9 +87,15 @@ export function clearRuntimePainterlyPortraits(): void {
   runtimePortraits.clear();
 }
 
+const PORTRAIT_ID_ALIASES: Readonly<Record<string, string>> = {
+  portret_medyczka: 'portret_dobromila',
+  portret_hauk: 'portret_setnik_hauk'
+};
+
 export function getPainterlyPortraitById(id: string | undefined): string | null {
   if (!id) return null;
-  return runtimePortraits.get(id) ?? BUNDLED_PORTRAITS_BY_ID[id] ?? null;
+  const canonicalId = PORTRAIT_ID_ALIASES[id] ?? id;
+  return runtimePortraits.get(canonicalId) ?? BUNDLED_PORTRAITS_BY_ID[canonicalId] ?? null;
 }
 
 export function listLoadedPainterlyPortraitIds(): string[] {
