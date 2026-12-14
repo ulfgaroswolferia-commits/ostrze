@@ -28,7 +28,7 @@ import { getStats } from './game/rules/stats';
 import { resolveQuickBeltSlots, useCombatBeltItem } from './game/rules/combatConsumables';
 import { rollStealthCheck } from './game/rules/stealth';
 import { waitUntilHour } from './game/rules/time';
-import { getWorldAtmosphere, syncWorldLighting } from './game/rules/worldCycle';
+import { getWorldAtmosphere, isUndergroundMapId, syncWorldLighting } from './game/rules/worldCycle';
 import { OSTRZE_LOCATIONS } from './game/rules/travel';
 import {
   getChapterDescriptor,
@@ -67,13 +67,13 @@ async function bootstrapOstrze(): Promise<void> {
     e.preventDefault();
   });
 
-  const unlockAudioOnce = (): void => {
+  const unlockAudioOnGesture = (): void => {
     ostrzeAudio.unlock();
-    window.removeEventListener('pointerdown', unlockAudioOnce);
-    window.removeEventListener('keydown', unlockAudioOnce);
+    CombatAudioEngine.getInstance().ensureContextRunning();
   };
-  window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
-  window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+  window.addEventListener('pointerdown', unlockAudioOnGesture, { passive: true });
+  window.addEventListener('touchstart', unlockAudioOnGesture, { passive: true });
+  window.addEventListener('keydown', unlockAudioOnGesture, { passive: true });
 
   const viewportContainer = document.getElementById('viewport-container');
   const hudRoot = document.getElementById('hud-root');
@@ -396,12 +396,17 @@ async function bootstrapOstrze(): Promise<void> {
   let devPhenomenonSelect: HTMLSelectElement | null = null;
   syncPhenomenonUi = () => {
     const atmosphere = getWorldAtmosphere(prologue.state, prologue.data);
+    const sceneKey = engine.activeCustomSceneId ?? engine.map?.id;
+    const outdoor = isOutdoorMap(engine.map) && !isUndergroundMapId(sceneKey);
+    const effectiveAtmosphere = outdoor
+      ? atmosphere
+      : { ...atmosphere, phenomenonId: null, phenomenonName: null, phenomenonSummary: null };
     sceneView.timeOfDay = atmosphere.timeOfDay;
     viewportContainer.dataset.tod = atmosphere.timeOfDay;
-    viewportContainer.dataset.outdoor = isOutdoorMap(engine.map) ? 'true' : 'false';
-    viewportContainer.dataset.phenomenonActive = atmosphere.phenomenonId ? 'true' : 'false';
-    phenomenonOverlay.sync(atmosphere);
-    ostrzeAudio.setPhenomenonAudio(atmosphere.phenomenonId);
+    viewportContainer.dataset.outdoor = outdoor ? 'true' : 'false';
+    viewportContainer.dataset.phenomenonActive = effectiveAtmosphere.phenomenonId ? 'true' : 'false';
+    phenomenonOverlay.sync(effectiveAtmosphere);
+    ostrzeAudio.setPhenomenonAudio(effectiveAtmosphere.phenomenonId);
     if (devPhenomenonSelect) {
       devPhenomenonSelect.value = atmosphere.phenomenonId ?? '';
     }
@@ -1181,9 +1186,14 @@ async function bootstrapOstrze(): Promise<void> {
     onToggleChronicle: () => hud.toggleChronicleExpanded()
   });
 
+  let lastStealthActiveState = Boolean(engine.isStealthActive);
   syncHelpFabAndTips = () => {
     const { pendingLvlPts, isPureShowcase } = floatingControls.sync();
 
+    if (engine.isStealthActive !== lastStealthActiveState) {
+      lastStealthActiveState = engine.isStealthActive;
+      ostrzeAudio.playStealthToggleSfx(engine.isStealthActive);
+    }
     if (engine.isStealthActive) {
       onboarding.completeTip('first_stealth_zone');
     }
@@ -1375,6 +1385,11 @@ async function bootstrapOstrze(): Promise<void> {
     () => {
       if (document.visibilityState === 'hidden') {
         tryBackgroundAutosave();
+        ostrzeAudio.suspendForBackground();
+        CombatAudioEngine.getInstance().suspend();
+      } else if (document.visibilityState === 'visible') {
+        ostrzeAudio.resumeFromBackground();
+        CombatAudioEngine.getInstance().resume();
       }
     },
     { signal: lifecycleAbort.signal }

@@ -88,10 +88,19 @@ test('Live combat HUD redesign, Timed Strike [2]/[R], Space capture, Momentum & 
   await page.waitForTimeout(160);
   await page.screenshot({ path: shotPath('audit-combat-timed-strike.png') });
 
-  // Wait for first 1:1 3D strike animation (~830ms) to settle, then test [R] Maneuver + immediate Space lock-in (must NOT end turn!)
-  await page.waitForTimeout(1050);
+  // Wait deterministically for Timed Strike sweep + 1:1 3D strike animation to settle,
+  // then test [R] Maneuver + immediate Space lock-in (must NOT end turn!)
+  await page.waitForFunction(
+    () => {
+      const dev = (window as any).__ostrzeDev;
+      const bar = document.querySelector('[data-timed-strike-bar="true"]');
+      return Boolean(dev?.engine) && !bar && !dev.engine.isCombatAnimationLocked();
+    },
+    { timeout: 6000 }
+  );
   await page.keyboard.press('r');
-  await page.waitForTimeout(220);
+  await page.waitForSelector('[data-timed-strike-bar="true"]', { timeout: 3000 });
+  await page.waitForTimeout(140);
   await page.keyboard.press('Space');
   await page.waitForTimeout(220);
 

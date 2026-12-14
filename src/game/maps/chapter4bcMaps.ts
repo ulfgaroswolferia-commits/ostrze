@@ -835,7 +835,10 @@ export function createLochPodPalacemScene(opts?: { bossDefeated?: boolean }): Cu
       makeProp('loch_chest', 'Skarbiec pod Pałacem', 'chest', 33, 17, 0, { interactive: true })
     ],
     lights: [
-      { id: 'loch_l1', x: 26, y: 17, z: 1.0, color: { r: 120, g: 190, b: 255 }, radius: 8, intensity: 0.9, flickerSpeed: 1.5, enabled: true }
+      { id: 'loch_l1', x: 26, y: 17, z: 1.0, color: { r: 120, g: 190, b: 255 }, radius: 9, intensity: 1.05, flickerSpeed: 1.5, enabled: true },
+      { id: 'loch_l2', x: 11, y: 17, z: 1.0, color: { r: 255, g: 168, b: 84 }, radius: 6, intensity: 0.85, flickerSpeed: 2.2, enabled: true },
+      { id: 'loch_l3', x: 19, y: 11, z: 1.0, color: { r: 255, g: 158, b: 78 }, radius: 5, intensity: 0.75, flickerSpeed: 2.0, enabled: true },
+      { id: 'loch_l4', x: 19, y: 23, z: 1.0, color: { r: 255, g: 158, b: 78 }, radius: 5, intensity: 0.75, flickerSpeed: 1.8, enabled: true }
     ]
   };
 
@@ -858,7 +861,7 @@ export function createLochPodPalacemScene(opts?: { bossDefeated?: boolean }): Cu
     spawnX: 8,
     spawnY: 17,
     actors,
-    ambientLightIntensity: 0.56,
+    ambientLightIntensity: 0.34,
     fogOfWarEnabled: true,
     introLog: '⛓️ Loch pod pałacem — chłód starego kamienia i ciężki krok Nieśpiącego strzegącego Komory Ciszy.'
   };

@@ -218,9 +218,11 @@ export function createWirLysaSkalaScene(opts?: { bossDefeated?: boolean }): Cust
     tiles,
     props,
     lights: [
-      { id: 'wir_l_core', x: 28, y: 18, z: 1.5, color: { r: 100, g: 215, b: 255 }, radius: 10, intensity: 1.25, flickerSpeed: 2.2, enabled: true },
-      { id: 'wir_l_c1', x: 21, y: 11, z: 1.0, color: { r: 165, g: 120, b: 255 }, radius: 6, intensity: 0.9, flickerSpeed: 1.4, enabled: true },
-      { id: 'wir_l_c2', x: 21, y: 25, z: 1.0, color: { r: 165, g: 120, b: 255 }, radius: 6, intensity: 0.9, flickerSpeed: 1.4, enabled: true }
+      { id: 'wir_l_core', x: 28, y: 18, z: 1.5, color: { r: 100, g: 215, b: 255 }, radius: 11, intensity: 1.35, flickerSpeed: 2.2, enabled: true },
+      { id: 'wir_l_c1', x: 21, y: 11, z: 1.0, color: { r: 165, g: 120, b: 255 }, radius: 6, intensity: 0.95, flickerSpeed: 1.4, enabled: true },
+      { id: 'wir_l_c2', x: 21, y: 25, z: 1.0, color: { r: 165, g: 120, b: 255 }, radius: 6, intensity: 0.95, flickerSpeed: 1.4, enabled: true },
+      { id: 'wir_l_c3', x: 29, y: 11, z: 1.0, color: { r: 110, g: 205, b: 255 }, radius: 6, intensity: 0.9, flickerSpeed: 1.7, enabled: true },
+      { id: 'wir_l_c4', x: 29, y: 25, z: 1.0, color: { r: 110, g: 205, b: 255 }, radius: 6, intensity: 0.9, flickerSpeed: 1.7, enabled: true }
     ]
   };
 
@@ -244,7 +246,7 @@ export function createWirLysaSkalaScene(opts?: { bossDefeated?: boolean }): Cust
     spawnX: 8,
     spawnY: 18,
     actors,
-    ambientLightIntensity: 0.58,
+    ambientLightIntensity: 0.38,
     fogOfWarEnabled: false,
     introLog: '🌀 Wir na Łysej Skale — powietrze tętni zimnym światłem, a pośrodku kamiennego kręgu czeka Istota zza Gwiazd.'
   };

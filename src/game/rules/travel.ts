@@ -207,7 +207,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Stara Kopalnia',
     subtitle: 'Zalana sztolnia i żyła gwiezdnego żelaza',
     danger: 4,
-    ambience: 'creepy_forest',
+    ambience: 'dungeon',
     travelMinutes: 150
   },
   // Akt III — Gwiazdy (9 lokacji kanonicznych + 2 poboczne mini-lokacje setowe)
@@ -235,7 +235,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Krater Spadłej Gwiazdy',
     subtitle: 'Miejsce uderzenia i żyła gwiezdnego metalu',
     danger: 4,
-    ambience: 'creepy_forest',
+    ambience: 'void_vortex',
     travelMinutes: 140
   },
   {
@@ -253,7 +253,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Wrak Maszyny',
     subtitle: 'Obca konstrukcja i panel sterowniczy',
     danger: 3,
-    ambience: 'creepy_forest',
+    ambience: 'void_vortex',
     travelMinutes: 110
   },
   {
@@ -262,7 +262,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Zapadlisko Ciszy',
     subtitle: 'Mglista kotlina, w której milkną ptaki',
     danger: 3,
-    ambience: 'creepy_forest',
+    ambience: 'dungeon',
     travelMinutes: 120
   },
   {
@@ -289,7 +289,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Ruiny stacji',
     subtitle: 'Zimna wieża Rdzenia i Pełnomocnik Rdzenia',
     danger: 4,
-    ambience: 'creepy_forest',
+    ambience: 'void_vortex',
     travelMinutes: 160
   },
   {
@@ -298,7 +298,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Szczelina Odłamków',
     subtitle: 'Zlecenie poboczne — gniazdo szkła i element setu Obserwatora',
     danger: 3,
-    ambience: 'creepy_forest',
+    ambience: 'void_vortex',
     travelMinutes: 90
   },
   {
@@ -307,7 +307,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Krypta Astrolabium',
     subtitle: 'Zlecenie poboczne — dawna komora Bractwa Gwiazd i relikty setu',
     danger: 4,
-    ambience: 'creepy_forest',
+    ambience: 'dungeon',
     travelMinutes: 105
   },
   // Akt IVa — Front (9 lokacji kanonicznych + 2 poboczne mini-lokacje setowe)
@@ -317,7 +317,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Obóz na Wroniej Górze',
     subtitle: 'Główny obóz frontowy, szpital polowy Dobromiły i kantyna',
     danger: 1,
-    ambience: 'dawn',
+    ambience: 'war_camp',
     travelMinutes: 60
   },
   {
@@ -335,7 +335,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Pole sprzed trzech dni',
     subtitle: 'Pobojowisko, szulerzy i stada kruków',
     danger: 3,
-    ambience: 'creepy_forest',
+    ambience: 'war_camp',
     travelMinutes: 95
   },
   {
@@ -362,7 +362,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Przedni obóz cesarski',
     subtitle: 'Wysunięta reduta cesarskich pikinierów i kuszników',
     danger: 3,
-    ambience: 'dawn',
+    ambience: 'war_camp',
     travelMinutes: 120
   },
   {
@@ -371,7 +371,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Przedni obóz Jarnowian',
     subtitle: 'Reduta strzelców i finałowe starcie z Setnikiem Haukiem',
     danger: 4,
-    ambience: 'dawn',
+    ambience: 'war_camp',
     travelMinutes: 130
   },
   {
@@ -398,7 +398,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Okopy Saperów',
     subtitle: 'Zlecenie poboczne — linia okopów, zapas prochu i element setu Frontu',
     danger: 3,
-    ambience: 'creepy_forest',
+    ambience: 'war_camp',
     travelMinutes: 95
   },
   {
@@ -489,7 +489,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Stare wodociągi',
     subtitle: 'Podziemne kanały pod Ulfgrodem',
     danger: 4,
-    ambience: 'creepy_forest',
+    ambience: 'dungeon',
     travelMinutes: 70
   },
   {
@@ -507,7 +507,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Piwnice Szklarzy',
     subtitle: 'Zlecenie poboczne — skład szkła i Rękawice Mistrza Szklarzy',
     danger: 3,
-    ambience: 'creepy_forest',
+    ambience: 'dungeon',
     travelMinutes: 55
   },
   {
@@ -516,7 +516,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Komora Śluz',
     subtitle: 'Zlecenie poboczne — skarbiec w wodociągach i Płaszcz',
     danger: 4,
-    ambience: 'creepy_forest',
+    ambience: 'dungeon',
     travelMinutes: 65
   },
   {
@@ -525,7 +525,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Loch pod pałacem',
     subtitle: 'Akt IVc — Nieśpiący i rozstrzygnięcie losu cesarza',
     danger: 4,
-    ambience: 'creepy_forest',
+    ambience: 'dungeon',
     travelMinutes: 30
   },
   // Akt V — Jarnowo (8 lokacji kanonicznych + 2 poboczne mini-lokacje)
@@ -535,7 +535,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Przystań Jarnowo',
     subtitle: 'Główny port wyspiarzy, kapitanat, Brygida i tablica zleceń',
     danger: 1,
-    ambience: 'town',
+    ambience: 'sea_coast',
     travelMinutes: 50
   },
   {
@@ -544,7 +544,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Stocznia',
     subtitle: 'Kadłuby okrętów i decyzja o arsenale prochu',
     danger: 2,
-    ambience: 'town',
+    ambience: 'sea_coast',
     travelMinutes: 55
   },
   {
@@ -562,7 +562,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Cmentarz Łodzi',
     subtitle: 'Spalone kadłuby i szabrownicy wraków',
     danger: 3,
-    ambience: 'creepy_forest',
+    ambience: 'sea_coast',
     travelMinutes: 75
   },
   {
@@ -571,7 +571,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Obóz hetmana',
     subtitle: 'Kwatera Hetmana Skjeldomira',
     danger: 3,
-    ambience: 'dawn',
+    ambience: 'war_camp',
     travelMinutes: 80
   },
   {
@@ -580,7 +580,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Dom z Czarnego Szkła',
     subtitle: 'Monolity wyspy i Strażnik Czarnego Szkła',
     danger: 4,
-    ambience: 'creepy_forest',
+    ambience: 'void_vortex',
     travelMinutes: 90
   },
   {
@@ -589,7 +589,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Wraki floty',
     subtitle: 'Zniszczone okręty na skałach wybrzeża',
     danger: 4,
-    ambience: 'creepy_forest',
+    ambience: 'sea_coast',
     travelMinutes: 95
   },
   {
@@ -598,7 +598,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Łysa Skała',
     subtitle: 'Grań przed Bramą Wiru — wejście do Aktu VI (Finał)',
     danger: 4,
-    ambience: 'creepy_forest',
+    ambience: 'void_vortex',
     travelMinutes: 100
   },
   {
@@ -607,7 +607,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Jaskinia Szypra',
     subtitle: 'Zlecenie poboczne — grota wraków i Buty Morskie z Jarnowa',
     danger: 3,
-    ambience: 'creepy_forest',
+    ambience: 'dungeon',
     travelMinutes: 65
   },
   {
@@ -616,7 +616,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Rafy Wraków',
     subtitle: 'Zlecenie poboczne — mielizna sług Wiru i Pas Kapitana Floty',
     danger: 4,
-    ambience: 'creepy_forest',
+    ambience: 'sea_coast',
     travelMinutes: 75
   },
   // Akt VI — Wir na Łysej Skale (Finał kampanii)
@@ -626,7 +626,7 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     name: 'Wir na Łysej Skale',
     subtitle: 'Akt VI — Finał kampanii: Istota zza Gwiazd, Dług i Wola',
     danger: 5,
-    ambience: 'creepy_forest',
+    ambience: 'void_vortex',
     travelMinutes: 0
   }
 ];

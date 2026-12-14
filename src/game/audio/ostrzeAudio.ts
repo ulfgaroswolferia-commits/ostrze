@@ -1,10 +1,22 @@
+import { CombatAudioEngine } from '@ulf/audio/combatAudio';
+
 /**
  * Audio facade for Ostrze 2.5D.
  * Provides procedural Web Audio UI/dialogue/quest chimes, beast/creature SFX,
  * looping location ambiences with subtle accents, and a parallel atmospheric phenomenon layer.
  * Respects `ulf_crpg_audio_muted`.
  */
-export type OstrzeAmbienceMood = 'none' | 'town' | 'dawn' | 'forest' | 'creepy_forest' | 'night_storm';
+export type OstrzeAmbienceMood =
+  | 'none'
+  | 'town'
+  | 'dawn'
+  | 'forest'
+  | 'creepy_forest'
+  | 'night_storm'
+  | 'dungeon'
+  | 'war_camp'
+  | 'sea_coast'
+  | 'void_vortex';
 export type OstrzeMusicTheme = 'none' | 'town' | 'forest' | 'creepy' | 'combat';
 export type FootstepSurfaceKind = 'grass' | 'dirt' | 'stone' | 'water';
 export type AudioVolumeChannel = 'music' | 'ambient' | 'sfx';
@@ -42,7 +54,18 @@ const ORIGIN_ENEMY_VOICE_MAP: Record<string, OstrzeCreatureSoundKind> = {
   blednik: 'blednik_chime',
   skrzat_zlosnik: 'skrzat_snicker',
   upior_nocy: 'wraith_moan',
-  upior_zwiadowca: 'wraith_moan'
+  upior_zwiadowca: 'wraith_moan',
+  // Akt III–VI przeciwnicy i bossowie
+  straz_szklanna: 'blednik_chime',
+  straznik_progu: 'wraith_moan',
+  szeptacz: 'ghost_breath',
+  kustosz_kabli: 'blednik_chime',
+  boss_pelnomocnik_rdzenia: 'wraith_moan',
+  upior_schodow: 'wraith_moan',
+  boss_niespiacy_straznik: 'ghost_breath',
+  sluga_wiru: 'ghost_breath',
+  boss_straznik_czarnego_szkla: 'blednik_chime',
+  boss_istota_wir: 'wraith_moan'
 };
 
 class OstrzeAudioManager {
@@ -111,7 +134,34 @@ class OstrzeAudioManager {
         this.phenomenonGain.gain.setTargetAtTime(this.basePhenomenonVolume * clamped, now, 0.08);
       }
     }
+    if (channel === 'sfx') {
+      CombatAudioEngine.getInstance().setSfxVolume(clamped);
+    }
     return clamped;
+  }
+
+  public suspendForBackground(): void {
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => undefined);
+    }
+  }
+
+  public resumeFromBackground(): void {
+    if (this.isMuted()) return;
+    if (this.ctx && (this.ctx.state as string) !== 'running') {
+      this.ctx.resume().catch(() => undefined);
+    }
+  }
+
+  public playStealthToggleSfx(entering: boolean): void {
+    if (this.isMuted()) return;
+    if (entering) {
+      this.playNoiseBurst(0.14, 'bandpass', 620, 1.8, 0.024, 0, 'sfx');
+      this.playTone(210, 0.12, 'sine', 0.016, 0.02, 138, 'sfx');
+    } else {
+      this.playNoiseBurst(0.1, 'bandpass', 880, 1.6, 0.02, 0, 'sfx');
+      this.playTone(165, 0.1, 'sine', 0.014, 0.01, 240, 'sfx');
+    }
   }
 
   private isMuted(): boolean {
@@ -132,7 +182,7 @@ class OstrzeAudioManager {
         if (!Ctx) return null;
         this.ctx = new Ctx();
       }
-      if (this.ctx.state === 'suspended') {
+      if ((this.ctx.state as string) !== 'running') {
         this.ctx.resume().catch(() => undefined);
       }
       return this.ctx;
@@ -542,24 +592,42 @@ class OstrzeAudioManager {
     filter.frequency.value =
       mood === 'night_storm'
         ? 460
-        : mood === 'creepy_forest'
-          ? 290
-          : mood === 'town'
-            ? 360
-            : 390;
+        : mood === 'dungeon'
+          ? 210
+          : mood === 'void_vortex'
+            ? 260
+            : mood === 'sea_coast'
+              ? 520
+              : mood === 'war_camp'
+                ? 410
+                : mood === 'creepy_forest'
+                  ? 290
+                  : mood === 'town'
+                    ? 360
+                    : 390;
 
     const gain = ctx.createGain();
     const volume =
       mood === 'night_storm'
         ? 0.088
-        : mood === 'town'
-          ? 0.048
-          : mood === 'creepy_forest'
-            ? 0.064
-            : 0.062;
+        : mood === 'sea_coast'
+          ? 0.072
+          : mood === 'void_vortex'
+            ? 0.068
+            : mood === 'war_camp'
+              ? 0.056
+              : mood === 'dungeon'
+                ? 0.044
+                : mood === 'town'
+                  ? 0.048
+                  : mood === 'creepy_forest'
+                    ? 0.064
+                    : 0.062;
+    this.baseAmbienceVolume = volume;
+    const targetVolume = Math.max(0.0001, volume * this.volumes.ambient);
     const now = ctx.currentTime;
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.75);
+    gain.gain.linearRampToValueAtTime(targetVolume, now + 0.75);
 
     src.connect(filter);
     filter.connect(gain);
@@ -569,9 +637,15 @@ class OstrzeAudioManager {
     this.ambienceSource = src;
     this.ambienceGain = gain;
 
-    // Rich organic world soundscape accents (replacing monotonous melodic music)
+    // Rich organic world soundscape accents (routed on the 'ambient' volume channel)
     const accentIntervalMs =
-      mood === 'town' ? 5400 : mood === 'night_storm' ? 6200 : 5800;
+      mood === 'town'
+        ? 5400
+        : mood === 'night_storm' || mood === 'sea_coast'
+          ? 6200
+          : mood === 'dungeon' || mood === 'void_vortex'
+            ? 6600
+            : 5800;
     this.ambienceAccentTimer = setInterval(() => {
       if (this.isMuted() || this.currentMood !== mood) return;
       const roll = Math.random();
@@ -579,49 +653,95 @@ class OstrzeAudioManager {
         if (roll < 0.55) {
           // Natural varied woodland birdsong trill
           const base = 1480 + Math.random() * 680;
-          this.playTone(base, 0.085, 'sine', 0.015, 0, base * (1.12 + Math.random() * 0.14));
-          this.playTone(base * 1.16, 0.1, 'sine', 0.013, 0.1, base * 0.94);
+          this.playTone(base, 0.085, 'sine', 0.015, 0, base * (1.12 + Math.random() * 0.14), 'ambient');
+          this.playTone(base * 1.16, 0.1, 'sine', 0.013, 0.1, base * 0.94, 'ambient');
           if (Math.random() < 0.45) {
-            this.playTone(base * 1.06, 0.075, 'sine', 0.01, 0.24, base * 1.24);
+            this.playTone(base * 1.06, 0.075, 'sine', 0.01, 0.24, base * 1.24, 'ambient');
           }
         } else {
           // Soft pine-canopy wind gust + subtle leaf rustle
-          this.playNoiseBurst(0.85, 'bandpass', 520 + Math.random() * 240, 1.8, 0.022, 0);
-          this.playTone(210 + Math.random() * 45, 0.45, 'sine', 0.006, 0.05, 165);
+          this.playNoiseBurst(0.85, 'bandpass', 520 + Math.random() * 240, 1.8, 0.022, 0, 'ambient');
+          this.playTone(210 + Math.random() * 45, 0.45, 'sine', 0.006, 0.05, 165, 'ambient');
         }
       } else if (mood === 'town') {
         if (roll < 0.45) {
           // Distant blacksmith anvil clink
           const ring = 980 + Math.random() * 220;
-          this.playTone(ring, 0.28, 'triangle', 0.012, 0, ring * 0.985);
-          this.playNoiseBurst(0.035, 'highpass', 2600, 2.4, 0.012, 0);
+          this.playTone(ring, 0.28, 'triangle', 0.012, 0, ring * 0.985, 'ambient');
+          this.playNoiseBurst(0.035, 'highpass', 2600, 2.4, 0.012, 0, 'ambient');
         } else if (roll < 0.78) {
           // Subtle courtyard breeze & distant hearth crackle
-          this.playNoiseBurst(0.42, 'bandpass', 920 + Math.random() * 480, 1.6, 0.014, 0);
+          this.playNoiseBurst(0.42, 'bandpass', 920 + Math.random() * 480, 1.6, 0.014, 0, 'ambient');
           this.playCampfireCrackle(0.45);
         } else {
           // Distant bird over village roofs
           const base = 1720 + Math.random() * 400;
-          this.playTone(base, 0.07, 'sine', 0.01, 0, base * 1.15);
+          this.playTone(base, 0.07, 'sine', 0.01, 0, base * 1.15, 'ambient');
+        }
+      } else if (mood === 'dungeon') {
+        if (roll < 0.58) {
+          // Underground water drop echo
+          const dropFreq = 1120 + Math.random() * 420;
+          this.playTone(dropFreq, 0.055, 'sine', 0.014, 0, dropFreq * 1.38, 'ambient');
+          this.playTone(dropFreq * 0.92, 0.07, 'sine', 0.006, 0.14, dropFreq * 1.18, 'ambient');
+        } else {
+          // Deep subterranean stone draft
+          this.playNoiseBurst(1.05, 'lowpass', 190 + Math.random() * 70, 1.5, 0.02, 0, 'ambient');
+          this.playTone(84, 0.6, 'sine', 0.009, 0.05, 68, 'ambient');
+        }
+      } else if (mood === 'war_camp') {
+        if (roll < 0.45) {
+          // Distant campfires & dry steppe wind
+          this.playCampfireCrackle(0.55);
+          this.playNoiseBurst(0.75, 'bandpass', 460 + Math.random() * 220, 1.9, 0.02, 0, 'ambient');
+        } else if (roll < 0.78) {
+          // Faint distant steel clink / armor shift
+          const clink = 1240 + Math.random() * 340;
+          this.playTone(clink, 0.14, 'triangle', 0.009, 0, clink * 0.94, 'ambient');
+          this.playNoiseBurst(0.03, 'highpass', 2900, 2.2, 0.009, 0.02, 'ambient');
+        } else {
+          // Low muffled war-drum / distant rumble
+          this.playTone(76, 0.35, 'sine', 0.014, 0, 58, 'ambient');
+        }
+      } else if (mood === 'sea_coast') {
+        if (roll < 0.65) {
+          // Rhythmic surf wave washing against quay / reefs
+          this.playNoiseBurst(1.6, 'bandpass', 380 + Math.random() * 190, 1.1, 0.034, 0, 'ambient');
+          this.playNoiseBurst(0.85, 'highpass', 1400, 0.9, 0.012, 0.45, 'ambient');
+        } else {
+          // Distant gull cry & rigging creak
+          const gull = 1320 + Math.random() * 260;
+          this.playTone(gull, 0.22, 'sine', 0.012, 0, gull * 0.78, 'ambient');
+          this.playTone(gull * 0.92, 0.18, 'sine', 0.009, 0.28, gull * 0.72, 'ambient');
+        }
+      } else if (mood === 'void_vortex') {
+        if (roll < 0.55) {
+          // Pulsing crystalline Vortex resonance
+          const base = 116 + Math.random() * 24;
+          this.playTone(base, 0.95, 'sine', 0.016, 0, base * 0.86, 'ambient');
+          this.playTone(base * 3.01, 0.65, 'triangle', 0.008, 0.12, base * 2.88, 'ambient');
+        } else {
+          // High-altitude glass-shard static whisper
+          this.playNoiseBurst(0.9, 'bandpass', 1650 + Math.random() * 650, 3.2, 0.018, 0, 'ambient');
         }
       } else if (mood === 'creepy_forest') {
         if (roll < 0.5) {
           // Hollow owl hoot in the mist
-          this.playTone(385, 0.28, 'sine', 0.02, 0, 310);
-          this.playTone(320, 0.38, 'sine', 0.018, 0.34, 265);
+          this.playTone(385, 0.28, 'sine', 0.02, 0, 310, 'ambient');
+          this.playTone(320, 0.38, 'sine', 0.018, 0.34, 265, 'ambient');
         } else {
           // Eerie wind sigh through dead branches
-          this.playNoiseBurst(1.1, 'bandpass', 360 + Math.random() * 180, 2.8, 0.024, 0);
-          this.playTone(148, 0.65, 'sine', 0.008, 0.08, 118);
+          this.playNoiseBurst(1.1, 'bandpass', 360 + Math.random() * 180, 2.8, 0.024, 0, 'ambient');
+          this.playTone(148, 0.65, 'sine', 0.008, 0.08, 118, 'ambient');
         }
       } else if (mood === 'night_storm') {
         if (roll < 0.55) {
           // Distant rolling thunder rumble
-          this.playNoiseBurst(1.2, 'lowpass', 150, 0.85, 0.058, 0);
-          this.playTone(68, 0.75, 'sine', 0.018, 0.04, 42);
+          this.playNoiseBurst(1.2, 'lowpass', 150, 0.85, 0.058, 0, 'ambient');
+          this.playTone(68, 0.75, 'sine', 0.018, 0.04, 42, 'ambient');
         } else {
           // Howling night wind swell
-          this.playNoiseBurst(0.95, 'bandpass', 480 + Math.random() * 260, 2.2, 0.034, 0);
+          this.playNoiseBurst(0.95, 'bandpass', 480 + Math.random() * 260, 2.2, 0.034, 0, 'ambient');
         }
       }
     }, accentIntervalMs);
@@ -670,7 +790,8 @@ class OstrzeAudioManager {
       filter.connect(gain);
       src.start();
       this.phenomenonSource = src;
-      gain.gain.linearRampToValueAtTime(vol, now + 0.7);
+      this.basePhenomenonVolume = vol;
+      gain.gain.linearRampToValueAtTime(Math.max(0.0001, vol * this.volumes.ambient), now + 0.7);
     };
 
     const startDrone = (freq: number, type: OscillatorType, vol: number): void => {
@@ -680,7 +801,8 @@ class OstrzeAudioManager {
       osc.connect(gain);
       osc.start();
       this.phenomenonOsc = osc;
-      gain.gain.linearRampToValueAtTime(vol, now + 0.8);
+      this.basePhenomenonVolume = vol;
+      gain.gain.linearRampToValueAtTime(Math.max(0.0001, vol * this.volumes.ambient), now + 0.8);
     };
 
     switch (phenomenonId) {
@@ -688,8 +810,8 @@ class OstrzeAudioManager {
         startDrone(92, 'sine', 0.028);
         this.phenomenonAccentTimer = setInterval(() => {
           if (this.isMuted() || this.currentPhenomenonId !== 'burza_iskier') return;
-          this.playNoiseBurst(0.07, 'highpass', 3600 + Math.random() * 1400, 3.0, 0.032, 0);
-          this.playTone(1480 + Math.random() * 620, 0.06, 'sawtooth', 0.018, 0.02, 740);
+          this.playNoiseBurst(0.07, 'highpass', 3600 + Math.random() * 1400, 3.0, 0.032, 0, 'ambient');
+          this.playTone(1480 + Math.random() * 620, 0.06, 'sawtooth', 0.018, 0.02, 740, 'ambient');
         }, 2800);
         break;
       case 'ulewa':
@@ -699,15 +821,15 @@ class OstrzeAudioManager {
         startNoiseBed(0.45, 'bandpass', 1950, 0.9, 0.052);
         this.phenomenonAccentTimer = setInterval(() => {
           if (this.isMuted() || this.currentPhenomenonId !== 'grad') return;
-          this.playNoiseBurst(0.035, 'highpass', 2600, 2.2, 0.032, 0);
-          this.playNoiseBurst(0.03, 'highpass', 3100, 2.5, 0.026, 0.09);
+          this.playNoiseBurst(0.035, 'highpass', 2600, 2.2, 0.032, 0, 'ambient');
+          this.playNoiseBurst(0.03, 'highpass', 3100, 2.5, 0.026, 0.09, 'ambient');
         }, 1600);
         break;
       case 'wichura':
         startNoiseBed(0.12, 'bandpass', 540, 2.4, 0.062);
         this.phenomenonAccentTimer = setInterval(() => {
           if (this.isMuted() || this.currentPhenomenonId !== 'wichura') return;
-          this.playNoiseBurst(0.75, 'bandpass', 420 + Math.random() * 280, 3.2, 0.038, 0);
+          this.playNoiseBurst(0.75, 'bandpass', 420 + Math.random() * 280, 3.2, 0.038, 0, 'ambient');
         }, 4200);
         break;
       case 'mgla_ciszy':
@@ -720,14 +842,14 @@ class OstrzeAudioManager {
         startDrone(54, 'triangle', 0.026);
         this.phenomenonAccentTimer = setInterval(() => {
           if (this.isMuted() || this.currentPhenomenonId !== 'noc_bez_gwiazd') return;
-          this.playTone(112, 0.65, 'sine', 0.018, 0, 82);
+          this.playTone(112, 0.65, 'sine', 0.018, 0, 82, 'ambient');
         }, 7200);
         break;
       case 'przymrozek':
         startNoiseBed(0.09, 'highpass', 1650, 1.4, 0.02);
         this.phenomenonAccentTimer = setInterval(() => {
           if (this.isMuted() || this.currentPhenomenonId !== 'przymrozek') return;
-          this.playTone(1760 + Math.random() * 440, 0.24, 'sine', 0.014, 0, 1320);
+          this.playTone(1760 + Math.random() * 440, 0.24, 'sine', 0.014, 0, 1320, 'ambient');
         }, 5600);
         break;
       case 'upal':
@@ -942,24 +1064,24 @@ class OstrzeAudioManager {
     if (this.isMuted()) return;
     const scale = Math.max(0.15, Math.min(1, proximity01));
     const f1 = 2600 + Math.random() * 1600;
-    this.playNoiseBurst(0.022, 'bandpass', f1, 3.2, 0.022 * scale, 0);
+    this.playNoiseBurst(0.022, 'bandpass', f1, 3.2, 0.022 * scale, 0, 'ambient');
     if (Math.random() < 0.65) {
       const f2 = 2200 + Math.random() * 1900;
-      this.playNoiseBurst(0.018, 'bandpass', f2, 3.6, 0.016 * scale, 0.08 + Math.random() * 0.14);
+      this.playNoiseBurst(0.018, 'bandpass', f2, 3.6, 0.016 * scale, 0.08 + Math.random() * 0.14, 'ambient');
     }
   }
 
   public playNocturnalAccent(kind: 'owl' | 'crickets'): void {
     if (this.isMuted()) return;
     if (kind === 'owl') {
-      this.playTone(368, 0.24, 'sine', 0.022, 0, 338);
-      this.playTone(352, 0.36, 'sine', 0.02, 0.34, 286);
+      this.playTone(368, 0.24, 'sine', 0.022, 0, 338, 'ambient');
+      this.playTone(352, 0.36, 'sine', 0.02, 0.34, 286, 'ambient');
       return;
     }
     // crickets: 3 soft rapid high-pitched chirps
-    this.playTone(4180, 0.028, 'sine', 0.01, 0, 4240);
-    this.playTone(4210, 0.028, 'sine', 0.01, 0.06, 4260);
-    this.playTone(4170, 0.03, 'sine', 0.009, 0.12, 4220);
+    this.playTone(4180, 0.028, 'sine', 0.01, 0, 4240, 'ambient');
+    this.playTone(4210, 0.028, 'sine', 0.01, 0.06, 4260, 'ambient');
+    this.playTone(4170, 0.03, 'sine', 0.009, 0.12, 4220, 'ambient');
   }
 
   /**

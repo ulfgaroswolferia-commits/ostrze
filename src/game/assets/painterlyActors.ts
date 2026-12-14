@@ -240,7 +240,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /zona|żona|corka|córka|halina|zielarka|znachorka|wdowa|jaga|kobieta|borkowa|brygid|medyczk|dobromi/i.test(
+      /zona|żona|corka|córka|halina|zielarka|znachorka|wdowa|jaga|kobieta|borkowa|brygid|medyczk|dobromi|przekupk|siostra_ciszy|siostra domu ciszy/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
@@ -250,15 +250,22 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     targetHeightPx: 90,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /gnieworad|radogost|instruktor|mistrz|hieronim/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) => {
+      const sig = `${a.id} ${a.name ?? ''}`;
+      if (/kwatermistrz/i.test(sig)) return false;
+      return /gnieworad|radogost|instruktor|mistrz|hieronim/i.test(sig);
+    }
   },
   {
     key: 'zwiadowca',
-    label: 'Zwiadowca / Leśniczy / Gajowy',
+    label: 'Zwiadowca / Leśniczy / Gajowy / Smyk / Szyper',
     targetHeightPx: 86,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /zwiadowc|lesniczy|leśnicz|gajow|trakt_ognisko/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) =>
+      /zwiadowc|lesniczy|leśnicz|gajow|trakt_ognisko|smyk|złodziejaszek|zlodziejaszek|przemyt|szyper/i.test(
+        `${a.id} ${a.name ?? ''}`
+      )
   },
   {
     key: 'straznik',
@@ -273,34 +280,34 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
   },
   {
     key: 'bandyta',
-    label: 'Bandyta / Maruder / Kłusownik / Rabuś / Najemnik',
+    label: 'Bandyta / Maruder / Kłusownik / Rabuś / Najemnik / Szuler',
     targetHeightPx: 86,
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /bandyt|maruder|rozbój|zbój|herszt|najemnik|rabus|rabuś|klusownik|kłusownik|lucznik|łucznik|oblawa|obława|kustosz|szeptacz|szabrownik|jarnowsk|strzelec|dezerter|rzezimieszek|kieszonkowiec/i.test(
+      /bandyt|maruder|rozbój|zbój|herszt|najemnik|rabus|rabuś|klusownik|kłusownik|lucznik|łucznik|oblawa|obława|kustosz|szeptacz|szabrownik|jarnowsk|strzelec|dezerter|rzezimieszek|kieszonkowiec|szuler/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
   {
     key: 'kupiec',
-    label: 'Kupiec Ostromir / Karczmarz / Kowal / Kwatermistrz',
+    label: 'Kupiec Ostromir / Karczmarz / Kowal / Kwatermistrz / Pisarz',
     targetHeightPx: 86,
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /ostromir|kupiec|kramarz|wrzosek|karczmarz|kowal|zbych|bogdan|szkarad|dobrogost|soltys|sołtys|dozorca/i.test(
+      /ostromir|kupiec|kramarz|wrzosek|karczmarz|kowal|zbych|bogdan|szkarad|dobrogost|soltys|sołtys|dozorca|kwatermistrz|zold_garnizonu|kantyna|gospodarz|pisarz/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
   {
     key: 'wiesniak',
-    label: 'Wieśniak / Osadnik / Pielgrzym / Wojmir / Górnik',
+    label: 'Wieśniak / Osadnik / Pielgrzym / Wojmir / Górnik / Cieśla',
     targetHeightPx: 84,
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /wiesniak|wieśniak|chłop|osadnik|pielgrzym|wędrowiec|drwal|młynarz|mlynarz|wojmir|ostap|czcibor|gniewosz|furman|kopacz|pasterz|pogorzelec|pustelnik|gornik|górnik|stach|slad|szlak/i.test(
+      /wiesniak|wieśniak|chłop|osadnik|pielgrzym|wędrowiec|drwal|młynarz|mlynarz|wojmir|ostap|czcibor|gniewosz|furman|kopacz|pasterz|pogorzelec|pustelnik|gornik|górnik|stach|slad|szlak|swiadek|ocalały|ocalaly|czeladnik|grabarz|ciesla|cieśla|stocznia_gwozdzie/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   }

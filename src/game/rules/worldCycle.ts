@@ -70,9 +70,33 @@ export function getWorldAtmosphere(
   };
 }
 
+const UNDERGROUND_MAP_HINTS = [
+  'stara_kopalnia',
+  'krypta_astrolabium',
+  'stare_wodociagi',
+  'piwnice_szklarzy',
+  'komora_sluz',
+  'loch_pod_palacem',
+  'jaskinia_szypra',
+  'wilcza_nora',
+  'karczma_wnetrze',
+  'podziemi',
+  'krypta',
+  'piwnic',
+  'loch_'
+];
+
+export function isUndergroundMapId(mapId: string | null | undefined): boolean {
+  if (!mapId) return false;
+  const lower = mapId.toLowerCase();
+  return UNDERGROUND_MAP_HINTS.some((hint) => lower.includes(hint));
+}
+
 export function mapPhenomenonToWeather(phenomenonId: string | null): WeatherMode {
-  if (phenomenonId === 'ulewa') return 'rain';
-  if (phenomenonId === 'mgla_poranna' || phenomenonId === 'mgla_ciszy') return 'fog';
+  if (phenomenonId === 'ulewa' || phenomenonId === 'grad' || phenomenonId === 'wichura') return 'rain';
+  if (phenomenonId === 'mgla_poranna' || phenomenonId === 'mgla_ciszy' || phenomenonId === 'przymrozek') {
+    return 'fog';
+  }
   if (phenomenonId === 'burza_iskier') return 'spark_storm';
   return 'clear';
 }
@@ -83,8 +107,20 @@ export function syncWorldLighting(
   engine: OstrzeEngineState
 ): WorldAtmosphereSnapshot {
   const snap = getWorldAtmosphere(state, data);
-  engine.ambientLightIntensity = snap.ambientIntensity;
-  engine.activeWeather = mapPhenomenonToWeather(snap.phenomenonId);
+  const sceneKey = engine.activeCustomSceneId ?? engine.map?.id;
+  const underground = isUndergroundMapId(sceneKey);
+  if (underground) {
+    engine.ambientLightIntensity = Math.min(
+      typeof engine.ambientLightIntensity === 'number' && engine.ambientLightIntensity > 0
+        ? engine.ambientLightIntensity
+        : 0.32,
+      0.36
+    );
+    engine.activeWeather = 'clear';
+  } else {
+    engine.ambientLightIntensity = snap.ambientIntensity;
+    engine.activeWeather = mapPhenomenonToWeather(snap.phenomenonId);
+  }
   return snap;
 }
 
