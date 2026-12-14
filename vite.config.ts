@@ -8,32 +8,45 @@ const ostrzePublicDir = path.resolve(rootDir, 'public');
 
 function copyOstrzePublicPlugin(): Plugin {
   let outDir = path.resolve(rootDir, 'dist');
+  const serveOstrzePublic = (
+    req: { url?: string },
+    res: { setHeader: (k: string, v: string) => void; end: (b: Buffer) => void },
+    next: () => void
+  ): void => {
+    const rawPath = (req.url ?? '').split('?')[0].replace(/^\/+/, '');
+    if (!rawPath) return next();
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(rawPath);
+    } catch {
+      return next();
+    }
+    const candidate = path.resolve(ostrzePublicDir, decoded);
+    if (!candidate.startsWith(ostrzePublicDir + path.sep)) return next();
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      if (candidate.endsWith('.svg')) res.setHeader('Content-Type', 'image/svg+xml');
+      else if (candidate.endsWith('.webmanifest')) {
+        res.setHeader('Content-Type', 'application/manifest+json');
+      }
+      res.end(fs.readFileSync(candidate));
+      return;
+    }
+    next();
+  };
   return {
     name: 'copy-ostrze-public',
     configResolved(config) {
       outDir = path.resolve(rootDir, config.build.outDir);
     },
     configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const cleanUrl = (req.url ?? '').split('?')[0].replace(/^\/+/, '');
-        if (!cleanUrl || cleanUrl.includes('..')) return next();
-        const candidate = path.join(ostrzePublicDir, cleanUrl);
-        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-          if (cleanUrl.endsWith('.svg')) res.setHeader('Content-Type', 'image/svg+xml');
-          else if (cleanUrl.endsWith('.webmanifest')) res.setHeader('Content-Type', 'application/manifest+json');
-          res.end(fs.readFileSync(candidate));
-          return;
-        }
-        next();
-      });
+      server.middlewares.use(serveOstrzePublic);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(serveOstrzePublic);
     },
     closeBundle() {
       if (!fs.existsSync(ostrzePublicDir) || !fs.existsSync(outDir)) return;
-      for (const entry of fs.readdirSync(ostrzePublicDir, { withFileTypes: true })) {
-        if (entry.isFile()) {
-          fs.copyFileSync(path.join(ostrzePublicDir, entry.name), path.join(outDir, entry.name));
-        }
-      }
+      fs.cpSync(ostrzePublicDir, outDir, { recursive: true });
     }
   };
 }

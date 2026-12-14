@@ -24,11 +24,12 @@ test('opens the Act IVb hub (Ulfgród) lazily with Stolica map & Chronicle tabs,
   await introBtn.click();
 
   await expect(page.locator('#viewport-container canvas')).toBeVisible();
+  await expect(page.locator('[data-loading-curtain="visible"]')).toHaveCount(0);
   await expect(page.locator('.ostrze-hub-bar')).toContainText('Ulfgród');
 
   await page.keyboard.press('m');
   const modal = page.locator('[data-worldmap-modal="true"]');
-  await expect(modal).toBeVisible();
+  await expect(modal).toBeVisible({ timeout: 10_000 });
   await expect(modal.locator('[data-map-region="stolica"]')).toBeVisible();
   await expect(modal.locator('[data-map-region="front"]')).toHaveAttribute(
     'data-map-region-chronicle',

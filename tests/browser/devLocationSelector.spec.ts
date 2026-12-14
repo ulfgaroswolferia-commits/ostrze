@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { OSTRZE_LOCATIONS } from '../../src/game/rules/travel';
 
 const SCREENSHOT_LOCATIONS = new Set([
   'brzezina_dziedziniec',
@@ -40,7 +41,7 @@ for (const group of CHAPTER_GROUPS) {
 
     await page.locator('[data-action="toggle-dev-selector"]').click();
     const selector = page.locator('[data-action="dev-scene-select"]');
-    await expect(selector.locator('option')).toHaveCount(22);
+    await expect(selector.locator('option')).toHaveCount(OSTRZE_LOCATIONS.length + 1);
 
     const locations = await selector.locator('option').evaluateAll(
       (options, prefix) =>
