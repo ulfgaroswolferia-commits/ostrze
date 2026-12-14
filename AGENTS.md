@@ -9,7 +9,7 @@ Statyczne sprite'y 2.5D aktorów (dawne Etapy D i E) zostały **zastąpione peł
   - Etap C: 35 portretów olejnych NPC, bossów i bohatera (`src/game/assets/portraits/*.webp` — komplet Aktów I–VI).
 - **Pipeline 3D AA + Koncepty 2D (100% GOTOWE):**
   - `scripts/meshy-character.mjs`, `tools/blender/import_meshy.py`, `AmbientCrowSystem`.
-  - Wszystkie pary konceptów `front.png` + `back.png` dla Partii 1–7 (`docs/assets-3d/concepts/`).
+  - Wszystkie pary konceptów `front.png` + `back.png` dla Partii 1–10 (`docs/assets-3d/concepts/` — 100% GOTOWE!).
 - **Partia 1 — Pilotaż Bohaterów & Zbrojownia (GOTOWA):**
   - `hero_ostrze_sword`, `hero_ostrze_spear` + 4 bronie 3D (`weapon_sword_ostrze`, `weapon_spear_aiel`, `weapon_axe_slavic`, `weapon_shield_round`).
 - **Partia 2 — Żywa Fauna Otoczenia (GOTOWA):**
@@ -31,10 +31,10 @@ Statyczne sprite'y 2.5D aktorów (dawne Etapy D i E) zostały **zastąpione peł
   - 10 postaci (`radogost_aa`, `szkarad_aa`, `dobrogost_aa`, `wiesniak_mlody_aa`, `gornik_drwal_aa`, `kramarz_aa`, `zielarka_aa`, `bandyta_lucznik_aa`, `soltys_aa`, `maruder_ciezki_aa`) + 2 bronie (`weapon_club_bandit`, `weapon_pickaxe_miner`) (~410 kr.).
 - **Partia 8 — Akt III: Gwiazdy (KONCEPTY 10/10 GOTOWE + PORTRETY 4/4 GOTOWE — DO WYGENEROWANIA W MESHY):**
   - `boss_pelnomocnik_rdzenia`, `straz_szklanna_aa`, `straznik_progu_aa`, `szeptacz_aa`, `kustosz_kabli_aa` (komplet `front.png` + `back.png` gotowy) (~185 kr.). Portrety olejne `portret_hieronim.webp`, `portret_brygida.webp`, `portret_stary_zolnierz.webp`, `portret_pelnomocnik.webp` są już wypalone i podpięte.
-- **Partia 9 — Akt IVa–IVc: Front, Stolica & Loch (PORTRETY 6/6 GOTOWE + KONCEPTY 13/14 GOTOWE — BRAKUJE TYLKO `rzezimieszek_port_aa/back.png` PO RESECIE KWOTY):**
-  - 7 modeli Meshy (`boss_setnik_hauk`, `boss_niespiacy_straznik`, `jarnowski_strzelec_aa`, `cesarski_pikinier_aa`, `cesarski_weszyciel_aa`, `upior_schodow_aa` [komplet `front.png` + `back.png`], `rzezimieszek_port_aa` [ma `front.png`], ~280 kr.). Portrety olejne (`portret_dobromila.webp`, `portret_setnik_hauk.webp`, `portret_hjalmar.webp`, `portret_smyk.webp`, `portret_cesarz.webp`, `portret_niespiacy.webp`) są już wypalone i podpięte.
-- **Partia 10 — Akt V–VI: Jarnowo & Wir (PORTRETY 4/4 GOTOWE + KONCEPTY 1/10 GOTOWE — RESZTA KONCEPTÓW PO RESECIE KWOTY):**
-  - 5 modeli Meshy (`boss_straznik_czarnego_szkla`, `boss_istota_wir` [ma `front.png`], `sluga_wiru_aa`, `jarnowski_kowal_aa`, `szabrownik_wrakow_aa`, ~190 kr.). Portrety olejne (`portret_hetman.webp`, `portret_kowal_wyspy.webp`, `portret_kapitan_przystani.webp`, `portret_straznik_szkla.webp`) są już wypalone i podpięte.
+- **Partia 9 — Akt IVa–IVc: Front, Stolica & Loch (PORTRETY 6/6 GOTOWE + KONCEPTY 14/14 GOTOWE — DO WYGENEROWANIA W MESHY):**
+  - 7 modeli Meshy (`boss_setnik_hauk`, `boss_niespiacy_straznik`, `jarnowski_strzelec_aa`, `cesarski_pikinier_aa`, `cesarski_weszyciel_aa`, `upior_schodow_aa`, `rzezimieszek_port_aa` [komplet `front.png` + `back.png`], ~280 kr.). Portrety olejne (`portret_dobromila.webp`, `portret_setnik_hauk.webp`, `portret_hjalmar.webp`, `portret_smyk.webp`, `portret_cesarz.webp`, `portret_niespiacy.webp`) są już wypalone i podpięte.
+- **Partia 10 — Akt V–VI: Jarnowo & Wir (PORTRETY 4/4 GOTOWE + KONCEPTY 10/10 GOTOWE — DO WYGENEROWANIA W MESHY):**
+  - 5 modeli Meshy (`boss_straznik_czarnego_szkla`, `boss_istota_wir`, `sluga_wiru_aa`, `jarnowski_kowal_aa`, `szabrownik_wrakow_aa` [komplet `front.png` + `back.png`], ~190 kr.). Portrety olejne (`portret_hetman.webp`, `portret_kowal_wyspy.webp`, `portret_kapitan_przystani.webp`, `portret_straznik_szkla.webp`) są już wypalone i podpięte.
 
 ## Zasady pracy nad partiami 3D AA
 - **Przed rozpoczęciem sesji:** sprawdzić `git pull --rebase origin main`.
