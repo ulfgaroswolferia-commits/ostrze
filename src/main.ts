@@ -1365,8 +1365,39 @@ async function bootstrapOstrze(): Promise<void> {
   });
   ambientWorldLoop.start();
 
+  const lifecycleAbort = new AbortController();
+  const tryBackgroundAutosave = (): void => {
+    if (isDevMode || !prologue.state.character || engine.combatState.active) return;
+    performSave(true);
+  };
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.visibilityState === 'hidden') {
+        tryBackgroundAutosave();
+      }
+    },
+    { signal: lifecycleAbort.signal }
+  );
+  window.addEventListener('pagehide', tryBackgroundAutosave, { signal: lifecycleAbort.signal });
+  window.addEventListener(
+    'offline',
+    () => {
+      modalUi.showToast('Tryb offline — gra i zapisy działają lokalnie w przeglądarce.', 'info');
+    },
+    { signal: lifecycleAbort.signal }
+  );
+  window.addEventListener(
+    'online',
+    () => {
+      modalUi.showToast('Połączenie sieciowe zostało przywrócone.', 'success');
+    },
+    { signal: lifecycleAbort.signal }
+  );
+
   const viteHot = (import.meta as ImportMeta & { hot?: { dispose: (cb: () => void) => void } }).hot;
   viteHot?.dispose(() => {
+    lifecycleAbort.abort();
     ambientWorldLoop.dispose();
     floatingControls.dispose();
     keyboardShortcuts.dispose();

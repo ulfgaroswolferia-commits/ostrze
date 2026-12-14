@@ -61,9 +61,22 @@ export class SaveLoadController {
   }
 
   public performSave(silent = false): void {
+    const { engine, prologue, modalUi } = this.deps;
+    if (engine.combatState?.active) {
+      if (!silent) {
+        modalUi.showToast('Nie można zapisać gry w trakcie walki.', 'info');
+      }
+      return;
+    }
+    if (!prologue.state.character || prologue.state.character.hp <= 0) {
+      if (!silent) {
+        modalUi.showToast('Nie można zapisać gry, gdy bohater jest nieprzytomny.', 'info');
+      }
+      return;
+    }
     const ok = saveOstrzeGame(this.buildCurrentSaveSnapshot(), this.activeSaveKey);
     if (!silent) {
-      this.deps.modalUi.showToast(
+      modalUi.showToast(
         ok ? 'Gra zapisana.' : 'Nie udało się zapisać gry.',
         ok ? 'success' : 'info'
       );
@@ -99,6 +112,10 @@ export class SaveLoadController {
           const clonedState = JSON.parse(JSON.stringify(loaded.state)) as typeof prologue.state;
           Object.assign(prologue.state, clonedState);
           prologue.rng.setState(clonedState.rngState);
+          this.deps.engine.isStealthActive = false;
+          if (this.deps.engine.combatState) {
+            this.deps.engine.combatState.active = false;
+          }
           modalUi.resetShopStock();
           for (const dir of Object.values(directorCache)) {
             dir?.resetRuntimeState?.();

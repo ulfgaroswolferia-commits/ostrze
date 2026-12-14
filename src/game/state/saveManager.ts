@@ -3,6 +3,10 @@ import type { OstrzeGameState } from '../data/originTypes';
 export const OSTRZE_SAVE_KEY = 'ostrze_25d_save_v1';
 export const OSTRZE_DEV_SAVE_KEY = `${OSTRZE_SAVE_KEY}_dev`;
 
+export function getBackupSaveKey(key = OSTRZE_SAVE_KEY): string {
+  return `${key}_backup`;
+}
+
 export const VALID_CHAPTER_IDS = [
   'prologue',
   'chapter1',
@@ -99,6 +103,16 @@ export function saveOstrzeGame(
       state: payload.state
     };
     const serialized = JSON.stringify(full);
+    const backupKey = getBackupSaveKey(key);
+    try {
+      const prevRaw = storage.getItem(key);
+      if (prevRaw && prevRaw !== serialized && normalizeSavePayload(JSON.parse(prevRaw)) !== null) {
+        storage.setItem(backupKey, prevRaw);
+        rememberSave(backupKey, prevRaw, true);
+      }
+    } catch {
+      // Never block primary save if rolling backup hits storage quota or old slot was corrupted
+    }
     storage.setItem(key, serialized);
     rememberSave(key, serialized, true);
     return true;
@@ -151,6 +165,9 @@ export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
   ) {
     return null;
   }
+  if (ch.hp < 1) {
+    ch.hp = 1;
+  }
   if (!isRecord(ch.skillPoints)) ch.skillPoints = {};
   if (!isRecord(ch.mastery)) ch.mastery = {};
   if (!isFiniteNumber(ch.freeSkillPoints)) ch.freeSkillPoints = 0;
@@ -158,6 +175,9 @@ export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
   if (!isFiniteNumber(ch.freePerkPicks)) ch.freePerkPicks = 0;
   if (!isRecord(st.flags)) st.flags = {};
   if (!isRecord(st.vars)) st.vars = {};
+  if (typeof st.vars.ulfgrod_patrol_alert === 'number' && Number.isFinite(st.vars.ulfgrod_patrol_alert)) {
+    st.vars.ulfgrod_patrol_alert = Math.max(0, Math.min(3, Math.floor(st.vars.ulfgrod_patrol_alert)));
+  }
   if (!isRecord(st.quests)) st.quests = {};
 
   st.inventory = st.inventory && typeof st.inventory === 'object' && !Array.isArray(st.inventory)
@@ -169,6 +189,19 @@ export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
   );
   if (!isRecord(st.inventory.equipped)) {
     st.inventory.equipped = {};
+  }
+  if (st.inventory.gearUpgrades !== undefined) {
+    if (!isRecord(st.inventory.gearUpgrades)) {
+      st.inventory.gearUpgrades = {};
+    } else {
+      const cleanUpgrades: Record<string, number> = {};
+      for (const [itemId, rawLv] of Object.entries(st.inventory.gearUpgrades)) {
+        if (typeof rawLv === 'number' && Number.isFinite(rawLv) && rawLv >= 1) {
+          cleanUpgrades[itemId] = Math.min(3, Math.floor(rawLv));
+        }
+      }
+      st.inventory.gearUpgrades = cleanUpgrades;
+    }
   }
   if (!isFiniteNumber(st.time?.minutes)) return null;
   if (!isFiniteNumber(st.rngState)) st.rngState = 1;
@@ -211,13 +244,7 @@ export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
   };
 }
 
-export function loadOstrzeGame(key = OSTRZE_SAVE_KEY): OstrzeSavePayload | null {
-  subscribeToStorageChanges();
-  const storage = getStorage();
-  if (!storage) {
-    rememberSave(key, null, false);
-    return null;
-  }
+function tryReadNormalizedKey(storage: Storage, key: string): OstrzeSavePayload | null {
   try {
     const raw = storage.getItem(key);
     if (!raw) {
@@ -233,6 +260,18 @@ export function loadOstrzeGame(key = OSTRZE_SAVE_KEY): OstrzeSavePayload | null 
   }
 }
 
+export function loadOstrzeGame(key = OSTRZE_SAVE_KEY): OstrzeSavePayload | null {
+  subscribeToStorageChanges();
+  const storage = getStorage();
+  if (!storage) {
+    rememberSave(key, null, false);
+    return null;
+  }
+  const primary = tryReadNormalizedKey(storage, key);
+  if (primary) return primary;
+  return tryReadNormalizedKey(storage, getBackupSaveKey(key));
+}
+
 export function hasOstrzeSave(): boolean {
   return hasOstrzeSaveForKey(OSTRZE_SAVE_KEY);
 }
@@ -240,43 +279,36 @@ export function hasOstrzeSave(): boolean {
 export function hasOstrzeSaveForKey(key: string): boolean {
   subscribeToStorageChanges();
   const cached = saveCache.get(key);
-  if (cached) return cached.hasSave;
+  if (cached?.hasSave) return true;
 
   const storage = getStorage();
   if (!storage) {
     rememberSave(key, null, false);
     return false;
   }
-  try {
-    const raw = storage.getItem(key);
-    let hasSave = false;
-    if (raw) {
-      try {
-        hasSave = normalizeSavePayload(JSON.parse(raw)) !== null;
-      } catch {
-        hasSave = false;
-      }
-    }
-    rememberSave(key, raw, hasSave);
-    return hasSave;
-  } catch {
-    rememberSave(key, null, false);
-    return false;
+  if (tryReadNormalizedKey(storage, key) !== null) {
+    return true;
   }
+  return tryReadNormalizedKey(storage, getBackupSaveKey(key)) !== null;
 }
 
 export function clearOstrzeSave(key = OSTRZE_SAVE_KEY): void {
   subscribeToStorageChanges();
   const storage = getStorage();
+  const backupKey = getBackupSaveKey(key);
   if (!storage) {
     rememberSave(key, null, false);
+    rememberSave(backupKey, null, false);
     return;
   }
   try {
     storage.removeItem(key);
+    storage.removeItem(backupKey);
     rememberSave(key, null, false);
+    rememberSave(backupKey, null, false);
   } catch {
     saveCache.delete(key);
+    saveCache.delete(backupKey);
   }
 }
 
