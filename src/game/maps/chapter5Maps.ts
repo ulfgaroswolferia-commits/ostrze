@@ -241,6 +241,46 @@ export function createPrzystanJarnowoScene(): CustomSceneConfig {
       y: 25,
       direction: 2,
       dialogueId: 'rozstrzygniecie_przejscie_smyka'
+    }),
+    makeIslandActor({
+      id: 'npc_marynarz_jar_1',
+      seed: 5105,
+      name: 'Marynarz Floty',
+      title: 'Nabrzeże Przystani',
+      x: 19,
+      y: 24,
+      direction: 4,
+      dialogueId: 'kapitan_przystani'
+    }),
+    makeIslandActor({
+      id: 'npc_marynarz_jar_2',
+      seed: 5106,
+      name: 'Rybak z Jarnowa',
+      title: 'Przystań Jarnowo',
+      x: 30,
+      y: 21,
+      direction: 5,
+      dialogueId: 'kapitan_przystani'
+    }),
+    makeIslandActor({
+      id: 'npc_wartownik_latarni',
+      seed: 5107,
+      name: 'Wartownik Latarni',
+      title: 'Straż Przystani',
+      x: 22,
+      y: 9,
+      direction: 4,
+      dialogueId: 'kapitan_przystani'
+    }),
+    makeIslandActor({
+      id: 'npc_kupiec_jar',
+      seed: 5108,
+      name: 'Kupiec Żeglarski',
+      title: 'Kram Przystani',
+      x: 26,
+      y: 22,
+      direction: 4,
+      dialogueId: 'stoczniowiec'
     })
   ];
 
@@ -254,7 +294,9 @@ export function createPrzystanJarnowoScene(): CustomSceneConfig {
     tiles,
     props,
     lights: [
-      { id: 'jar_l1', x: 22, y: 20, z: 0.8, color: { r: 255, g: 175, b: 80 }, radius: 7, intensity: 1.1, flickerSpeed: 3.0, enabled: true }
+      { id: 'jar_l1', x: 22, y: 20, z: 0.8, color: { r: 255, g: 175, b: 80 }, radius: 7, intensity: 1.1, flickerSpeed: 3.0, enabled: true },
+      { id: 'jar_l2', x: 21, y: 6, z: 2.0, color: { r: 255, g: 225, b: 145 }, radius: 9, intensity: 1.15, flickerSpeed: 1.2, enabled: true },
+      { id: 'jar_l3', x: 11, y: 14, z: 1.0, color: { r: 255, g: 185, b: 95 }, radius: 6, intensity: 0.85, flickerSpeed: 2.0, enabled: true }
     ]
   };
 
@@ -300,12 +342,18 @@ function buildIslandLocationScene(opts: {
   ambientLightIntensity?: number;
   locationType?: 'town' | 'dungeon';
   fogOfWarEnabled?: boolean;
+  waterEdge?: 'N' | 'S';
   introLog: string;
 }): CustomSceneConfig {
   const { width, height, seed, primaryTerrain, secondaryTerrain } = opts;
   const tiles = buildGrid(width, height, (x, y) => {
     const isBorder = x <= 1 || y <= 1 || x >= width - 2 || y >= height - 2;
+    const isWaterBank =
+      (opts.waterEdge === 'N' && y <= 4) || (opts.waterEdge === 'S' && y >= height - 5);
     const onRoad = Math.abs(y - Math.round(height / 2 + Math.sin(x * 0.2) * 2)) <= 2;
+    if (isWaterBank && !onRoad) {
+      return { z: 0, terrain: 'abyss_water', walkable: false };
+    }
     const patch = organicPatchNoise(x, y, seed);
     const terrain: TileTerrainType = onRoad
       ? 'dirt_path'
@@ -332,7 +380,8 @@ function buildIslandLocationScene(opts: {
       ...opts.props
     ],
     lights: [
-      { id: `${opts.id}_l1`, x: Math.round(width * 0.55), y: Math.round(height * 0.5), z: 1.0, color: { r: 120, g: 200, b: 255 }, radius: 6, intensity: 0.85, flickerSpeed: 1.5, enabled: true }
+      { id: `${opts.id}_l1`, x: Math.round(width * 0.55), y: Math.round(height * 0.5), z: 1.0, color: { r: 120, g: 200, b: 255 }, radius: 6, intensity: 0.85, flickerSpeed: 1.5, enabled: true },
+      { id: `${opts.id}_l2`, x: Math.min(width - 4, opts.spawnX + 4), y: opts.spawnY, z: 1.0, color: { r: 255, g: 175, b: 85 }, radius: 5, intensity: 0.8, flickerSpeed: 2.2, enabled: true }
     ]
   };
 
@@ -475,12 +524,32 @@ export function createObozHetmanaScene(): CustomSceneConfig {
     spawnY: 16,
     props: [
       makeProp('oh_namiot', 'Namiot Hetmana Skjeldomira', 'ranger_tent', 21, 12, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
+      makeProp('oh_namiot_2', 'Namiot Straży Hetmana', 'ranger_tent', 15, 11, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
+      makeProp('oh_namiot_3', 'Namiot Zwiadowców', 'ranger_tent', 26, 19, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('oh_banner', 'Sztandar Jarnowian', 'school_banner', 24, 12, 0, { heightZ: 2 }),
+      makeProp('oh_manekin', 'Manekin ćwiczebny', 'training_dummy', 15, 19, 0),
       makeProp('oh_camp', 'Ognisko obozu (Obóz i Warzenie)', 'campfire', 20, 18, 0, { blocksMovement: false, interactive: true }),
       makeProp('oh_chest', 'Skrzynia sztabowa', 'chest', 28, 16, 0, { interactive: true })
     ],
     actors: [
-      makeIslandActor({ id: 'npc_hetman', seed: 5151, name: 'Hetman Skjeldomir', title: 'Wódz Jarnowa', x: 21, y: 15, dialogueId: 'hetman' })
+      makeIslandActor({ id: 'npc_hetman', seed: 5151, name: 'Hetman Skjeldomir', title: 'Wódz Jarnowa', x: 21, y: 15, dialogueId: 'hetman' }),
+      makeIslandActor({ id: 'npc_gwardzista_hetmana_1', seed: 5152, name: 'Gwardzista Jarnowa', title: 'Straż Hetmana', x: 18, y: 14, dialogueId: 'hetman' }),
+      makeIslandActor({
+        id: 'npc_gwardzista_hetmana_2',
+        seed: 5153,
+        name: 'Wartownik Obozu',
+        title: 'Patrol Hetmana',
+        x: 24,
+        y: 17,
+        dialogueId: 'hetman',
+        patrolPoints: [
+          { x: 24, y: 17 },
+          { x: 24, y: 21 },
+          { x: 17, y: 21 },
+          { x: 17, y: 17 }
+        ]
+      }),
+      makeIslandActor({ id: 'npc_zwiadowca_hetmana', seed: 5154, name: 'Zwiadowca z Wybrzeża', title: 'Obóz Hetmana', x: 14, y: 16, dialogueId: 'hetman' })
     ],
     introLog: '🚩 Obóz hetmana — przed głównym namiotem powiewa sztandar wyspiarzy.'
   });
@@ -502,6 +571,12 @@ export function createDomCzarnegoSzklaScene(opts?: { bossDefeated?: boolean }): 
       makeProp('dcs_monolit', 'Monolit Czarnego Szkła', 'runic_altar', 27, 16, 0, { sizeX: 2, sizeY: 1, heightZ: 2, interactive: true }),
       makeProp('dcs_crys_1', 'Czarny kryształ', 'arcane_crystal', 21, 11, 0, { heightZ: 2 }),
       makeProp('dcs_crys_2', 'Czarny kryształ', 'arcane_crystal', 21, 21, 0, { heightZ: 2, variant: 1 }),
+      makeProp('dcs_crys_3', 'Czarny kryształ', 'arcane_crystal', 28, 11, 0, { heightZ: 2 }),
+      makeProp('dcs_crys_4', 'Czarny kryształ', 'arcane_crystal', 28, 21, 0, { heightZ: 2, variant: 1 }),
+      makeProp('dcs_p1', 'Monolit obronny', 'pillar', 16, 12, 0, { heightZ: 3 }),
+      makeProp('dcs_p2', 'Monolit obronny', 'pillar', 16, 20, 0, { heightZ: 3 }),
+      makeProp('oil_barrel_dcs_1', 'Amfora z czarną naftą (Łatwopalna)', 'dungeon_barrel', 19, 16, 0, { variant: 1, interactive: false }),
+      makeProp('dcs_shrine', 'Stary Kamień Ochronny (Błogosławieństwo)', 'slavic_shrine', 11, 13, 0, { heightZ: 2, interactive: true }),
       makeProp('dcs_chest', 'Relikwiarz Czarnego Szkła', 'chest', 30, 16, 0, { interactive: true })
     ],
     actors: opts?.bossDefeated
@@ -610,10 +685,27 @@ export function createLysaSkalaScene(): CustomSceneConfig {
         interactive: true
       }),
       makeProp('ls_crys_1', 'Kryształ Wiru', 'arcane_crystal', 24, 12, 0, { heightZ: 2 }),
-      makeProp('ls_crys_2', 'Kryształ Wiru', 'arcane_crystal', 24, 20, 0, { heightZ: 2, variant: 1 })
+      makeProp('ls_crys_2', 'Kryształ Wiru', 'arcane_crystal', 24, 20, 0, { heightZ: 2, variant: 1 }),
+      makeProp('ls_crys_3', 'Kryształ Wiru', 'arcane_crystal', 18, 11, 0, { heightZ: 2 }),
+      makeProp('ls_crys_4', 'Kryształ Wiru', 'arcane_crystal', 18, 21, 0, { heightZ: 2, variant: 1 }),
+      makeProp('ls_p1', 'Monolit grani', 'pillar', 15, 12, 0, { heightZ: 3 }),
+      makeProp('ls_p2', 'Monolit grani', 'pillar', 15, 20, 0, { heightZ: 3 }),
+      makeProp('ls_ognisko', 'Ognisko Ostatniej Nocy (Obóz i Warzenie)', 'campfire', 12, 16, 0, { blocksMovement: false, interactive: true }),
+      makeProp('ls_kapliczka', 'Kapliczka Przodków przed Wirem (Błogosławieństwo)', 'slavic_shrine', 12, 12, 0, { heightZ: 2, interactive: true }),
+      makeProp('ls_skrzynia', 'Skrzynia Zaopatrzenia Ekspedycji', 'chest', 13, 20, 0, { interactive: true })
     ],
-    actors: [],
-    ambientLightIntensity: 0.62,
+    actors: [
+      makeIslandActor({
+        id: 'npc_zwiadowca_lysa_skala',
+        seed: 5118,
+        name: 'Zwiadowca Ekspedycji',
+        title: 'Ostatni posterunek przed Wirem',
+        x: 11,
+        y: 17,
+        dialogueId: 'brygida_wyspa'
+      })
+    ],
+    ambientLightIntensity: 0.44,
     introLog: '🌀 Łysa Skała — nad szczytem niebo wygina się w cichy wir światła. Za Bramą czeka finał.'
   });
 }
@@ -633,6 +725,9 @@ export function createJaskiniaSzypraScene(opts?: { cleared?: boolean }): CustomS
     spawnY: 13,
     props: [
       makeProp('jsz_well', 'Słodkie źródło w grocie', 'slavic_well', 12, 18, 0, { heightZ: 2 }),
+      makeProp('jsz_camp', 'Wygasłe ognisko przemytników (Obóz)', 'campfire', 11, 13, 0, { blocksMovement: false, interactive: true }),
+      makeProp('oil_barrel_jsz_1', 'Beczka ze smołą szypra (Łatwopalna)', 'dungeon_barrel', 17, 13, 0, { variant: 1, interactive: false }),
+      makeProp('jsz_sup', 'Stara podpora groty', 'dungeon_support', 15, 10, 0, { heightZ: 2 }),
       makeProp('jsz_chest', 'Skrzynia Szypra (Set Jarnowa)', 'chest', 23, 13, 0, { interactive: true })
     ],
     actors: opts?.cleared
@@ -662,8 +757,12 @@ export function createRafyWrakowScene(opts?: { cleared?: boolean }): CustomScene
     spawnY: 13,
     props: [
       makeProp('rw_crys', 'Kryształ na rafie', 'arcane_crystal', 18, 13, 0, { heightZ: 2 }),
+      makeProp('rw_log_1', 'Szczątki kadłuba', 'fallen_log', 14, 11, 0, { sizeY: 2 }),
+      makeProp('rw_log_2', 'Szczątki masztu', 'fallen_log', 20, 17, 0, { sizeY: 2 }),
+      makeProp('rw_loot', 'Wyrzucony bagaż morski', 'ground_loot', 14, 16, 0, { blocksMovement: false, interactive: true }),
       makeProp('rw_chest', 'Kufer Kapitana Floty (Set Jarnowa)', 'chest', 24, 13, 0, { interactive: true })
     ],
+    waterEdge: 'S',
     actors: opts?.cleared
       ? []
       : [

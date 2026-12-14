@@ -295,8 +295,43 @@ export function createObozWroniaScene(): CustomSceneConfig {
       direction: 4,
       torso: 'torso_przeszywanica',
       dialogueId: 'rozstrzygniecie_furman_z_beczkami'
+    }),
+    makeFrontActor({
+      id: 'npc_wartownik_wronia_1',
+      seed: 4120,
+      name: 'Wartownik Zasieków',
+      title: 'Garnizon Wroniej Góry',
+      x: 13,
+      y: 26,
+      direction: 4,
+      torso: 'torso_warden_brigandine',
+      dialogueId: 'kapitan'
+    }),
+    makeFrontActor({
+      id: 'npc_wartownik_wronia_2',
+      seed: 4121,
+      name: 'Wartownik Bramy',
+      title: 'Garnizon Wroniej Góry',
+      x: 28,
+      y: 26,
+      direction: 4,
+      torso: 'torso_warden_brigandine',
+      dialogueId: 'kapitan'
+    }),
+    makeFrontActor({
+      id: 'npc_zwiadowca_front',
+      seed: 4122,
+      name: 'Zwiadowca z Rzeki',
+      title: 'Wieści z linii frontu',
+      x: 15,
+      y: 18,
+      direction: 2,
+      torso: 'torso_przeszywanica',
+      dialogueId: 'kantyna'
     })
   ];
+
+  props.push(makeProp('wr_manekin', 'Manekin ćwiczebny garnizonu', 'training_dummy', 25, 22, 0));
 
   const map: IsometricWorldMap = {
     id: 'slavic_village' as MapId,
@@ -308,7 +343,9 @@ export function createObozWroniaScene(): CustomSceneConfig {
     tiles,
     props,
     lights: [
-      { id: 'wr_l_fire', x: 21, y: 20, z: 0.6, color: { r: 255, g: 155, b: 60 }, radius: 7, intensity: 1.15, flickerSpeed: 3.5, enabled: true }
+      { id: 'wr_l_fire', x: 21, y: 20, z: 0.6, color: { r: 255, g: 155, b: 60 }, radius: 7, intensity: 1.15, flickerSpeed: 3.5, enabled: true },
+      { id: 'wr_l_hosp', x: 11, y: 15, z: 1.0, color: { r: 255, g: 185, b: 95 }, radius: 6, intensity: 0.85, flickerSpeed: 2.2, enabled: true },
+      { id: 'wr_l_kant', x: 29, y: 16, z: 1.0, color: { r: 255, g: 170, b: 80 }, radius: 6, intensity: 0.9, flickerSpeed: 2.6, enabled: true }
     ]
   };
 
@@ -356,6 +393,7 @@ function buildFrontFieldScene(opts: {
   forestSides?: ReadonlyArray<'N' | 'S' | 'E' | 'W'>;
   deadForest?: boolean;
   ruinsScatter?: boolean;
+  waterEdge?: 'N' | 'S';
   ambientLightIntensity?: number;
   locationType?: 'town' | 'dungeon';
   introLog: string;
@@ -363,8 +401,13 @@ function buildFrontFieldScene(opts: {
   const { width, height, seed, primaryTerrain, secondaryTerrain } = opts;
   const tiles = buildGrid(width, height, (x, y) => {
     const isBorder = x <= 1 || y <= 1 || x >= width - 2 || y >= height - 2;
+    const isWaterBank =
+      (opts.waterEdge === 'N' && y <= 4) || (opts.waterEdge === 'S' && y >= height - 5);
     const roadCenter = Math.round(height / 2 + Math.sin(x * 0.2 + seed) * 2.0);
     const onRoad = Math.abs(y - roadCenter) <= 2;
+    if (isWaterBank && !onRoad) {
+      return { z: 0, terrain: 'abyss_water', walkable: false };
+    }
     const patch = organicPatchNoise(x, y, seed);
     let terrain: TileTerrainType = onRoad
       ? 'dirt_path'
@@ -504,6 +547,7 @@ export function createPrzeprawaSzarejScene(opts?: { cleared?: boolean }): Custom
       })
     ],
     forestSides: ['N', 'S'],
+    waterEdge: 'S',
     introLog: '🌊 Przeprawa przez Szarą — deski rozbitego mostu sterczą z nurtu, a za barykadą błyskają lufy rusznic.'
   });
 }

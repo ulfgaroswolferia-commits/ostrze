@@ -267,6 +267,28 @@ export function createObserwatoriumScene(): CustomSceneConfig {
       dialogueId: 'dostawa_notatnik_ucznia'
     }),
     makeChapter3Actor({
+      id: 'npc_wartownik_obs',
+      seed: 3110,
+      name: 'Wartownik Wzgórza',
+      title: 'Straż Obserwatorium',
+      x: 17,
+      y: 27,
+      direction: 4,
+      torso: 'torso_warden_brigandine',
+      dialogueId: 'hieronim'
+    }),
+    makeChapter3Actor({
+      id: 'npc_zbieracz_obs',
+      seed: 3111,
+      name: 'Zbieracz Odłamków',
+      title: 'Stragan Obserwatorium',
+      x: 26,
+      y: 25,
+      direction: 5,
+      torso: 'torso_przeszywanica',
+      dialogueId: 'brygida'
+    }),
+    makeChapter3Actor({
       id: 'npc_tomasz',
       seed: 3103,
       name: 'Tomasz (Wędrowiec)',

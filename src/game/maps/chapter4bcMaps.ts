@@ -251,8 +251,61 @@ export function createUlfgrodScene(): CustomSceneConfig {
       y: 16,
       direction: 5,
       dialogueId: 'rozstrzygniecie_zaginiony_skarbnik'
+    }),
+    makeCapitalActor({
+      id: 'npc_straznik_ulf_1',
+      seed: 4515,
+      name: 'Strażnik Miejski',
+      title: 'Patrol Rynku',
+      x: 19,
+      y: 22,
+      direction: 4,
+      dialogueId: 'pisarz',
+      patrolPoints: [
+        { x: 19, y: 22 },
+        { x: 25, y: 22 },
+        { x: 25, y: 15 },
+        { x: 19, y: 15 }
+      ]
+    }),
+    makeCapitalActor({
+      id: 'npc_straznik_ulf_2',
+      seed: 4516,
+      name: 'Wartownik Bramy',
+      title: 'Straż Ulfgrodu',
+      x: 25,
+      y: 28,
+      direction: 4,
+      dialogueId: 'pisarz'
+    }),
+    makeCapitalActor({
+      id: 'npc_kupiec_ulf',
+      seed: 4517,
+      name: 'Kupiec Hurtownik',
+      title: 'Kramy Ulfgrodu',
+      x: 16,
+      y: 23,
+      direction: 2,
+      dialogueId: 'hjalmar'
+    }),
+    makeCapitalActor({
+      id: 'npc_mieszczanka_ulf',
+      seed: 4518,
+      name: 'Kobieta przy Studni',
+      title: 'Mieszkanka Ulfgrodu',
+      x: 21,
+      y: 19,
+      direction: 3,
+      dialogueId: 'hjalmar'
     })
   ];
+
+  props.push(
+    makeProp('ulf_kapliczka', 'Kapliczka Cesarska (Błogosławieństwo)', 'slavic_shrine', 33, 19, 0, {
+      heightZ: 2,
+      interactive: true
+    })
+  );
 
   const map: IsometricWorldMap = {
     id: 'slavic_village' as MapId,
@@ -264,7 +317,10 @@ export function createUlfgrodScene(): CustomSceneConfig {
     tiles,
     props,
     lights: [
-      { id: 'ulf_l1', x: 22, y: 18, z: 1.2, color: { r: 255, g: 190, b: 105 }, radius: 7, intensity: 1.0, flickerSpeed: 2.0, enabled: true }
+      { id: 'ulf_l1', x: 22, y: 18, z: 1.2, color: { r: 255, g: 190, b: 105 }, radius: 7, intensity: 1.0, flickerSpeed: 2.0, enabled: true },
+      { id: 'ulf_l2', x: 15, y: 16, z: 0.8, color: { r: 255, g: 160, b: 70 }, radius: 6, intensity: 1.05, flickerSpeed: 3.1, enabled: true },
+      { id: 'ulf_l3', x: 31, y: 14, z: 1.2, color: { r: 255, g: 195, b: 115 }, radius: 6, intensity: 0.85, flickerSpeed: 1.8, enabled: true },
+      { id: 'ulf_l4', x: 22, y: 27, z: 1.2, color: { r: 255, g: 185, b: 95 }, radius: 6, intensity: 0.85, flickerSpeed: 2.2, enabled: true }
     ]
   };
 
@@ -310,12 +366,18 @@ function buildCapitalDistrictScene(opts: {
   ambientLightIntensity?: number;
   locationType?: 'town' | 'dungeon';
   fogOfWarEnabled?: boolean;
+  waterEdge?: 'N' | 'S';
   introLog: string;
 }): CustomSceneConfig {
   const { width, height, seed, primaryTerrain, secondaryTerrain } = opts;
   const tiles = buildGrid(width, height, (x, y) => {
     const isBorder = x <= 1 || y <= 1 || x >= width - 2 || y >= height - 2;
+    const isWaterBank =
+      (opts.waterEdge === 'N' && y <= 4) || (opts.waterEdge === 'S' && y >= height - 5);
     const onStreet = Math.abs(y - Math.round(height / 2)) <= 2 || Math.abs(x - Math.round(width / 2)) <= 2;
+    if (isWaterBank && !onStreet) {
+      return { z: 0, terrain: 'abyss_water', walkable: false };
+    }
     const patch = organicPatchNoise(x, y, seed);
     const terrain: TileTerrainType = onStreet
       ? primaryTerrain
@@ -342,7 +404,8 @@ function buildCapitalDistrictScene(opts: {
       ...opts.props
     ],
     lights: [
-      { id: `${opts.id}_torch`, x: Math.round(width * 0.5), y: Math.round(height * 0.45), z: 1.0, color: { r: 255, g: 175, b: 85 }, radius: 6, intensity: 0.9, flickerSpeed: 2.5, enabled: true }
+      { id: `${opts.id}_torch`, x: Math.round(width * 0.5), y: Math.round(height * 0.45), z: 1.0, color: { r: 255, g: 175, b: 85 }, radius: 6, intensity: 0.9, flickerSpeed: 2.5, enabled: true },
+      { id: `${opts.id}_torch_entry`, x: Math.min(width - 4, opts.spawnX + 4), y: opts.spawnY, z: 1.0, color: { r: 255, g: 165, b: 78 }, radius: 5, intensity: 0.8, flickerSpeed: 2.1, enabled: true }
     ]
   };
 
@@ -460,13 +523,18 @@ export function createDomCiszyScene(): CustomSceneConfig {
     spawnX: 8,
     spawnY: 15,
     props: [
-      makeProp('dc_shrine', 'Ołtarz Ciszy', 'runic_altar', 20, 14, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
+      makeProp('dc_shrine', 'Ołtarz Ciszy (Błogosławieństwo)', 'slavic_shrine', 20, 14, 0, { heightZ: 2, interactive: true }),
       makeProp('dc_p1', 'Kolumna', 'pillar', 16, 11, 0, { heightZ: 3 }),
       makeProp('dc_p2', 'Kolumna', 'pillar', 24, 11, 0, { heightZ: 3 }),
-      makeProp('dc_well', 'Studnia klasztorna', 'slavic_well', 14, 19, 0, { heightZ: 2 })
+      makeProp('dc_well', 'Studnia klasztorna', 'slavic_well', 14, 19, 0, { heightZ: 2 }),
+      makeProp('dc_ziola_1', 'Zioła klasztorne (Zbierz)', 'wildflower_patch', 17, 20, 0, { blocksMovement: false, interactive: true }),
+      makeProp('dc_ziola_2', 'Zioła klasztorne (Zbierz)', 'wildflower_patch', 23, 19, 0, { blocksMovement: false, interactive: true }),
+      makeProp('dc_chest', 'Skrzynia kronik klasztornych', 'chest', 26, 15, 0, { interactive: true })
     ],
     actors: [
-      makeCapitalActor({ id: 'npc_siostra_ciszy', seed: 4541, name: 'Siostra Domu Ciszy', title: 'Opiekunka Domu Ciszy', x: 19, y: 16, dialogueId: 'siostra_domu_ciszy' })
+      makeCapitalActor({ id: 'npc_siostra_ciszy', seed: 4541, name: 'Siostra Domu Ciszy', title: 'Opiekunka Domu Ciszy', x: 19, y: 16, dialogueId: 'siostra_domu_ciszy' }),
+      makeCapitalActor({ id: 'npc_siostra_zielarka', seed: 4542, name: 'Siostra Zielarka', title: 'Ogród Domu Ciszy', x: 16, y: 20, dialogueId: 'siostra_domu_ciszy' }),
+      makeCapitalActor({ id: 'npc_nowicjuszka_ciszy', seed: 4543, name: 'Kobieta w Habicie', title: 'Nowicjuszka', x: 23, y: 16, dialogueId: 'siostra_domu_ciszy' })
     ],
     introLog: '🕯️ Dom Ciszy — za ciężką furtą gwar stolicy milknie niemal całkowicie.'
   });
@@ -516,6 +584,7 @@ export function createPortRzecznyScene(opts?: { cleared?: boolean }): CustomScen
             makeCapitalActor({ id: 'enemy_port_2', seed: 4553, name: 'Kieszonkowiec', title: 'Port rzeczny', x: 25, y: 18, hostile: true, hp: 38, xpReward: 75 })
           ])
     ],
+    waterEdge: 'S',
     introLog: '⚓ Port rzeczny — zapach smoły, ryb i mokrego drewna unosi się nad nabrzeżem.'
   });
 }
@@ -618,7 +687,9 @@ export function createPalacScene(): CustomSceneConfig {
         heightZ: 2,
         interactive: true
       }),
-      makeProp('pal_sztandar', 'Sztandar Cesarza', 'school_banner', 23, 12, 0, { heightZ: 2 })
+      makeProp('pal_sztandar', 'Sztandar Cesarza', 'school_banner', 23, 12, 0, { heightZ: 2 }),
+      makeProp('pal_sztandar_2', 'Sztandar Cesarza', 'school_banner', 23, 20, 0, { heightZ: 2 }),
+      makeProp('pal_chest', 'Skrzynia Darów Dworskich', 'chest', 26, 20, 0, { interactive: true })
     ],
     actors: [
       makeCapitalActor({
@@ -630,7 +701,11 @@ export function createPalacScene(): CustomSceneConfig {
         y: 16,
         direction: 4,
         dialogueId: 'cesarz'
-      })
+      }),
+      makeCapitalActor({ id: 'npc_gwardzista_pal_1', seed: 4582, name: 'Gwardzista Cesarski', title: 'Straż Pałacowa', x: 19, y: 12, dialogueId: 'cesarz' }),
+      makeCapitalActor({ id: 'npc_gwardzista_pal_2', seed: 4583, name: 'Gwardzista Cesarski', title: 'Straż Pałacowa', x: 19, y: 20, dialogueId: 'cesarz' }),
+      makeCapitalActor({ id: 'npc_gwardzista_pal_3', seed: 4584, name: 'Gwardzista Cesarski', title: 'Straż Pałacowa', x: 27, y: 12, dialogueId: 'cesarz' }),
+      makeCapitalActor({ id: 'npc_herold_palacu', seed: 4585, name: 'Herold Dworski', title: 'Kancelaria Pałacu', x: 15, y: 16, dialogueId: 'pisarz' })
     ],
     introLog: '👑 Pałac cesarski — marmurowa kolumnada prowadzi prosto przed oblicze Cesarza i zejście do Lochu.'
   });
