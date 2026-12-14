@@ -11,8 +11,8 @@ import { clockOf, timeOfDay } from '../rules/time';
 import { markOstrzeLocationVisited } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
 import { startOstrzeDialogue } from '../rules/dialogueEngine';
-import { removeHostileNpcs } from './chapterDirectorHelpers';
-import { getChapterDescriptor, type IChapterDirector } from './chapterRegistry';
+import { removeHostileNpcs, requestChapterPointOfNoReturn } from './chapterDirectorHelpers';
+import { type IChapterDirector } from './chapterRegistry';
 
 export type EmperorFateChoice = 'bunt' | 'zamach' | 'pekniecie';
 
@@ -138,21 +138,19 @@ export class Chapter4cDirector implements IChapterDirector {
   }
 
   public requestSailToJarnowo(): void {
-    const ponr = getChapterDescriptor('chapter4c').pointOfNoReturn;
-    if (!this.ui || !ponr || !this.onChapter4cCompleted) {
-      this.onChapter4cCompleted?.();
+    if (!this.onChapter4cCompleted) {
       return;
     }
-    this.ui.showPointOfNoReturn({
-      title: ponr.title,
-      destinationLabel: ponr.destinationLabel,
-      warningText: ponr.warningText,
-      confirmLabel: ponr.confirmLabel,
-      onConfirm: () => {
+    requestChapterPointOfNoReturn({
+      chapterId: 'chapter4c',
+      state: this.state,
+      data: this.data,
+      ui: this.ui,
+      onConfirmed: () => {
         this.onAutoSave?.();
         this.onChapter4cCompleted?.();
       },
-      onCancel: () => this.refreshUiPanel()
+      onCancelled: () => this.refreshUiPanel()
     });
   }
 

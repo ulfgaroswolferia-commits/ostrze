@@ -26,7 +26,7 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
-import { getChapterDescriptor } from './chapterRegistry';
+import { requestChapterPointOfNoReturn } from './chapterDirectorHelpers';
 import {
   launchRoadEncounterCombatArena,
   runRoadTravelEncounter,
@@ -655,26 +655,19 @@ export class Chapter2Director {
   }
 
   public requestEnterChapter3(): void {
-    const ponr = getChapterDescriptor('chapter2').pointOfNoReturn;
-    if (!this.ui || !ponr || !this.onChapter2Completed) {
-      this.onChapter2Completed?.();
+    if (!this.onChapter2Completed) {
       return;
     }
-    const activeQuestTitles = Object.entries(this.state.quests)
-      .filter(([, status]) => status === 'active')
-      .map(([questId]) => this.data.quests.find((q) => q.id === questId)?.name ?? questId);
-
-    this.ui.showPointOfNoReturn({
-      title: ponr.title,
-      destinationLabel: ponr.destinationLabel,
-      warningText: ponr.warningText,
-      confirmLabel: ponr.confirmLabel,
-      activeQuestTitles,
-      onConfirm: () => {
+    requestChapterPointOfNoReturn({
+      chapterId: 'chapter2',
+      state: this.state,
+      data: this.data,
+      ui: this.ui,
+      onConfirmed: () => {
         this.onAutoSave?.();
         this.onChapter2Completed?.();
       },
-      onCancel: () => {
+      onCancelled: () => {
         this.refreshHubPanel();
       }
     });

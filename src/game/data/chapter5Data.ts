@@ -118,8 +118,75 @@ export const CHAPTER5_SIDE_QUESTS: readonly QuestDef[] = [
   }
 ];
 
+function buildEnrichedHetmanDialogue(base: DialogueFileDef): DialogueFileDef {
+  const namiot = base.nodes.namiot;
+  if (!namiot || base.nodes.echo_cesarz_bunt) return base;
+  const existingOptions = namiot.options ?? [];
+  const bywajIdx = existingOptions.findIndex((o) => o.id === 'bywaj');
+  const echoOptions = [
+    {
+      id: 'echo_cesarz_bunt',
+      text: 'Z Ulfgrodu niosę wieść: dwór cesarski rozpadł się od środka.',
+      goto: 'echo_cesarz_bunt',
+      requires: { flag: 'cesarz_bunt' }
+    },
+    {
+      id: 'echo_cesarz_zamach',
+      text: 'Cesarz nie wyśle już żadnych rozkazów. Noc w stolicy zamknęła ten rozdział.',
+      goto: 'echo_cesarz_zamach',
+      requires: { flag: 'cesarz_zamach' }
+    },
+    {
+      id: 'echo_cesarz_pekniecie',
+      text: 'Pod pałacem cesarza pękła pieczęć — nawet stolica nie wie, komu służy.',
+      goto: 'echo_cesarz_pekniecie',
+      requires: { flag: 'cesarz_pekniecie' }
+    }
+  ];
+  const mergedOptions =
+    bywajIdx >= 0
+      ? [
+          ...existingOptions.slice(0, bywajIdx),
+          ...echoOptions,
+          ...existingOptions.slice(bywajIdx)
+        ]
+      : [...existingOptions, ...echoOptions];
+
+  return {
+    ...base,
+    nodes: {
+      ...base.nodes,
+      namiot: {
+        ...namiot,
+        options: mergedOptions
+      },
+      echo_cesarz_bunt: {
+        speaker: 'Hetman Skjeldomir',
+        text: 'Skjeldomir przesuwa ołowianego żołnierzyka po mapie i stawia go poza granicą rzeki. „Bunt na dworze. Czyli ląd ma teraz własny pożar do gaszenia — dobrze, moi ludzie nie muszą umierać za cudzą koronę.”',
+        actions: [{ setFlag: 'hetman_wie_o_cesarzu' }],
+        options: [{ id: 'wroc', text: 'Wróćmy do spraw wyspy.', goto: 'namiot' }]
+      },
+      echo_cesarz_zamach: {
+        speaker: 'Hetman Skjeldomir',
+        text: 'Hetman patrzy na ciebie długo, zanim sięga po kielich z wodą. „Twarda ręka. Na wyspie szanujemy tych, co ucinają głowę wężowi zamiast bić w ogon — ale pamiętaj, że po pustym tronie zawsze idą sępy.”',
+        actions: [{ setFlag: 'hetman_wie_o_cesarzu' }],
+        options: [{ id: 'wroc', text: 'Wróćmy do spraw wyspy.', goto: 'namiot' }]
+      },
+      echo_cesarz_pekniecie: {
+        speaker: 'Hetman Skjeldomir',
+        text: '„Pęknięcie pod samym pałacem...” Skjeldomir marszczy brwi. „Więc to nie tylko nasza Łysa Skała. Jeśli nie zamkniesz tego na szczycie, za rok nie zostanie ani Jarnowo, ani Ulfgród.”',
+        actions: [{ setFlag: 'hetman_wie_o_cesarzu' }],
+        options: [{ id: 'wroc', text: 'Wróćmy do spraw wyspy.', goto: 'namiot' }]
+      }
+    }
+  };
+}
+
 export function registerChapter5Data(data: OriginGameData): void {
-  Object.assign(data.prologueDialogues, CHAPTER5_DIALOGUES);
+  Object.assign(data.prologueDialogues, {
+    ...CHAPTER5_DIALOGUES,
+    hetman: buildEnrichedHetmanDialogue(CHAPTER5_DIALOGUES.hetman)
+  });
   for (const item of CHAPTER5_BONUS_ITEMS) {
     if (!data.items.some((existing) => existing.id === item.id)) {
       data.items.push(item);

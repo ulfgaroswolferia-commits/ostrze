@@ -63,47 +63,57 @@ export class Chapter6Director implements IChapterDirector {
   }
 
   private registerChapter6Dialogues(): void {
-    if (!this.data.prologueDialogues.akt6_wir_konfrontacja) {
-      this.data.prologueDialogues.akt6_wir_konfrontacja = {
-        id: 'akt6_wir_konfrontacja',
-        portrait: 'portret_istota',
-        start: 'start',
-        nodes: {
-          start: {
-            speaker: 'Istota zza Gwiazd',
-            text: '„Przyniosłeś mi ciężar Długu i ostrze wykute z mojego odłamka. Na progu Łysej Skały nie ma już trzeciej drogi — albo przetniesz tę więź siłą Woli, albo pozwolisz mi odejść i zamkniesz Bramę w ciszy.”',
-            options: [
-              {
-                text: '„Czym był Dług, którym spętałaś tych ludzi?”',
-                goto: 'dlug_pytanie'
-              },
-              {
-                text: '„Spłacam dług ostrzem. Nie wyjdziesz stąd żywa!” [Walka — Święty spokój]',
-                actions: [{ setFlag: 'akt6_wybor_walka', addVar: { wola: 1 } }]
-              },
-              {
-                text: '„Zamykam Bramę bez rozlewu krwi. Odejdź za gwiazdy.” [Cisza po wirze]',
-                actions: [{ setFlag: 'akt6_wybor_cisza', addVar: { dlug: 1 } }]
-              }
-            ]
-          },
-          dlug_pytanie: {
-            speaker: 'Istota zza Gwiazd',
-            text: '„Każdy, kto podniósł broń z czarnego szkła, podpisał rachunek. Ty jeden dotarłeś aż tutaj, by go zamknąć. Wybieraj: krew i Święty Spokój, czy Cisza po Wirze.”',
-            options: [
-              {
-                text: '„Staję do walki — niech zamilknie na zawsze!” [Walka — Święty spokój]',
-                actions: [{ setFlag: 'akt6_wybor_walka', addVar: { wola: 1 } }]
-              },
-              {
-                text: '„Nie będę więcej zabijać za cudze sprawy. Zamykam Bramę.” [Cisza po wirze]',
-                actions: [{ setFlag: 'akt6_wybor_cisza' }]
-              }
-            ]
-          }
+    const wola = this.state.vars.wola ?? 0;
+    const dlug = this.state.vars.dlug ?? 0;
+    const axisEcho =
+      wola >= dlug + 2
+        ? 'Twoja Wola jest twarda jak krzemień — nie dałeś się złamać cudzym przysięgom.'
+        : dlug >= wola + 2
+          ? 'Niesiesz na barkach cały ciężar Długu i pamięć każdego, kto został za tobą.'
+          : 'Twoja Wola i twój Dług stoją w równowadze — żaden z nich jeszcze nie przeważył.';
+    const weaponEcho = this.state.flags.bron_gwiazd_wykuta
+      ? 'Przyniosłeś ostrze wykute z mojego własnego odłamka.'
+      : 'Stanąłeś tu bez wykutego gwiezdnego ostrza, polegając wyłącznie na własnych rękach.';
+
+    this.data.prologueDialogues.akt6_wir_konfrontacja = {
+      id: 'akt6_wir_konfrontacja',
+      portrait: 'portret_istota',
+      start: 'start',
+      nodes: {
+        start: {
+          speaker: 'Istota zza Gwiazd',
+          text: `„${weaponEcho} ${axisEcho} Na progu Łysej Skały nie ma już trzeciej drogi — albo przetniesz tę więź siłą Woli, albo pozwolisz mi odejść i zamkniesz Bramę w ciszy.”`,
+          options: [
+            {
+              text: '„Czym był Dług, którym spętałaś tych ludzi?”',
+              goto: 'dlug_pytanie'
+            },
+            {
+              text: '„Spłacam dług ostrzem. Nie wyjdziesz stąd żywa!” [Walka — Święty spokój]',
+              actions: [{ setFlag: 'akt6_wybor_walka', addVar: { wola: 1 } }]
+            },
+            {
+              text: '„Zamykam Bramę bez rozlewu krwi. Odejdź za gwiazdy.” [Cisza po wirze]',
+              actions: [{ setFlag: 'akt6_wybor_cisza', addVar: { dlug: 1 } }]
+            }
+          ]
+        },
+        dlug_pytanie: {
+          speaker: 'Istota zza Gwiazd',
+          text: '„Każdy, kto podniósł broń z czarnego szkła, podpisał rachunek. Ty jeden dotarłeś aż tutaj, by go zamknąć. Wybieraj: krew i Święty Spokój, czy Cisza po Wirze.”',
+          options: [
+            {
+              text: '„Staję do walki — niech zamilknie na zawsze!” [Walka — Święty spokój]',
+              actions: [{ setFlag: 'akt6_wybor_walka', addVar: { wola: 1 } }]
+            },
+            {
+              text: '„Nie będę więcej zabijać za cudze sprawy. Zamykam Bramę.” [Cisza po wirze]',
+              actions: [{ setFlag: 'akt6_wybor_cisza' }]
+            }
+          ]
         }
-      };
-    }
+      }
+    };
   }
 
   private registerScenes(): void {
@@ -242,6 +252,7 @@ export class Chapter6Director implements IChapterDirector {
   }
 
   public openFinalConfrontationDialogue(): void {
+    this.registerChapter6Dialogues();
     if (!this.ui || !this.data.prologueDialogues.akt6_wir_konfrontacja) {
       this.startFinalBossBattle();
       return;

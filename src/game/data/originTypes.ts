@@ -179,12 +179,13 @@ export interface DialogueActionSpec {
   time?: number;
 }
 
-export type QuestStatus = 'none' | 'active' | 'completed' | 'failed';
+export type QuestStatus = 'none' | 'active' | 'completed' | 'failed' | 'archived';
 
 export interface QuestObjectiveDef {
   id: string;
   text: string;
   at?: string;
+  locationHint?: string;
   done?: {
     flag?: string;
     item?: string;

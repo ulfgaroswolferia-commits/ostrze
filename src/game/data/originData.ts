@@ -457,7 +457,30 @@ export const ORIGIN_DATA: OriginGameData = {
   ],
   enemies: [...(enemiesJson as unknown as EnemyDef[]), ...ACT3_TO_ACT6_ENEMIES],
   shops: enrichShopsStock(shopsJson as unknown as ShopDef[]),
-  quests: questsJson as unknown as QuestDef[],
+  quests: (questsJson as unknown as QuestDef[]).map((q) => {
+    if (q.id === 'wilcza_nora' && (!q.objectives || q.objectives.length === 0)) {
+      return {
+        ...q,
+        objectives: [
+          {
+            id: 'wilcza_nora_basior',
+            text: 'Wytrop i pokonaj Basiora w Wilczej Norze',
+            at: 'wilcza_nora',
+            locationHint: 'Wilcza Nora · Legowisko Basiora',
+            done: { flag: 'basior_pokonany' }
+          },
+          {
+            id: 'wilcza_nora_powrot',
+            text: 'Wróć do Wilczego Brodu po nagrodę i dalszy trop',
+            at: 'wilczy_brod',
+            locationHint: 'Wilczy Bród · Plac przy karczmie',
+            done: { flag: 'basior_nagroda_odebrana' }
+          }
+        ]
+      };
+    }
+    return q;
+  }),
   story: storyJson as unknown as StoryDataDef,
   travelScenes,
   travelEvents: [

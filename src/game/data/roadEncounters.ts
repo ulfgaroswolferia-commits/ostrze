@@ -154,7 +154,7 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
       deciphered: {
         speaker: 'Pradawny Kamień Graniczny',
         text: 'Znak mówi o słabości upiorów wobec ognia i gwiezdnego żelaza. U podstawy kamienia znajdujesz kępę leczniczych ziół, a chłód ustępuje z kości.',
-        actions: [{ giveXp: 35 }, { giveItem: { id: 'ziola', qty: 2 } }],
+        actions: [{ giveXp: 35 }, { giveItem: { id: 'ziola_lesne', qty: 2 } }],
         options: [{ text: 'Ruszaj dalej.' }]
       },
       unclear: {
@@ -205,7 +205,7 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
         text: '„Twardy z ciebie kupiec, ale niech stracę!” — zielarz wręcza ci czysty bandaż i fiolkę odtrutki za zaledwie 10 groszy.',
         actions: [
           { takeMoney: 10 },
-          { giveItem: { id: 'bandaz', qty: 1 } },
+          { giveItem: { id: 'oklad_ziolowy', qty: 1 } },
           { giveItem: { id: 'odtrutka', qty: 1 } },
           { giveXp: 20 }
         ],
@@ -214,7 +214,7 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
       helped_herbalist: {
         speaker: 'Wędrowny Zielarz',
         text: '„Rzeczywiście, to nie zwykły łopian, lecz korzeń żywokostu! Weź dwa porządne bandaże w podzięce, wędrowcze.”',
-        actions: [{ giveItem: { id: 'bandaz', qty: 2 } }, { giveXp: 25 }],
+        actions: [{ giveItem: { id: 'oklad_ziolowy', qty: 2 } }, { giveXp: 25 }],
         options: [{ text: 'Ruszaj dalej.' }]
       },
       bargain_fail: {
@@ -360,7 +360,7 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
         text: 'Guślarz uśmiecha się bezzębnie i kiwa głową z uznaniem. „Rzadko spotyka się kogoś, kto odróżnia bylicę od wilczego łyka. Masz tu napar i garść suszu — przydadzą się na moczarach.”',
         actions: [
           { giveItem: { id: 'napar_z_korzeni', qty: 1 } },
-          { giveItem: { id: 'ziola', qty: 2 } },
+          { giveItem: { id: 'ziola_lesne', qty: 2 } },
           { giveXp: 35 }
         ],
         options: [{ text: 'Podziękuj i ruszaj w drogę.' }]
@@ -512,7 +512,7 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
         speaker: 'Stary Kurhan Pogranicza',
         text: 'Pod płaskim kamieniem ofiarnym kryje się stara skrytka zwiadowców — znajdujesz w niej 2 wiązki ziół i sakiewkę z 16 groszami.',
         actions: [
-          { giveItem: { id: 'ziola', qty: 2 } },
+          { giveItem: { id: 'ziola_lesne', qty: 2 } },
           { giveMoney: 16 },
           { giveXp: 30 }
         ],
@@ -542,7 +542,7 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
         actions: [
           { giveMoney: 35 },
           { giveXp: 55 },
-          { giveItem: { id: 'bandaz', qty: 2 } },
+          { giveItem: { id: 'oklad_ziolowy', qty: 2 } },
           { addVar: { wola: 1 } }
         ],
         options: [

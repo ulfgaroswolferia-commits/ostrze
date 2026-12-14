@@ -160,6 +160,21 @@ export function finishPendingTravelAfterCombat(opts: {
   return false;
 }
 
+/**
+ * Archives all remaining active quests when crossing a one-way Point of No Return
+ * between chapters so they move into the "Pozostawione za sobą" archive in the Journal.
+ */
+export function archiveActiveQuestsForPointOfNoReturn(state: OstrzeGameState): string[] {
+  const archived: string[] = [];
+  for (const [questId, status] of Object.entries(state.quests)) {
+    if (status === 'active') {
+      state.quests[questId] = 'archived';
+      archived.push(questId);
+    }
+  }
+  return archived;
+}
+
 export function requestChapterPointOfNoReturn(opts: {
   chapterId: ChapterId;
   state: OstrzeGameState;
@@ -170,6 +185,7 @@ export function requestChapterPointOfNoReturn(opts: {
 }): void {
   const ponr = getChapterDescriptor(opts.chapterId).pointOfNoReturn;
   if (!opts.ui || !ponr) {
+    archiveActiveQuestsForPointOfNoReturn(opts.state);
     opts.onConfirmed();
     return;
   }
@@ -183,7 +199,10 @@ export function requestChapterPointOfNoReturn(opts: {
     warningText: ponr.warningText,
     confirmLabel: ponr.confirmLabel,
     activeQuestTitles,
-    onConfirm: opts.onConfirmed,
+    onConfirm: () => {
+      archiveActiveQuestsForPointOfNoReturn(opts.state);
+      opts.onConfirmed();
+    },
     onCancel: opts.onCancelled
   });
 }

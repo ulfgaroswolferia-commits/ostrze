@@ -618,6 +618,23 @@ export function renderCharacterSheetView(params: {
   const questEntries = Object.entries(state.quests).filter(([, st]) => st && st !== 'none');
   const activeQuests = questEntries.filter(([, st]) => st === 'active');
   const doneQuests = questEntries.filter(([, st]) => st === 'completed');
+  const archivedQuests = questEntries.filter(([, st]) => st === 'archived');
+
+  const moralCompass =
+    wola >= dlug + 2
+      ? {
+          label: 'Własna wola',
+          desc: 'Idziesz własną drogą i nie pozwalasz, by cudze przysięgi trzymały cię na uwięzi (bliżej „Świętego spokoju”).'
+        }
+      : dlug >= wola + 2
+        ? {
+            label: 'Ciężar długu',
+            desc: 'Pamiętasz każdy rachunek i każde zobowiązanie ze szlaku — szukasz domknięcia bez zbędnej krwi (bliżej „Ciszy po wirze”).'
+          }
+        : {
+            label: 'Równowaga szlaku',
+            desc: 'Wola i Dług pozostają w równowadze — o finale przesądzą twoje ostatnie wybory na Łysej Skale.'
+          };
 
   const formatAtHint = (at?: string): string => {
     if (!at) return '';
@@ -650,7 +667,7 @@ export function renderCharacterSheetView(params: {
             ? `<ul class="ostrze-quest-objectives">${def.objectives
                 .map((obj) => {
                   const done = isObjectiveDone(obj.done);
-                  const hint = formatAtHint(obj.at);
+                  const hint = obj.locationHint || formatAtHint(obj.at);
                   return `<li class="ostrze-quest-obj ${done ? 'is-done' : ''}">
                     <span class="ostrze-quest-obj-mark">${done ? '✓' : '○'}</span>
                     <span>${escapeHtml(obj.text)}${hint ? ` <em class="ostrze-quest-obj-loc">(${escapeHtml(hint)})</em>` : ''}</span>
@@ -658,15 +675,21 @@ export function renderCharacterSheetView(params: {
                 })
                 .join('')}</ul>`
             : '';
+        const statusBadge =
+          status === 'completed'
+            ? `${renderSlavicIcon('check')}<span>Ukończone</span>`
+            : status === 'archived'
+              ? `<span>Pozostawione za sobą</span>`
+              : `${renderSlavicIcon('quest')}<span>Aktywne</span>`;
         return `
-          <div class="ostrze-row ostrze-quest-row ${status === 'completed' ? 'is-completed' : ''}">
+          <div class="ostrze-row ostrze-quest-row ${status === 'completed' || status === 'archived' ? 'is-completed' : ''}">
             <div style="flex:1;min-width:0;">
               <strong class="ostrze-quest-name">${escapeHtml(def?.name ?? qId)}</strong>
               ${def?.description ? `<div class="ostrze-shop-desc ostrze-lore-copy">${escapeHtml(def.description)}</div>` : ''}
               ${objectivesHtml}
             </div>
-            <span class="ostrze-seal-tag ${status === 'completed' ? 'is-done' : 'is-active'}">
-              ${status === 'completed' ? `${renderSlavicIcon('check')}<span>Ukończone</span>` : `${renderSlavicIcon('quest')}<span>Aktywne</span>`}
+            <span class="ostrze-seal-tag ${status === 'completed' ? 'is-done' : status === 'archived' ? '' : 'is-active'}">
+              ${statusBadge}
             </span>
           </div>
         `;
@@ -963,9 +986,18 @@ export function renderCharacterSheetView(params: {
               ${renderQuestList(activeQuests, 'Brak aktywnych zadań.')}
               <h3 class="ostrze-cs-subhead">Ukończone zadania (${doneQuests.length})</h3>
               ${renderQuestList(doneQuests, 'Brak ukończonych zadań.')}
+              ${
+                archivedQuests.length > 0
+                  ? `<h3 class="ostrze-cs-subhead">Pozostawione za sobą (${archivedQuests.length})</h3>${renderQuestList(archivedQuests, '')}`
+                  : ''
+              }
             </div>
             <div class="ostrze-panel ostrze-cs-col" data-preserve-scroll="cs-keepsakes">
-              <h3>Pamiątki z Brzeziny</h3>
+              <h3>Kompas szlaku · ${escapeHtml(moralCompass.label)}</h3>
+              <div class="ostrze-shop-desc ostrze-lore-copy" data-moral-compass="true">
+                <strong>Wola: ${wola} · Dług: ${dlug}</strong> — ${escapeHtml(moralCompass.desc)}
+              </div>
+              <h3 class="ostrze-cs-subhead">Pamiątki z Brzeziny</h3>
               ${
                 keepsakesHtml ||
                 '<div class="ostrze-subtitle" style="margin-bottom:0">Nie niesiesz jeszcze żadnych osobistych pamiątek po towarzyszach.</div>'

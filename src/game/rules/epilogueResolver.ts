@@ -65,7 +65,11 @@ export function resolveCampaignEpilogue(
   const dlug = state.vars.dlug ?? 0;
   const endingKind: CampaignEndingKind =
     overrideEnding ??
-    (state.flags.istota_zginela || wola >= dlug ? 'swiety_spokoj' : 'cisza_po_wirze');
+    (state.flags.akt6_wybor_cisza
+      ? 'cisza_po_wirze'
+      : state.flags.istota_zginela || wola >= dlug
+        ? 'swiety_spokoj'
+        : 'cisza_po_wirze');
 
   const slides: EpilogueSlide[] = [];
 
@@ -158,7 +162,11 @@ export function resolveCampaignEpilogue(
       )
     );
   }
-  if (state.flags.studnia_oczyszczona || state.flags.gluszec_studnia) {
+  if (
+    state.flags.wojna_studnia_czysta ||
+    state.flags.studnia_oczyszczona ||
+    state.flags.gluszec_studnia
+  ) {
     emperorParagraphs.push(
       getStoryText(
         data,
