@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:public": "node scripts/build-public.mjs",
     "build:demo": "tsc --noEmit && vite build --config vite.demo.config.ts",
+    "verify:dist": "node scripts/verify-dist.mjs",
+    "release:zip": "node scripts/release-zip.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:browser": "node scripts/test-browser.mjs",

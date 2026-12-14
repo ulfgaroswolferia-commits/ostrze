@@ -16,7 +16,10 @@ const CONTENT_TYPES: Record<string, string> = {
   '.json': 'application/json',
   '.ogg': 'audio/ogg',
   '.mp3': 'audio/mpeg',
-  '.wav': 'audio/wav'
+  '.wav': 'audio/wav',
+  '.css': 'text/css; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.js': 'application/javascript; charset=utf-8'
 };
 
 interface StaticMount {
@@ -83,6 +86,12 @@ function selectiveStaticAssetsPlugin(): Plugin {
         const target = mount.outSubdir ? path.join(outDir, mount.outSubdir) : outDir;
         fs.mkdirSync(target, { recursive: true });
         fs.cpSync(mount.sourceDir, target, { recursive: true });
+      }
+      const swPath = path.join(outDir, 'sw.js');
+      if (fs.existsSync(swPath)) {
+        const buildId = Date.now().toString(36);
+        const swContent = fs.readFileSync(swPath, 'utf-8').replace('__OSTRZE_BUILD_ID__', buildId);
+        fs.writeFileSync(swPath, swContent, 'utf-8');
       }
     }
   };

@@ -52,6 +52,12 @@ import { OnboardingController } from './game/ui/onboardingController';
 import { PhenomenonOverlay } from './game/ui/phenomenonOverlay';
 
 async function bootstrapOstrze(): Promise<void> {
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+      // Ignore SW registration errors on non-HTTPS or restricted contexts.
+    });
+  }
+
   window.addEventListener('contextmenu', (e) => {
     e.preventDefault();
   });

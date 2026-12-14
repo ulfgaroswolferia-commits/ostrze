@@ -53,13 +53,22 @@ async function computeSha256Hex(input: string): Promise<string | null> {
 export function isServerAuthGateRequired(opts?: {
   isProd?: boolean;
   search?: string;
+  gateEnv?: string;
 }): boolean {
   const isProd = opts?.isProd ?? Boolean(import.meta.env.PROD);
+  const gateEnv =
+    opts?.gateEnv ??
+    (typeof import.meta.env.VITE_SERVER_GATE === 'string'
+      ? import.meta.env.VITE_SERVER_GATE
+      : undefined);
   const search =
     opts?.search ?? (typeof window !== 'undefined' ? window.location.search : '');
   const params = new URLSearchParams(search);
   if (params.get('dev') === '1') return false;
   if (params.get('auth') === '1') return true;
+  const normalizedGateEnv = gateEnv?.trim().toLowerCase();
+  if (normalizedGateEnv === 'false' || normalizedGateEnv === '0') return false;
+  if (normalizedGateEnv === 'true' || normalizedGateEnv === '1') return true;
   if (params.get('auth') === '0' && !isProd) return false;
   return isProd;
 }
