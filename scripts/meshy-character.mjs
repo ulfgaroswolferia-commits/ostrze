@@ -69,16 +69,30 @@ export function imageToDataUri(filePathOrUrl) {
   if (!fs.existsSync(resolved)) {
     throw new Error(`Image file not found: ${resolved}`);
   }
+  const buf = fs.readFileSync(resolved);
   const ext = path.extname(resolved).toLowerCase();
-  const mime =
-    ext === '.png'
-      ? 'image/png'
-      : ext === '.webp'
-        ? 'image/webp'
-        : ext === '.jpg' || ext === '.jpeg'
-          ? 'image/jpeg'
-          : 'application/octet-stream';
-  const base64 = fs.readFileSync(resolved).toString('base64');
+  let mime = '';
+  if (buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+    mime = 'image/png';
+  } else if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    mime = 'image/jpeg';
+  } else if (
+    buf.length >= 12 &&
+    buf.toString('ascii', 0, 4) === 'RIFF' &&
+    buf.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    mime = 'image/webp';
+  } else {
+    mime =
+      ext === '.png'
+        ? 'image/png'
+        : ext === '.webp'
+          ? 'image/webp'
+          : ext === '.jpg' || ext === '.jpeg'
+            ? 'image/jpeg'
+            : 'application/octet-stream';
+  }
+  const base64 = buf.toString('base64');
   return `data:${mime};base64,${base64}`;
 }
 

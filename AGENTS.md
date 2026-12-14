@@ -6,7 +6,7 @@ Statyczne sprite'y 2.5D aktorów (dawne Etapy D i E) zostały **zastąpione peł
 - **Asset 2D (100% GOTOWE):**
   - Etap A: 43 propy 2.5D.
   - Etap B: 6 bezszwowych tekstur terenu (`teren_trawa`, `teren_trakt`, `teren_sciolka`, `teren_bruk`, `teren_lochy`, `teren_marmur`).
-  - Etap C: 22 portrety olejne NPC i bohatera (`src/game/assets/portraits/*.webp`).
+  - Etap C: 35 portretów olejnych NPC, bossów i bohatera (`src/game/assets/portraits/*.webp` — komplet Aktów I–VI).
 - **Pipeline 3D AA + Koncepty 2D (100% GOTOWE):**
   - `scripts/meshy-character.mjs`, `tools/blender/import_meshy.py`, `AmbientCrowSystem`.
   - Wszystkie pary konceptów `front.png` + `back.png` dla Partii 1–7 (`docs/assets-3d/concepts/`).
