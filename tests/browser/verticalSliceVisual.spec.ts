@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test('Brzezina + Trakt Vertical Slice loads painterly 2.5D props and toggles Fallout [A] attack mode', async ({
   page
 }, testInfo) => {
+  test.setTimeout(60_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));

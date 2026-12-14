@@ -49,10 +49,10 @@ class KlipMeta:
 
 # Presety Tierów z decyzji /grill-me (jakość AA vs waga /dist/ ~75-90 MB)
 TIER_PRESETS = {
-    'S': {'frame_size': 256, 'webp_quality': 84, 'normal_quality': 82},  # Bohaterowie + 5 Bossów
-    'A': {'frame_size': 192, 'webp_quality': 84, 'normal_quality': 82},  # Bestie + towarzysze bojowi
-    'B': {'frame_size': 192, 'webp_quality': 84, 'normal_quality': 82},  # NPC cywilni (Idle_Explore + Walk)
-    'C': {'frame_size': 128, 'webp_quality': 84, 'normal_quality': 82},  # Fauna ambientowa (kruk/szczur/kura)
+    'S': {'frame_size': 256, 'webp_quality': 84, 'normal_quality': 70},  # Bohaterowie + 5 Bossów
+    'A': {'frame_size': 192, 'webp_quality': 84, 'normal_quality': 70},  # Bestie + towarzysze bojowi
+    'B': {'frame_size': 192, 'webp_quality': 84, 'normal_quality': 70},  # NPC cywilni (Idle_Explore + Walk)
+    'C': {'frame_size': 128, 'webp_quality': 84, 'normal_quality': 70},  # Fauna ambientowa (kruk/szczur/kura)
 }
 
 

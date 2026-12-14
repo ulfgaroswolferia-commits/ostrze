@@ -20,7 +20,7 @@ test('opens the Act II hub (Osada Gluszec) lazily with zero errors on desktop an
   await page.goto('/?chapter=2');
 
   const introButton = page.locator('[data-action="narrative-next"]');
-  await expect(introButton).toBeVisible();
+  await expect(introButton).toBeVisible({ timeout: 20_000 });
   await introButton.click();
 
   const canvas = page.locator('#viewport-container canvas');

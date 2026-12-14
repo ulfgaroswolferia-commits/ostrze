@@ -26,11 +26,15 @@ export default defineConfig({
           if (fs.existsSync(dstHtml)) fs.unlinkSync(dstHtml);
           fs.renameSync(srcHtml, dstHtml);
         }
-        // Copy engine static sprite/tileset fallbacks so IsoSceneView preloader has zero 404s (skips heavy audio/)
-        const srcAssets = path.resolve(rootDir, 'engine/public/assets');
-        const dstAssets = path.join(demoOutDir, 'assets');
-        if (fs.existsSync(srcAssets)) {
-          fs.cpSync(srcAssets, dstAssets, { recursive: true });
+        // Copy only the engine static tileset/dialogue fallbacks actually read by IsoSceneView (skips heavy audio/, dungeon/, characters/)
+        const srcAssetsRoot = path.resolve(rootDir, 'engine/public/assets');
+        for (const subdir of ['glionox', 'oga', 'dialogues']) {
+          const srcSubdir = path.join(srcAssetsRoot, subdir);
+          const dstSubdir = path.join(demoOutDir, 'assets', subdir);
+          if (fs.existsSync(srcSubdir)) {
+            fs.mkdirSync(dstSubdir, { recursive: true });
+            fs.cpSync(srcSubdir, dstSubdir, { recursive: true });
+          }
         }
       }
     }

@@ -21,10 +21,13 @@ interface BlenderClipJson {
   targetHeightPx: number;
 }
 
-const SHEET_WEBP_MODULES = import.meta.glob<string>('./actors3d/*/*.webp', {
-  eager: true,
-  import: 'default'
-});
+const SHEET_ALBEDO_MODULES = import.meta.glob<string>(
+  ['./actors3d/*/*.webp', '!./actors3d/*/*__normal.webp'],
+  {
+    eager: true,
+    import: 'default'
+  }
+);
 
 const SHEET_JSON_MODULES = import.meta.glob<BlenderClipJson>('./actors3d/*/*.json', {
   eager: true,
@@ -253,9 +256,12 @@ export function resolveBlender3DActorSpec(modelId: string): SpriteSheet3DActorSp
     if (!role) continue;
 
     const basePrefix = jsonPath.replace(/\.json$/i, '');
-    const albedoUrl = SHEET_WEBP_MODULES[`${basePrefix}.webp`];
+    const albedoUrl = SHEET_ALBEDO_MODULES[`${basePrefix}.webp`];
     if (!albedoUrl) continue;
-    const normalUrl = SHEET_WEBP_MODULES[`${basePrefix}__normal.webp`];
+    // Normal maps are only rendered in debug 'normal_map' buffer mode; exclude them from prod bundles.
+    const normalUrl = import.meta.env.DEV
+      ? `/src/game/assets/${basePrefix.replace(/^\.\//, '')}__normal.webp`
+      : undefined;
 
     clips[role] = {
       albedoUrl,

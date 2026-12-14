@@ -5,10 +5,39 @@ import { defineConfig, type Plugin } from 'vite';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const ostrzePublicDir = path.resolve(rootDir, 'public');
+const enginePublicDir = path.resolve(rootDir, 'engine/public');
+const ENGINE_ASSET_SUBDIRS = ['glionox', 'oga', 'dialogues'] as const;
 
-function copyOstrzePublicPlugin(): Plugin {
+const CONTENT_TYPES: Record<string, string> = {
+  '.svg': 'image/svg+xml',
+  '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.json': 'application/json',
+  '.ogg': 'audio/ogg',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav'
+};
+
+interface StaticMount {
+  urlPrefix: string;
+  sourceDir: string;
+  outSubdir: string;
+}
+
+const STATIC_MOUNTS: StaticMount[] = [
+  { urlPrefix: '', sourceDir: ostrzePublicDir, outSubdir: '' },
+  { urlPrefix: 'audio/', sourceDir: path.join(enginePublicDir, 'audio'), outSubdir: 'audio' },
+  ...ENGINE_ASSET_SUBDIRS.map((subdir) => ({
+    urlPrefix: `assets/${subdir}/`,
+    sourceDir: path.join(enginePublicDir, 'assets', subdir),
+    outSubdir: path.join('assets', subdir)
+  }))
+];
+
+function selectiveStaticAssetsPlugin(): Plugin {
   let outDir = path.resolve(rootDir, 'dist');
-  const serveOstrzePublic = (
+  const serveStatic = (
     req: { url?: string },
     res: { setHeader: (k: string, v: string) => void; end: (b: Buffer) => void },
     next: () => void
@@ -21,40 +50,48 @@ function copyOstrzePublicPlugin(): Plugin {
     } catch {
       return next();
     }
-    const candidate = path.resolve(ostrzePublicDir, decoded);
-    if (!candidate.startsWith(ostrzePublicDir + path.sep)) return next();
-    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-      if (candidate.endsWith('.svg')) res.setHeader('Content-Type', 'image/svg+xml');
-      else if (candidate.endsWith('.webmanifest')) {
-        res.setHeader('Content-Type', 'application/manifest+json');
+    for (const mount of STATIC_MOUNTS) {
+      if (mount.urlPrefix && !decoded.startsWith(mount.urlPrefix)) continue;
+      const rel = mount.urlPrefix ? decoded.slice(mount.urlPrefix.length) : decoded;
+      if (!rel) continue;
+      const candidate = path.resolve(mount.sourceDir, rel);
+      if (!candidate.startsWith(mount.sourceDir + path.sep)) continue;
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        const ext = path.extname(candidate).toLowerCase();
+        if (CONTENT_TYPES[ext]) res.setHeader('Content-Type', CONTENT_TYPES[ext]);
+        res.end(fs.readFileSync(candidate));
+        return;
       }
-      res.end(fs.readFileSync(candidate));
-      return;
     }
     next();
   };
   return {
-    name: 'copy-ostrze-public',
+    name: 'selective-static-assets',
     configResolved(config) {
       outDir = path.resolve(rootDir, config.build.outDir);
     },
     configureServer(server) {
-      server.middlewares.use(serveOstrzePublic);
+      server.middlewares.use(serveStatic);
     },
     configurePreviewServer(server) {
-      server.middlewares.use(serveOstrzePublic);
+      server.middlewares.use(serveStatic);
     },
     closeBundle() {
-      if (!fs.existsSync(ostrzePublicDir) || !fs.existsSync(outDir)) return;
-      fs.cpSync(ostrzePublicDir, outDir, { recursive: true });
+      if (!fs.existsSync(outDir)) return;
+      for (const mount of STATIC_MOUNTS) {
+        if (!fs.existsSync(mount.sourceDir)) continue;
+        const target = mount.outSubdir ? path.join(outDir, mount.outSubdir) : outDir;
+        fs.mkdirSync(target, { recursive: true });
+        fs.cpSync(mount.sourceDir, target, { recursive: true });
+      }
     }
   };
 }
 
 export default defineConfig({
   base: './',
-  publicDir: path.resolve(rootDir, 'engine/public'),
-  plugins: [copyOstrzePublicPlugin()],
+  publicDir: false,
+  plugins: [selectiveStaticAssetsPlugin()],
   resolve: {
     alias: {
       '@ulf': path.resolve(rootDir, 'engine/src'),

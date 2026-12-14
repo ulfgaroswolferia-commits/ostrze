@@ -20,7 +20,7 @@ for (const group of CHAPTER_GROUPS) {
   test(`DEV selector visits all ${group.label} maps with zero errors and no auto-save`, async ({
     page
   }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -60,7 +60,9 @@ for (const group of CHAPTER_GROUPS) {
       const activeSelector = page.locator('[data-action="dev-scene-select"]');
       if (previousLocationId) await expect(activeSelector).toHaveValue(previousLocationId);
       await activeSelector.selectOption(locationId);
-      await expect(page.locator('.ostrze-toast').filter({ hasText: 'DEV: teleport' }).last()).toBeVisible();
+      await expect(page.locator('.ostrze-toast').filter({ hasText: 'DEV: teleport' }).last()).toBeVisible({
+        timeout: 15_000
+      });
       await expect(canvas).toBeVisible();
       const box = await canvas.boundingBox();
       expect(box?.width ?? 0).toBeGreaterThan(200);

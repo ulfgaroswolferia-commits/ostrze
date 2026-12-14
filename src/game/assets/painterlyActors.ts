@@ -306,21 +306,6 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
   }
 ];
 
-// Auto-discover any baked 4-directional actor WebPs in src/game/assets/actors/*_(front|back).webp
-const ACTOR_WEBP_MODULES = import.meta.glob<string>('./actors/*.webp', {
-  eager: true,
-  import: 'default'
-});
-
-const ACTOR_URLS_BY_FILE: Record<string, string> = {};
-for (const [filePath, url] of Object.entries(ACTOR_WEBP_MODULES)) {
-  const fileName = filePath.split(/[\\/]/).pop() ?? '';
-  const stem = fileName.replace(/\.webp$/i, '');
-  if (stem) {
-    ACTOR_URLS_BY_FILE[stem] = url;
-  }
-}
-
 const BLENDER_3D_MODEL_BY_ACTOR_KEY: Record<string, string> = {
   boss_basior: 'boss_basior',
   boss_herszt: 'boss_herszt',
@@ -356,15 +341,12 @@ const BLENDER_3D_MODEL_BY_ACTOR_KEY: Record<string, string> = {
 
 export function registerOstrzePainterlyActors(): void {
   for (const bp of REQUIRED_PAINTERLY_ACTORS) {
-    const frontUrl = ACTOR_URLS_BY_FILE[`${bp.key}_front`];
     const blenderModelId = BLENDER_3D_MODEL_BY_ACTOR_KEY[bp.key];
     const spriteSheet3D = blenderModelId ? resolveBlender3DActorSpec(blenderModelId) : null;
-    if (!frontUrl && !spriteSheet3D) continue;
-    const backUrl = ACTOR_URLS_BY_FILE[`${bp.key}_back`];
+    if (!spriteSheet3D) continue;
     registerCustomActorSprite({
-      frontUrl: frontUrl ?? spriteSheet3D?.clips.idle?.albedoUrl ?? '',
-      backUrl,
-      spriteSheet3D: spriteSheet3D ?? undefined,
+      frontUrl: spriteSheet3D.clips.idle?.albedoUrl ?? '',
+      spriteSheet3D,
       anchorX: 0.5,
       anchorY: bp.anchorY,
       targetHeightPx: bp.targetHeightPx,
