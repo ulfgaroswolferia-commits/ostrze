@@ -4,7 +4,8 @@ export type OnboardingTipId =
   | 'yard_controls'
   | 'first_combat'
   | 'first_loot'
-  | 'first_levelup';
+  | 'first_levelup'
+  | 'first_stealth_zone';
 
 export interface OnboardingPrefs {
   enabled: boolean;
@@ -18,6 +19,8 @@ export interface OnboardingTipSpec {
   title: string;
   body: string;
   actionHint: string;
+  touchBody?: string;
+  touchActionHint?: string;
 }
 
 export const ONBOARDING_STORAGE_KEY = 'ostrze_onboarding_v1';
@@ -28,28 +31,45 @@ export const ONBOARDING_TIPS: Readonly<Record<OnboardingTipId, OnboardingTipSpec
     badge: 'Sterowanie',
     title: 'Pierwsze kroki w Brzezinie',
     body: 'Kliknij LPM na ziemię lub NPC, aby chodzić i rozmawiać. Przytrzymaj [Alt], aby podświetlić skrzynie, zioła i kapliczki.',
-    actionHint: 'Naciśnij [Alt], aby zaliczyć wskazówkę'
+    actionHint: 'Naciśnij [Alt], aby zaliczyć wskazówkę',
+    touchBody: 'Stuknij w ziemię lub NPC, aby chodzić i rozmawiać. Stuknij [✦] w prawym dolnym rogu, aby podświetlić skrzynie, zioła i kapliczki.',
+    touchActionHint: 'Stuknij [✦] w prawym dolnym rogu, aby zaliczyć'
   },
   first_combat: {
     id: 'first_combat',
     badge: 'Walka turowa',
     title: 'Punkty Akcji (PA) i Manewry',
     body: 'Kliknij wroga, aby zaatakować, lub wybierz manewr z paska [1–3] i przedmioty z pasa [4–7]. Gdy skończą się PA, wciśnij [Spacja].',
-    actionHint: 'Zakończ pierwszą turę [Spacja], aby zamknąć'
+    actionHint: 'Zakończ pierwszą turę [Spacja], aby zamknąć',
+    touchBody: 'Stuknij wroga, aby zaatakować, lub wybierz manewr i przedmioty z dolnego paska. Gdy skończą się PA, stuknij „Koniec tury”.',
+    touchActionHint: 'Zakończ pierwszą turę, aby zamknąć'
   },
   first_loot: {
     id: 'first_loot',
     badge: 'Ekwipunek',
     title: 'Nowy łup w torbie',
     body: 'Naciśnij [K], aby otworzyć Kartę Postaci i Ekwipunek — założysz tam broń, pancerz i sprawdzisz pas taktyczny [4–7].',
-    actionHint: 'Otwórz Kartę Postaci [K], aby zamknąć'
+    actionHint: 'Otwórz Kartę Postaci [K], aby zamknąć',
+    touchBody: 'Stuknij pigułkę HP w lewym górnym rogu (lub [☰] → Ekwipunek), aby założyć nową broń, pancerz i uzupełnić pas taktyczny.',
+    touchActionHint: 'Otwórz Kartę Postaci, aby zamknąć'
   },
   first_levelup: {
     id: 'first_levelup',
     badge: 'Awans',
     title: 'Wolne punkty rozwoju',
     body: 'Twój adept zdobył nowy poziom! Otwórz Kartę Postaci [K] i rozdaj punkty atrybutów, umiejętności lub wybierz talent.',
-    actionHint: 'Otwórz Kartę Postaci [K], aby zamknąć'
+    actionHint: 'Otwórz Kartę Postaci [K], aby zamknąć',
+    touchBody: 'Twój adept zdobył nowy poziom! Stuknij pigułkę HP w lewym górnym rogu (lub [☰] → Postać), aby rozdać punkty i wybrać talent.',
+    touchActionHint: 'Otwórz Kartę Postaci, aby zamknąć'
+  },
+  first_stealth_zone: {
+    id: 'first_stealth_zone',
+    badge: 'Skradanie',
+    title: 'Strefa patroli i skradanie',
+    body: 'Wchodzisz na wrogi teren — strażnicy patrolują obszar i reagują na ruch w swoim stożku wzroku. Włącz skradanie [C], aby przemknąć bokiem lub zadać cios z zaskoczenia.',
+    actionHint: 'Włącz skradanie [C], aby zaliczyć wskazówkę',
+    touchBody: 'Wchodzisz na wrogi teren — strażnicy patrolują obszar i reagują na ruch przed sobą. Stuknij [👁️] w prawym dolnym rogu, aby włączyć skradanie i ominąć patrol lub zaatakować z zaskoczenia.',
+    touchActionHint: 'Stuknij [👁️] w prawym dolnym rogu, aby zaliczyć'
   }
 };
 
@@ -60,6 +80,13 @@ export interface OnboardingSyncContext {
   hasPendingLevelUp: boolean;
   hasLootedItems: boolean;
   isFirstYard?: boolean;
+  isStealthZone?: boolean;
+  isTouchDevice?: boolean;
+}
+
+export function detectTouchDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
 }
 
 export function createDefaultOnboardingPrefs(): OnboardingPrefs {
@@ -235,6 +262,8 @@ export class OnboardingController {
       }
     } else if (ctx.hasPendingLevelUp && !done.has('first_levelup')) {
       nextTip = 'first_levelup';
+    } else if (ctx.isStealthZone && !done.has('first_stealth_zone')) {
+      nextTip = 'first_stealth_zone';
     } else if (ctx.hasLootedItems && !done.has('first_loot')) {
       nextTip = 'first_loot';
     } else if (ctx.isFirstYard && !done.has('yard_controls')) {
@@ -253,9 +282,15 @@ export class OnboardingController {
     const visible = this.lastContext.visible && this.lastContext.hasCharacter;
 
     // 1. Contextual Just-in-Time micro-tip
+    const isTouch =
+      typeof this.lastContext.isTouchDevice === 'boolean'
+        ? this.lastContext.isTouchDevice
+        : detectTouchDevice();
     let nextTipHtml = '';
     if (visible && this.prefs.enabled && this.activeTipId) {
       const tip = ONBOARDING_TIPS[this.activeTipId];
+      const bodyText = isTouch ? (tip.touchBody ?? tip.body) : tip.body;
+      const hintText = isTouch ? (tip.touchActionHint ?? tip.actionHint) : tip.actionHint;
       nextTipHtml = `
         <aside class="ostrze-onboarding-tip" data-onboarding-tip="${tip.id}" role="status">
           <div class="ostrze-onboarding-tip-head">
@@ -263,9 +298,9 @@ export class OnboardingController {
             <strong>${escapeHtml(tip.title)}</strong>
             <button type="button" class="ostrze-onboarding-close" data-onboarding-dismiss="${tip.id}" aria-label="Zamknij wskazówkę" title="Zamknij wskazówkę">×</button>
           </div>
-          <p class="ostrze-onboarding-tip-body">${formatKbdText(tip.body)}</p>
+          <p class="ostrze-onboarding-tip-body">${formatKbdText(bodyText)}</p>
           <div class="ostrze-onboarding-tip-foot">
-            <span class="ostrze-onboarding-hint">${formatKbdText(tip.actionHint)}</span>
+            <span class="ostrze-onboarding-hint">${formatKbdText(hintText)}</span>
             <button type="button" class="ostrze-onboarding-mute-link" data-onboarding-disable="true">Wyłącz podpowiedzi</button>
           </div>
         </aside>

@@ -13,7 +13,7 @@ export interface FloatingControlsControllerDeps {
   hudRoot: HTMLElement;
   isShowcase3DMode: boolean;
   onRefreshUi: () => void;
-  onOpenCharacterSheet: (initialTab?: 'stats' | 'gear') => void;
+  onOpenCharacterSheet: (initialTab?: 'stats' | 'gear' | 'bestiary' | 'journal') => void;
   onOpenWorldMap: () => void;
   onOpenCampfire: () => void;
   onOpenPauseMenu: () => void;
@@ -157,6 +157,7 @@ export class FloatingControlsController {
       <button type="button" class="ostrze-mobile-status-pill" data-action="mobile-open-char" aria-label="Karta postaci">
         <span class="ostrze-mobile-hp-bar"><span class="ostrze-mobile-hp-fill"></span><span class="ostrze-mobile-hp-text"></span></span>
         <span class="ostrze-mobile-loc-name"></span>
+        <span class="ostrze-mobile-status-badges" aria-live="polite"></span>
       </button>
       <div class="ostrze-mobile-top-right">
         <button type="button" class="ostrze-mobile-menu-btn" data-action="toggle-mobile-drawer" aria-expanded="false" aria-label="Menu gry">☰</button>
@@ -210,9 +211,12 @@ export class FloatingControlsController {
         <div class="ostrze-mobile-drawer-grid">
           <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="char">📜 Postać</button>
           <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="gear">🎒 Ekwipunek</button>
+          <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="journal">📖 Dziennik</button>
+          <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="bestiary">🐺 Bestiariusz</button>
           <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="map">🗺️ Mapa</button>
           <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="camp">🔥 Obóz</button>
           <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="stealth">👁️ Skradanie</button>
+          <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="attack">⚔️ Tryb ataku</button>
           <button type="button" class="ostrze-mobile-drawer-btn" data-mobile-drawer-action="chronicle">▤ Kronika</button>
         </div>
         <div class="ostrze-mobile-drawer-section-label">Kamera i Widok</div>
@@ -280,6 +284,22 @@ export class FloatingControlsController {
             } else if (act === 'gear') {
               this.setMobileDrawerOpen(false);
               this.deps.onOpenCharacterSheet('gear');
+            } else if (act === 'journal') {
+              this.setMobileDrawerOpen(false);
+              this.deps.onOpenCharacterSheet('journal');
+            } else if (act === 'bestiary') {
+              this.setMobileDrawerOpen(false);
+              this.deps.onOpenCharacterSheet('bestiary');
+            } else if (act === 'attack') {
+              const hasHostile = this.deps.engine.npcs.some(
+                (n) => n.combat?.isHostile && n.combat.isAlive
+              );
+              if (!this.deps.engine.combatState.active && hasHostile) {
+                this.deps.sceneView.explorationAttackMode =
+                  !this.deps.sceneView.explorationAttackMode;
+              }
+              this.setMobileDrawerOpen(false);
+              this.deps.onRefreshUi();
             } else if (act === 'map') {
               this.setMobileDrawerOpen(false);
               this.deps.onOpenWorldMap();
@@ -401,12 +421,26 @@ export class FloatingControlsController {
     const hpFillEl = this.mobileShell.querySelector<HTMLElement>('.ostrze-mobile-hp-fill');
     const hpTextEl = this.mobileShell.querySelector<HTMLElement>('.ostrze-mobile-hp-text');
     const locNameEl = this.mobileShell.querySelector<HTMLElement>('.ostrze-mobile-loc-name');
+    const badgesEl = this.mobileShell.querySelector<HTMLElement>('.ostrze-mobile-status-badges');
     const menuBtnEl = this.mobileShell.querySelector<HTMLButtonElement>(
       '[data-action="toggle-mobile-drawer"]'
     );
     if (hpFillEl) hpFillEl.style.width = `${hpPct}%`;
     if (hpTextEl) hpTextEl.textContent = `${hpCur}/${hpMax}`;
     if (locNameEl) locNameEl.textContent = engine.map.name;
+    if (badgesEl) {
+      const badgeParts: string[] = [];
+      if (engine.isStealthActive) {
+        badgeParts.push('<span class="ostrze-mobile-badge is-stealth" title="Skradanie aktywne">👁️</span>');
+      }
+      const ulfgrodAlert = Math.max(0, Math.min(3, Math.floor(state.vars.ulfgrod_patrol_alert ?? 0)));
+      if (ulfgrodAlert > 0) {
+        badgeParts.push(
+          `<span class="ostrze-mobile-badge is-alert" title="Alarm patroli w Ulfgrodzie">🚨 ${ulfgrodAlert}/3</span>`
+        );
+      }
+      badgesEl.innerHTML = badgeParts.join('');
+    }
 
     const chMeta = state.character;
     const pendingLvlPts = chMeta
@@ -422,6 +456,13 @@ export class FloatingControlsController {
     this.mobileDrawerBackdrop
       .querySelector<HTMLButtonElement>('[data-mobile-drawer-action="stealth"]')
       ?.classList.toggle('is-active', engine.isStealthActive);
+    const drawerAttackBtn = this.mobileDrawerBackdrop.querySelector<HTMLButtonElement>(
+      '[data-mobile-drawer-action="attack"]'
+    );
+    if (drawerAttackBtn) {
+      drawerAttackBtn.disabled = !hasLivingHostile;
+      drawerAttackBtn.classList.toggle('is-active', sceneView.explorationAttackMode);
+    }
     this.mobileDrawerBackdrop
       .querySelector<HTMLButtonElement>('[data-mobile-drawer-action="fullscreen"]')
       ?.classList.toggle('is-active', Boolean(document.fullscreenElement));

@@ -20,6 +20,7 @@ const CONTROL_GROUPS: ReadonlyArray<{
       { keys: 'LPM (klik)', desc: 'Ruch postaci, rozmowa z NPC, użycie ogniska, drogowskazu lub skrzyni' },
       { keys: 'A / PPM na wrogu', desc: 'Tryb celowania — cios otwierający z zaskoczenia (+20% obr., +15% kryt) i start walki turowej' },
       { keys: 'WASD / Strzałki', desc: 'Przesuwanie kamery po mapie' },
+      { keys: 'F / Home', desc: 'Wycentruj kamerę z powrotem na bohaterze' },
       { keys: 'Kółko myszy', desc: 'Przybliżanie i oddalanie widoku 2.5D (pod kursorem)' },
       { keys: 'Alt (przytrzymaj)', desc: 'Podświetl wszystkie interaktywne skrzynie, łupy, zioła, wyjścia i NPC na planszy' },
       { keys: 'Krawędź ekranu', desc: 'Płynne przesuwanie kamery (zatrzymuje się nad panelami UI)' }
@@ -33,7 +34,8 @@ const CONTROL_GROUPS: ReadonlyArray<{
       { keys: 'C', desc: 'Skradanie — ciche podejście i przygotowanie ataku z zaskoczenia' },
       { keys: 'B', desc: 'Bestiariusz i Wiedza Łowiecka (+1 obr. po pokonaniu 3 szt. danego gatunku)' },
       { keys: 'M', desc: 'Interaktywna mapa świata i podróż (w Prologu tryb podglądu)' },
-      { keys: 'J', desc: 'Dziennik aktywnych zadań i lista kroków do wykonania' },
+      { keys: 'J', desc: 'Dziennik aktywnych zadań, kompas szlaku i lista kroków do wykonania' },
+      { keys: 'Ctrl + S', desc: 'Szybki zapis stanu gry' },
       { keys: 'F1 / ?', desc: 'Otwórz lub zamknij to okno Pomocy i skrótów' },
       { keys: 'ESC', desc: 'Zamknij aktywne okno lub otwórz Menu pauzy' }
     ]
@@ -41,11 +43,21 @@ const CONTROL_GROUPS: ReadonlyArray<{
   {
     title: 'Walka turowa 2.5D',
     items: [
-      { keys: 'Klik na wroga', desc: 'Wybór celu (aktualizuje kartę celu i podgląd obrażeń) lub atak' },
+      { keys: 'Klik / Tab', desc: 'Wybór lub przełączanie celu (aktualizuje kartę celu i podgląd obrażeń)' },
       { keys: '1 / 2', desc: 'Atak podstawowy lub silny cios (silny cios przełamuje Gardę wroga: +25% obr., -1 AP)' },
       { keys: 'R', desc: 'Manewr specjalny broni (4 AP, 2 t. odnowienia — przełamuje Gardę i aktywuje synergie statusów)' },
-      { keys: '3', desc: 'Garda — wzmacnia obronę, amortyzuje ciosy bossów i daje Ripostę (1×/rundę w zwarciu przy uniku/bloku)' },
-      { keys: '4 – 7', desc: 'Pas Szybkiego Użycia: opatrunki, odtrutki, olej na ostrze i bomby' }
+      { keys: '3', desc: 'Garda — wzmacnia obronę, amortyzuje ciosy bossów i daje Ripostę (włócznia kontratakuje na 2 pola!)' },
+      { keys: '4 – 7', desc: 'Pas Szybkiego Użycia: opatrunki, odtrutki, olej na ostrze i bomby' },
+      { keys: 'Spacja', desc: 'Zakończ turę / Aktywny Cios (QTE, można wyłączyć w Menu Pauzy) / przytrzymaj w turze wrogów, aby ją przyspieszyć' }
+    ]
+  },
+  {
+    title: 'Sterowanie dotykowe (Mobile / Tablet)',
+    items: [
+      { keys: '1 palec (stuknięcie)', desc: 'Ruch bohatera, rozmowa z NPC, użycie ogniska, skrzyni lub wybór celu w walce' },
+      { keys: '2 palce (pinch / przesuw)', desc: 'Płynne przybliżanie, oddalanie i przesuwanie kamery po mapie' },
+      { keys: '✦ / 👁️ / ⌖ (prawy dół)', desc: 'Szybkie kciukowe przełączniki: podświetlanie obiektów, skradanie oraz centrowanie kamery' },
+      { keys: 'Pigułka HP / Menu ☰', desc: 'Górny pasek otwiera Kartę Postaci (pokazuje też ikony skradania i alarmu); ☰ daje dostęp do Dziennika, Bestiariusza, Mapy i Zapisu' }
     ]
   }
 ];
@@ -80,6 +92,21 @@ const GUIDE_SECTIONS: ReadonlyArray<{ icon: SlavicIconId; title: string; body: s
     icon: 'consumable',
     title: 'Statusy bojowe i perki',
     body: 'Krwawienie i Zatrucie zadają obrażenia na początku tury — wyleczysz je z Pasa [4]–[7] (opatrunek, odtrutka). Cyrulik wzmacnia leczenie o +25%, Sokole oko dodaje +2 obr. do rzutów, a Nieugięty chroni przed strachem i ogłuszeniem.'
+  },
+  {
+    icon: 'cloak',
+    title: 'Skradanie [C], patrole, podziemia i Alarm',
+    body: 'W strefach bojowych wrogowie patrolują teren i wypatrują ruchu w stożku wzroku. Włącz Skradanie [C] (noc daje +18%, Mgła Ciszy +20%). W zamkniętych podziemiach obowiązuje Mgła Wojny. W stolicy Ulfgród wykrycie podnosi Alarm (0–3, -10% do skradania za poziom) — zresetujesz go odpoczywając w Gospodzie Hjalmara.'
+  },
+  {
+    icon: 'shop',
+    title: 'Kuźnia (+1 / +2 / +3) i bezpieczna sprzedaż',
+    body: 'Kowale od Aktu I do V (Zbych, Bogdan, Brygida, Kowal Polowy, Ragnar) ulepszają broń i pancerze do poziomu +3. Przycisk szybkiej sprzedaży śmieci w sklepach automatycznie chroni materiały kowalskie, elementy setów, relikty i przedmioty przypięte do pasa.'
+  },
+  {
+    icon: 'flame',
+    title: 'Beczki z olejem, Włócznia i Faza 2 bossów',
+    body: 'Na arenach wypatruj łatwopalnych beczek z olejem i smołą — ich detonacja (3 AP) rani i podpala pobliskich wrogów. Włócznia potrafi wyprowadzić Ripostę z Gardy [3] nawet na 2 pola. Uwaga na Fazę 2 bossów: ich najcięższe telegrafowane ciosy potrafią przełamać Gardę!'
   }
 ];
 
@@ -134,7 +161,7 @@ export function renderHelpModalView(params: HelpModalViewParams): void {
             <div>
               <h2 class="ostrze-title ostrze-ico-title" style="margin-bottom:4px;">${renderSlavicIcon('help')}<span>Pomoc i sterowanie — Ostrze 2.5D</span></h2>
               <div class="ostrze-subtitle" style="margin-bottom:0;">
-                Skróty klawiszowe i najważniejsze zasady przetrwania na Pogórzu oraz w Głuszu.
+                Skróty klawiszowe, gesty dotykowe i zasady przetrwania w całej kampanii (Akt I–VI).
               </div>
             </div>
             <div class="ostrze-worldmap-tabs" role="tablist">

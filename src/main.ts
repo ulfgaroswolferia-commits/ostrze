@@ -1,6 +1,7 @@
 import '@ulf/styles/main.css';
 import './game/styles/ostrze.css';
 import { CombatAudioEngine } from '@ulf/audio/combatAudio';
+import { isDungeonLocation } from '@ulf/core/worldMap';
 import { IsoSceneView, isOutdoorMap, resolveCombatAttackVfxKind } from '@ulf/renderer/isoSceneView';
 import { classifyCombatImpact } from '@ulf/renderer/sceneMotion';
 import { HudOverlay } from '@ulf/ui/hudOverlay';
@@ -1183,14 +1184,25 @@ async function bootstrapOstrze(): Promise<void> {
   syncHelpFabAndTips = () => {
     const { pendingLvlPts, isPureShowcase } = floatingControls.sync();
 
+    if (engine.isStealthActive) {
+      onboarding.completeTip('first_stealth_zone');
+    }
+    if (sceneView.isHighlightPinned) {
+      onboarding.completeTip('yard_controls');
+    }
+
     const hasLootedItems = prologue.state.inventory.items.some((item) => item.qty > 0);
+    const isStealthZone =
+      isDungeonLocation(engine.map) &&
+      engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive);
     onboarding.sync({
       visible: !isPureShowcase && !modalUi.hasOpenModal() && !isDevMode,
       inCombat: engine.combatState.active,
       hasCharacter: Boolean(prologue.state.character),
       hasPendingLevelUp: pendingLvlPts > 0,
       hasLootedItems,
-      isFirstYard: engine.activeCustomSceneId === 'brzezina_dziedziniec'
+      isFirstYard: engine.activeCustomSceneId === 'brzezina_dziedziniec',
+      isStealthZone
     });
     if (modalUi.hasOpenModal()) {
       hoverActionPill.classList.remove('is-visible');
