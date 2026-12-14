@@ -25,7 +25,15 @@ export interface HubRoutineState {
   homeTiles: Map<string, { x: number; y: number }>;
 }
 
-const SAFE_HUB_SCENES = new Set(['brzezina_dziedziniec', 'wilczy_brod', 'gluszec']);
+const SAFE_HUB_SCENES = new Set([
+  'brzezina_dziedziniec',
+  'wilczy_brod',
+  'gluszec',
+  'obserwatorium',
+  'oboz_wronia',
+  'ulfgrod',
+  'przystan_jarnowo'
+]);
 
 export function createHubRoutineState(): HubRoutineState {
   return { homeTiles: new Map() };
@@ -208,8 +216,17 @@ export function pickHubSpatialAccent(params: {
 
   const candidates: Array<{ npcId: string; kind: HubAmbientAccentKind; allowAtNight: boolean }> = [
     { npcId: 'npc_kowal_zbych', kind: 'anvil', allowAtNight: false },
+    { npcId: 'npc_kowal_bogdan', kind: 'anvil', allowAtNight: false },
+    { npcId: 'npc_brygida', kind: 'anvil', allowAtNight: false },
+    { npcId: 'npc_kowal_polowy', kind: 'anvil', allowAtNight: false },
+    { npcId: 'npc_brygida_wyspa', kind: 'anvil', allowAtNight: false },
     { npcId: 'npc_wrzosek', kind: 'tavern', allowAtNight: true },
-    { npcId: 'npc_radogost', kind: 'whetstone', allowAtNight: false }
+    { npcId: 'npc_karczmarz_kogut', kind: 'tavern', allowAtNight: true },
+    { npcId: 'npc_kantyna_gospodarz', kind: 'tavern', allowAtNight: true },
+    { npcId: 'npc_hjalmar', kind: 'tavern', allowAtNight: true },
+    { npcId: 'npc_radogost', kind: 'whetstone', allowAtNight: false },
+    { npcId: 'npc_kapitan_front', kind: 'whetstone', allowAtNight: false },
+    { npcId: 'npc_kapitan_przystani', kind: 'whetstone', allowAtNight: false }
   ];
 
   let best: { kind: HubAmbientAccentKind; proximity01: number } | null = null;

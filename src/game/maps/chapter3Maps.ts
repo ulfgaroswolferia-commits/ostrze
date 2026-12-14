@@ -82,6 +82,7 @@ function makeChapter3Actor(opts: {
   ap?: number;
   xpReward?: number;
   dialogueId?: string;
+  patrolPoints?: Array<{ x: number; y: number }>;
 }): ActorEntity {
   const recipe = generateRandomCharacterRecipe(opts.seed, opts.id);
   recipe.id = opts.id;
@@ -109,7 +110,10 @@ function makeChapter3Actor(opts: {
     animFrame: 0,
     animTimer: 0,
     path: [],
-    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined)
+    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined),
+    patrolPoints: opts.patrolPoints,
+    patrolIndex: opts.patrolPoints ? 0 : undefined,
+    patrolWaitTimer: opts.patrolPoints ? 1.8 : undefined
   };
 
   if (opts.hostile) {
@@ -126,7 +130,7 @@ function makeChapter3Actor(opts: {
       xpReward: opts.xpReward ?? 55,
       lootTable: [],
       difficulty: opts.difficulty ?? 'normal',
-      aggroRadius: 16,
+      aggroRadius: 5.5,
       dazedHeadTurns: 0,
       crippledLegsTurns: 0,
       defending: false
@@ -339,6 +343,8 @@ function buildChapter3WildsScene(opts: {
   deadForest?: boolean;
   ruinsScatter?: boolean;
   ambientLightIntensity?: number;
+  locationType?: 'town' | 'dungeon';
+  fogOfWarEnabled?: boolean;
   introLog: string;
 }): CustomSceneConfig {
   const { width, height, seed, primaryTerrain, secondaryTerrain } = opts;
@@ -364,6 +370,7 @@ function buildChapter3WildsScene(opts: {
     id: 'forest_clearing' as MapId,
     name: opts.name,
     subtitle: opts.subtitle,
+    locationType: opts.locationType ?? (opts.actors.some((a) => a.combat?.isHostile) ? 'dungeon' : 'town'),
     width,
     height,
     maxElevation: 2,
@@ -403,7 +410,7 @@ function buildChapter3WildsScene(opts: {
     spawnY: opts.spawnY,
     actors: opts.actors,
     ambientLightIntensity: opts.ambientLightIntensity ?? 0.74,
-    fogOfWarEnabled: false,
+    fogOfWarEnabled: opts.fogOfWarEnabled ?? false,
     introLog: opts.introLog
   };
 }
@@ -434,7 +441,13 @@ export function createPoleSzklaScene(opts?: { cleared?: boolean }): CustomSceneC
           hostile: true,
           hp: 36,
           xpReward: 65,
-          mainHand: 'weapon_iron_longsword'
+          mainHand: 'weapon_iron_longsword',
+          patrolPoints: [
+            { x: 25, y: 16 },
+            { x: 25, y: 12 },
+            { x: 21, y: 16 },
+            { x: 25, y: 19 }
+          ]
         })
       ];
 
@@ -631,7 +644,7 @@ export function createWrakMaszynyScene(opts?: { cleared?: boolean }): CustomScen
       makeProp('wrak_rib_2', 'Żebro kadłuba', 'dungeon_support', 26, 11, 0, { heightZ: 2 }),
       makeProp('wrak_crys', 'Rdzeń zasilający', 'arcane_crystal', 24, 13, 0, { heightZ: 2 }),
       makeProp('wrak_chest', 'Zasobnik z wraku', 'chest', 27, 18, 0, { interactive: true }),
-      makeProp('wrak_barrel', 'Beczka z olejem', 'dungeon_barrel', 17, 16, 0, { variant: 1, interactive: true })
+      makeProp('oil_barrel_wrak_1', 'Beczka z olejem (Łatwopalna)', 'dungeon_barrel', 17, 16, 0, { variant: 1, interactive: false })
     ],
     actors,
     cliffSides: ['N', 'E'],
@@ -666,7 +679,13 @@ export function createZapadliskoCiszyScene(opts?: { cleared?: boolean }): Custom
             y: 13,
             hostile: true,
             hp: 36,
-            xpReward: 70
+            xpReward: 70,
+            patrolPoints: [
+              { x: 23, y: 13 },
+              { x: 20, y: 13 },
+              { x: 20, y: 17 },
+              { x: 23, y: 17 }
+            ]
           }),
           makeChapter3Actor({
             id: 'enemy_szeptacz_zap_2',
@@ -898,9 +917,9 @@ export function createRuinyStacjiScene(opts?: { bossDefeated?: boolean }): Custo
       makeProp('rs_p4', 'Kolumna stacji', 'pillar', 28, 21, 0, { heightZ: 3 }),
       makeProp('rs_crys_1', 'Kryształ rezonansu', 'arcane_crystal', 22, 10, 0, { heightZ: 2 }),
       makeProp('rs_crys_2', 'Kryształ rezonansu', 'arcane_crystal', 22, 21, 0, { heightZ: 2, variant: 1 }),
-      makeProp('rs_oil', 'Stary zbiornik łatwopalny', 'dungeon_barrel', 19, 15, 0, {
+      makeProp('oil_barrel_ruiny_stacji_1', 'Stary zbiornik z olejem (Łatwopalny)', 'dungeon_barrel', 19, 15, 0, {
         variant: 1,
-        interactive: true
+        interactive: false
       }),
       makeProp('rs_chest', 'Relikwiarz Stacji', 'chest', 30, 15, 0, { interactive: true })
     ],
@@ -972,7 +991,7 @@ export function createSzczelinaOdlamkowScene(opts?: { cleared?: boolean }): Cust
       makeProp('szo_shrine', 'Zniszczona kapliczka', 'slavic_shrine', 11, 18, 0, { heightZ: 2 }),
       makeProp('szo_chest', 'Skrzynia Zwiadowcy (Set Obserwatora)', 'chest', 23, 12, 0, { interactive: true }),
       makeProp('szo_crow', 'Kruk nad szczeliną', 'perched_crow', 11, 17, 0, { blocksMovement: false }),
-      makeProp('szo_oil', 'Porzucona beczka oleju', 'dungeon_barrel', 16, 14, 0, { variant: 1, interactive: true })
+      makeProp('oil_barrel_szczelina_1', 'Porzucona beczka oleju (Łatwopalna)', 'dungeon_barrel', 16, 14, 0, { variant: 1, interactive: false })
     ],
     actors,
     cliffSides: ['N', 'S', 'E'],
@@ -1010,7 +1029,13 @@ export function createKryptaAstrolabiumScene(opts?: { cleared?: boolean }): Cust
           y: 16,
           hostile: true,
           hp: 40,
-          xpReward: 75
+          xpReward: 75,
+          patrolPoints: [
+            { x: 21, y: 16 },
+            { x: 17, y: 16 },
+            { x: 17, y: 11 },
+            { x: 21, y: 11 }
+          ]
         })
       ];
 
@@ -1042,6 +1067,7 @@ export function createKryptaAstrolabiumScene(opts?: { cleared?: boolean }): Cust
     cliffSides: ['N', 'S', 'E', 'W'],
     ruinsScatter: true,
     ambientLightIntensity: 0.62,
+    fogOfWarEnabled: true,
     introLog: '🧭 Krypta Astrolabium — pod marmurową posadzką drzemie zapomniany rynsztunek dawnych badaczy.'
   });
 }

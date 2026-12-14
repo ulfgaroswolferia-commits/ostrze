@@ -434,6 +434,17 @@ async function bootstrapOstrze(): Promise<void> {
   };
   engine.onStealthDetectionCheck = (_enemy, distance) => {
     const check = rollStealthCheck(prologue.state, prologue.data, prologue.rng, distance);
+    if (check.detected && activeChapter === 'chapter4b') {
+      const ch4b = directorCache.chapter4b as
+        | { adjustPatrolAlert?: (delta: number) => void; refreshUiPanel?: () => void }
+        | undefined;
+      ch4b?.adjustPatrolAlert?.(1);
+      ch4b?.refreshUiPanel?.();
+      engine.addLog(
+        `🚨 Wykrycie w skradaniu podniosło alarm patroli w Ulfgrodzie (${prologue.state.vars.ulfgrod_patrol_alert ?? 1}/3)!`,
+        'combat'
+      );
+    }
     return check.detected;
   };
 

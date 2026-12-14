@@ -101,9 +101,14 @@ export function applyWorldDressing(
   // 2. Reserve spawn point + 1-tile halo
   markOccupied(opts.spawnX, opts.spawnY, 1, 1, 1);
 
-  // 3. Reserve all actors + 1-tile halo
+  // 3. Reserve all actors + 1-tile halo (including patrol waypoints so patrols never get blocked)
   for (const a of opts.actors) {
     markOccupied(a.tileX, a.tileY, 1, 1, 1);
+    if (a.patrolPoints) {
+      for (const wp of a.patrolPoints) {
+        markOccupied(wp.x, wp.y, 1, 1, 0);
+      }
+    }
   }
 
   // 4. Reserve any explicit coordinates (e.g. conditional NPCs or quest corridors)

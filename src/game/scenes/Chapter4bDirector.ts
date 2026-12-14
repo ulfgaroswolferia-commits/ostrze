@@ -245,15 +245,21 @@ export class Chapter4bDirector implements IChapterDirector {
     this.pendingTravel = null;
     this.chapter4bCompleted = false;
     this.patrolAlertLevel = 0;
+    this.state.vars.ulfgrod_patrol_alert = 0;
   }
 
   public restoreFromSave(sceneId: string): void {
     this.chapter4bCompleted = Boolean(this.state.flags.akt4b_koniec);
+    this.patrolAlertLevel = Math.max(
+      0,
+      Math.min(3, Math.floor(this.state.vars.ulfgrod_patrol_alert ?? 0))
+    );
     this.enterLocation(CHAPTER4B_SCENES.has(sceneId) ? sceneId : 'ulfgrod', true);
   }
 
   public adjustPatrolAlert(delta: number): void {
     this.patrolAlertLevel = Math.max(0, Math.min(3, this.patrolAlertLevel + delta));
+    this.state.vars.ulfgrod_patrol_alert = this.patrolAlertLevel;
   }
 
   public requestEnterLoch(): void {
@@ -270,6 +276,8 @@ export class Chapter4bDirector implements IChapterDirector {
       onConfirmed: () => {
         this.chapter4bCompleted = true;
         this.state.flags.akt4b_koniec = true;
+        this.patrolAlertLevel = 0;
+        this.state.vars.ulfgrod_patrol_alert = 0;
         this.onAutoSave?.();
         this.onChapter4bCompleted?.();
       },
@@ -484,6 +492,7 @@ export class Chapter4bDirector implements IChapterDirector {
     const stats = getStats(this.state, this.data);
     ch.hp = stats.derived.hpMax;
     this.patrolAlertLevel = 0;
+    this.state.vars.ulfgrod_patrol_alert = 0;
     waitUntilHour(this.state, 6, this.data);
     this.syncHeroTo25D();
     this.ui?.showToast('Odpocząłeś w Gospodzie Hjalmara (pełne HP, alarm patroli opadł).', 'success');

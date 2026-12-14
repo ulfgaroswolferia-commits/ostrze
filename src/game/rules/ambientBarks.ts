@@ -21,7 +21,15 @@ export interface AmbientBarkParams {
   randomFn?: () => number;
 }
 
-const HUB_SCENES = new Set(['brzezina_dziedziniec', 'wilczy_brod', 'gluszec']);
+const HUB_SCENES = new Set([
+  'brzezina_dziedziniec',
+  'wilczy_brod',
+  'gluszec',
+  'obserwatorium',
+  'oboz_wronia',
+  'ulfgrod',
+  'przystan_jarnowo'
+]);
 
 const NPC_BARKS: Readonly<Record<string, readonly string[]>> = {
   // === PROLOGUE — BRZEZINA ===
@@ -128,6 +136,77 @@ const NPC_BARKS: Readonly<Record<string, readonly string[]>> = {
   npc_soltys_gluszec: [
     'Spokój w osadzie najważniejszy — nie rób mi tu zamieszania.',
     'Kto pomaga Głuszcowi, ten zawsze znajdzie tu dach nad głową.'
+  ],
+
+  // === ACT III — OBSERWATORIUM NA SZKLANYM WZGÓRZU ===
+  npc_hieronim: [
+    'Gwiazdy nie milczą — to my zapomnieliśmy, jak słuchać.',
+    'Każdy odłamek z Pola Szkła wciąż pamięta kształt dawnej stacji.',
+    'Zajrzyj do notatek, nim ruszysz w stronę Krateru.'
+  ],
+  npc_brygida: [
+    'Gwiezdny metal nie znosi pośpiechu — młot musi znać swój rytm.',
+    'Przynieś odłamki rdzenia, a zahartuję ci ostrze jak nigdy dotąd.',
+    'Ogień w kuźni nie gaśnie, nawet gdy nad wzgórzem wisi mgła.'
+  ],
+  npc_tomasz: [
+    'Soczewki znów zaszły szronem... a przecież nie ma mrozu.',
+    'Na Polu Szkła słychać rezonans nawet w bezwietrzny dzień.'
+  ],
+  npc_zbieracz_odlamkow: [
+    'Uważaj na krawędzie odłamków — tną skórę i rękawice jak brzytwa.',
+    'Dobry zysk za czysty kryształ, byle wrócić ze Szczeliny w jednym kawałku.'
+  ],
+
+  // === ACT IVa — OBÓZ NA WRONIEJ GÓRZE ===
+  npc_kapitan_front: [
+    'Trzymaj broń przy boku — nad Szarą nigdy nie wiadomo, kiedy padnie strzał.',
+    'Na tablicy rozkazów czekają zlecenia z obu brzegów rzeki.',
+    'Setnik Hauk nie cofnie się ani o krok, dopóki ma proch.'
+  ],
+  npc_medyczka_dobromila: [
+    'Znowu brakuje czystych bandaży i wywaru z krwawnika...',
+    'Nie zgrywaj bohatera — przyjdź po opatrunek, zanim stracisz pół krwi.',
+    'Ta wojna zbiera żniwo z obu stron, bez różnicy na barwy.'
+  ],
+  npc_kantyna_gospodarz: [
+    'Gorąca kasza ze skwarkami! Lepszego posiłku przed marszem nie znajdziesz.',
+    'Żołnierz głodny to żołnierz martwy — usiądź na chwilę.'
+  ],
+  npc_kowal_polowy: [
+    'Wyszczerbiona klinga w okopie to wyrok — dawaj, podkuję od ręki.',
+    'Młot wali od świtu, a pikinierzy wciąż przynoszą pogięte napierśniki.'
+  ],
+
+  // === ACT IVb — STOLICA ULFGRÓD ===
+  npc_hjalmar: [
+    'W mojej gospodzie nikt nie pyta o nazwisko — byle sakiewka brzęczała.',
+    'Po zmroku w zaułkach krążą węszyciele. Prześpij się, jeśli alarm za wysoki.',
+    'Ciepłe piwo z korzeniami — w sam raz na chłód znad rzeki.'
+  ],
+  npc_pisarz_stolica: [
+    'Każdy dekret w tym mieście ma drugie dno i trzecią pieczęć.',
+    'Archiwum pamięta imiona, o których pałac wolałby zapomnieć.'
+  ],
+  npc_smyk: [
+    'Psst! Patrole zmieniają wartę po zmroku — wtedy najłatwiej przejść bokiem.',
+    'W Ulfgrodzie ściany mają uszy, ale dachy i kanały należą do nas.',
+    'Nie pchaj się na wprost koszar, gdy miasto stoi na baczność.'
+  ],
+
+  // === ACT V — PRZYSTAŃ JARNOWO ===
+  npc_kapitan_przystani: [
+    'Wiatr kręci znad Łysej Skały — nawet stare wilki morskie nie wypływają.',
+    'Flota wraków straszy na rafach, a szabrownicy nie mają wstydu.',
+    'Sprawdź tablicę zleceń, nim ruszysz w głąb wyspy.'
+  ],
+  npc_stoczniowiec_hub: [
+    'Dobre dębowe wręgi i gęsta smoła — tylko to trzyma kadłub na falach.',
+    'Bez gwoździ i prochu stocznia stanie w miejscu.'
+  ],
+  npc_brygida_wyspa: [
+    'Aż tutaj przywiało nas za gwiezdnym żelazem... i dobrze — kuźnia gotowa!',
+    'Przed Łysą Skałą sprawdź każdy nit w zbroi i każdą krawędź ostrza.'
   ]
 };
 

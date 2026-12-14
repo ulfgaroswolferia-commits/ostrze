@@ -80,6 +80,7 @@ function makeIslandActor(opts: {
   ap?: number;
   xpReward?: number;
   dialogueId?: string;
+  patrolPoints?: Array<{ x: number; y: number }>;
 }): ActorEntity {
   const recipe = generateRandomCharacterRecipe(opts.seed, opts.id);
   recipe.id = opts.id;
@@ -107,7 +108,10 @@ function makeIslandActor(opts: {
     animFrame: 0,
     animTimer: 0,
     path: [],
-    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined)
+    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined),
+    patrolPoints: opts.patrolPoints,
+    patrolIndex: opts.patrolPoints ? 0 : undefined,
+    patrolWaitTimer: opts.patrolPoints ? 1.8 : undefined
   };
 
   if (opts.hostile) {
@@ -124,7 +128,7 @@ function makeIslandActor(opts: {
       xpReward: opts.xpReward ?? 95,
       lootTable: [],
       difficulty: opts.difficulty ?? 'normal',
-      aggroRadius: 16,
+      aggroRadius: 5.5,
       dazedHeadTurns: 0,
       crippledLegsTurns: 0,
       defending: false
@@ -283,6 +287,8 @@ function buildIslandLocationScene(opts: {
   props: WorldPropEntity[];
   actors: ActorEntity[];
   ambientLightIntensity?: number;
+  locationType?: 'town' | 'dungeon';
+  fogOfWarEnabled?: boolean;
   introLog: string;
 }): CustomSceneConfig {
   const { width, height, seed, primaryTerrain, secondaryTerrain } = opts;
@@ -302,6 +308,7 @@ function buildIslandLocationScene(opts: {
     id: 'forest_clearing' as MapId,
     name: opts.name,
     subtitle: opts.subtitle,
+    locationType: opts.locationType ?? (opts.actors.some((a) => a.combat?.isHostile) ? 'dungeon' : 'town'),
     width,
     height,
     maxElevation: 2,
@@ -340,7 +347,7 @@ function buildIslandLocationScene(opts: {
     spawnY: opts.spawnY,
     actors: opts.actors,
     ambientLightIntensity: opts.ambientLightIntensity ?? 0.72,
-    fogOfWarEnabled: false,
+    fogOfWarEnabled: opts.fogOfWarEnabled ?? false,
     introLog: opts.introLog
   };
 }
@@ -408,13 +415,30 @@ export function createCmentarzLodziScene(opts?: { cleared?: boolean }): CustomSc
     spawnY: 15,
     props: [
       makeProp('cl_wrak', 'Rozbity kadłub łodzi', 'fallen_log', 19, 13, 0, { sizeY: 2 }),
+      makeProp('oil_barrel_cmentarz_lodzi_1', 'Beczka ze smołą szkutniczą (Łatwopalna)', 'dungeon_barrel', 21, 16, 0, { variant: 1, interactive: false }),
       makeProp('cl_crow', 'Kruk na wraku', 'perched_crow', 19, 12, 0, { blocksMovement: false }),
       makeProp('cl_chest', 'Skrzynia z rozbitej łodzi', 'chest', 27, 15, 0, { interactive: true })
     ],
     actors: opts?.cleared
       ? []
       : [
-          makeIslandActor({ id: 'enemy_cl_1', seed: 5141, name: 'Szabrownik wraków', title: 'Cmentarz Łodzi', x: 22, y: 13, hostile: true, hp: 52, xpReward: 95 }),
+          makeIslandActor({
+            id: 'enemy_cl_1',
+            seed: 5141,
+            name: 'Szabrownik wraków',
+            title: 'Cmentarz Łodzi',
+            x: 22,
+            y: 13,
+            hostile: true,
+            hp: 52,
+            xpReward: 95,
+            patrolPoints: [
+              { x: 22, y: 13 },
+              { x: 22, y: 18 },
+              { x: 18, y: 18 },
+              { x: 18, y: 12 }
+            ]
+          }),
           makeIslandActor({ id: 'enemy_cl_2', seed: 5142, name: 'Szabrownik wraków', title: 'Cmentarz Łodzi', x: 24, y: 18, hostile: true, hp: 52, xpReward: 95 })
         ],
     introLog: '⚓ Cmentarz Łodzi — żebra starych łodzi sterczą z piasku jak ości wieloryba.'
@@ -482,7 +506,23 @@ export function createDomCzarnegoSzklaScene(opts?: { bossDefeated?: boolean }): 
             mainHand: 'weapon_sunblade_longsword',
             cloak: 'cloak_forest'
           }),
-          makeIslandActor({ id: 'enemy_dcs_sluga_1', seed: 5201, name: 'Sługa Wiru', title: 'Dom z Czarnego Szkła', x: 21, y: 13, hostile: true, hp: 54, xpReward: 100 }),
+          makeIslandActor({
+            id: 'enemy_dcs_sluga_1',
+            seed: 5201,
+            name: 'Sługa Wiru',
+            title: 'Dom z Czarnego Szkła',
+            x: 21,
+            y: 13,
+            hostile: true,
+            hp: 54,
+            xpReward: 100,
+            patrolPoints: [
+              { x: 21, y: 13 },
+              { x: 18, y: 13 },
+              { x: 18, y: 19 },
+              { x: 21, y: 19 }
+            ]
+          }),
           makeIslandActor({ id: 'enemy_dcs_sluga_2', seed: 5202, name: 'Sługa Wiru', title: 'Dom z Czarnego Szkła', x: 21, y: 19, hostile: true, hp: 54, xpReward: 100 })
         ],
     ambientLightIntensity: 0.6,
@@ -504,12 +544,29 @@ export function createWrakiFlotyScene(opts?: { cleared?: boolean }): CustomScene
     spawnY: 15,
     props: [
       makeProp('wf_log', 'Maszt okrętowy', 'fallen_log', 20, 14, 0, { sizeY: 2 }),
+      makeProp('oil_barrel_wraki_floty_1', 'Beczka ze smołą okrętową (Łatwopalna)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: false }),
       makeProp('wf_chest', 'Skrzynia admiralska', 'chest', 27, 15, 0, { interactive: true })
     ],
     actors: opts?.cleared
       ? []
       : [
-          makeIslandActor({ id: 'enemy_wf_1', seed: 5161, name: 'Jarnowski strzelec', title: 'Wraki floty', x: 22, y: 13, hostile: true, hp: 54, xpReward: 100 }),
+          makeIslandActor({
+            id: 'enemy_wf_1',
+            seed: 5161,
+            name: 'Jarnowski strzelec',
+            title: 'Wraki floty',
+            x: 22,
+            y: 13,
+            hostile: true,
+            hp: 54,
+            xpReward: 100,
+            patrolPoints: [
+              { x: 22, y: 13 },
+              { x: 18, y: 13 },
+              { x: 18, y: 18 },
+              { x: 22, y: 18 }
+            ]
+          }),
           makeIslandActor({ id: 'enemy_wf_2', seed: 5162, name: 'Jarnowski kowal', title: 'Wraki floty', x: 24, y: 18, hostile: true, hp: 58, xpReward: 105 })
         ],
     introLog: '🌊 Wraki floty — fale rozbijają się o postrzępione burty dawnej armady.'
@@ -568,6 +625,7 @@ export function createJaskiniaSzypraScene(opts?: { cleared?: boolean }): CustomS
           makeIslandActor({ id: 'enemy_jsz_2', seed: 5123, name: 'Szabrownik wraków', title: 'Jaskinia Szypra', x: 20, y: 16, hostile: true, hp: 52, xpReward: 95 })
         ],
     ambientLightIntensity: 0.6,
+    fogOfWarEnabled: true,
     introLog: '🧭 Jaskinia Szypra — w głębi groty połyskuje okuty kufer żeglarski.'
   });
 }
@@ -593,7 +651,23 @@ export function createRafyWrakowScene(opts?: { cleared?: boolean }): CustomScene
       ? []
       : [
           makeIslandActor({ id: 'enemy_rw_1', seed: 5132, name: 'Sługa Wiru', title: 'Rafy Wraków', x: 18, y: 11, hostile: true, hp: 56, xpReward: 105 }),
-          makeIslandActor({ id: 'enemy_rw_2', seed: 5133, name: 'Sługa Wiru', title: 'Rafy Wraków', x: 21, y: 16, hostile: true, hp: 56, xpReward: 105 })
+          makeIslandActor({
+            id: 'enemy_rw_2',
+            seed: 5133,
+            name: 'Sługa Wiru',
+            title: 'Rafy Wraków',
+            x: 21,
+            y: 16,
+            hostile: true,
+            hp: 56,
+            xpReward: 105,
+            patrolPoints: [
+              { x: 21, y: 16 },
+              { x: 17, y: 16 },
+              { x: 17, y: 12 },
+              { x: 21, y: 12 }
+            ]
+          })
         ],
     ambientLightIntensity: 0.62,
     introLog: '🦪 Rafy Wraków — między skałami połyskują szczątki flagowego okrętu i sylwetki Sług Wiru.'

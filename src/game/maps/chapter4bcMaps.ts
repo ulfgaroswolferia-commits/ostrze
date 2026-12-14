@@ -44,6 +44,7 @@ function makeProp(
     blocksMovement?: boolean;
     blocksSight?: boolean;
     interactive?: boolean;
+    isOpen?: boolean;
   }
 ): WorldPropEntity {
   return {
@@ -59,7 +60,8 @@ function makeProp(
     heightZ: opts?.heightZ ?? 1,
     blocksMovement: opts?.blocksMovement ?? true,
     blocksSight: opts?.blocksSight ?? false,
-    interactive: opts?.interactive ?? false
+    interactive: opts?.interactive ?? false,
+    isOpen: opts?.isOpen
   };
 }
 
@@ -82,6 +84,7 @@ function makeCapitalActor(opts: {
   ap?: number;
   xpReward?: number;
   dialogueId?: string;
+  patrolPoints?: Array<{ x: number; y: number }>;
 }): ActorEntity {
   const recipe = generateRandomCharacterRecipe(opts.seed, opts.id);
   recipe.id = opts.id;
@@ -109,7 +112,10 @@ function makeCapitalActor(opts: {
     animFrame: 0,
     animTimer: 0,
     path: [],
-    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined)
+    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined),
+    patrolPoints: opts.patrolPoints,
+    patrolIndex: opts.patrolPoints ? 0 : undefined,
+    patrolWaitTimer: opts.patrolPoints ? 1.8 : undefined
   };
 
   if (opts.hostile) {
@@ -126,7 +132,7 @@ function makeCapitalActor(opts: {
       xpReward: opts.xpReward ?? 85,
       lootTable: [],
       difficulty: opts.difficulty ?? 'normal',
-      aggroRadius: 16,
+      aggroRadius: 5.5,
       dazedHeadTurns: 0,
       crippledLegsTurns: 0,
       defending: false
@@ -178,6 +184,11 @@ export function createUlfgrodScene(): CustomSceneConfig {
       blocksSight: true
     }),
     makeProp('ulf_studnia', 'Wielka Studnia Miejska', 'slavic_well', 22, 18, 0, { heightZ: 2 }),
+    makeProp('ulf_palenisko', 'Palenisko przy Gospodzie (Ognisko, Warzenie i Odpoczynek)', 'campfire', 15, 16, 0, {
+      blocksMovement: false,
+      interactive: true,
+      isOpen: true
+    }),
     makeProp('ulf_stragan_1', 'Kram Miejski', 'market_stall', 15, 22, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
     makeProp('ulf_stragan_2', 'Kram Miejski', 'market_stall', 27, 22, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
     makeProp('ulf_drogowskaz', 'Brama Dzielnic Ulfgrodu (Mapa Świata)', 'travel_signpost', 22, 30, 0, {
@@ -287,6 +298,8 @@ function buildCapitalDistrictScene(opts: {
   props: WorldPropEntity[];
   actors: ActorEntity[];
   ambientLightIntensity?: number;
+  locationType?: 'town' | 'dungeon';
+  fogOfWarEnabled?: boolean;
   introLog: string;
 }): CustomSceneConfig {
   const { width, height, seed, primaryTerrain, secondaryTerrain } = opts;
@@ -306,6 +319,7 @@ function buildCapitalDistrictScene(opts: {
     id: 'slavic_village' as MapId,
     name: opts.name,
     subtitle: opts.subtitle,
+    locationType: opts.locationType ?? (opts.actors.some((a) => a.combat?.isHostile) ? 'dungeon' : 'town'),
     width,
     height,
     maxElevation: 2,
@@ -342,7 +356,7 @@ function buildCapitalDistrictScene(opts: {
     spawnY: opts.spawnY,
     actors: opts.actors,
     ambientLightIntensity: opts.ambientLightIntensity ?? 0.72,
-    fogOfWarEnabled: false,
+    fogOfWarEnabled: opts.fogOfWarEnabled ?? false,
     introLog: opts.introLog
   };
 }
@@ -389,6 +403,7 @@ export function createZaulekSzklarzyScene(opts?: { cleared?: boolean }): CustomS
     props: [
       makeProp('zs_warsztat', 'Huta Szklarzy', 'slavic_cottage', 18, 10, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 4 }),
       makeProp('zs_crys', 'Płyta z ciemnego szkła', 'arcane_crystal', 22, 15, 0, { heightZ: 2 }),
+      makeProp('oil_barrel_zaulek_1', 'Beczka z olejem szklarskim (Łatwopalna)', 'dungeon_barrel', 21, 16, 0, { variant: 1, interactive: false }),
       makeProp('zs_chest', 'Skrzynia huty', 'chest', 27, 16, 0, { interactive: true })
     ],
     actors: [
@@ -396,7 +411,23 @@ export function createZaulekSzklarzyScene(opts?: { cleared?: boolean }): CustomS
       ...(opts?.cleared
         ? []
         : [
-            makeCapitalActor({ id: 'enemy_zaulek_weszyciel', seed: 4532, name: 'Cesarski węszyciel', title: 'Patrol Zaułka', x: 24, y: 14, hostile: true, hp: 46, xpReward: 90 }),
+            makeCapitalActor({
+              id: 'enemy_zaulek_weszyciel',
+              seed: 4532,
+              name: 'Cesarski węszyciel',
+              title: 'Patrol Zaułka',
+              x: 24,
+              y: 14,
+              hostile: true,
+              hp: 46,
+              xpReward: 90,
+              patrolPoints: [
+                { x: 24, y: 14 },
+                { x: 20, y: 14 },
+                { x: 20, y: 18 },
+                { x: 24, y: 18 }
+              ]
+            }),
             makeCapitalActor({ id: 'enemy_zaulek_rzezimieszek', seed: 4533, name: 'Rzezimieszek z portu', title: 'Zaułek Szklarzy', x: 25, y: 18, hostile: true, hp: 42, xpReward: 80 })
           ])
     ],
@@ -444,7 +475,7 @@ export function createPortRzecznyScene(opts?: { cleared?: boolean }): CustomScen
     props: [
       makeProp('pr_magazyn', 'Magazyn portowy', 'slavic_cottage', 18, 9, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 2 }),
       makeProp('pr_crates', 'Skrzynie z kontrabandą', 'dungeon_crate', 21, 15, 0),
-      makeProp('pr_barrels', 'Beczki portowe', 'dungeon_barrel', 22, 16, 0),
+      makeProp('oil_barrel_port_1', 'Beczka ze smołą portową (Łatwopalna)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: false }),
       makeProp('pr_chest', 'Skrytka przemytników', 'chest', 27, 15, 0, { interactive: true }),
       makeProp('pr_crow', 'Kruk portowy', 'perched_crow', 21, 14, 0, { blocksMovement: false })
     ],
@@ -453,7 +484,23 @@ export function createPortRzecznyScene(opts?: { cleared?: boolean }): CustomScen
       ...(opts?.cleared
         ? []
         : [
-            makeCapitalActor({ id: 'enemy_port_1', seed: 4552, name: 'Rzezimieszek z portu', title: 'Port rzeczny', x: 24, y: 13, hostile: true, hp: 44, xpReward: 85 }),
+            makeCapitalActor({
+              id: 'enemy_port_1',
+              seed: 4552,
+              name: 'Rzezimieszek z portu',
+              title: 'Port rzeczny',
+              x: 24,
+              y: 13,
+              hostile: true,
+              hp: 44,
+              xpReward: 85,
+              patrolPoints: [
+                { x: 24, y: 13 },
+                { x: 24, y: 18 },
+                { x: 20, y: 18 },
+                { x: 20, y: 13 }
+              ]
+            }),
             makeCapitalActor({ id: 'enemy_port_2', seed: 4553, name: 'Kieszonkowiec', title: 'Port rzeczny', x: 25, y: 18, hostile: true, hp: 38, xpReward: 75 })
           ])
     ],
@@ -476,6 +523,7 @@ export function createKoszaryScene(opts?: { cleared?: boolean }): CustomSceneCon
     props: [
       makeProp('kosz_baszta', 'Wieża Koszar', 'watchtower', 22, 9, 0, { sizeX: 2, sizeY: 1, heightZ: 3 }),
       makeProp('kosz_dummy', 'Manekin ćwiczebny', 'training_dummy', 18, 16, 0),
+      makeProp('oil_barrel_koszary_1', 'Beczka oleju i oliwy koszarowej (Łatwopalna)', 'dungeon_barrel', 21, 15, 0, { variant: 1, interactive: false }),
       makeProp('kosz_chest', 'Zbrojownia koszar', 'chest', 27, 15, 0, { interactive: true })
     ],
     actors: [
@@ -483,7 +531,23 @@ export function createKoszaryScene(opts?: { cleared?: boolean }): CustomSceneCon
       ...(opts?.cleared
         ? []
         : [
-            makeCapitalActor({ id: 'enemy_koszary_patrol_1', seed: 4562, name: 'Strażnik miejski', title: 'Patrol Koszar', x: 23, y: 13, hostile: true, hp: 48, xpReward: 90 }),
+            makeCapitalActor({
+              id: 'enemy_koszary_patrol_1',
+              seed: 4562,
+              name: 'Strażnik miejski',
+              title: 'Patrol Koszar',
+              x: 23,
+              y: 13,
+              hostile: true,
+              hp: 48,
+              xpReward: 90,
+              patrolPoints: [
+                { x: 23, y: 13 },
+                { x: 20, y: 13 },
+                { x: 20, y: 18 },
+                { x: 23, y: 18 }
+              ]
+            }),
             makeCapitalActor({ id: 'enemy_koszary_patrol_2', seed: 4563, name: 'Cesarski kusznik', title: 'Patrol Koszar', x: 25, y: 18, hostile: true, hp: 42, xpReward: 85 })
           ])
     ],
@@ -580,9 +644,26 @@ export function createStareWodociagiScene(opts?: { cleared?: boolean }): CustomS
       ? []
       : [
           makeCapitalActor({ id: 'enemy_wodociagi_1', seed: 4591, name: 'Upiór schodów', title: 'Stare wodociągi', x: 21, y: 13, hostile: true, hp: 48, xpReward: 95 }),
-          makeCapitalActor({ id: 'enemy_wodociagi_2', seed: 4592, name: 'Cesarski węszyciel', title: 'Stare wodociągi', x: 24, y: 17, hostile: true, hp: 46, xpReward: 90 })
+          makeCapitalActor({
+            id: 'enemy_wodociagi_2',
+            seed: 4592,
+            name: 'Cesarski węszyciel',
+            title: 'Stare wodociągi',
+            x: 24,
+            y: 17,
+            hostile: true,
+            hp: 46,
+            xpReward: 90,
+            patrolPoints: [
+              { x: 24, y: 17 },
+              { x: 19, y: 17 },
+              { x: 19, y: 13 },
+              { x: 24, y: 13 }
+            ]
+          })
         ],
     ambientLightIntensity: 0.6,
+    fogOfWarEnabled: true,
     introLog: '💧 Stare wodociągi — echo kroków odbija się od wilgotnych kamiennych sklepień.'
   });
 }
@@ -640,6 +721,7 @@ export function createPiwniceSzklarzyScene(opts?: { cleared?: boolean }): Custom
           makeCapitalActor({ id: 'enemy_psz_2', seed: 4623, name: 'Rzezimieszek z portu', title: 'Piwnice Szklarzy', x: 20, y: 16, hostile: true, hp: 44, xpReward: 85 })
         ],
     ambientLightIntensity: 0.6,
+    fogOfWarEnabled: true,
     introLog: '🧤 Piwnice Szklarzy — w ciemnym składzie węszyciele pilnują kufra mistrza.'
   });
 }
@@ -669,6 +751,7 @@ export function createKomoraSluzScene(opts?: { cleared?: boolean }): CustomScene
           makeCapitalActor({ id: 'enemy_ksl_2', seed: 4633, name: 'Upiór schodów', title: 'Komora Śluz', x: 21, y: 16, hostile: true, hp: 50, xpReward: 95 })
         ],
     ambientLightIntensity: 0.58,
+    fogOfWarEnabled: true,
     introLog: '🌊 Komora Śluz — za zardzewiałymi kratami lśni przemytniczy skarbiec.'
   });
 }
@@ -748,7 +831,7 @@ export function createLochPodPalacemScene(opts?: { bossDefeated?: boolean }): Cu
       makeProp('loch_p3', 'Kolumna lochu', 'pillar', 19, 23, 0, { heightZ: 3 }),
       makeProp('loch_p4', 'Kolumna lochu', 'pillar', 30, 23, 0, { heightZ: 3 }),
       makeProp('loch_sarc', 'Stary sarkofag', 'sarcophagus', 14, 12, 0, { sizeX: 1, sizeY: 2, heightZ: 2 }),
-      makeProp('loch_oil', 'Beczka oliwy', 'dungeon_barrel', 20, 17, 0, { variant: 1, interactive: true }),
+      makeProp('oil_barrel_loch_1', 'Beczka oleju i oliwy (Łatwopalna)', 'dungeon_barrel', 20, 17, 0, { variant: 1, interactive: false }),
       makeProp('loch_chest', 'Skarbiec pod Pałacem', 'chest', 33, 17, 0, { interactive: true })
     ],
     lights: [
@@ -776,7 +859,7 @@ export function createLochPodPalacemScene(opts?: { bossDefeated?: boolean }): Cu
     spawnY: 17,
     actors,
     ambientLightIntensity: 0.56,
-    fogOfWarEnabled: false,
+    fogOfWarEnabled: true,
     introLog: '⛓️ Loch pod pałacem — chłód starego kamienia i ciężki krok Nieśpiącego strzegącego Komory Ciszy.'
   };
 }

@@ -36,7 +36,12 @@ export function computeStealthEvadeChance(
   }
 
   const distPenalty = enemyDistance < 4 ? Math.round((4 - enemyDistance) * 6) : 0;
-  return Math.max(10, Math.min(95, Math.round(baseSkill + timeBonus + phenomenonBonus - distPenalty)));
+  const ulfgrodAlert = Math.max(0, Math.min(3, Math.floor(state.vars.ulfgrod_patrol_alert ?? 0)));
+  const alertPenalty = ulfgrodAlert * 10;
+  return Math.max(
+    10,
+    Math.min(95, Math.round(baseSkill + timeBonus + phenomenonBonus - distPenalty - alertPenalty))
+  );
 }
 
 export function rollStealthCheck(

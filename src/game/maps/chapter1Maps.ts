@@ -92,7 +92,7 @@ function makeChapterNpc(opts: {
       xpReward: opts.xpReward ?? 35,
       lootTable: [],
       difficulty: opts.difficulty ?? 'normal',
-      aggroRadius: 14,
+      aggroRadius: 5.5,
       dazedHeadTurns: 0,
       crippledLegsTurns: 0,
       defending: false
@@ -755,6 +755,7 @@ export function createWilczaNoraScene(): CustomSceneConfig {
     id: 'forest_clearing' as MapId,
     name: 'Wilcza Nora — Wąwóz',
     subtitle: 'Zlecenie Komendanta Wszebora',
+    locationType: 'dungeon',
     width,
     height,
     maxElevation: 3,
@@ -1022,11 +1023,26 @@ export function createKamiennaPrzeleczScene(): CustomSceneConfig {
     id: 'forest_clearing' as MapId,
     name: 'Droga ku Kamiennej Przełęczy',
     subtitle: 'Eskorta wozu kupca Ostromira',
+    locationType: 'dungeon',
     width,
     height,
     maxElevation: 3,
     tiles,
     props: [
+      {
+        id: 'oil_barrel_przelecz_1',
+        name: 'Beczka ze Smołą i Olejem (Łatwopalna)',
+        kind: 'dungeon_barrel',
+        x: 13,
+        y: 11,
+        z: 0,
+        sizeX: 1,
+        sizeY: 1,
+        heightZ: 1,
+        blocksMovement: true,
+        blocksSight: false,
+        interactive: false
+      },
       {
         id: 'przelecz_skala_l',
         name: 'Górski Urwisko',
@@ -2398,6 +2414,20 @@ export function createRuinyStraznicyScene(opts?: { withHunt?: boolean }): Custom
         blocksMovement: true,
         blocksSight: false,
         interactive: true
+      },
+      {
+        id: 'oil_barrel_ruiny_1',
+        name: 'Beczka z Olejem Lampowym (Łatwopalna)',
+        kind: 'dungeon_barrel',
+        x: 11,
+        y: 10,
+        z: 0,
+        sizeX: 1,
+        sizeY: 1,
+        heightZ: 1,
+        blocksMovement: true,
+        blocksSight: false,
+        interactive: false
       },
       {
         id: 'skrytka_ruiny_straznicy',

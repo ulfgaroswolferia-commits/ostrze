@@ -82,6 +82,7 @@ function makeFrontActor(opts: {
   ap?: number;
   xpReward?: number;
   dialogueId?: string;
+  patrolPoints?: Array<{ x: number; y: number }>;
 }): ActorEntity {
   const recipe = generateRandomCharacterRecipe(opts.seed, opts.id);
   recipe.id = opts.id;
@@ -109,7 +110,10 @@ function makeFrontActor(opts: {
     animFrame: 0,
     animTimer: 0,
     path: [],
-    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined)
+    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined),
+    patrolPoints: opts.patrolPoints,
+    patrolIndex: opts.patrolPoints ? 0 : undefined,
+    patrolWaitTimer: opts.patrolPoints ? 1.8 : undefined
   };
 
   if (opts.hostile) {
@@ -126,7 +130,7 @@ function makeFrontActor(opts: {
       xpReward: opts.xpReward ?? 70,
       lootTable: [],
       difficulty: opts.difficulty ?? 'normal',
-      aggroRadius: 16,
+      aggroRadius: 5.5,
       dazedHeadTurns: 0,
       crippledLegsTurns: 0,
       defending: false
@@ -331,6 +335,7 @@ function buildFrontFieldScene(opts: {
   deadForest?: boolean;
   ruinsScatter?: boolean;
   ambientLightIntensity?: number;
+  locationType?: 'town' | 'dungeon';
   introLog: string;
 }): CustomSceneConfig {
   const { width, height, seed, primaryTerrain, secondaryTerrain } = opts;
@@ -356,6 +361,7 @@ function buildFrontFieldScene(opts: {
     id: 'forest_clearing' as MapId,
     name: opts.name,
     subtitle: opts.subtitle,
+    locationType: opts.locationType ?? (opts.actors.some((a) => a.combat?.isHostile) ? 'dungeon' : 'town'),
     width,
     height,
     maxElevation: 2,
@@ -616,7 +622,7 @@ export function createRuinyFortuScene(opts?: { cleared?: boolean }): CustomScene
       makeProp('rf_baszta', 'Zrujnowana baszta', 'watchtower', 23, 9, 0, { sizeX: 2, sizeY: 1, heightZ: 3 }),
       makeProp('rf_p1', 'Filar fortu', 'pillar', 17, 11, 0, { heightZ: 3 }),
       makeProp('rf_p2', 'Filar fortu', 'pillar', 17, 19, 0, { heightZ: 3 }),
-      makeProp('rf_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 20, 15, 0, { variant: 1, interactive: true }),
+      makeProp('oil_barrel_ruiny_fortu_1', 'Beczka oleju i prochu (Łatwopalna)', 'dungeon_barrel', 20, 15, 0, { variant: 1, interactive: false }),
       makeProp('rf_chest', 'Skrzynia z żołdem garnizonu', 'chest', 27, 15, 0, { interactive: true })
     ],
     actors,
@@ -650,7 +656,13 @@ export function createObozCesarskiPrzedniScene(opts?: { cleared?: boolean }): Cu
             hostile: true,
             hp: 46,
             xpReward: 85,
-            mainHand: 'weapon_iron_longsword'
+            mainHand: 'weapon_iron_longsword',
+            patrolPoints: [
+              { x: 23, y: 12 },
+              { x: 23, y: 18 },
+              { x: 18, y: 18 },
+              { x: 18, y: 13 }
+            ]
           }),
           makeFrontActor({
             id: 'enemy_cesarski_2',
@@ -681,7 +693,7 @@ export function createObozCesarskiPrzedniScene(opts?: { cleared?: boolean }): Cu
       makeProp('ocp_tent_1', 'Namiot pikinierów', 'ranger_tent', 18, 10, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('ocp_tent_2', 'Namiot oficerski', 'ranger_tent', 25, 11, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('ocp_barykada', 'Zasieki cesarskie', 'wattle_fence', 20, 15, 0),
-      makeProp('ocp_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: true }),
+      makeProp('oil_barrel_oboz_cesarski_1', 'Beczka oleju i prochu (Łatwopalna)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: false }),
       makeProp('ocp_chest', 'Kasa polowa', 'chest', 29, 15, 0, { interactive: true })
     ],
     actors,
@@ -719,7 +731,13 @@ export function createObozJarnowianPrzedniScene(opts?: { bossDefeated?: boolean 
           y: 12,
           hostile: true,
           hp: 42,
-          xpReward: 80
+          xpReward: 80,
+          patrolPoints: [
+            { x: 22, y: 12 },
+            { x: 22, y: 16 },
+            { x: 18, y: 16 },
+            { x: 18, y: 12 }
+          ]
         }),
         makeFrontActor({
           id: 'enemy_hauk_kowal_2',
@@ -749,7 +767,7 @@ export function createObozJarnowianPrzedniScene(opts?: { bossDefeated?: boolean 
       makeProp('ojp_tent_hauk', 'Namiot Setnika Hauka', 'ranger_tent', 27, 14, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('ojp_barykada_1', 'Barykada strzelców', 'wattle_fence', 20, 13, 0),
       makeProp('ojp_barykada_2', 'Barykada strzelców', 'wattle_fence', 20, 19, 0),
-      makeProp('ojp_oil_1', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 21, 16, 0, { variant: 1, interactive: true }),
+      makeProp('oil_barrel_oboz_jarnowian_1', 'Beczka oleju i prochu (Łatwopalna)', 'dungeon_barrel', 21, 16, 0, { variant: 1, interactive: false }),
       makeProp('ojp_chest', 'Skrzynia Setnika Hauka', 'chest', 30, 16, 0, { interactive: true }),
       makeProp('ojp_crow', 'Kruk nad obozem', 'perched_crow', 20, 12, 0, { blocksMovement: false })
     ],
@@ -773,7 +791,13 @@ export function createWzgorzeWisielcowScene(opts?: { cleared?: boolean }): Custo
           y: 13,
           hostile: true,
           hp: 42,
-          xpReward: 80
+          xpReward: 80,
+          patrolPoints: [
+            { x: 21, y: 13 },
+            { x: 17, y: 13 },
+            { x: 17, y: 17 },
+            { x: 21, y: 17 }
+          ]
         }),
         makeFrontActor({
           id: 'enemy_wisielce_2',
@@ -889,7 +913,13 @@ export function createOkopySaperowScene(opts?: { cleared?: boolean }): CustomSce
           y: 16,
           hostile: true,
           hp: 40,
-          xpReward: 80
+          xpReward: 80,
+          patrolPoints: [
+            { x: 21, y: 16 },
+            { x: 17, y: 16 },
+            { x: 17, y: 12 },
+            { x: 21, y: 12 }
+          ]
         }),
         makeFrontActor({
           id: 'enemy_okopy_3',
@@ -918,7 +948,7 @@ export function createOkopySaperowScene(opts?: { cleared?: boolean }): CustomSce
     props: [
       makeProp('osap_b1', 'Barykada okopu', 'wattle_fence', 15, 11, 0),
       makeProp('osap_b2', 'Barykada okopu', 'wattle_fence', 15, 15, 0),
-      makeProp('osap_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 17, 13, 0, { variant: 1, interactive: true }),
+      makeProp('oil_barrel_okopy_1', 'Beczka oleju i prochu (Łatwopalna)', 'dungeon_barrel', 17, 13, 0, { variant: 1, interactive: false }),
       makeProp('osap_well', 'Studnia polowa', 'slavic_well', 12, 18, 0, { heightZ: 2 }),
       makeProp('osap_chest', 'Skrzynia Saperów (Set Frontu)', 'chest', 23, 13, 0, { interactive: true }),
       makeProp('osap_crow', 'Kruk nad okopem', 'perched_crow', 15, 10, 0, { blocksMovement: false })

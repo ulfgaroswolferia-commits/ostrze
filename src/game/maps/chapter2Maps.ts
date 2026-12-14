@@ -42,6 +42,7 @@ function makeChapter2Npc(opts: {
   ap?: number;
   xpReward?: number;
   dialogueId?: string;
+  patrolPoints?: Array<{ x: number; y: number }>;
 }): ActorEntity {
   const recipe = generateRandomCharacterRecipe(opts.seed, opts.id);
   recipe.id = opts.id;
@@ -69,7 +70,10 @@ function makeChapter2Npc(opts: {
     animFrame: 0,
     animTimer: 0,
     path: [],
-    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined)
+    dialogueId: opts.dialogueId ?? (!opts.hostile ? opts.id : undefined),
+    patrolPoints: opts.patrolPoints,
+    patrolIndex: opts.patrolPoints ? 0 : undefined,
+    patrolWaitTimer: opts.patrolPoints ? 1.8 : undefined
   };
 
   if (opts.hostile) {
@@ -86,7 +90,7 @@ function makeChapter2Npc(opts: {
       xpReward: opts.xpReward ?? 40,
       lootTable: [],
       difficulty: opts.difficulty ?? 'normal',
-      aggroRadius: 14,
+      aggroRadius: 5.5,
       dazedHeadTurns: 0,
       crippledLegsTurns: 0,
       defending: false
@@ -148,7 +152,7 @@ function makeWolfActor(opts: {
       xpReward: opts.xpReward ?? 30,
       lootTable: [],
       difficulty: opts.difficulty ?? 'normal',
-      aggroRadius: 14,
+      aggroRadius: 5.5,
       dazedHeadTurns: 0,
       crippledLegsTurns: 0,
       defending: false
@@ -651,6 +655,7 @@ export function createBorKlusownikowScene(opts?: { withHunt?: boolean }): Custom
     id: 'forest_clearing' as MapId,
     name: 'Bór Kłusowników',
     subtitle: 'Akt II: Polana z sidłami i obóz maruderów',
+    locationType: 'dungeon',
     width,
     height,
     maxElevation: 2,
@@ -793,7 +798,13 @@ export function createBorKlusownikowScene(opts?: { withHunt?: boolean }): Custom
         hostile: true,
         hp: 22,
         ap: 6,
-        xpReward: 40
+        xpReward: 40,
+        patrolPoints: [
+          { x: 15, y: 7 },
+          { x: 15, y: 11 },
+          { x: 11, y: 11 },
+          { x: 11, y: 8 }
+        ]
       }),
       makeChapter2Npc({
         id: 'enemy_bor_herszt',
@@ -1006,6 +1017,7 @@ function makeUtopiecActor(opts: {
   hp?: number;
   xpReward?: number;
   difficulty?: 'easy' | 'normal' | 'very_hard';
+  patrolPoints?: Array<{ x: number; y: number }>;
 }): ActorEntity {
   const recipe = generateRandomCharacterRecipe(opts.seed, opts.id);
   recipe.id = opts.id;
@@ -1033,6 +1045,9 @@ function makeUtopiecActor(opts: {
     animFrame: 0,
     animTimer: 0,
     path: [],
+    patrolPoints: opts.patrolPoints,
+    patrolIndex: opts.patrolPoints ? 0 : undefined,
+    patrolWaitTimer: opts.patrolPoints ? 1.8 : undefined,
     combat: {
       hp,
       maxHp: hp,
@@ -1044,7 +1059,7 @@ function makeUtopiecActor(opts: {
       xpReward: opts.xpReward ?? 45,
       lootTable: [],
       difficulty: opts.difficulty ?? 'normal',
-      aggroRadius: 14,
+      aggroRadius: 5.5,
       dazedHeadTurns: 0,
       crippledLegsTurns: 0,
       defending: false
@@ -1260,6 +1275,7 @@ export function createKamieniolomScene(opts?: { withHunt?: boolean }): CustomSce
     id: 'forest_clearing' as MapId,
     name: 'Kamieniołom',
     subtitle: 'Akt II: Sztolnia, Dozorca Wincenty i ranny górnik',
+    locationType: 'dungeon',
     width,
     height,
     maxElevation: 2,
@@ -1453,6 +1469,7 @@ export function createBagnaSzarejWodyScene(opts?: { withHunt?: boolean }): Custo
     id: 'forest_clearing' as MapId,
     name: 'Bagna Szarej Wody',
     subtitle: 'Akt II: Zbutwiała grobla, szara trzcina i topiel z utopcami',
+    locationType: 'dungeon',
     width,
     height,
     maxElevation: 2,
@@ -1699,6 +1716,7 @@ export function createWzgorzeWartowniczeScene(opts?: { withHunt?: boolean }): Cu
     id: 'forest_clearing' as MapId,
     name: 'Wzgórze Wartownicze',
     subtitle: 'Akt II: Punkt zwiadowczy i finał Cesarskiej Obławy',
+    locationType: 'dungeon',
     width,
     height,
     maxElevation: 2,
@@ -1786,7 +1804,13 @@ export function createWzgorzeWartowniczeScene(opts?: { withHunt?: boolean }): Cu
         hostile: true,
         hp: 32,
         ap: 6,
-        xpReward: 50
+        xpReward: 50,
+        patrolPoints: [
+          { x: 14, y: 8 },
+          { x: 14, y: 12 },
+          { x: 10, y: 12 },
+          { x: 10, y: 9 }
+        ]
       }),
       makeChapter2Npc({
         id: 'enemy_oblawa_dowodca',
@@ -1860,6 +1884,7 @@ export function createSpalonaOsadaScene(opts?: { withHunt?: boolean }): CustomSc
     id: 'forest_clearing' as MapId,
     name: 'Spalona Osada',
     subtitle: 'Akt II: Zgliszcza, ocalała piwnica i pogorzelec Chwalisław',
+    locationType: 'dungeon',
     width,
     height,
     maxElevation: 2,
@@ -2125,6 +2150,7 @@ export function createStaraKopalniaScene(opts?: { withHunt?: boolean }): CustomS
     id: 'forest_clearing' as MapId,
     name: 'Stara Kopalnia',
     subtitle: 'Akt II: Zalana sztolnia i żyła gwiezdnego żelaza',
+    locationType: 'dungeon',
     width,
     height,
     maxElevation: 2,
@@ -2292,7 +2318,13 @@ export function createStaraKopalniaScene(opts?: { withHunt?: boolean }): CustomS
         y: 8,
         z: 0,
         hp: 28,
-        xpReward: 45
+        xpReward: 45,
+        patrolPoints: [
+          { x: 14, y: 8 },
+          { x: 14, y: 11 },
+          { x: 10, y: 11 },
+          { x: 10, y: 9 }
+        ]
       }),
       makeChapter2Npc({
         id: 'enemy_kopalnia_zmora_boss',
@@ -2337,6 +2369,6 @@ export function createStaraKopalniaScene(opts?: { withHunt?: boolean }): CustomS
     spawnY: 15,
     actors,
     ambientLightIntensity: 0.56,
-    fogOfWarEnabled: false
+    fogOfWarEnabled: true
   };
 }
