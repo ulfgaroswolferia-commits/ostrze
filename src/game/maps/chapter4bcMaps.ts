@@ -241,6 +241,16 @@ export function createUlfgrodScene(): CustomSceneConfig {
       y: 26,
       direction: 3,
       dialogueId: 'smyk'
+    }),
+    makeCapitalActor({
+      id: 'npc_urzednik_skarbu',
+      seed: 4514,
+      name: 'Urzędnik Skarbca',
+      title: 'Sprawa zaginionego skarbnika',
+      x: 28,
+      y: 16,
+      direction: 5,
+      dialogueId: 'rozstrzygniecie_zaginiony_skarbnik'
     })
   ];
 
@@ -382,7 +392,8 @@ export function createTargPodMuremScene(): CustomSceneConfig {
     ],
     actors: [
       makeCapitalActor({ id: 'npc_przekupka', seed: 4521, name: 'Przekupka', title: 'Targ Pod Murem', x: 17, y: 13, dialogueId: 'przekupka' }),
-      makeCapitalActor({ id: 'npc_szulerzy', seed: 4522, name: 'Szulerzy', title: 'Stolik pod murem', x: 24, y: 19, dialogueId: 'szulerzy' })
+      makeCapitalActor({ id: 'npc_szulerzy', seed: 4522, name: 'Szulerzy', title: 'Stolik pod murem', x: 24, y: 19, dialogueId: 'szulerzy' }),
+      makeCapitalActor({ id: 'npc_piekarz_muru', seed: 4523, name: 'Piekarz spod Muru', title: 'Chleb dla grabarza', x: 13, y: 18, dialogueId: 'dostawa_chleb_dla_grabarza' })
     ],
     introLog: '🧺 Targ Pod Murem — zgiełk kramarzy i szybkie spojrzenia kieszonkowców.'
   });
@@ -408,6 +419,7 @@ export function createZaulekSzklarzyScene(opts?: { cleared?: boolean }): CustomS
     ],
     actors: [
       makeCapitalActor({ id: 'npc_zaulek_swiadek', seed: 4531, name: 'Czeladnik Szklarzy', title: 'Zaułek Szklarzy', x: 16, y: 14, dialogueId: 'rozstrzygniecie_kto_pali_w_zaulku' }),
+      makeCapitalActor({ id: 'npc_poslaniec_smyka', seed: 4539, name: 'Zwiadowca Smyka', title: 'Smyk i klucz do bramy', x: 12, y: 18, dialogueId: 'rozstrzygniecie_smyk_i_klucz' }),
       ...(opts?.cleared
         ? []
         : [
@@ -528,6 +540,7 @@ export function createKoszaryScene(opts?: { cleared?: boolean }): CustomSceneCon
     ],
     actors: [
       makeCapitalActor({ id: 'npc_kwatermistrz_koszar', seed: 4561, name: 'Kwatermistrz Koszar', title: 'Koszary miejskie', x: 15, y: 14, dialogueId: 'kwatermistrz_koszar' }),
+      makeCapitalActor({ id: 'npc_kapral_koszar', seed: 4569, name: 'Kapral Koszar', title: 'Wino dla garnizonu', x: 13, y: 18, dialogueId: 'rozstrzygniecie_wino_dla_koszar' }),
       ...(opts?.cleared
         ? []
         : [
@@ -638,7 +651,8 @@ export function createStareWodociagiScene(opts?: { cleared?: boolean }): CustomS
     props: [
       makeProp('sw_sup_1', 'Podpora kanału', 'dungeon_support', 17, 12, 0, { heightZ: 2 }),
       makeProp('sw_sup_2', 'Podpora kanału', 'dungeon_support', 24, 18, 0, { heightZ: 2 }),
-      makeProp('sw_chest', 'Skrytka kanałowa', 'chest', 27, 15, 0, { interactive: true })
+      makeProp('sw_chest', 'Skrytka kanałowa', 'chest', 27, 15, 0, { interactive: true }),
+      makeProp('skrytka_stare_wodociagi', 'Krata przemytników w kanale (Sekretna skrytka)', 'chest', 14, 19, 0, { interactive: true })
     ],
     actors: opts?.cleared
       ? []
@@ -683,7 +697,8 @@ export function createOpuszczonyKlasztorScene(opts?: { cleared?: boolean }): Cus
     props: [
       makeProp('okl_sarc', 'Stary sarkofag', 'sarcophagus', 21, 14, 0, { sizeX: 1, sizeY: 2, heightZ: 2 }),
       makeProp('okl_shrine', 'Kapliczka Opactwa (Błogosławieństwo)', 'slavic_shrine', 15, 19, 0, { heightZ: 2, interactive: true }),
-      makeProp('okl_chest', 'Relikwiarz klasztoru', 'chest', 27, 15, 0, { interactive: true })
+      makeProp('okl_chest', 'Relikwiarz klasztoru', 'chest', 27, 15, 0, { interactive: true }),
+      makeProp('skrytka_opuszczony_klasztor', 'Zamknięta nisza w krypcie opactwa (Sekretna skrytka)', 'chest', 25, 20, 0, { interactive: true })
     ],
     actors: opts?.cleared
       ? []

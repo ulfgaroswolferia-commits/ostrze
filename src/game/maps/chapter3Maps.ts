@@ -256,6 +256,17 @@ export function createObserwatoriumScene(): CustomSceneConfig {
       dialogueId: 'brygida'
     }),
     makeChapter3Actor({
+      id: 'npc_uczen_hieronima',
+      seed: 3109,
+      name: 'Uczeń Obserwatorium',
+      title: 'Zaginiony notatnik badacza',
+      x: 15,
+      y: 17,
+      direction: 2,
+      torso: 'torso_przeszywanica',
+      dialogueId: 'dostawa_notatnik_ucznia'
+    }),
+    makeChapter3Actor({
       id: 'npc_tomasz',
       seed: 3103,
       name: 'Tomasz (Wędrowiec)',
@@ -472,7 +483,20 @@ export function createPoleSzklaScene(opts?: { cleared?: boolean }): CustomSceneC
       makeProp('ps_crow', 'Kruk na filarze', 'perched_crow', 20, 17, 0, { blocksMovement: false }),
       makeProp('ps_camp', 'Ognisko zbieraczy (Obóz i Warzenie)', 'campfire', 12, 12, 0, { blocksMovement: false, interactive: true })
     ],
-    actors,
+    actors: [
+      ...actors,
+      makeChapter3Actor({
+        id: 'npc_zbieracz_szkla',
+        seed: 3119,
+        name: 'Zbieracz Odłamków',
+        title: 'Szkło pamięta dawne głosy',
+        x: 13,
+        y: 14,
+        direction: 2,
+        torso: 'torso_przeszywanica',
+        dialogueId: 'szklo_pamieta'
+      })
+    ],
     cliffSides: ['N', 'E'],
     forestSides: ['W', 'S'],
     deadForest: true,
@@ -535,7 +559,20 @@ export function createKraterGwiazdyScene(opts?: { cleared?: boolean }): CustomSc
       makeProp('kg_chest', 'Wydobyta skrzynia z rudą', 'chest', 27, 19, 0, { interactive: true }),
       makeProp('kg_crow', 'Kruk nad kraterem', 'perched_crow', 14, 18, 0, { blocksMovement: false })
     ],
-    actors,
+    actors: [
+      ...actors,
+      makeChapter3Actor({
+        id: 'npc_sluchacz_krateru',
+        seed: 3129,
+        name: 'Badacz Krateru',
+        title: 'Szept ze szkła',
+        x: 12,
+        y: 15,
+        direction: 2,
+        torso: 'torso_przeszywanica',
+        dialogueId: 'moral_szept_ze_szkla'
+      })
+    ],
     cliffSides: ['N', 'S', 'E'],
     ruinsScatter: true,
     ambientLightIntensity: 0.68,
@@ -645,6 +682,7 @@ export function createWrakMaszynyScene(opts?: { cleared?: boolean }): CustomScen
       makeProp('wrak_rib_2', 'Żebro kadłuba', 'dungeon_support', 26, 11, 0, { heightZ: 2 }),
       makeProp('wrak_crys', 'Rdzeń zasilający', 'arcane_crystal', 24, 13, 0, { heightZ: 2 }),
       makeProp('wrak_chest', 'Zasobnik z wraku', 'chest', 27, 18, 0, { interactive: true }),
+      makeProp('skrytka_wrak_maszyny', 'Zapieczętowany luk pomiarowy wraku (Sekretna skrytka)', 'chest', 26, 9, 0, { interactive: true }),
       makeProp('oil_barrel_wrak_1', 'Beczka z olejem (Łatwopalna)', 'dungeon_barrel', 17, 16, 0, { variant: 1, interactive: false })
     ],
     actors,
@@ -841,6 +879,7 @@ export function createRozbitaLodzScene(opts?: { cleared?: boolean }): CustomScen
       makeProp('rl_crys_1', 'Uszkodzony rdzeń', 'arcane_crystal', 20, 12, 0, { heightZ: 2 }),
       makeProp('rl_crys_2', 'Uszkodzony rdzeń', 'arcane_crystal', 24, 17, 0, { heightZ: 2, variant: 1 }),
       makeProp('rl_chest', 'Ocalała skrzynia ładunkowa', 'chest', 27, 14, 0, { interactive: true }),
+      makeProp('skrytka_rozbita_lodz', 'Ukryta komora w poszyciu łodzi (Sekretna skrytka)', 'chest', 15, 20, 0, { interactive: true }),
       makeProp('rl_crow', 'Kruk na kadłubie', 'perched_crow', 22, 13, 0, { blocksMovement: false })
     ],
     actors,
@@ -924,7 +963,20 @@ export function createRuinyStacjiScene(opts?: { bossDefeated?: boolean }): Custo
       }),
       makeProp('rs_chest', 'Relikwiarz Stacji', 'chest', 30, 15, 0, { interactive: true })
     ],
-    actors,
+    actors: [
+      ...actors,
+      makeChapter3Actor({
+        id: 'npc_sluchacz_krateru',
+        seed: 3129,
+        name: 'Badacz Krateru',
+        title: 'Szept ze szkła',
+        x: 12,
+        y: 15,
+        direction: 2,
+        torso: 'torso_przeszywanica',
+        dialogueId: 'moral_szept_ze_szkla'
+      })
+    ],
     cliffSides: ['N', 'S', 'E'],
     ruinsScatter: true,
     ambientLightIntensity: 0.66,

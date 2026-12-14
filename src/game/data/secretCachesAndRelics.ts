@@ -65,6 +65,91 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     armor: 5,
     modifiers: { hpMax: 10 },
     description: 'Znakomicie zachowana kolczuga z hartowanych pierścieni, ukryta niegdyś w suchej niszy starej kopalni.'
+  },
+  // Akt III–V Relikty ze Skrytek Sekretnych
+  {
+    id: 'relikt_soczewka_astrolabium',
+    name: 'Soczewka Astrolabium',
+    type: 'trinket',
+    slot: 'talizman',
+    value: 85,
+    weight: 0.4,
+    modifiers: { wiedza_tajemna: 12, strzelecka: 8, initiative: 2 },
+    description: 'Kryształowy okular z Wraku Maszyny — wyostrza spojrzenie i wyczuwa drgania obcej materii.'
+  },
+  {
+    id: 'relikt_plaszcz_nieba',
+    name: 'Płaszcz z Rozbitej Łodzi',
+    type: 'armor',
+    slot: 'plaszcz',
+    value: 95,
+    weight: 1.8,
+    armor: 2,
+    modifiers: { resist_strach: 18, defense: 3 },
+    description: 'Srebrzysta tkanina niepalna wycięta z osłony kadłuba na Szklanych Wzgórzach.'
+  },
+  {
+    id: 'relikt_karwasze_saperow',
+    name: 'Karwasze Cesarskich Saperów',
+    type: 'armor',
+    slot: 'rece',
+    value: 90,
+    weight: 1.6,
+    armor: 2,
+    modifiers: { sieczna: 8, obuchowa: 8, hpMax: 6 },
+    description: 'Okute mosiądzem rękawice saperskie z dawnej twierdzy granicznej.'
+  },
+  {
+    id: 'relikt_sygnatura_chorazego',
+    name: 'Sygnet Poległego Chorążego',
+    type: 'trinket',
+    slot: 'talizman',
+    value: 85,
+    weight: 0.3,
+    modifiers: { perswazja: 10, resist_strach: 15, defense: 2 },
+    description: 'Srebrna pieczęć pułkowa odnaleziona pod Wzgórzem Wisielców.'
+  },
+  {
+    id: 'relikt_pas_przemytnika_stolica',
+    name: 'Pas Cechu Przemytników',
+    type: 'armor',
+    slot: 'pas',
+    value: 100,
+    weight: 1.0,
+    armor: 1,
+    modifiers: { skradanie: 12, unik: 8, initiative: 3 },
+    description: 'Mistrzowsko uszyty pas z ukrytymi kieszeniami ze starych wodociągów Ulfgrodu.'
+  },
+  {
+    id: 'relikt_medalion_opactwa',
+    name: 'Medalion Opactwa Ciszy',
+    type: 'trinket',
+    slot: 'talizman',
+    value: 105,
+    weight: 0.4,
+    modifiers: { wiedza_tajemna: 10, resist_ogluszenie: 22, hpMax: 10 },
+    description: 'Złocony relikwiarz z Opuszczonego Klasztoru — koi rany i chroni umysł przed szeptem.'
+  },
+  {
+    id: 'relikt_busola_jarnowa',
+    name: 'Busola Kapitanów Jarnowa',
+    type: 'trinket',
+    slot: 'talizman',
+    value: 115,
+    weight: 0.5,
+    modifiers: { initiative: 4, unik: 10, strzelecka: 8 },
+    description: 'Stara mosiężna busola, której igła drży zawsze w stronę najbliższego zagrożenia.'
+  },
+  {
+    id: 'relikt_buty_sztormowe',
+    name: 'Buty Sztormowe Floty',
+    type: 'armor',
+    slot: 'buty',
+    value: 120,
+    weight: 2.0,
+    armor: 2,
+    modifiers: { unik: 10, defense: 3, hpMax: 8 },
+    description: 'Podkute miedzianymi ćwiekami buty żeglarskie, które trzymają krok nawet na mokrych skałach.'
   }
 ];
 
@@ -163,6 +248,122 @@ export const SECRET_CACHES: Readonly<Record<string, SecretCacheDef>> = {
     checkRequirement: (state, data) => {
       const st = getStats(state, data);
       return st.attributes.bystrosc >= 6 || st.skills.wiedza_tajemna >= 25;
+    }
+  },
+  // Akt III — Gwiazdy
+  skrytka_wrak_maszyny: {
+    propId: 'skrytka_wrak_maszyny',
+    sceneId: 'wrak_maszyny',
+    name: 'Zapieczętowany luk pomiarowy wraku',
+    flagId: 'cache_opened_wrak_maszyny',
+    relicId: 'relikt_soczewka_astrolabium',
+    moneyReward: 40,
+    xpReward: 60,
+    requirementLabel: 'Wiedza tajemna ≥ 25% lub Bystrość ≥ 7',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.skills.wiedza_tajemna >= 25 || st.attributes.bystrosc >= 7;
+    }
+  },
+  skrytka_rozbita_lodz: {
+    propId: 'skrytka_rozbita_lodz',
+    sceneId: 'rozbita_lodz',
+    name: 'Ukryta komora w poszyciu łodzi',
+    flagId: 'cache_opened_rozbita_lodz',
+    relicId: 'relikt_plaszcz_nieba',
+    moneyReward: 45,
+    xpReward: 65,
+    requirementLabel: 'Skradanie ≥ 35% lub Bystrość ≥ 7',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.skills.skradanie >= 35 || st.attributes.bystrosc >= 7;
+    }
+  },
+  // Akt IVa — Front
+  skrytka_ruiny_fortu: {
+    propId: 'skrytka_ruiny_fortu',
+    sceneId: 'ruiny_fortu',
+    name: 'Zamurowana skrzynia saperska fortu',
+    flagId: 'cache_opened_ruiny_fortu',
+    relicId: 'relikt_karwasze_saperow',
+    moneyReward: 45,
+    xpReward: 65,
+    requirementLabel: 'Bystrość ≥ 7 lub Siła ≥ 7',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.attributes.bystrosc >= 7 || st.attributes.sila >= 7;
+    }
+  },
+  skrytka_wzgorze_wisielcow: {
+    propId: 'skrytka_wzgorze_wisielcow',
+    sceneId: 'wzgorze_wisielcow',
+    name: 'Płytki schowek pod korzeniami',
+    flagId: 'cache_opened_wzgorze_wisielcow',
+    relicId: 'relikt_sygnatura_chorazego',
+    moneyReward: 40,
+    xpReward: 60,
+    requirementLabel: 'Skradanie ≥ 40% lub Bystrość ≥ 7',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.skills.skradanie >= 40 || st.attributes.bystrosc >= 7;
+    }
+  },
+  // Akt IVb — Stolica (Ulfgród)
+  skrytka_stare_wodociagi: {
+    propId: 'skrytka_stare_wodociagi',
+    sceneId: 'stare_wodociagi',
+    name: 'Krata przemytników w kanale',
+    flagId: 'cache_opened_stare_wodociagi',
+    relicId: 'relikt_pas_przemytnika_stolica',
+    moneyReward: 55,
+    xpReward: 75,
+    requirementLabel: 'Skradanie ≥ 40%, Zręczność ≥ 7 lub Bystrość ≥ 7',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.skills.skradanie >= 40 || st.attributes.zrecznosc >= 7 || st.attributes.bystrosc >= 7;
+    }
+  },
+  skrytka_opuszczony_klasztor: {
+    propId: 'skrytka_opuszczony_klasztor',
+    sceneId: 'opuszczony_klasztor',
+    name: 'Zamknięta nisza w krypcie opactwa',
+    flagId: 'cache_opened_opuszczony_klasztor',
+    relicId: 'relikt_medalion_opactwa',
+    moneyReward: 55,
+    xpReward: 75,
+    requirementLabel: 'Wiedza tajemna ≥ 30% lub Bystrość ≥ 7',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.skills.wiedza_tajemna >= 30 || st.attributes.bystrosc >= 7;
+    }
+  },
+  // Akt V — Jarnowo
+  skrytka_cmentarz_lodzi: {
+    propId: 'skrytka_cmentarz_lodzi',
+    sceneId: 'cmentarz_lodzi',
+    name: 'Skrzynia nawigatora pod stępką',
+    flagId: 'cache_opened_cmentarz_lodzi',
+    relicId: 'relikt_busola_jarnowa',
+    moneyReward: 65,
+    xpReward: 85,
+    requirementLabel: 'Bystrość ≥ 7 lub Skradanie ≥ 42%',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.attributes.bystrosc >= 7 || st.skills.skradanie >= 42;
+    }
+  },
+  skrytka_wraki_floty: {
+    propId: 'skrytka_wraki_floty',
+    sceneId: 'wraki_floty',
+    name: 'Zapieczętowany kufer kapitański',
+    flagId: 'cache_opened_wraki_floty',
+    relicId: 'relikt_buty_sztormowe',
+    moneyReward: 70,
+    xpReward: 90,
+    requirementLabel: 'Zręczność ≥ 7, Bystrość ≥ 7 lub Wiedza tajemna ≥ 32%',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.attributes.zrecznosc >= 7 || st.attributes.bystrosc >= 7 || st.skills.wiedza_tajemna >= 32;
     }
   }
 };

@@ -561,6 +561,57 @@ export class Chapter5Director implements IChapterDirector {
           this.ui?.showToast('Przyjęto zlecenie: Rafy Wraków!', 'gold');
           this.refreshUiPanel();
         }
+      },
+      {
+        id: 'notice_ch5_sekrety',
+        title: '⚓ Zlecenie Nawigatora: Relikty Wraków',
+        author: 'Kapitan Przystani',
+        reward: '100 gr · 130 XP',
+        body: 'Na Cmentarzu Łodzi i wśród Wraków Floty spoczywają dwa zapieczętowane kufry nawigatorskie. Odnajdź i otwórz oba schowki.',
+        actionLabel: this.state.flags.zlecenie_ch5_sekrety_done
+          ? '✓ Rozliczono'
+          : this.state.flags.cache_opened_cmentarz_lodzi && this.state.flags.cache_opened_wraki_floty
+            ? 'Odbierz nagrodę (100 gr)'
+            : `Postęp: ${Number(Boolean(this.state.flags.cache_opened_cmentarz_lodzi)) + Number(Boolean(this.state.flags.cache_opened_wraki_floty))}/2`,
+        actionDisabled:
+          Boolean(this.state.flags.zlecenie_ch5_sekrety_done) ||
+          !(this.state.flags.cache_opened_cmentarz_lodzi && this.state.flags.cache_opened_wraki_floty),
+        onAction: () => {
+          this.state.flags.zlecenie_ch5_sekrety_done = true;
+          if (this.state.character) this.state.character.money += 100;
+          const xp = grantXp(this.state, 130, this.data);
+          this.ui?.showToast(`Rozliczono zlecenie nawigatora: +100 gr, +130 XP (Poz. ${xp.newLevel})!`, 'gold');
+          this.syncHeroTo25D();
+          this.onAutoSave?.();
+          this.openSideQuestBoard();
+        }
+      },
+      {
+        id: 'notice_ch5_zwiad',
+        title: '🧭 Obchód Wybrzeża Jarnowa',
+        author: 'Brygida i Rada Wyspy',
+        reward: '90 gr · 115 XP',
+        body: 'Zbadaj 5 kluczowych miejsc wyspy: Stocznię, Kuźnie, Cmentarz Łodzi, Obóz Hetmana i Wraki Floty.',
+        actionLabel: (() => {
+          if (this.state.flags.zlecenie_ch5_zwiad_done) return '✓ Rozliczono';
+          const targets = ['stocznia', 'kuznie', 'cmentarz_lodzi', 'oboz_hetmana', 'wraki_floty'];
+          const count = targets.filter((t) => this.state.world.knownPlaces.includes(t)).length;
+          return count >= targets.length ? 'Odbierz nagrodę (90 gr)' : `Odkryto: ${count}/${targets.length}`;
+        })(),
+        actionDisabled:
+          Boolean(this.state.flags.zlecenie_ch5_zwiad_done) ||
+          !['stocznia', 'kuznie', 'cmentarz_lodzi', 'oboz_hetmana', 'wraki_floty'].every((t) =>
+            this.state.world.knownPlaces.includes(t)
+          ),
+        onAction: () => {
+          this.state.flags.zlecenie_ch5_zwiad_done = true;
+          if (this.state.character) this.state.character.money += 90;
+          const xp = grantXp(this.state, 115, this.data);
+          this.ui?.showToast(`Obchód wybrzeża rozliczony: +90 gr, +115 XP (Poz. ${xp.newLevel})!`, 'gold');
+          this.syncHeroTo25D();
+          this.onAutoSave?.();
+          this.openSideQuestBoard();
+        }
       }
     ]);
   }

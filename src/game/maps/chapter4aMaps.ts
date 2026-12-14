@@ -273,6 +273,28 @@ export function createObozWroniaScene(): CustomSceneConfig {
       direction: 5,
       torso: 'torso_warden_brigandine',
       dialogueId: 'ulepszenia_polowa'
+    }),
+    makeFrontActor({
+      id: 'npc_wartownik_butow',
+      seed: 4118,
+      name: 'Wartownik Posterunku',
+      title: 'Zniszczone buty frontowe',
+      x: 15,
+      y: 25,
+      direction: 2,
+      torso: 'torso_przeszywanica',
+      dialogueId: 'dostawa_buty_dla_wartownika'
+    }),
+    makeFrontActor({
+      id: 'npc_furman_front',
+      seed: 4119,
+      name: 'Furman z Beczkami',
+      title: 'Transport zaopatrzenia',
+      x: 24,
+      y: 25,
+      direction: 4,
+      torso: 'torso_przeszywanica',
+      dialogueId: 'rozstrzygniecie_furman_z_beczkami'
     })
   ];
 
@@ -467,7 +489,20 @@ export function createPrzeprawaSzarejScene(opts?: { cleared?: boolean }): Custom
       makeProp('psza_chest', 'Skrzynia furmana', 'chest', 27, 15, 0, { interactive: true }),
       makeProp('psza_crow', 'Kruk nad rzeką', 'perched_crow', 18, 12, 0, { blocksMovement: false })
     ],
-    actors,
+    actors: [
+      ...actors,
+      makeFrontActor({
+        id: 'npc_mul_cesarz',
+        seed: 4129,
+        name: 'Poganiacz Muła «Cesarza»',
+        title: 'Zaginiony muł z kantyny',
+        x: 12,
+        y: 12,
+        direction: 3,
+        torso: 'torso_przeszywanica',
+        dialogueId: 'mul_cesarz'
+      })
+    ],
     forestSides: ['N', 'S'],
     introLog: '🌊 Przeprawa przez Szarą — deski rozbitego mostu sterczą z nurtu, a za barykadą błyskają lufy rusznic.'
   });
@@ -623,7 +658,8 @@ export function createRuinyFortuScene(opts?: { cleared?: boolean }): CustomScene
       makeProp('rf_p1', 'Filar fortu', 'pillar', 17, 11, 0, { heightZ: 3 }),
       makeProp('rf_p2', 'Filar fortu', 'pillar', 17, 19, 0, { heightZ: 3 }),
       makeProp('oil_barrel_ruiny_fortu_1', 'Beczka oleju i prochu (Łatwopalna)', 'dungeon_barrel', 20, 15, 0, { variant: 1, interactive: false }),
-      makeProp('rf_chest', 'Skrzynia z żołdem garnizonu', 'chest', 27, 15, 0, { interactive: true })
+      makeProp('rf_chest', 'Skrzynia z żołdem garnizonu', 'chest', 27, 15, 0, { interactive: true }),
+      makeProp('skrytka_ruiny_fortu', 'Zamurowana skrzynia saperska fortu (Sekretna skrytka)', 'chest', 14, 21, 0, { interactive: true })
     ],
     actors,
     cliffSides: ['N', 'E'],
@@ -828,7 +864,8 @@ export function createWzgorzeWisielcowScene(opts?: { cleared?: boolean }): Custo
       makeProp('ww_dead_2', 'Martwy dąb', 'dead_tree', 24, 19, 0, { heightZ: 3, variant: 1 }),
       makeProp('ww_crow_1', 'Kruk na gałęzi', 'perched_crow', 20, 11, 0, { blocksMovement: false }),
       makeProp('ww_crow_2', 'Kruk na głazie', 'perched_crow', 23, 18, 0, { blocksMovement: false }),
-      makeProp('ww_loot', 'Skrytka pod wzgórzem', 'ground_loot', 26, 15, 0, { blocksMovement: false, interactive: true })
+      makeProp('ww_loot', 'Skrytka pod wzgórzem', 'ground_loot', 26, 15, 0, { blocksMovement: false, interactive: true }),
+      makeProp('skrytka_wzgorze_wisielcow', 'Płytki schowek pod korzeniami (Sekretna skrytka)', 'chest', 14, 19, 0, { interactive: true })
     ],
     actors,
     forestSides: ['N', 'S', 'E', 'W'],

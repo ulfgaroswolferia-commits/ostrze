@@ -274,7 +274,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|kurier|zolnierz|żołnierz|pikinier|kusznik|kapitan|setnik|hauk|patrol|weszyciel|węszyciel|cesarz|hetman/i.test(
+      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|kurier|zolnierz|żołnierz|pikinier|kusznik|kapitan|setnik|hauk|patrol|weszyciel|węszyciel|cesarz|hetman|kapral|gwardzist/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
@@ -296,7 +296,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /ostromir|kupiec|kramarz|wrzosek|karczmarz|kowal|zbych|bogdan|szkarad|dobrogost|soltys|sołtys|dozorca|kwatermistrz|zold_garnizonu|kantyna|gospodarz|pisarz/i.test(
+      /ostromir|kupiec|kramarz|wrzosek|karczmarz|kowal|zbych|bogdan|szkarad|dobrogost|soltys|sołtys|dozorca|kwatermistrz|zold_garnizonu|kantyna|gospodarz|pisarz|urzednik|urzędnik|piekarz|herold/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
@@ -307,7 +307,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /wiesniak|wieśniak|chłop|osadnik|pielgrzym|wędrowiec|drwal|młynarz|mlynarz|wojmir|ostap|czcibor|gniewosz|furman|kopacz|pasterz|pogorzelec|pustelnik|gornik|górnik|stach|slad|szlak|swiadek|ocalały|ocalaly|czeladnik|grabarz|ciesla|cieśla|stocznia_gwozdzie/i.test(
+      /wiesniak|wieśniak|chłop|osadnik|pielgrzym|wędrowiec|drwal|młynarz|mlynarz|wojmir|ostap|czcibor|gniewosz|furman|kopacz|pasterz|pogorzelec|pustelnik|gornik|górnik|stach|slad|szlak|swiadek|ocalały|ocalaly|czeladnik|grabarz|ciesla|cieśla|stocznia_gwozdzie|uczen|uczeń|zbieracz|badacz|poganiacz|rybak|marynarz|tragarz/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   }

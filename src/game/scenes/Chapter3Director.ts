@@ -530,6 +530,57 @@ export class Chapter3Director implements IChapterDirector {
           this.ui?.showToast('Przyjęto zlecenie: Krypta Astrolabium!', 'gold');
           this.refreshUiPanel();
         }
+      },
+      {
+        id: 'notice_ch3_sekrety',
+        title: '🔍 Zlecenie badawcze: Ukryte Schowki Wzgórz',
+        author: 'Hieronim z Obserwatorium',
+        reward: '70 gr · 90 XP',
+        body: 'We Wraku Maszyny oraz w Rozbitej Łodzi ukryto zapieczętowane komory. Odnajdź i otwórz oba sekretne schowki (wymaga Bystrości, Skradania lub Wiedzy tajemnej).',
+        actionLabel: this.state.flags.zlecenie_ch3_sekrety_done
+          ? '✓ Rozliczono'
+          : this.state.flags.cache_opened_wrak_maszyny && this.state.flags.cache_opened_rozbita_lodz
+            ? 'Odbierz nagrodę (70 gr)'
+            : `Postęp: ${Number(Boolean(this.state.flags.cache_opened_wrak_maszyny)) + Number(Boolean(this.state.flags.cache_opened_rozbita_lodz))}/2`,
+        actionDisabled:
+          Boolean(this.state.flags.zlecenie_ch3_sekrety_done) ||
+          !(this.state.flags.cache_opened_wrak_maszyny && this.state.flags.cache_opened_rozbita_lodz),
+        onAction: () => {
+          this.state.flags.zlecenie_ch3_sekrety_done = true;
+          if (this.state.character) this.state.character.money += 70;
+          const xp = grantXp(this.state, 90, this.data);
+          this.ui?.showToast(`Rozliczono zlecenie badawcze: +70 gr, +90 XP (Poz. ${xp.newLevel})!`, 'gold');
+          this.syncHeroTo25D();
+          this.onAutoSave?.();
+          this.openSideQuestBoard();
+        }
+      },
+      {
+        id: 'notice_ch3_zwiad',
+        title: '🗺️ Kartografia Szklanych Wzgórz',
+        author: 'Bractwo Astrolabium',
+        reward: '60 gr · 80 XP',
+        body: 'Zbadaj 5 kluczowych punktów regionu: Pole Szkła, Krater Gwiazdy, Krąg Menhirów, Wrak Maszyny oraz Ostatnią Strażnicę.',
+        actionLabel: (() => {
+          if (this.state.flags.zlecenie_ch3_zwiad_done) return '✓ Rozliczono';
+          const targets = ['pole_szkla', 'krater_gwiazdy', 'menhiry', 'wrak_maszyny', 'ostatnia_strazica'];
+          const count = targets.filter((t) => this.state.world.knownPlaces.includes(t)).length;
+          return count >= targets.length ? 'Odbierz nagrodę (60 gr)' : `Odkryto: ${count}/${targets.length}`;
+        })(),
+        actionDisabled:
+          Boolean(this.state.flags.zlecenie_ch3_zwiad_done) ||
+          !['pole_szkla', 'krater_gwiazdy', 'menhiry', 'wrak_maszyny', 'ostatnia_strazica'].every((t) =>
+            this.state.world.knownPlaces.includes(t)
+          ),
+        onAction: () => {
+          this.state.flags.zlecenie_ch3_zwiad_done = true;
+          if (this.state.character) this.state.character.money += 60;
+          const xp = grantXp(this.state, 80, this.data);
+          this.ui?.showToast(`Kartografia rozliczona: +60 gr, +80 XP (Poz. ${xp.newLevel})!`, 'gold');
+          this.syncHeroTo25D();
+          this.onAutoSave?.();
+          this.openSideQuestBoard();
+        }
       }
     ]);
   }

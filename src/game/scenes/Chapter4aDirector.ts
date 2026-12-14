@@ -470,6 +470,57 @@ export class Chapter4aDirector implements IChapterDirector {
           this.ui?.showToast('Przyjęto zlecenie: Kurhan Chorążego!', 'gold');
           this.refreshUiPanel();
         }
+      },
+      {
+        id: 'notice_ch4a_sekrety',
+        title: '🔍 Zlecenie zwiadowcze: Skrytki Frontu',
+        author: 'Kwatermistrz Obozu',
+        reward: '80 gr · 100 XP',
+        body: 'W Ruinach Fortu oraz na Wzgórzu Wisielców ukryto stare skrytki z ekwipunkiem oficerskim. Odnajdź i otwórz oba schowki.',
+        actionLabel: this.state.flags.zlecenie_ch4a_sekrety_done
+          ? '✓ Rozliczono'
+          : this.state.flags.cache_opened_ruiny_fortu && this.state.flags.cache_opened_wzgorze_wisielcow
+            ? 'Odbierz nagrodę (80 gr)'
+            : `Postęp: ${Number(Boolean(this.state.flags.cache_opened_ruiny_fortu)) + Number(Boolean(this.state.flags.cache_opened_wzgorze_wisielcow))}/2`,
+        actionDisabled:
+          Boolean(this.state.flags.zlecenie_ch4a_sekrety_done) ||
+          !(this.state.flags.cache_opened_ruiny_fortu && this.state.flags.cache_opened_wzgorze_wisielcow),
+        onAction: () => {
+          this.state.flags.zlecenie_ch4a_sekrety_done = true;
+          if (this.state.character) this.state.character.money += 80;
+          const xp = grantXp(this.state, 100, this.data);
+          this.ui?.showToast(`Rozliczono zlecenie zwiadowcze: +80 gr, +100 XP (Poz. ${xp.newLevel})!`, 'gold');
+          this.syncHeroTo25D();
+          this.onAutoSave?.();
+          this.openSideQuestBoard();
+        }
+      },
+      {
+        id: 'notice_ch4a_zwiad',
+        title: '📜 Raport z Linii Frontu',
+        author: 'Kapitan Garnizonu',
+        reward: '70 gr · 90 XP',
+        body: 'Przeprowadź rekonesans 5 sektorów: Przeprawa przez Szarą, Pole Bitwy, Spalona Wieś, Ruiny Fortu i Jar Dezerterów.',
+        actionLabel: (() => {
+          if (this.state.flags.zlecenie_ch4a_zwiad_done) return '✓ Rozliczono';
+          const targets = ['przeprawa_szarej', 'pole_bitwy', 'spalona_wies', 'ruiny_fortu', 'jar_dezerterow'];
+          const count = targets.filter((t) => this.state.world.knownPlaces.includes(t)).length;
+          return count >= targets.length ? 'Odbierz nagrodę (70 gr)' : `Odkryto: ${count}/${targets.length}`;
+        })(),
+        actionDisabled:
+          Boolean(this.state.flags.zlecenie_ch4a_zwiad_done) ||
+          !['przeprawa_szarej', 'pole_bitwy', 'spalona_wies', 'ruiny_fortu', 'jar_dezerterow'].every((t) =>
+            this.state.world.knownPlaces.includes(t)
+          ),
+        onAction: () => {
+          this.state.flags.zlecenie_ch4a_zwiad_done = true;
+          if (this.state.character) this.state.character.money += 70;
+          const xp = grantXp(this.state, 90, this.data);
+          this.ui?.showToast(`Raport frontowy rozliczony: +70 gr, +90 XP (Poz. ${xp.newLevel})!`, 'gold');
+          this.syncHeroTo25D();
+          this.onAutoSave?.();
+          this.openSideQuestBoard();
+        }
       }
     ]);
   }

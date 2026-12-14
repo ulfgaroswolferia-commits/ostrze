@@ -77,9 +77,9 @@ describe('Bestiary & Hunter Lore, Item Comparison, and 6 Secret Caches / Relics'
     expect(cmp.diffBadges.some((d) => d.kind === 'up' && d.text.includes('▲'))).toBe(true);
   });
 
-  it('validates all 6 secret caches and 6 unique relics across Act I and Act II', () => {
-    expect(RELIKTY_ITEMS.length).toBe(6);
-    expect(Object.keys(SECRET_CACHES).length).toBe(6);
+  it('validates all 14 secret caches and 14 unique relics across Acts I–V', () => {
+    expect(RELIKTY_ITEMS.length).toBe(14);
+    expect(Object.keys(SECRET_CACHES).length).toBe(14);
 
     // Low perception/stealth fails requirement
     const lowState = createEmptyOstrzeState(ORIGIN_DATA, 55);

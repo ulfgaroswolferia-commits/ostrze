@@ -498,6 +498,57 @@ export class Chapter4bDirector implements IChapterDirector {
           this.ui?.showToast('Przyjęto zlecenie: Komora Śluz!', 'gold');
           this.refreshUiPanel();
         }
+      },
+      {
+        id: 'notice_ch4b_sekrety',
+        title: '🗝️ Zlecenie Cechu: Skrytki Podziemi',
+        author: 'Smyk i Bractwo Zaułków',
+        reward: '90 gr · 115 XP',
+        body: 'W Starych Wodociągach i Opuszczonym Klasztorze przetrwały dwie zapomniane skrytki. Odnajdź i otwórz oba schowki.',
+        actionLabel: this.state.flags.zlecenie_ch4b_sekrety_done
+          ? '✓ Rozliczono'
+          : this.state.flags.cache_opened_stare_wodociagi && this.state.flags.cache_opened_opuszczony_klasztor
+            ? 'Odbierz nagrodę (90 gr)'
+            : `Postęp: ${Number(Boolean(this.state.flags.cache_opened_stare_wodociagi)) + Number(Boolean(this.state.flags.cache_opened_opuszczony_klasztor))}/2`,
+        actionDisabled:
+          Boolean(this.state.flags.zlecenie_ch4b_sekrety_done) ||
+          !(this.state.flags.cache_opened_stare_wodociagi && this.state.flags.cache_opened_opuszczony_klasztor),
+        onAction: () => {
+          this.state.flags.zlecenie_ch4b_sekrety_done = true;
+          if (this.state.character) this.state.character.money += 90;
+          const xp = grantXp(this.state, 115, this.data);
+          this.ui?.showToast(`Rozliczono zlecenie cechu: +90 gr, +115 XP (Poz. ${xp.newLevel})!`, 'gold');
+          this.syncHeroTo25D();
+          this.onAutoSave?.();
+          this.openSideQuestBoard();
+        }
+      },
+      {
+        id: 'notice_ch4b_zwiad',
+        title: '🏛️ Mapa Zaułków Ulfgrodu',
+        author: 'Pisarz Miejski',
+        reward: '80 gr · 100 XP',
+        body: 'Odwiedź 5 dzielnic stolicy: Targ Pod Murem, Zaułek Szklarzy, Dom Ciszy, Port Rzeczny i Koszary.',
+        actionLabel: (() => {
+          if (this.state.flags.zlecenie_ch4b_zwiad_done) return '✓ Rozliczono';
+          const targets = ['targ_pod_murem', 'zaulek_szklarzy', 'dom_ciszy', 'port_rzeczny', 'koszary'];
+          const count = targets.filter((t) => this.state.world.knownPlaces.includes(t)).length;
+          return count >= targets.length ? 'Odbierz nagrodę (80 gr)' : `Odkryto: ${count}/${targets.length}`;
+        })(),
+        actionDisabled:
+          Boolean(this.state.flags.zlecenie_ch4b_zwiad_done) ||
+          !['targ_pod_murem', 'zaulek_szklarzy', 'dom_ciszy', 'port_rzeczny', 'koszary'].every((t) =>
+            this.state.world.knownPlaces.includes(t)
+          ),
+        onAction: () => {
+          this.state.flags.zlecenie_ch4b_zwiad_done = true;
+          if (this.state.character) this.state.character.money += 80;
+          const xp = grantXp(this.state, 100, this.data);
+          this.ui?.showToast(`Spis dzielnic rozliczony: +80 gr, +100 XP (Poz. ${xp.newLevel})!`, 'gold');
+          this.syncHeroTo25D();
+          this.onAutoSave?.();
+          this.openSideQuestBoard();
+        }
       }
     ]);
   }

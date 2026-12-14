@@ -231,6 +231,16 @@ export function createPrzystanJarnowoScene(): CustomSceneConfig {
       y: 15,
       direction: 4,
       dialogueId: 'brygida_wyspa'
+    }),
+    makeIslandActor({
+      id: 'npc_smyk_jarnowo',
+      seed: 5104,
+      name: 'Smyk (Przewodnik po Wyspie)',
+      title: 'Przejście przez przystań',
+      x: 15,
+      y: 25,
+      direction: 2,
+      dialogueId: 'rozstrzygniecie_przejscie_smyka'
     })
   ];
 
@@ -396,7 +406,8 @@ export function createKuznieScene(): CustomSceneConfig {
       makeProp('kuz_chest', 'Skrzynia kowalska', 'chest', 27, 15, 0, { interactive: true })
     ],
     actors: [
-      makeIslandActor({ id: 'npc_kowal_wyspy', seed: 5131, name: 'Kowal Ragnar', title: 'Kuźnie wyspiarzy', x: 19, y: 14, dialogueId: 'kowal_wyspy' })
+      makeIslandActor({ id: 'npc_kowal_wyspy', seed: 5131, name: 'Kowal Ragnar', title: 'Kuźnie wyspiarzy', x: 19, y: 14, dialogueId: 'kowal_wyspy' }),
+      makeIslandActor({ id: 'npc_czeladnik_ragnara', seed: 5132, name: 'Czeladnik Kuźni', title: 'Sprawa rusznic wyspiarzy', x: 15, y: 17, dialogueId: 'rozstrzygniecie_kowal_i_rusznice' })
     ],
     introLog: '⚒️ Kuźnie wyspiarzy — ciężkie młoty biją bez przerwy, wykuwając kolejne lufy rusznic.'
   });
@@ -418,30 +429,34 @@ export function createCmentarzLodziScene(opts?: { cleared?: boolean }): CustomSc
       makeProp('cl_wrak', 'Rozbity kadłub łodzi', 'fallen_log', 19, 13, 0, { sizeY: 2 }),
       makeProp('oil_barrel_cmentarz_lodzi_1', 'Beczka ze smołą szkutniczą (Łatwopalna)', 'dungeon_barrel', 21, 16, 0, { variant: 1, interactive: false }),
       makeProp('cl_crow', 'Kruk na wraku', 'perched_crow', 19, 12, 0, { blocksMovement: false }),
-      makeProp('cl_chest', 'Skrzynia z rozbitej łodzi', 'chest', 27, 15, 0, { interactive: true })
+      makeProp('cl_chest', 'Skrzynia z rozbitej łodzi', 'chest', 27, 15, 0, { interactive: true }),
+      makeProp('skrytka_cmentarz_lodzi', 'Skrzynia nawigatora pod stępką (Sekretna skrytka)', 'chest', 14, 19, 0, { interactive: true })
     ],
-    actors: opts?.cleared
-      ? []
-      : [
-          makeIslandActor({
-            id: 'enemy_cl_1',
-            seed: 5141,
-            name: 'Szabrownik wraków',
-            title: 'Cmentarz Łodzi',
-            x: 22,
-            y: 13,
-            hostile: true,
-            hp: 52,
-            xpReward: 95,
-            patrolPoints: [
-              { x: 22, y: 13 },
-              { x: 22, y: 18 },
-              { x: 18, y: 18 },
-              { x: 18, y: 12 }
-            ]
-          }),
-          makeIslandActor({ id: 'enemy_cl_2', seed: 5142, name: 'Szabrownik wraków', title: 'Cmentarz Łodzi', x: 24, y: 18, hostile: true, hp: 52, xpReward: 95 })
-        ],
+    actors: [
+      makeIslandActor({ id: 'npc_rybak_wrakow', seed: 5149, name: 'Stary Rybak przy Łodzi', title: 'Łódź bez załogi', x: 12, y: 14, dialogueId: 'rozstrzygniecie_lodz_bez_zalogi' }),
+      ...(opts?.cleared
+        ? []
+        : [
+            makeIslandActor({
+              id: 'enemy_cl_1',
+              seed: 5141,
+              name: 'Szabrownik wraków',
+              title: 'Cmentarz Łodzi',
+              x: 22,
+              y: 13,
+              hostile: true,
+              hp: 52,
+              xpReward: 95,
+              patrolPoints: [
+                { x: 22, y: 13 },
+                { x: 22, y: 18 },
+                { x: 18, y: 18 },
+                { x: 18, y: 12 }
+              ]
+            }),
+            makeIslandActor({ id: 'enemy_cl_2', seed: 5142, name: 'Szabrownik wraków', title: 'Cmentarz Łodzi', x: 24, y: 18, hostile: true, hp: 52, xpReward: 95 })
+          ])
+    ],
     introLog: '⚓ Cmentarz Łodzi — żebra starych łodzi sterczą z piasku jak ości wieloryba.'
   });
 }
@@ -546,7 +561,8 @@ export function createWrakiFlotyScene(opts?: { cleared?: boolean }): CustomScene
     props: [
       makeProp('wf_log', 'Maszt okrętowy', 'fallen_log', 20, 14, 0, { sizeY: 2 }),
       makeProp('oil_barrel_wraki_floty_1', 'Beczka ze smołą okrętową (Łatwopalna)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: false }),
-      makeProp('wf_chest', 'Skrzynia admiralska', 'chest', 27, 15, 0, { interactive: true })
+      makeProp('wf_chest', 'Skrzynia admiralska', 'chest', 27, 15, 0, { interactive: true }),
+      makeProp('skrytka_wraki_floty', 'Zapieczętowany kufer kapitański (Sekretna skrytka)', 'chest', 14, 19, 0, { interactive: true })
     ],
     actors: opts?.cleared
       ? []
