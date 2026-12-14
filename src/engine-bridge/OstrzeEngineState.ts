@@ -72,9 +72,14 @@ import {
 import {
   evaluateGuardBreak,
   evaluateGuardRiposte,
-  evaluateStatusSynergies
+  evaluateStatusSynergies,
+  MELEE_RIPOSTE_RANGE_TILES,
+  RANGED_POINT_BLANK_DIST_TILES,
+  RANGED_POINT_BLANK_HIT_PENALTY_PCT,
+  SPEAR_RIPOSTE_RANGE_TILES
 } from '../game/rules/combatSynergies';
 import {
+  capCombatDamageMultiplier,
   clampMomentum,
   evaluateExecutionBonus,
   evaluateMomentumBonus,
@@ -96,6 +101,7 @@ import {
   BOSS_REINFORCEMENT_HP_RATIO,
   BOSS_TELEGRAPH_META,
   computeTopielecPhase2Heal,
+  doesTelegraphBreakPlayerGuard,
   findBossPhaseShiftTile,
   findBossReinforcementTiles,
   getReinforcementSpawnCount,
@@ -244,6 +250,7 @@ export class OstrzeEngineState extends CrpgGameState {
   private readonly enemyBurnTurns = new Map<string, number>();
   private readonly enemyBleedTurns = new Map<string, number>();
   private pendingPlayerAttackMultiplier = 1;
+  private pendingPlayerGuardBreakApPenalty = 0;
   private pendingPlayerHitBonusPct = 0;
   private pendingPlayerCritBonusPct = 0;
   private pendingPlayerFeintActive = false;
@@ -509,6 +516,14 @@ export class OstrzeEngineState extends CrpgGameState {
 
   public getTelegraphedIntent(enemyId: string): BossTelegraphKind | null {
     return this.combatAiSession.telegraphedIntentByEnemy[enemyId] ?? null;
+  }
+
+  public doesEnemyTelegraphBreakGuard(enemyId: string): boolean {
+    const intent = this.combatAiSession.telegraphedIntentByEnemy[enemyId];
+    if (!intent) return false;
+    const isPhase2 = Boolean(this.combatAiSession.phase2TriggeredByEnemy[enemyId]);
+    const isChallenge = getOstrzeDifficulty(this.activeOstrzeState) === 'challenge';
+    return doesTelegraphBreakPlayerGuard(intent, isPhase2, isChallenge);
   }
 
   public getEnemyPanicTurns(enemyId: string): number {
@@ -920,7 +935,7 @@ export class OstrzeEngineState extends CrpgGameState {
     return dmg;
   }
 
-  private isPlayerEquippedMelee(): boolean {
+  public isPlayerEquippedMelee(): boolean {
     const weaponId = this.activeOstrzeState?.inventory?.equipped?.bron;
     const weapon = weaponId ? ORIGIN_DATA.items.find((it) => it.id === weaponId) : undefined;
     if (!weapon?.skill) return true;
@@ -940,8 +955,11 @@ export class OstrzeEngineState extends CrpgGameState {
 
     const weaponId = this.activeOstrzeState?.inventory?.equipped?.bron;
     const weapon = weaponId ? ORIGIN_DATA.items.find((it) => it.id === weaponId) : undefined;
-    const avgDmg = weapon?.damage ? (weapon.damage[0] + weapon.damage[1]) * 0.5 : 5.5;
+    const bonusDmg = this.player.combat?.customDamageBonus ?? 0;
+    const avgDmg = (weapon?.damage ? (weapon.damage[0] + weapon.damage[1]) * 0.5 : 5.5) + bonusDmg;
     const dist = Math.hypot(attacker.tileX - this.player.tileX, attacker.tileY - this.player.tileY);
+    const maxRiposteRange =
+      weapon?.skill === 'drzewcowa' ? SPEAR_RIPOSTE_RANGE_TILES : MELEE_RIPOSTE_RANGE_TILES;
 
     const riposte = evaluateGuardRiposte({
       playerDefending: Boolean(pCombat.defending),
@@ -949,6 +967,7 @@ export class OstrzeEngineState extends CrpgGameState {
       playerWeaponIsMelee: this.isPlayerEquippedMelee(),
       attackerAlive: aCombat.isAlive,
       distanceTiles: dist,
+      maxRiposteRange,
       currentRound: this.combatState.round,
       riposteUsedRound: this.riposteUsedRound,
       playerBaseAvgDamage: avgDmg,
@@ -1398,9 +1417,10 @@ export class OstrzeEngineState extends CrpgGameState {
       const diffHitBonus = diffProfile.playerHitBonusPct;
       const surpriseCritBonus = this.pendingSurpriseAttack ? 15 : 0;
       const synergyCritBonus = this.pendingPlayerCritBonusPct;
-      const ostrzeCrit = this.activeOstrzeState?.character
-        ? getStats(this.activeOstrzeState, ORIGIN_DATA).derived.critChance
+      const ostrzeStats = this.activeOstrzeState?.character
+        ? getStats(this.activeOstrzeState, ORIGIN_DATA)
         : null;
+      const ostrzeCrit = ostrzeStats ? ostrzeStats.derived.critChance : null;
       const nextCrit =
         ostrzeCrit !== null
           ? Math.max(
@@ -1408,18 +1428,53 @@ export class OstrzeEngineState extends CrpgGameState {
               Math.min(75, ostrzeCrit + surpriseCritBonus + synergyCritBonus)
             )
           : Math.min(75, base.derived.critChancePct + surpriseCritBonus + synergyCritBonus);
-      if (
-        hitPenalty <= 0 &&
-        mult === 1 &&
-        feintBonus === 0 &&
-        synergyHitBonus === 0 &&
-        diffHitBonus === 0 &&
-        nextCrit === base.derived.critChancePct
-      ) {
-        return base;
-      }
-      const scaledMin = Math.max(1, Math.round(base.derived.minDamage * mult));
-      const scaledMax = Math.max(scaledMin, Math.round(base.derived.maxDamage * mult));
+
+      // Derive player weapon damage, range, AP cost and armor penetration directly from
+      // the equipped Ostrze weapon item (instead of hardcoded visual engine weapons).
+      const equippedBronId = this.activeOstrzeState?.inventory?.equipped?.bron;
+      const equippedWeapon = equippedBronId
+        ? ORIGIN_DATA.items.find((it) => it.id === equippedBronId)
+        : undefined;
+      const bonusDmg = this.player.combat?.customDamageBonus ?? 0;
+      const rawMin = equippedWeapon?.damage
+        ? Math.max(1, equippedWeapon.damage[0] + bonusDmg)
+        : base.derived.minDamage;
+      const rawMax = equippedWeapon?.damage
+        ? Math.max(rawMin + 1, equippedWeapon.damage[1] + bonusDmg)
+        : base.derived.maxDamage;
+
+      const skill = equippedWeapon?.skill ?? (this.activeOstrzeState?.character?.classId === 'wlocznia' ? 'drzewcowa' : 'sieczna');
+      const resolvedMaxRange =
+        skill === 'drzewcowa'
+          ? 2.2
+          : skill === 'strzelecka'
+            ? 6.0
+            : skill === 'proch'
+              ? 5.5
+              : 1.5;
+      const resolvedApCost = equippedWeapon?.apCost ?? base.derived.weaponProfile.baseApCost;
+      const resolvedArmorPen =
+        skill === 'proch'
+          ? 0.3
+          : skill === 'drzewcowa' || skill === 'strzelecka'
+            ? 0.15
+            : skill === 'sieczna'
+              ? 0.1
+              : 0.05;
+
+      const weaponProfile = equippedWeapon
+        ? {
+            ...base.derived.weaponProfile,
+            label: equippedWeapon.name,
+            shortLabel: equippedWeapon.name,
+            maxRange: resolvedMaxRange,
+            baseApCost: resolvedApCost,
+            armorPenetrationRatio: resolvedArmorPen
+          }
+        : base.derived.weaponProfile;
+
+      const scaledMin = Math.max(1, Math.round(rawMin * mult));
+      const scaledMax = Math.max(scaledMin, Math.round(rawMax * mult));
       return {
         ...base,
         derived: {
@@ -1427,6 +1482,7 @@ export class OstrzeEngineState extends CrpgGameState {
           minDamage: scaledMin,
           maxDamage: scaledMax,
           critChancePct: nextCrit,
+          weaponProfile,
           activeProficiency: Math.min(
             98,
             Math.max(
@@ -1449,7 +1505,12 @@ export class OstrzeEngineState extends CrpgGameState {
     const isBossOrVeryHard =
       actor.combat?.difficulty === 'very_hard' ||
       originId === 'upior_nocy' ||
-      originId === 'herszt_zbojcow';
+      originId === 'herszt_zbojcow' ||
+      originId === 'pelnomocnik_rdzenia' ||
+      originId === 'setnik_hauk' ||
+      originId === 'niespiacy_straznik' ||
+      originId === 'straznik_czarnego_szkla' ||
+      originId === 'istota_wir';
 
     const rawMinDamage = primaryAttack
       ? Math.max(1, primaryAttack.damage![0])
@@ -1774,8 +1835,20 @@ export class OstrzeEngineState extends CrpgGameState {
             enemy.z = this.map.tiles[leapTile.y]?.[leapTile.x]?.z ?? enemy.z;
           }
         }
-        const scale = playerSnap.combat.defending ? 0.65 : 1.25;
-        if (playerSnap.combat.defending) {
+        const breaksGuard = doesTelegraphBreakPlayerGuard(
+          'predator_leap',
+          Boolean(this.combatAiSession.phase2TriggeredByEnemy[enemy.id]),
+          getOstrzeDifficulty(this.activeOstrzeState) === 'challenge'
+        );
+        let scale = playerSnap.combat.defending ? 0.65 : 1.25;
+        if (playerSnap.combat.defending && breaksGuard && this.player.combat) {
+          this.player.combat.defending = false;
+          this.pendingPlayerGuardBreakApPenalty = 1;
+          scale = 1.2;
+          ostrzeAudio.playGuardBreak();
+          this.addCombatLog(`💥 ${enemy.recipe.name} PRZEŁAMUJE TWOJĄ GARDĘ Skokiem (-1 AP w kolejnej turze)!`);
+          this.pushFloatingCombatText(this.player.x, this.player.y, this.player.z + 2.2, '💥 PRZEŁAMANA GARDA!', 0xef4444);
+        } else if (playerSnap.combat.defending) {
           this.addCombatLog('🛡️ Twoja Garda amortyzuje Skok z Rozszarpaniem Basiora!');
         }
         return {
@@ -1839,8 +1912,20 @@ export class OstrzeEngineState extends CrpgGameState {
           }
         };
       } else if (intent === 'astral_rift' && dist <= 2.6 && ec.ap >= 4) {
-        const scale = playerSnap.combat.defending ? 0.75 : 1.4;
-        if (playerSnap.combat.defending) {
+        const breaksGuard = doesTelegraphBreakPlayerGuard(
+          'astral_rift',
+          Boolean(this.combatAiSession.phase2TriggeredByEnemy[enemy.id]),
+          getOstrzeDifficulty(this.activeOstrzeState) === 'challenge'
+        );
+        let scale = playerSnap.combat.defending ? 0.75 : 1.4;
+        if (playerSnap.combat.defending && breaksGuard && this.player.combat) {
+          this.player.combat.defending = false;
+          this.pendingPlayerGuardBreakApPenalty = 1;
+          scale = 1.3;
+          ostrzeAudio.playGuardBreak();
+          this.addCombatLog(`💥 ${enemy.recipe.name} PRZEŁAMUJE TWOJĄ GARDĘ Widmowym Rozdarciem (-1 AP)!`);
+          this.pushFloatingCombatText(this.player.x, this.player.y, this.player.z + 2.2, '💥 PRZEŁAMANA GARDA!', 0xef4444);
+        } else if (playerSnap.combat.defending) {
           this.addCombatLog('🛡️ Garda częściowo tłumi Widmowe Rozdarcie!');
         }
         return {
@@ -1854,8 +1939,20 @@ export class OstrzeEngineState extends CrpgGameState {
           labelOverride: 'Widmowe Rozdarcie'
         };
       } else if (intent === 'heavy_cleave' && dist <= eSnap.derived.weaponProfile.maxRange + 0.45 && ec.ap >= 4) {
-        const scale = playerSnap.combat.defending ? 0.65 : 1.25;
-        if (playerSnap.combat.defending) {
+        const breaksGuard = doesTelegraphBreakPlayerGuard(
+          'heavy_cleave',
+          Boolean(this.combatAiSession.phase2TriggeredByEnemy[enemy.id]),
+          getOstrzeDifficulty(this.activeOstrzeState) === 'challenge'
+        );
+        let scale = playerSnap.combat.defending ? 0.65 : 1.25;
+        if (playerSnap.combat.defending && breaksGuard && this.player.combat) {
+          this.player.combat.defending = false;
+          this.pendingPlayerGuardBreakApPenalty = 1;
+          scale = 1.25;
+          ostrzeAudio.playGuardBreak();
+          this.addCombatLog(`💥 ${enemy.recipe.name} PRZEŁAMUJE TWOJĄ GARDĘ potężnym zamachem (-1 AP)!`);
+          this.pushFloatingCombatText(this.player.x, this.player.y, this.player.z + 2.2, '💥 PRZEŁAMANA GARDA!', 0xef4444);
+        } else if (playerSnap.combat.defending) {
           this.addCombatLog('🛡️ Twoja Garda amortyzuje telegrafowany zamach bossa!');
         }
         return {
@@ -1979,13 +2076,20 @@ export class OstrzeEngineState extends CrpgGameState {
       session: this.combatAiSession
     });
     if (telegraph) {
-      this.addCombatLog(telegraph.logMessage);
+      const breaksGuard = this.doesEnemyTelegraphBreakGuard(enemy.id);
+      const logMsg = breaksGuard
+        ? `${telegraph.logMessage} ⚠️ ŁAMIE GARDĘ — odskocz lub ogłusz!`
+        : telegraph.logMessage;
+      const floatMsg = breaksGuard
+        ? `${telegraph.floatingText} · ŁAMIE GARDĘ!`
+        : telegraph.floatingText;
+      this.addCombatLog(logMsg);
       this.pushFloatingCombatText(
         enemy.x,
         enemy.y,
         enemy.z + 2.1,
-        telegraph.floatingText,
-        0xffca28
+        floatMsg,
+        breaksGuard ? 0xf87171 : 0xffca28
       );
     }
   }
@@ -2012,8 +2116,10 @@ export class OstrzeEngineState extends CrpgGameState {
       );
     }
 
-    if (summary.apPenalty > 0) {
-      this.player.combat.ap = Math.max(1, this.player.combat.ap - summary.apPenalty);
+    const totalApPenalty = summary.apPenalty + this.pendingPlayerGuardBreakApPenalty;
+    this.pendingPlayerGuardBreakApPenalty = 0;
+    if (totalApPenalty > 0) {
+      this.player.combat.ap = Math.max(1, this.player.combat.ap - totalApPenalty);
     }
     if (summary.totalDamage > 0) {
       this.player.combat.hp = Math.max(0, this.player.combat.hp - summary.totalDamage);
@@ -2090,16 +2196,25 @@ export class OstrzeEngineState extends CrpgGameState {
     const timedBonus = getTimedStrikeModifiers(timedGrade);
     const wasEnemyAliveBefore = Boolean(enemy?.combat?.isAlive);
 
-    this.pendingPlayerAttackMultiplier =
-      mult *
+    const rawTacticalMult =
       (isSurprise ? 1.2 : 1) *
       guardBreak.damageMultiplier *
       synergies.damageMultiplier *
       momentumBonus.damageMultiplier *
       executionBonus.damageMultiplier *
       timedBonus.damageMultiplier;
+    const cappedMult = capCombatDamageMultiplier(rawTacticalMult, mult);
+    const attackDist = enemy
+      ? Math.hypot(enemy.tileX - this.player.tileX, enemy.tileY - this.player.tileY)
+      : 99;
+    const pointBlankPenalty =
+      !isMelee && attackDist <= RANGED_POINT_BLANK_DIST_TILES
+        ? RANGED_POINT_BLANK_HIT_PENALTY_PCT
+        : 0;
+
+    this.pendingPlayerAttackMultiplier = cappedMult.finalMult;
     this.pendingPlayerHitBonusPct =
-      synergies.hitBonusPct + momentumBonus.hitBonusPct + timedBonus.hitBonusPct;
+      synergies.hitBonusPct + momentumBonus.hitBonusPct + timedBonus.hitBonusPct - pointBlankPenalty;
     this.pendingPlayerCritBonusPct =
       synergies.critBonusPct +
       momentumBonus.critBonusPct +
@@ -2401,7 +2516,7 @@ export class OstrzeEngineState extends CrpgGameState {
     const originId = resolveEnemyOriginId(target.id, target.recipe.name);
     const damageType = resolvePlayerWeaponDamageType(this.activeOstrzeState, ORIGIN_DATA);
     const typeMult = getEnemyDamageMultiplier(originId, damageType, ORIGIN_DATA);
-    const isMelee = maxRange <= 1.8;
+    const isMelee = this.isPlayerEquippedMelee();
     const guardBreak = evaluateGuardBreak({
       targetDefending: Boolean(target.combat.defending),
       attackMode: mode
@@ -2417,12 +2532,17 @@ export class OstrzeEngineState extends CrpgGameState {
     const momentum = evaluateMomentumBonus(this.combatMomentum);
     const execution = evaluateExecutionBonus(target.combat.hp, target.combat.maxHp);
     const flanking = this.evaluatePlayerFlanking(target);
-    const totalMult =
-      typeMult *
+    const rawTacticalMult =
       guardBreak.damageMultiplier *
       synergies.damageMultiplier *
       momentum.damageMultiplier *
       execution.damageMultiplier;
+    const cappedPreview = capCombatDamageMultiplier(rawTacticalMult, typeMult);
+    const totalMult = cappedPreview.finalMult;
+    const pointBlankPenalty =
+      !isMelee && dist <= RANGED_POINT_BLANK_DIST_TILES
+        ? RANGED_POINT_BLANK_HIT_PENALTY_PCT
+        : 0;
     const minDamage = Math.max(
       1,
       Math.round(basePreview.estimatedMinDamage * totalMult) + synergies.bonusFireDamage
@@ -2438,7 +2558,8 @@ export class OstrzeEngineState extends CrpgGameState {
         basePreview.hitChancePct +
           synergies.hitBonusPct +
           momentum.hitBonusPct +
-          (flanking.active ? 10 : 0)
+          (flanking.active ? 10 : 0) -
+          pointBlankPenalty
       )
     );
 
@@ -2451,6 +2572,14 @@ export class OstrzeEngineState extends CrpgGameState {
         (target.combat.dazedHeadTurns ?? 0) > 0 || (target.combat.crippledLegsTurns ?? 0) > 0,
       flanking: inRange && flanking.active
     });
+    if (cappedPreview.capped) {
+      synergyIcons.push(`×${cappedPreview.tacticalMult.toFixed(2)} CAP`);
+    } else if (cappedPreview.tacticalMult > 1.05) {
+      synergyIcons.push(`×${cappedPreview.tacticalMult.toFixed(2)}`);
+    }
+    if (pointBlankPenalty > 0) {
+      synergyIcons.push(`⚠️ Zwarcie -${pointBlankPenalty}%`);
+    }
 
     let approachTile: { x: number; y: number } | null = null;
     let approachApCost = 0;
@@ -2717,19 +2846,22 @@ export class OstrzeEngineState extends CrpgGameState {
     const isManeuverCrit = maneuverCritRoll < maneuverCritChancePct;
     const critMult = isManeuverCrit ? 1.45 : 1;
 
+    const rawManeuverTacticalMult =
+      maneuver.damageMultiplier *
+      guardBreak.damageMultiplier *
+      synergies.damageMultiplier *
+      momentumBonus.damageMultiplier *
+      executionBonus.damageMultiplier *
+      timedBonus.damageMultiplier;
+    const cappedManeuverMult = capCombatDamageMultiplier(rawManeuverTacticalMult, mult);
+
     const finalDmg =
       Math.max(
         1,
         Math.round(
           rawRoll *
-            maneuver.damageMultiplier *
-            mult *
+            cappedManeuverMult.finalMult *
             coverMult *
-            guardBreak.damageMultiplier *
-            synergies.damageMultiplier *
-            momentumBonus.damageMultiplier *
-            executionBonus.damageMultiplier *
-            timedBonus.damageMultiplier *
             critMult
         ) + hunterBonus
       ) + synergies.bonusFireDamage;

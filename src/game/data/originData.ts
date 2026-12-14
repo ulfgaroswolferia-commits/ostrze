@@ -136,6 +136,231 @@ const CRAFTING_AND_ECONOMY_PERKS: PerkDef[] = [
   }
 ];
 
+const SPEAR_PARITY_DAMAGE: Readonly<Record<string, [number, number]>> = {
+  para_wloczni: [4, 7],
+  para_wloczni_u1: [4, 7],
+  para_wloczni_u2: [4, 7],
+  para_wloczni_lowieckich: [5, 9],
+  para_wloczni_lowieckich_u1: [5, 9],
+  para_wloczni_lowieckich_u2: [5, 9],
+  para_wloczni_strazniczych: [6, 11],
+  para_wloczni_strazniczych_u1: [6, 11],
+  para_wloczni_strazniczych_u2: [6, 11],
+  para_wloczni_kutych: [8, 14],
+  para_wloczni_kutych_u1: [8, 14],
+  para_wloczni_kutych_u2: [8, 14]
+};
+
+const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
+  // Akt III — Gwiazdy
+  {
+    id: 'straz_szklanna',
+    name: 'Strażnik szklany',
+    hp: 38,
+    ap: 7,
+    defense: 22,
+    armor: 4,
+    initiative: 12,
+    xp: 80,
+    attacks: [{ name: 'Cięcie szklanym ostrzem', apCost: 4, hit: 72, damage: [9, 14], damageType: 'sieczne' }],
+    damageTaken: { obuchowe: 1.2, sieczne: 0.85, gwiezdne: 1.2 }
+  },
+  {
+    id: 'kustosz_kabli',
+    name: 'Kustosz Kabli',
+    hp: 42,
+    ap: 7,
+    defense: 18,
+    armor: 5,
+    initiative: 10,
+    xp: 85,
+    attacks: [{ name: 'Bicz miedziany', apCost: 4, hit: 70, damage: [10, 15], damageType: 'obuchowe' }],
+    damageTaken: { gwiezdne: 1.25, ogien: 1.2, klute: 0.85 }
+  },
+  {
+    id: 'szeptacz',
+    name: 'Szeptacz',
+    hp: 34,
+    ap: 7,
+    defense: 26,
+    armor: 2,
+    initiative: 15,
+    xp: 80,
+    attacks: [{ name: 'Sztych z ciszy', apCost: 4, hit: 74, damage: [8, 13], damageType: 'klute' }],
+    damageTaken: { gwiezdne: 1.3, klute: 0.85 }
+  },
+  {
+    id: 'straznik_progu',
+    name: 'Strażnik Progu',
+    hp: 40,
+    ap: 7,
+    defense: 20,
+    armor: 5,
+    initiative: 11,
+    xp: 85,
+    attacks: [{ name: 'Halabarda Progu', apCost: 4, hit: 72, damage: [10, 16], damageType: 'sieczne' }],
+    damageTaken: { obuchowe: 1.15, sieczne: 0.85 }
+  },
+  {
+    id: 'pelnomocnik_rdzenia',
+    name: 'Pełnomocnik Rdzenia',
+    hp: 96,
+    ap: 8,
+    defense: 22,
+    armor: 4,
+    initiative: 13,
+    xp: 220,
+    attacks: [{ name: 'Promień Rdzenia', apCost: 4, hit: 76, damage: [13, 19], damageType: 'gwiezdne' }],
+    damageTaken: { gwiezdne: 1.25, obuchowe: 1.15, sieczne: 0.9 }
+  },
+  // Akt IVa — Front nad Szarą
+  {
+    id: 'cesarski_pikinier',
+    name: 'Cesarski pikinier',
+    hp: 46,
+    ap: 7,
+    defense: 22,
+    armor: 5,
+    initiative: 12,
+    xp: 90,
+    attacks: [{ name: 'Pchnięcie piką', apCost: 4, hit: 74, damage: [11, 16], damageType: 'klute' }],
+    damageTaken: { obuchowe: 1.15, klute: 0.85 }
+  },
+  {
+    id: 'jarnowski_strzelec',
+    name: 'Jarnowski strzelec',
+    hp: 42,
+    ap: 7,
+    defense: 24,
+    armor: 3,
+    initiative: 14,
+    xp: 85,
+    attacks: [{ name: 'Strzał z kuszy / łuku', apCost: 4, hit: 76, damage: [10, 16], damageType: 'klute' }],
+    damageTaken: { sieczne: 1.1 }
+  },
+  {
+    id: 'jarnowski_kowal',
+    name: 'Jarnowski kowal',
+    hp: 50,
+    ap: 7,
+    defense: 18,
+    armor: 6,
+    initiative: 10,
+    xp: 95,
+    attacks: [{ name: 'Młot kuźniczy', apCost: 4, hit: 72, damage: [12, 18], damageType: 'obuchowe' }],
+    damageTaken: { klute: 1.15, obuchowe: 0.85 }
+  },
+  {
+    id: 'szabrownik_wrakow',
+    name: 'Szabrownik',
+    hp: 46,
+    ap: 7,
+    defense: 22,
+    armor: 4,
+    initiative: 13,
+    xp: 90,
+    attacks: [{ name: 'Cios hakiem', apCost: 4, hit: 73, damage: [10, 16], damageType: 'sieczne' }],
+    damageTaken: { sieczne: 1.05 }
+  },
+  {
+    id: 'setnik_hauk',
+    name: 'Setnik Hauk',
+    hp: 108,
+    ap: 8,
+    defense: 22,
+    armor: 4,
+    initiative: 13,
+    xp: 260,
+    attacks: [{ name: 'Cięcie setnika', apCost: 4, hit: 78, damage: [14, 21], damageType: 'sieczne' }],
+    damageTaken: { obuchowe: 1.15, klute: 1.1 }
+  },
+  // Akt IVbc — Stolica Ulfgród & Loch
+  {
+    id: 'cesarski_weszyciel',
+    name: 'Cesarski węszyciel',
+    hp: 46,
+    ap: 7,
+    defense: 28,
+    armor: 4,
+    initiative: 16,
+    xp: 95,
+    attacks: [{ name: 'Sztylet z ukrycia', apCost: 4, hit: 76, damage: [11, 17], damageType: 'klute' }],
+    damageTaken: { sieczne: 1.1 }
+  },
+  {
+    id: 'rzezimieszek_port',
+    name: 'Rzezimieszek z portu',
+    hp: 42,
+    ap: 7,
+    defense: 24,
+    armor: 3,
+    initiative: 14,
+    xp: 85,
+    attacks: [{ name: 'Kordelas portowy', apCost: 4, hit: 74, damage: [10, 16], damageType: 'sieczne' }]
+  },
+  {
+    id: 'upior_schodow',
+    name: 'Upiór schodów',
+    hp: 50,
+    ap: 7,
+    defense: 24,
+    armor: 4,
+    initiative: 14,
+    xp: 95,
+    attacks: [{ name: 'Chłodny dotyk lochu', apCost: 4, hit: 74, damage: [11, 17], damageType: 'magia' }],
+    damageTaken: { gwiezdne: 1.35, ogien: 1.25, sieczne: 0.75, klute: 0.75 }
+  },
+  {
+    id: 'niespiacy_straznik',
+    name: 'Nieśpiący',
+    hp: 120,
+    ap: 8,
+    defense: 22,
+    armor: 4,
+    initiative: 12,
+    xp: 300,
+    attacks: [{ name: 'Glewia Nieśpiącego', apCost: 4, hit: 78, damage: [15, 22], damageType: 'sieczne' }],
+    damageTaken: { gwiezdne: 1.25, obuchowe: 1.2, sieczne: 0.85 }
+  },
+  // Akt V–VI — Jarnowo & Wir
+  {
+    id: 'sluga_wiru',
+    name: 'Sługa Wiru',
+    hp: 56,
+    ap: 7,
+    defense: 26,
+    armor: 5,
+    initiative: 15,
+    xp: 110,
+    attacks: [{ name: 'Pazur Wiru', apCost: 4, hit: 76, damage: [13, 19], damageType: 'magia' }],
+    damageTaken: { gwiezdne: 1.3, ogien: 1.2, klute: 0.85 }
+  },
+  {
+    id: 'straznik_czarnego_szkla',
+    name: 'Strażnik Czarnego Szkła',
+    hp: 132,
+    ap: 8,
+    defense: 22,
+    armor: 4,
+    initiative: 14,
+    xp: 340,
+    attacks: [{ name: 'Ostrze Czarnego Szkła', apCost: 4, hit: 80, damage: [16, 23], damageType: 'gwiezdne' }],
+    damageTaken: { gwiezdne: 1.25, obuchowe: 1.15, sieczne: 0.85 }
+  },
+  {
+    id: 'istota_wir',
+    name: 'Istota zza Gwiazd',
+    hp: 156,
+    ap: 9,
+    defense: 20,
+    armor: 3,
+    initiative: 16,
+    xp: 500,
+    attacks: [{ name: 'Rozdarcie Gwiezdnego Żelaza', apCost: 4, hit: 82, damage: [17, 25], damageType: 'gwiezdne' }],
+    damageTaken: { gwiezdne: 1.25, ogien: 1.15, sieczne: 0.85, klute: 0.85 }
+  }
+];
+
 export const ORIGIN_DATA: OriginGameData = {
   attributes: attributesJson as unknown as AttributeDef[],
   classes: classesJson as unknown as ClassDef[],
@@ -144,12 +369,15 @@ export const ORIGIN_DATA: OriginGameData = {
   effects: effectsJson as unknown as EffectDef[],
   phenomena: phenomenaJson as unknown as PhenomenonDef[],
   items: [
-    ...(itemsJson as unknown as ItemDef[]),
+    ...(itemsJson as unknown as ItemDef[]).map((it) => {
+      const parityDmg = SPEAR_PARITY_DAMAGE[it.id];
+      return parityDmg ? { ...it, damage: parityDmg } : it;
+    }),
     ...PROLOGUE_COMPANION_ITEMS,
     ...RELIKTY_ITEMS,
     ...CRAFTING_AND_FORGE_ITEMS
   ],
-  enemies: enemiesJson as unknown as EnemyDef[],
+  enemies: [...(enemiesJson as unknown as EnemyDef[]), ...ACT3_TO_ACT6_ENEMIES],
   shops: shopsJson as unknown as ShopDef[],
   quests: questsJson as unknown as QuestDef[],
   story: storyJson as unknown as StoryDataDef,

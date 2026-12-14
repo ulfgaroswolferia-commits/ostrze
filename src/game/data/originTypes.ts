@@ -89,6 +89,7 @@ export interface ItemDef {
   reduction?: Record<string, number>;
   damage?: [number, number];
   damageType?: string;
+  apCost?: number;
   skill?: SkillId;
   mastery?: string;
   masteryType?: string;

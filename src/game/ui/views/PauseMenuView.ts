@@ -9,6 +9,8 @@ export interface PauseMenuOptions {
   isMuted: boolean;
   difficultyLabel?: string;
   onCycleDifficulty?: () => string;
+  timedStrikeEnabled?: boolean;
+  onToggleTimedStrike?: () => boolean;
   enemyTurnSpeedLabel?: string;
   onToggleEnemyTurnSpeed?: () => string;
   onSave: () => void;
@@ -95,6 +97,7 @@ export function renderPauseMenuView(params: {
           ${pm.onOpenCredits ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-credits"><span class="ostrze-ico-title">${renderSlavicIcon('book')}<span>Licencja &amp; Credits</span></span></button>` : ''}
           <div class="ostrze-pause-divider"></div>
           ${pm.onCycleDifficulty ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-diff"><span class="ostrze-ico-title">${renderSlavicIcon('weapon')}<span>Trudność</span></span><strong>${escapeHtml(pm.difficultyLabel ?? 'Klasyczny')}</strong></button>` : ''}
+          ${pm.onToggleTimedStrike ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-qte"><span class="ostrze-ico-title">${renderSlavicIcon('weapon')}<span>Aktywny Cios (QTE)</span></span><strong>${pm.timedStrikeEnabled !== false ? 'Włączony' : 'Wyłączony'}</strong></button>` : ''}
           ${pm.onToggleEnemyTurnSpeed ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-turn-speed"><span class="ostrze-ico-title">${renderSlavicIcon('play')}<span>Tempo tury wrogów</span></span><strong>${escapeHtml(pm.enemyTurnSpeedLabel ?? 'Filmowe 1x')}</strong></button>` : ''}
           ${
             pm.onToggleOnboardingTips
@@ -166,6 +169,12 @@ export function renderPauseMenuView(params: {
       if (pm.onCycleDifficulty) {
         pm.difficultyLabel = pm.onCycleDifficulty();
         draw('#ostrze-pm-diff');
+      }
+    });
+    root.querySelector('#ostrze-pm-qte')?.addEventListener('click', () => {
+      if (pm.onToggleTimedStrike) {
+        pm.timedStrikeEnabled = pm.onToggleTimedStrike();
+        draw('#ostrze-pm-qte');
       }
     });
     root.querySelector('#ostrze-pm-turn-speed')?.addEventListener('click', () => {

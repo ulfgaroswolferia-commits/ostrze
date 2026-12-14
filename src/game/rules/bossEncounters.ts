@@ -19,6 +19,20 @@ export interface BossTelegraphMeta {
   floatingText: string;
   logMessage: string;
   radiusTiles: number;
+  canBreakGuardInPhase2?: boolean;
+}
+
+/**
+ * Returns true if a telegraphed boss strike shatters the player's Guard [G]
+ * (Phase 2 bosses or Challenge difficulty elites/bosses).
+ */
+export function doesTelegraphBreakPlayerGuard(
+  kind: BossTelegraphKind,
+  isPhase2: boolean,
+  isChallengeDifficulty: boolean
+): boolean {
+  if (!isPhase2 && !isChallengeDifficulty) return false;
+  return kind === 'heavy_cleave' || kind === 'astral_rift' || kind === 'predator_leap';
 }
 
 export interface BossProfile {

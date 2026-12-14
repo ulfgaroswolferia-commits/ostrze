@@ -7,10 +7,50 @@
  */
 
 export const MAX_COMBAT_MOMENTUM = 5;
+export const MAX_COMBAT_TACTICAL_MULT = 1.65;
 export const EXECUTION_HP_THRESHOLD = 0.3;
 export const EXECUTION_DAMAGE_MULT = 1.2;
 export const EXECUTION_CRIT_BONUS_PCT = 12;
 export const KILL_RUSH_AP_REFUND = 2;
+
+export interface CappedCombatMultiplier {
+  tacticalMult: number;
+  finalMult: number;
+  capped: boolean;
+}
+
+/**
+ * Caps stacked tactical damage multipliers (Surprise, Guard Break, Status Synergies,
+ * Momentum, Execution, Timed Strike) to MAX_COMBAT_TACTICAL_MULT (1.65x), then applies
+ * enemy elemental/damage-type vulnerability/resistance (typeMult) separately.
+ */
+export function capCombatDamageMultiplier(
+  rawTacticalMult: number,
+  typeMult = 1
+): CappedCombatMultiplier {
+  const safeTactical = Number.isFinite(rawTacticalMult) && rawTacticalMult > 0 ? rawTacticalMult : 1;
+  const safeType = Number.isFinite(typeMult) && typeMult > 0 ? typeMult : 1;
+  const capped = safeTactical > MAX_COMBAT_TACTICAL_MULT + 0.001;
+  const tacticalMult = capped ? MAX_COMBAT_TACTICAL_MULT : safeTactical;
+  return {
+    tacticalMult,
+    finalMult: tacticalMult * safeType,
+    capped
+  };
+}
+
+export function isTimedStrikeEnabled(
+  state: { vars?: Record<string, number> } | null | undefined
+): boolean {
+  return state?.vars?.timed_strike_disabled !== 1;
+}
+
+export function setTimedStrikeEnabled(
+  state: { vars: Record<string, number> },
+  enabled: boolean
+): void {
+  state.vars.timed_strike_disabled = enabled ? 0 : 1;
+}
 
 export type MomentumTier = 0 | 1 | 2;
 
@@ -124,9 +164,9 @@ export function getTimedStrikeModifiers(grade: TimedStrikeGrade): TimedStrikeEva
   if (grade === 'perfect') {
     return {
       grade: 'perfect',
-      damageMultiplier: 1.3,
-      critBonusPct: 35,
-      hitBonusPct: 12,
+      damageMultiplier: 1.15,
+      critBonusPct: 15,
+      hitBonusPct: 8,
       momentumBonus: 1,
       label: '⚡ IDEALNY CIOS!'
     };
@@ -134,9 +174,9 @@ export function getTimedStrikeModifiers(grade: TimedStrikeGrade): TimedStrikeEva
   if (grade === 'good') {
     return {
       grade: 'good',
-      damageMultiplier: 1.12,
-      critBonusPct: 10,
-      hitBonusPct: 5,
+      damageMultiplier: 1.08,
+      critBonusPct: 6,
+      hitBonusPct: 4,
       momentumBonus: 0,
       label: '✨ DOBRY RYTM!'
     };

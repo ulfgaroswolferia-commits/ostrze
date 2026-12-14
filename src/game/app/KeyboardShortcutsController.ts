@@ -1,6 +1,7 @@
 import type { IsoSceneView } from '@ulf/renderer/isoSceneView';
 import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
 import { ostrzeAudio } from '../audio/ostrzeAudio';
+import { isTimedStrikeEnabled } from '../rules/combatMomentum';
 import type { OstrzeGameState } from '../data/originTypes';
 import { MODEL_SHOWCASE_SCENE_ID } from '../maps/modelShowcaseMap';
 import type { ShowcaseHeroModelKey } from './DevShowcaseController';
@@ -62,7 +63,7 @@ export class KeyboardShortcutsController {
     }
     engine.combatState.selectedTargetId = target.id;
     engine.combatState.selectedAttackMode = 'power';
-    return combatFeelOverlay.startTimedStrike('Silny Cios', (grade) => {
+    const executePower = (grade: 'none' | 'miss' | 'good' | 'perfect'): void => {
       if (!engine.combatState.active) {
         engine.setPendingTimedStrikeGrade('none');
         return;
@@ -75,7 +76,12 @@ export class KeyboardShortcutsController {
         engine.setPendingTimedStrikeGrade('none');
       }
       onRefreshUi();
-    });
+    };
+    if (!isTimedStrikeEnabled(engine.getActiveOstrzeState())) {
+      executePower('none');
+      return true;
+    }
+    return combatFeelOverlay.startTimedStrike('Silny Cios', executePower);
   }
 
   public launchTimedManeuver(targetId?: string): void {
@@ -95,7 +101,7 @@ export class KeyboardShortcutsController {
       modalUi.showToast(st.reason ?? 'Manewr niedostępny', 'info');
       return;
     }
-    combatFeelOverlay.startTimedStrike(st.maneuver.name, (grade) => {
+    const executeManeuver = (grade: 'none' | 'miss' | 'good' | 'perfect'): void => {
       if (!engine.combatState.active) {
         engine.setPendingTimedStrikeGrade('none');
         return;
@@ -113,7 +119,12 @@ export class KeyboardShortcutsController {
       } else {
         modalUi.showToast(res.message, 'info');
       }
-    });
+    };
+    if (!isTimedStrikeEnabled(engine.getActiveOstrzeState())) {
+      executeManeuver('none');
+      return;
+    }
+    combatFeelOverlay.startTimedStrike(st.maneuver.name, executeManeuver);
   }
 
   private bindListeners(): void {

@@ -17,6 +17,10 @@ import {
   getOstrzeDifficulty,
   setOstrzeDifficulty
 } from './game/rules/difficulty';
+import {
+  isTimedStrikeEnabled,
+  setTimedStrikeEnabled
+} from './game/rules/combatMomentum';
 import { forageWorldProp, performCampRecipe } from './game/rules/campCrafting';
 import { applyShrineBlessing } from './game/rules/slavicShrines';
 import { getStats } from './game/rules/stats';
@@ -1040,6 +1044,20 @@ async function bootstrapOstrze(): Promise<void> {
         modalUi.showToast(`⚔️ Poziom trudności: ${profile.label} (${profile.shortDesc}).`, 'info');
         refreshUi();
         return profile.label;
+      },
+      timedStrikeEnabled: isTimedStrikeEnabled(prologue.state),
+      onToggleTimedStrike: () => {
+        const next = !isTimedStrikeEnabled(prologue.state);
+        setTimedStrikeEnabled(prologue.state, next);
+        performSave(true);
+        modalUi.showToast(
+          next
+            ? '⚡ Aktywny Cios (QTE): Włączony — pasek rytmu przy [2] i [R].'
+            : '⚡ Aktywny Cios (QTE): Wyłączony — czysto turowe wykonanie [2] i [R].',
+          'info'
+        );
+        refreshUi();
+        return next;
       },
       enemyTurnSpeedLabel:
         engine.getEnemyTurnSpeedMode() === 'fast' ? 'Szybkie 1.5x' : 'Filmowe 1x',

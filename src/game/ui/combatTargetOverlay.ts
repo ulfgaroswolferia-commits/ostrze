@@ -17,9 +17,12 @@ import {
 } from '../rules/combatEnemyMeta';
 import {
   evaluateGuardBreak,
-  evaluateStatusSynergies
+  evaluateStatusSynergies,
+  RANGED_POINT_BLANK_DIST_TILES,
+  RANGED_POINT_BLANK_HIT_PENALTY_PCT
 } from '../rules/combatSynergies';
 import {
+  capCombatDamageMultiplier,
   evaluateExecutionBonus,
   MAX_COMBAT_MOMENTUM
 } from '../rules/combatMomentum';
@@ -442,7 +445,7 @@ export class CombatTargetOverlay {
     const preview = computeAttackPreview(playerSnap, enemySnap, dist, selectedMode);
 
     // Live synergies & Guard Break evaluation for current selected attack mode
-    const isMeleeWeapon = playerSnap.derived.weaponProfile.maxRange <= 2;
+    const isMeleeWeapon = this.engine.isPlayerEquippedMelee();
     const synergies = evaluateStatusSynergies({
       targetBleeding: targetBleedTurns > 0,
       targetBurning: targetBurnTurns > 0,
@@ -456,13 +459,18 @@ export class CombatTargetOverlay {
       isFeint: playerFeintReady
     });
 
-    const totalDmgMult =
-      mult *
+    const rawTacticalMult =
       synergies.damageMultiplier *
       guardBreak.damageMultiplier *
       momentumBonus.damageMultiplier *
       executionBonus.damageMultiplier *
       flanking.damageMultiplier;
+    const cappedPreview = capCombatDamageMultiplier(rawTacticalMult, mult);
+    const totalDmgMult = cappedPreview.finalMult;
+    const pointBlankPenalty =
+      !isMeleeWeapon && dist <= RANGED_POINT_BLANK_DIST_TILES
+        ? RANGED_POINT_BLANK_HIT_PENALTY_PCT
+        : 0;
     const estMin =
       Math.max(1, Math.round(preview.estimatedMinDamage * totalDmgMult)) +
       synergies.bonusFireDamage;
@@ -478,7 +486,8 @@ export class CombatTargetOverlay {
         preview.hitChancePct +
           synergies.hitBonusPct +
           momentumBonus.hitBonusPct +
-          flanking.hitBonusPct
+          flanking.hitBonusPct -
+          pointBlankPenalty
       )
     );
 
@@ -505,6 +514,20 @@ export class CombatTargetOverlay {
     for (const tag of synergies.tags) {
       activeSynergyPills.push(`<span class="ostrze-combat-pill is-synergy">${this.escape(tag)}</span>`);
     }
+    if (cappedPreview.capped) {
+      activeSynergyPills.push(
+        `<span class="ostrze-combat-pill is-synergy" data-combat-mult-cap="true">⚡ Mnożnik ×${cappedPreview.tacticalMult.toFixed(2)} (CAP)</span>`
+      );
+    } else if (cappedPreview.tacticalMult > 1.05) {
+      activeSynergyPills.push(
+        `<span class="ostrze-combat-pill is-synergy">⚡ Mnożnik ×${cappedPreview.tacticalMult.toFixed(2)}</span>`
+      );
+    }
+    if (pointBlankPenalty > 0) {
+      activeSynergyPills.push(
+        `<span class="ostrze-combat-pill is-weak" data-combat-point-blank="true">⚠️ Zwarcie (-${pointBlankPenalty}% trafienia)</span>`
+      );
+    }
     const activeSynergyHtml =
       activeSynergyPills.length > 0
         ? `<div class="ostrze-combat-synergy-strip" data-combat-synergies="true">${activeSynergyPills.join('')}</div>`
@@ -525,8 +548,12 @@ export class CombatTargetOverlay {
         : '';
 
     const telegraphMeta = telegraph ? BOSS_TELEGRAPH_META[telegraph] : null;
+    const telegraphBreaksGuard = telegraph ? this.engine.doesEnemyTelegraphBreakGuard(target.id) : false;
+    const telegraphHintText = telegraphBreaksGuard
+      ? 'Odskocz ze strefy lub ogłusz bossa — Garda [G] pęknie!'
+      : (telegraphMeta?.counterHint ?? '');
     const telegraphHtml = telegraphMeta
-      ? `<div class="ostrze-combat-telegraph" data-combat-telegraph="${this.escape(telegraphMeta.kind)}">⚠️ ${this.escape(telegraphMeta.title)} — ${this.escape(telegraphMeta.counterHint)}</div>`
+      ? `<div class="ostrze-combat-telegraph${telegraphBreaksGuard ? ' is-guard-break' : ''}" data-combat-telegraph="${this.escape(telegraphMeta.kind)}"${telegraphBreaksGuard ? ' data-combat-breaks-guard="true"' : ''}>⚠️ ${this.escape(telegraphMeta.title)}${telegraphBreaksGuard ? ' <strong>💥 ŁAMIE GARDĘ!</strong>' : ''} — ${this.escape(telegraphHintText)}</div>`
       : '';
 
     const playerPills: string[] = [];

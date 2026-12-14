@@ -65,6 +65,25 @@ export function getEnemyDamageMultiplier(
 export function resolveEnemyOriginId(actorId: string, actorName: string): string | null {
   const key = `${actorId} ${actorName}`.toLowerCase();
   if (key.includes('radogost') || key.includes('instruktor')) return 'instruktor';
+  // Akt III–VI bossowie i unikalne archetypy (przed ogólnymi wzorcami)
+  if (key.includes('pelnomocnik') || key.includes('pełnomocnik')) return 'pelnomocnik_rdzenia';
+  if (key.includes('setnik_hauk') || key.includes('setnik hauk')) return 'setnik_hauk';
+  if (key.includes('niespiacy') || key.includes('nieśpiący')) return 'niespiacy_straznik';
+  if (key.includes('czarnego_szkla') || key.includes('czarnego szkła')) return 'straznik_czarnego_szkla';
+  if (key.includes('istota_wir') || key.includes('istota zza gwiazd')) return 'istota_wir';
+  if (key.includes('straz_szklanna') || key.includes('strażnik szklany')) return 'straz_szklanna';
+  if (key.includes('kustosz')) return 'kustosz_kabli';
+  if (key.includes('szeptacz')) return 'szeptacz';
+  if (key.includes('straznik_progu') || key.includes('strażnik progu')) return 'straznik_progu';
+  if (key.includes('pikinier')) return 'cesarski_pikinier';
+  if (key.includes('kusznik') || key.includes('strzelec')) return 'jarnowski_strzelec';
+  if (key.includes('jarnowski kowal') || key.includes('hauk_kowal') || key.includes('okopy_3') || key.includes('wf_2')) return 'jarnowski_kowal';
+  if (key.includes('weszyciel') || key.includes('węszyciel')) return 'cesarski_weszyciel';
+  if (key.includes('rzezimieszek')) return 'rzezimieszek_port';
+  if (key.includes('upior_schodow') || key.includes('upiór schodów')) return 'upior_schodow';
+  if (key.includes('sluga_wiru') || key.includes('sługa wiru') || key.includes('straznik_wiru') || key.includes('strażnik wiru')) return 'sluga_wiru';
+  if (key.includes('szabrownik')) return 'szabrownik_wrakow';
+  // Prolog & Akt I–II
   if (key.includes('upior') || key.includes('upiór') || key.includes('zmora')) return 'upior_nocy';
   if (key.includes('herszt')) return 'herszt_zbojcow';
   if (key.includes('lucznik') || key.includes('łucznik')) return 'rabus_lucznik';
@@ -79,6 +98,7 @@ export function resolveEnemyOriginId(actorId: string, actorName: string): string
   if (key.includes('klusownik') || key.includes('kłusownik')) return 'klusownik';
   if (key.includes('maruder')) return 'maruder';
   if (key.includes('kieszonk')) return 'kieszonkowiec';
+  if (key.includes('jarnowski zwiadowca')) return 'jarnowski_strzelec';
   return null;
 }
 

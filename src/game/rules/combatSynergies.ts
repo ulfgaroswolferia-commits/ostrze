@@ -6,6 +6,7 @@ export interface GuardRiposteInput {
   playerWeaponIsMelee: boolean;
   attackerAlive: boolean;
   distanceTiles: number;
+  maxRiposteRange?: number;
   currentRound: number;
   riposteUsedRound: number;
   playerBaseAvgDamage: number;
@@ -19,6 +20,10 @@ export interface GuardRiposteResult {
 }
 
 export const RIPOSTE_DAMAGE_MULTIPLIER = 0.65;
+export const MELEE_RIPOSTE_RANGE_TILES = 1.9;
+export const SPEAR_RIPOSTE_RANGE_TILES = 2.4;
+export const RANGED_POINT_BLANK_DIST_TILES = 1.55;
+export const RANGED_POINT_BLANK_HIT_PENALTY_PCT = 20;
 export const GUARD_BREAK_DAMAGE_MULTIPLIER = 1.25;
 export const GUARD_BREAK_AP_PENALTY = 1;
 export const BLEED_SYNERGY_DAMAGE_MULT = 1.2;
@@ -33,12 +38,13 @@ export const EXPOSED_SYNERGY_DAMAGE_MULT = 1.15;
  * after dodging or strongly blocking an enemy's melee attack (0 AP cost).
  */
 export function evaluateGuardRiposte(input: GuardRiposteInput): GuardRiposteResult {
+  const maxRange = input.maxRiposteRange ?? MELEE_RIPOSTE_RANGE_TILES;
   if (
     !input.playerDefending ||
     !input.playerAlive ||
     !input.playerWeaponIsMelee ||
     !input.attackerAlive ||
-    input.distanceTiles > 1.9 ||
+    input.distanceTiles > maxRange ||
     input.riposteUsedRound === input.currentRound
   ) {
     return { triggered: false, damage: 0 };

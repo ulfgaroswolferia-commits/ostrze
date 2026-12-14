@@ -64,14 +64,14 @@ describe('Combat Feel Overhaul (Momentum, Execution, Kill Rush, Kinetics & Timed
 
     expect(evaluateTimedStrikePosition(TIMED_STRIKE_SWEET_CENTER)).toMatchObject({
       grade: 'perfect',
-      damageMultiplier: 1.3,
-      critBonusPct: 35,
+      damageMultiplier: 1.15,
+      critBonusPct: 15,
       momentumBonus: 1
     });
     expect(evaluateTimedStrikePosition(TIMED_STRIKE_SWEET_CENTER + 0.12)).toMatchObject({
       grade: 'good',
-      damageMultiplier: 1.12,
-      critBonusPct: 10
+      damageMultiplier: 1.08,
+      critBonusPct: 6
     });
     expect(evaluateTimedStrikePosition(0.05)).toMatchObject({
       grade: 'miss',

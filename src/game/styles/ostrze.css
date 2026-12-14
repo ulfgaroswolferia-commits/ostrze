@@ -7931,8 +7931,10 @@ button,
   }
 
   .ostrze-modal-close-x {
-    min-width: 44px;
-    min-height: 44px;
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    min-height: 46px;
     font-size: 1.25rem;
   }
 
@@ -8429,11 +8431,10 @@ button,
   .ostrze-cs-tab,
   .ostrze-dialogue-opt,
   .ostrze-modal-close-x {
-    min-height: 44px;
-  }
-
-  .ostrze-modal-close-x {
-    min-width: 44px;
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    min-height: 46px;
   }
 }
 
