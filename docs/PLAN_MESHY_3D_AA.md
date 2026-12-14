@@ -234,13 +234,13 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 | # | `modelId` | Rola / Pokrywa | Referencja portretu (100% GOTOWE) | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|
-| 9.1 | `boss_setnik_hauk` | Setnik Hauk (Boss Aktu IVa — Przedni obóz Jarnowian, Tier S) | `portret_setnik_hauk.webp` *(gotowy)* | [ ] | [ ] *(tymcz. `straznik_aa`)* |
-| 9.2 | `boss_niespiacy_straznik` | Nieśpiący (Boss Aktu IVc — Loch pod Pałacem, Tier S) | `portret_niespiacy.webp` *(gotowy)* | [~] `front.png` *(brakuje `back.png`)* | [ ] *(tymcz. `istota_aa`)* |
-| 9.3 | `jarnowski_strzelec_aa` | Jarnowski Strzelec z rusznicą (Front & Jarnowo) | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
-| 9.4 | `cesarski_pikinier_aa` | Cesarski Pikinier & Kusznik (Front & Stolica) | — | [ ] | [ ] *(tymcz. `straznik_aa`)* |
-| 9.5 | `cesarski_weszyciel_aa` | Cesarski Węszyciel & Patrol Miejski (Ulfgród) | — | [ ] | [ ] *(tymcz. `straznik_aa`)* |
-| 9.6 | `upior_schodow_aa` | Upiór Schodów (Wodociągi, Klasztor, Loch) | — | [ ] | [ ] *(tymcz. `upior_aa`)* |
-| 9.7 | `rzezimieszek_port_aa` | Rzezimieszek z Portu, Szabrownik & Kieszonkowiec | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
+| 9.1 | `boss_setnik_hauk` | Setnik Hauk (Boss Aktu IVa — Przedni obóz Jarnowian, Tier S) | `portret_setnik_hauk.webp` *(gotowy)* | [x] `front.png` + `back.png` | [ ] *(tymcz. `straznik_aa`)* |
+| 9.2 | `boss_niespiacy_straznik` | Nieśpiący (Boss Aktu IVc — Loch pod Pałacem, Tier S) | `portret_niespiacy.webp` *(gotowy)* | [x] `front.png` + `back.png` | [ ] *(tymcz. `istota_aa`)* |
+| 9.3 | `jarnowski_strzelec_aa` | Jarnowski Strzelec z rusznicą (Front & Jarnowo) | — | [x] `front.png` + `back.png` | [ ] *(tymcz. `bandyta_aa`)* |
+| 9.4 | `cesarski_pikinier_aa` | Cesarski Pikinier & Kusznik (Front & Stolica) | — | [x] `front.png` + `back.png` | [ ] *(tymcz. `straznik_aa`)* |
+| 9.5 | `cesarski_weszyciel_aa` | Cesarski Węszyciel & Patrol Miejski (Ulfgród) | — | [x] `front.png` + `back.png` | [ ] *(tymcz. `straznik_aa`)* |
+| 9.6 | `upior_schodow_aa` | Upiór Schodów (Wodociągi, Klasztor, Loch) | — | [x] `front.png` + `back.png` | [ ] *(tymcz. `upior_aa`)* |
+| 9.7 | `rzezimieszek_port_aa` | Rzezimieszek z Portu, Szabrownik & Kieszonkowiec | — | [~] `front.png` *(brakuje `back.png`)* | [ ] *(tymcz. `bandyta_aa`)* |
 
 **Portrety olejne 2D Aktu IVa–IVc (100% GOTOWE w `src/game/assets/portraits/`):**
 - `portret_dobromila.webp` (Medyczka Dobromiła), `portret_setnik_hauk.webp`, `portret_hjalmar.webp`, `portret_smyk.webp`, `portret_cesarz.webp`, `portret_niespiacy.webp`.
@@ -253,7 +253,7 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 | # | `modelId` | Rola / Pokrywa | Referencja portretu (100% GOTOWE) | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|
 | 10.1 | `boss_straznik_czarnego_szkla` | Strażnik Czarnego Szkła (Boss Aktu V — Dom z Czarnego Szkła, Tier S) | `portret_straznik_szkla.webp` *(gotowy)* | [ ] | [ ] *(tymcz. `istota_aa`)* |
-| 10.2 | `boss_istota_wir` | Istota Szklana (Boss Finałowy Aktu VI — Wir na Łysej Skale, Tier S) | `portret_istota.webp` *(gotowy)* | [ ] | [ ] *(tymcz. `istota_aa`)* |
+| 10.2 | `boss_istota_wir` | Istota Szklana (Boss Finałowy Aktu VI — Wir na Łysej Skale, Tier S) | `portret_istota.webp` *(gotowy)* | [~] `front.png` *(brakuje `back.png`)* | [ ] *(tymcz. `istota_aa`)* |
 | 10.3 | `sluga_wiru_aa` | Sługa Wiru & Strażnik Wiru (Łysa Skała & Wir) | — | [ ] | [ ] *(tymcz. `upior_aa`)* |
 | 10.4 | `jarnowski_kowal_aa` | Jarnowski Kowal & Weteran Wyspiarzy | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
 | 10.5 | `szabrownik_wrakow_aa` | Szabrownik Wraków (Cmentarz Łodzi, Wraki Floty, Rafy) | — | [ ] | [ ] *(tymcz. `bandyta_aa`)* |
