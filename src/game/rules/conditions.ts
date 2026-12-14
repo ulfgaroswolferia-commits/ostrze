@@ -31,6 +31,102 @@ function evaluateVar(cond: ConditionSpec, state: OstrzeGameState): boolean {
   return false;
 }
 
+const GLUSZ_LOCATIONS = new Set([
+  'gluszec',
+  'bor_klusownikow',
+  'stary_trakt',
+  'kapliczka_rozstaje',
+  'kamieniolom',
+  'bagna_szarej_wody',
+  'wzgorze_wartownicze',
+  'spalona_osada',
+  'stara_kopalnia'
+]);
+
+const GWIAZDY_LOCATIONS = new Set([
+  'obserwatorium',
+  'pole_szkla',
+  'krater_gwiazdy',
+  'menhiry',
+  'wrak_maszyny',
+  'zapadlisko_ciszy',
+  'ostatnia_strazica',
+  'rozbita_lodz',
+  'ruiny_stacji',
+  'szczelina_odlamkow',
+  'krypta_astrolabium'
+]);
+
+const FRONT_LOCATIONS = new Set([
+  'oboz_wronia',
+  'przeprawa_szarej',
+  'pole_bitwy',
+  'spalona_wies',
+  'ruiny_fortu',
+  'oboz_cesarski_przedni',
+  'oboz_jarnowian_przedni',
+  'wzgorze_wisielcow',
+  'jar_dezerterow',
+  'okopy_saperow',
+  'kurhan_chorazego'
+]);
+
+const STOLICA_LOCATIONS = new Set([
+  'ulfgrod',
+  'targ_pod_murem',
+  'zaulek_szklarzy',
+  'dom_ciszy',
+  'port_rzeczny',
+  'koszary',
+  'cmentarz_zbiorowy',
+  'palac',
+  'stare_wodociagi',
+  'opuszczony_klasztor',
+  'piwnice_szklarzy',
+  'komora_sluz',
+  'loch_pod_palacem'
+]);
+
+const JARNOWO_LOCATIONS = new Set([
+  'przystan_jarnowo',
+  'stocznia',
+  'kuznie',
+  'cmentarz_lodzi',
+  'oboz_hetmana',
+  'dom_czarnego_szkla',
+  'wraki_floty',
+  'lysa_skala',
+  'jaskinia_szypra',
+  'rafy_wrakow',
+  'wir_lysa_skala'
+]);
+
+const MORZE_LOCATIONS = new Set([
+  'przystan_jarnowo',
+  'stocznia',
+  'cmentarz_lodzi',
+  'wraki_floty',
+  'rafy_wrakow',
+  'jaskinia_szypra'
+]);
+
+export function resolveWorldRegion(state: OstrzeGameState): string {
+  const loc = state.world.location ?? '';
+  if (GLUSZ_LOCATIONS.has(loc)) return 'glusz';
+  if (GWIAZDY_LOCATIONS.has(loc)) return 'gwiazdy';
+  if (FRONT_LOCATIONS.has(loc)) return 'front';
+  if (STOLICA_LOCATIONS.has(loc)) return 'stolica';
+  if (JARNOWO_LOCATIONS.has(loc)) return 'jarnowo';
+  return 'pogorze';
+}
+
+export function matchesWorldRegion(state: OstrzeGameState, expectedRegion: string): boolean {
+  const current = resolveWorldRegion(state);
+  if (expectedRegion === current) return true;
+  if (expectedRegion === 'morze' && MORZE_LOCATIONS.has(state.world.location ?? '')) return true;
+  return false;
+}
+
 /**
  * Evaluates origin-style declarative conditions against OstrzeGameState.
  */
@@ -62,7 +158,7 @@ export function evaluateCondition(
       case 'location':
         return state.world.location === (value as string);
       case 'region':
-        return (value as string) === 'pogorze';
+        return matchesWorldRegion(state, value as string);
       case 'known':
         return state.world.knownPlaces.includes(value as string);
       case 'questStatus': {

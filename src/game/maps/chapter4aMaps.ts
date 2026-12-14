@@ -184,7 +184,7 @@ export function createObozWroniaScene(): CustomSceneConfig {
       blocksSight: true,
       interactive: true
     }),
-    makeProp('wr_kantyna', 'Kantyna Obozowa (Odpoczynek)', 'slavic_cottage', 29, 13, 0, {
+    makeProp('wr_kantyna', 'Kantyna Obozowa (Sklep i Zapasy)', 'slavic_cottage', 29, 13, 0, {
       sizeX: 3,
       sizeY: 2,
       heightZ: 3,
@@ -192,7 +192,7 @@ export function createObozWroniaScene(): CustomSceneConfig {
       blocksSight: true,
       interactive: true
     }),
-    makeProp('wr_kuznia_polowa', 'Kuźnia Polowa', 'market_stall', 28, 22, 0, {
+    makeProp('wr_kuznia_polowa', 'Kuźnia Polowa (Sklep i Ulepszenia)', 'market_stall', 28, 22, 0, {
       sizeX: 2,
       sizeY: 1,
       heightZ: 2,
@@ -224,7 +224,7 @@ export function createObozWroniaScene(): CustomSceneConfig {
     makeProp('wr_sztandar', 'Sztandar obozu', 'school_banner', 22, 11, 0, { heightZ: 2 }),
     makeProp('wr_kruk_1', 'Kruk na zasiekach', 'perched_crow', 14, 26, 0, { blocksMovement: false }),
     makeProp('wr_kruk_2', 'Kruk przy studni', 'perched_crow', 17, 20, 0, { blocksMovement: false }),
-    makeProp('wr_kwiaty', 'Zioła polowe', 'wildflower_patch', 10, 26, 0, { blocksMovement: false })
+    makeProp('wr_kwiaty', 'Zioła polowe (Zbierz)', 'wildflower_patch', 10, 26, 0, { blocksMovement: false, interactive: true })
   ];
 
   const actors: ActorEntity[] = [
@@ -567,7 +567,7 @@ export function createSpalonaWiesScene(): CustomSceneConfig {
       makeProp('sk_studnia', 'Studnia pod Skjeldowem', 'slavic_well', 20, 15, 0, { heightZ: 2, interactive: true }),
       makeProp('sk_chata_1', 'Ocalała chata', 'slavic_cottage', 15, 10, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 1 }),
       makeProp('sk_chata_2', 'Pogorzelisko chaty', 'slavic_cottage', 24, 18, 0, { sizeX: 2, sizeY: 1, heightZ: 2, variant: 3 }),
-      makeProp('sk_camp', 'Tlące się zgliszcza', 'campfire', 17, 19, 0, { blocksMovement: false }),
+      makeProp('sk_camp', 'Tlące się zgliszcza (Ognisko)', 'campfire', 17, 19, 0, { blocksMovement: false, interactive: true }),
       makeProp('sk_crow', 'Kruk na studni', 'perched_crow', 20, 14, 0, { blocksMovement: false }),
       makeProp('sk_chest', 'Piwniczka pod pogorzeliskiem', 'chest', 26, 12, 0, { interactive: true })
     ],
@@ -874,7 +874,7 @@ export function createJarDezerterowScene(): CustomSceneConfig {
     props: [
       makeProp('jd_tent_1', 'Szałas dezerterów', 'ranger_tent', 17, 11, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('jd_tent_2', 'Szałas dezerterów', 'ranger_tent', 24, 12, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
-      makeProp('jd_camp', 'Ognisko w jarze', 'campfire', 21, 16, 0, { blocksMovement: false }),
+      makeProp('jd_camp', 'Ognisko w jarze (Obóz i Warzenie)', 'campfire', 21, 16, 0, { blocksMovement: false, interactive: true }),
       makeProp('jd_well', 'Źródło leśne', 'slavic_well', 15, 20, 0, { heightZ: 2 }),
       makeProp('jd_chest', 'Zapasy dezerterów', 'chest', 27, 14, 0, { interactive: true })
     ],
@@ -1006,7 +1006,7 @@ export function createKurhanChorazegoScene(opts?: { cleared?: boolean }): Custom
     props: [
       makeProp('kch_sarc', 'Kurhan Chorążego', 'sarcophagus', 20, 12, 0, { sizeX: 1, sizeY: 2, heightZ: 2 }),
       makeProp('kch_banner', 'Poszarpany sztandar pułku', 'school_banner', 18, 12, 0, { heightZ: 2 }),
-      makeProp('kch_shrine', 'Polowa kapliczka', 'slavic_shrine', 12, 18, 0, { heightZ: 2 }),
+      makeProp('kch_shrine', 'Polowa kapliczka (Błogosławieństwo)', 'slavic_shrine', 12, 18, 0, { heightZ: 2, interactive: true }),
       makeProp('kch_chest', 'Relikwiarz Pułkowy (Set Frontu)', 'chest', 24, 13, 0, { interactive: true }),
       makeProp('kch_crow', 'Kruk na sztandarze', 'perched_crow', 18, 11, 0, { blocksMovement: false })
     ],

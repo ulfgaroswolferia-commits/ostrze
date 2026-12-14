@@ -202,7 +202,7 @@ export function createWirLysaSkalaScene(opts?: { bossDefeated?: boolean }): Cust
     makeProp('wir_p2', 'Monolit kręgu', 'pillar', 16, 24, 0, { heightZ: 3 }),
     makeProp('wir_p3', 'Monolit kręgu', 'pillar', 34, 12, 0, { heightZ: 3 }),
     makeProp('wir_p4', 'Monolit kręgu', 'pillar', 34, 24, 0, { heightZ: 3 }),
-    makeProp('wir_shrine', 'Zapomniany ołtarz przodków', 'slavic_shrine', 12, 14, 0, { heightZ: 2 }),
+    makeProp('wir_shrine', 'Ołtarz Przodków (Błogosławieństwo przed Finałem)', 'slavic_shrine', 12, 14, 0, { heightZ: 2, interactive: true }),
     makeProp('wir_oil', 'Stara amfora z ogniem', 'dungeon_barrel', 20, 18, 0, { variant: 1, interactive: true }),
     makeProp('wir_crow_1', 'Kruk nad przepaścią', 'perched_crow', 16, 11, 0, { blocksMovement: false }),
     makeProp('wir_crow_2', 'Kruk nad przepaścią', 'perched_crow', 16, 23, 0, { blocksMovement: false })

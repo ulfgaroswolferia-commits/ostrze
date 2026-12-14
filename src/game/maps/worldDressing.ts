@@ -177,11 +177,11 @@ export function applyWorldDressing(
     for (let x = 0; x < width; x++) {
       if (!canPlace(x, y, 1, 1, true)) continue;
       const cell = tiles[y][x];
-      // Never block dirt roads or cobble plazas with random perimeter trees/rocks
+      // Never block dirt roads or water with random perimeter props; allow cobble perimeter only for ruinsScatter
       if (
         cell.terrain === 'dirt_path' ||
-        cell.terrain === 'mossy_cobble' ||
-        cell.terrain === 'abyss_water'
+        cell.terrain === 'abyss_water' ||
+        (cell.terrain === 'mossy_cobble' && !opts.ruinsScatter)
       ) {
         continue;
       }
@@ -333,6 +333,44 @@ export function applyWorldDressing(
             heightZ: 2,
             blocksMovement: true,
             blocksSight: false,
+            interactive: false
+          });
+          markOccupied(x, y, 1, 1, 0);
+        }
+      } else if (opts.ruinsScatter) {
+        const isOuterEdge = x === 0 || y === 0 || x === width - 1 || y === height - 1;
+        const scatterThreshold = isOuterEdge ? 0.30 : 0.12;
+        if (roll < scatterThreshold) {
+          const kindRoll = hashInt(x, y, opts.seed + 251, 10);
+          const propKind: PropKind =
+            kindRoll < 4
+              ? 'pillar'
+              : kindRoll < 6
+                ? 'dungeon_support'
+                : kindRoll < 8
+                  ? 'dungeon_crate'
+                  : 'dungeon_barrel';
+          const propName =
+            propKind === 'pillar'
+              ? 'Kamienna Kolumna'
+              : propKind === 'dungeon_support'
+                ? 'Stary Mur i Podpora'
+                : propKind === 'dungeon_crate'
+                  ? 'Stare Skrzynie'
+                  : 'Beczka Magazynowa';
+          map.props.push({
+            id: `bg_urban_${x}_${y}`,
+            name: propName,
+            kind: propKind,
+            variant: hashInt(x, y, opts.seed + 257, 8),
+            x,
+            y,
+            z: cell.z,
+            sizeX: 1,
+            sizeY: 1,
+            heightZ: propKind === 'pillar' || propKind === 'dungeon_support' ? 2 : 1,
+            blocksMovement: true,
+            blocksSight: propKind === 'pillar' || propKind === 'dungeon_support',
             interactive: false
           });
           markOccupied(x, y, 1, 1, 0);

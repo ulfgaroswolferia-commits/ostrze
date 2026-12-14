@@ -215,10 +215,11 @@ export function createObserwatoriumScene(): CustomSceneConfig {
     makeProp('obs_krysztal_2', 'Odłamek Szklany', 'arcane_crystal', 24, 11, 0, { heightZ: 2, variant: 1 }),
     makeProp('obs_krysztal_3', 'Rezonujący Kryształ', 'arcane_crystal', 33, 21, 0, { heightZ: 2 }),
     makeProp('obs_kapliczka', 'Kapliczka Gwiazd', 'slavic_shrine', 9, 25, 0, { heightZ: 2, interactive: true }),
-    makeProp('obs_kram', 'Stragan Zbieracza Odłamków', 'market_stall', 27, 24, 0, {
+    makeProp('obs_kram', 'Stragan Zbieracza Odłamków (Sklep i Zapasy)', 'market_stall', 27, 24, 0, {
       sizeX: 2,
       sizeY: 1,
-      heightZ: 2
+      heightZ: 2,
+      interactive: true
     }),
     makeProp('obs_beczka_1', 'Beczka z zapasami', 'dungeon_barrel', 31, 17, 0),
     makeProp('obs_skrzynia_1', 'Skrzynie z rudą', 'dungeon_crate', 32, 18, 0),
@@ -226,8 +227,8 @@ export function createObserwatoriumScene(): CustomSceneConfig {
     makeProp('obs_plot_2', 'Płot pleciony', 'wattle_fence', 14, 15, 0),
     makeProp('obs_kruk_1', 'Kruk na płocie', 'perched_crow', 14, 14, 0, { blocksMovement: false }),
     makeProp('obs_kruk_2', 'Kruk przy studni', 'perched_crow', 18, 19, 0, { blocksMovement: false }),
-    makeProp('obs_kwiaty_1', 'Zioła górskie', 'wildflower_patch', 13, 27, 0, { blocksMovement: false }),
-    makeProp('obs_kwiaty_2', 'Zioła górskie', 'wildflower_patch', 29, 28, 0, { blocksMovement: false })
+    makeProp('obs_kwiaty_1', 'Zioła górskie (Zbierz)', 'wildflower_patch', 13, 27, 0, { blocksMovement: false, interactive: true }),
+    makeProp('obs_kwiaty_2', 'Zioła górskie (Zbierz)', 'wildflower_patch', 29, 28, 0, { blocksMovement: false, interactive: true })
   ];
 
   const actors: ActorEntity[] = [
@@ -469,7 +470,7 @@ export function createPoleSzklaScene(opts?: { cleared?: boolean }): CustomSceneC
       makeProp('ps_pillar', 'Pęknięty filar', 'pillar', 20, 18, 0, { heightZ: 2 }),
       makeProp('ps_loot', 'Skrytka wśród szkła', 'chest', 28, 13, 0, { interactive: true }),
       makeProp('ps_crow', 'Kruk na filarze', 'perched_crow', 20, 17, 0, { blocksMovement: false }),
-      makeProp('ps_camp', 'Ognisko zbieraczy', 'campfire', 12, 12, 0, { blocksMovement: false })
+      makeProp('ps_camp', 'Ognisko zbieraczy (Obóz i Warzenie)', 'campfire', 12, 12, 0, { blocksMovement: false, interactive: true })
     ],
     actors,
     cliffSides: ['N', 'E'],
@@ -581,10 +582,10 @@ export function createMenhiryScene(): CustomSceneConfig {
       makeProp('men_p3', 'Menhir', 'pillar', 16, 19, 0, { heightZ: 3 }),
       makeProp('men_p4', 'Menhir', 'pillar', 25, 19, 0, { heightZ: 3 }),
       makeProp('men_shrine', 'Kapliczka Przodków', 'slavic_shrine', 20, 9, 0, { heightZ: 2, interactive: true }),
-      makeProp('men_camp', 'Ognisko pustelnika', 'campfire', 15, 16, 0, { blocksMovement: false }),
+      makeProp('men_camp', 'Ognisko pustelnika (Obóz i Warzenie)', 'campfire', 15, 16, 0, { blocksMovement: false, interactive: true }),
       makeProp('men_tent', 'Szałas pustelnika', 'ranger_tent', 12, 11, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('men_crow', 'Kruk na menhirze', 'perched_crow', 16, 10, 0, { blocksMovement: false }),
-      makeProp('men_flowers', 'Polne kwiaty', 'wildflower_patch', 23, 17, 0, { blocksMovement: false })
+      makeProp('men_flowers', 'Polne kwiaty i zioła (Zbierz)', 'wildflower_patch', 23, 17, 0, { blocksMovement: false, interactive: true })
     ],
     actors,
     forestSides: ['N', 'S', 'E', 'W'],
@@ -988,7 +989,7 @@ export function createSzczelinaOdlamkowScene(opts?: { cleared?: boolean }): Cust
     props: [
       makeProp('szo_crys_1', 'Klaster odłamków', 'arcane_crystal', 16, 10, 0, { heightZ: 2 }),
       makeProp('szo_crys_2', 'Klaster odłamków', 'arcane_crystal', 22, 16, 0, { heightZ: 2, variant: 1 }),
-      makeProp('szo_shrine', 'Zniszczona kapliczka', 'slavic_shrine', 11, 18, 0, { heightZ: 2 }),
+      makeProp('szo_shrine', 'Kapliczka Odłamków (Błogosławieństwo)', 'slavic_shrine', 11, 18, 0, { heightZ: 2, interactive: true }),
       makeProp('szo_chest', 'Skrzynia Zwiadowcy (Set Obserwatora)', 'chest', 23, 12, 0, { interactive: true }),
       makeProp('szo_crow', 'Kruk nad szczeliną', 'perched_crow', 11, 17, 0, { blocksMovement: false }),
       makeProp('oil_barrel_szczelina_1', 'Porzucona beczka oleju (Łatwopalna)', 'dungeon_barrel', 16, 14, 0, { variant: 1, interactive: false })

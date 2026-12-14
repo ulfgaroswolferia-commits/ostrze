@@ -189,8 +189,8 @@ export function createUlfgrodScene(): CustomSceneConfig {
       interactive: true,
       isOpen: true
     }),
-    makeProp('ulf_stragan_1', 'Kram Miejski', 'market_stall', 15, 22, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
-    makeProp('ulf_stragan_2', 'Kram Miejski', 'market_stall', 27, 22, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
+    makeProp('ulf_stragan_1', 'Kram Hurtownika (Sklep)', 'market_stall', 15, 22, 0, { sizeX: 2, sizeY: 1, heightZ: 2, interactive: true }),
+    makeProp('ulf_stragan_2', 'Kram Szklarza (Sklep i Ulepszenia)', 'market_stall', 27, 22, 0, { sizeX: 2, sizeY: 1, heightZ: 2, interactive: true }),
     makeProp('ulf_drogowskaz', 'Brama Dzielnic Ulfgrodu (Mapa Świata)', 'travel_signpost', 22, 30, 0, {
       heightZ: 2,
       interactive: true
@@ -401,7 +401,7 @@ export function createZaulekSzklarzyScene(opts?: { cleared?: boolean }): CustomS
     spawnX: 8,
     spawnY: 15,
     props: [
-      makeProp('zs_warsztat', 'Huta Szklarzy', 'slavic_cottage', 18, 10, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 4 }),
+      makeProp('zs_warsztat', 'Huta Szklarzy (Sklep i Kuźnia)', 'slavic_cottage', 18, 10, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 4, interactive: true }),
       makeProp('zs_crys', 'Płyta z ciemnego szkła', 'arcane_crystal', 22, 15, 0, { heightZ: 2 }),
       makeProp('oil_barrel_zaulek_1', 'Beczka z olejem szklarskim (Łatwopalna)', 'dungeon_barrel', 21, 16, 0, { variant: 1, interactive: false }),
       makeProp('zs_chest', 'Skrzynia huty', 'chest', 27, 16, 0, { interactive: true })
@@ -473,7 +473,7 @@ export function createPortRzecznyScene(opts?: { cleared?: boolean }): CustomScen
     spawnX: 8,
     spawnY: 15,
     props: [
-      makeProp('pr_magazyn', 'Magazyn portowy', 'slavic_cottage', 18, 9, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 2 }),
+      makeProp('pr_magazyn', 'Kantor i Magazyn Portowy (Sklep)', 'slavic_cottage', 18, 9, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 2, interactive: true }),
       makeProp('pr_crates', 'Skrzynie z kontrabandą', 'dungeon_crate', 21, 15, 0),
       makeProp('oil_barrel_port_1', 'Beczka ze smołą portową (Łatwopalna)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: false }),
       makeProp('pr_chest', 'Skrytka przemytników', 'chest', 27, 15, 0, { interactive: true }),
@@ -682,7 +682,7 @@ export function createOpuszczonyKlasztorScene(opts?: { cleared?: boolean }): Cus
     spawnY: 15,
     props: [
       makeProp('okl_sarc', 'Stary sarkofag', 'sarcophagus', 21, 14, 0, { sizeX: 1, sizeY: 2, heightZ: 2 }),
-      makeProp('okl_shrine', 'Zniszczona kapliczka', 'slavic_shrine', 15, 19, 0, { heightZ: 2 }),
+      makeProp('okl_shrine', 'Kapliczka Opactwa (Błogosławieństwo)', 'slavic_shrine', 15, 19, 0, { heightZ: 2, interactive: true }),
       makeProp('okl_chest', 'Relikwiarz klasztoru', 'chest', 27, 15, 0, { interactive: true })
     ],
     actors: opts?.cleared

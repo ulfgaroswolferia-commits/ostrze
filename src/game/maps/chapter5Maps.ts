@@ -181,7 +181,8 @@ export function createPrzystanJarnowoScene(): CustomSceneConfig {
     }),
     makeProp('jar_studnia', 'Studnia Przystani', 'slavic_well', 17, 19, 0, { heightZ: 2 }),
     makeProp('jar_ognisko', 'Ognisko Portowe', 'campfire', 22, 20, 0, { blocksMovement: false, interactive: true }),
-    makeProp('jar_kram', 'Kram Żeglarski', 'market_stall', 27, 21, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
+    makeProp('jar_kram', 'Kram Żeglarski (Sklep i Kuźnia Stoczni)', 'market_stall', 27, 21, 0, { sizeX: 2, sizeY: 1, heightZ: 2, interactive: true }),
+    makeProp('jar_kapliczka', 'Kapliczka Morska Jarnowa (Błogosławieństwo)', 'slavic_shrine', 12, 18, 0, { heightZ: 2, interactive: true }),
     makeProp('jar_drogowskaz', 'Drogowskaz Wyspy Jarnowo (Mapa Świata)', 'travel_signpost', 22, 30, 0, {
       heightZ: 2,
       interactive: true
@@ -365,7 +366,7 @@ export function createStoczniaScene(): CustomSceneConfig {
     spawnX: 8,
     spawnY: 15,
     props: [
-      makeProp('st_warsztat', 'Hala Stoczni', 'slavic_cottage', 18, 9, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 2 }),
+      makeProp('st_warsztat', 'Hala Stoczni (Sklep i Kuźnia)', 'slavic_cottage', 18, 9, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 2, interactive: true }),
       makeProp('st_proch', 'Beczki Prochu Floty (Decyzja Epilogu)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: true }),
       makeProp('st_crates', 'Skrzynie z gwoździami', 'dungeon_crate', 16, 17, 0),
       makeProp('st_chest', 'Skrzynia cieśli', 'chest', 27, 14, 0, { interactive: true })
@@ -460,7 +461,7 @@ export function createObozHetmanaScene(): CustomSceneConfig {
     props: [
       makeProp('oh_namiot', 'Namiot Hetmana Skjeldomira', 'ranger_tent', 21, 12, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('oh_banner', 'Sztandar Jarnowian', 'school_banner', 24, 12, 0, { heightZ: 2 }),
-      makeProp('oh_camp', 'Ognisko obozu', 'campfire', 20, 18, 0, { blocksMovement: false }),
+      makeProp('oh_camp', 'Ognisko obozu (Obóz i Warzenie)', 'campfire', 20, 18, 0, { blocksMovement: false, interactive: true }),
       makeProp('oh_chest', 'Skrzynia sztabowa', 'chest', 28, 16, 0, { interactive: true })
     ],
     actors: [

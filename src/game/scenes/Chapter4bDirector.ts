@@ -312,6 +312,7 @@ export class Chapter4bDirector implements IChapterDirector {
     if (actor.dialogueId && this.data.prologueDialogues[actor.dialogueId] && this.ui) {
       const session = startOstrzeDialogue(actor.dialogueId, this.state, this.data);
       this.ui.showDialogue(session, {
+        onOpenShop: (shopId) => this.openShop(shopId),
         onClosed: () => {
           this.syncHeroTo25D();
           this.refreshUiPanel();
@@ -344,6 +345,21 @@ export class Chapter4bDirector implements IChapterDirector {
 
     if (propId === 'ulf_karczma') {
       this.restAtInn();
+      return true;
+    }
+
+    if (propId === 'ulf_stragan_1') {
+      this.openShop('sklep_hurtownika');
+      return true;
+    }
+
+    if (propId === 'ulf_stragan_2' || propId === 'zs_warsztat') {
+      this.openShop('szklarz');
+      return true;
+    }
+
+    if (propId === 'pr_magazyn') {
+      this.openShop('kantor_portowy');
       return true;
     }
 
@@ -484,6 +500,15 @@ export class Chapter4bDirector implements IChapterDirector {
         }
       }
     ]);
+  }
+
+  public openShop(shopId: string): void {
+    if (!this.ui) return;
+    this.ui.showShop(shopId, () => {
+      this.syncHeroTo25D();
+      this.refreshUiPanel();
+      this.onAutoSave?.();
+    });
   }
 
   private restAtInn(): void {

@@ -280,6 +280,7 @@ export class Chapter3Director implements IChapterDirector {
     if (actor.dialogueId && this.data.prologueDialogues[actor.dialogueId] && this.ui) {
       const session = startOstrzeDialogue(actor.dialogueId, this.state, this.data);
       this.ui.showDialogue(session, {
+        onOpenShop: (shopId) => this.openShop(shopId),
         onClosed: () => {
           this.syncHeroTo25D();
           this.refreshUiPanel();
@@ -333,14 +334,26 @@ export class Chapter3Director implements IChapterDirector {
       return true;
     }
 
-    if (propId === 'obs_czeladna' || propId === 'obs_ognisko' || propId === 'os_ognisko') {
+    if (propId === 'obs_czeladna') {
       this.restAtObservatory();
       return true;
     }
 
-    if (propId === 'obs_altar_kuznia' || propId === 'obs_kuznia_brygidy') {
+    if (propId === 'obs_kram') {
+      this.openShop('zapasy_obserwatorium');
+      return true;
+    }
+
+    if (propId === 'obs_kuznia_brygidy') {
+      this.openShop('warsztat_brygidy');
+      return true;
+    }
+
+    if (propId === 'obs_altar_kuznia') {
       if (this.ui && !this.state.flags.bron_gwiazd_wykuta && (this.state.flags.krater_zbadany || this.state.flags.stara_kopalnia_oczyszczona)) {
         this.openForgeStarWeaponChoice();
+      } else if (this.state.flags.bron_gwiazd_wykuta) {
+        this.openShop('warsztat_brygidy');
       } else {
         this.forgeStarWeapon();
       }
@@ -519,6 +532,15 @@ export class Chapter3Director implements IChapterDirector {
         }
       }
     ]);
+  }
+
+  public openShop(shopId: string): void {
+    if (!this.ui) return;
+    this.ui.showShop(shopId, () => {
+      this.syncHeroTo25D();
+      this.refreshUiPanel();
+      this.onAutoSave?.();
+    });
   }
 
   private restAtObservatory(): void {

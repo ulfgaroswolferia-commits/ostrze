@@ -357,6 +357,7 @@ export class Chapter5Director implements IChapterDirector {
     if (actor.dialogueId && this.data.prologueDialogues[actor.dialogueId] && this.ui) {
       const session = startOstrzeDialogue(actor.dialogueId, this.state, this.data);
       this.ui.showDialogue(session, {
+        onOpenShop: (shopId) => this.openShop(shopId),
         onClosed: () => {
           this.syncHeroTo25D();
           this.refreshUiPanel();
@@ -387,8 +388,13 @@ export class Chapter5Director implements IChapterDirector {
       return true;
     }
 
-    if (propId === 'jar_kapitanat' || propId === 'jar_ognisko') {
+    if (propId === 'jar_kapitanat') {
       this.restAtHarbor();
+      return true;
+    }
+
+    if (propId === 'jar_kram' || propId === 'st_warsztat') {
+      this.openShop('sklep_stoczni');
       return true;
     }
 
@@ -557,6 +563,15 @@ export class Chapter5Director implements IChapterDirector {
         }
       }
     ]);
+  }
+
+  public openShop(shopId: string): void {
+    if (!this.ui) return;
+    this.ui.showShop(shopId, () => {
+      this.syncHeroTo25D();
+      this.refreshUiPanel();
+      this.onAutoSave?.();
+    });
   }
 
   private restAtHarbor(): void {
