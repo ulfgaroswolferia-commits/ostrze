@@ -13,7 +13,20 @@ export const FORGE_TROPHY_MATERIAL_IDS = new Set<string>([
   'zolc_zmij',
   'rog_utopca',
   'bursztyn_blednika',
-  'odlamek_krateru'
+  'odlamek_krateru',
+  'rdzen_szklany',
+  'stal_cesarska',
+  'odlamek_czarnego_szkla'
+]);
+
+const TIER1_TROPHIES = new Set(['skora_dzika', 'kly_wilcze', 'futro_lisa']);
+const TIER2_TROPHIES = new Set(['zolc_zmij', 'rog_utopca']);
+const TIER3_TROPHIES = new Set([
+  'bursztyn_blednika',
+  'odlamek_krateru',
+  'rdzen_szklany',
+  'stal_cesarska',
+  'odlamek_czarnego_szkla'
 ]);
 
 export const GEAR_UPGRADE_TIER_LABELS: Record<Exclude<GearUpgradeTier, 0>, string> = {
@@ -59,11 +72,21 @@ export interface GearSalvageResult {
 }
 
 export function isSmithShop(shopId: string): boolean {
-  return /(kowal|zbych|szkarad|rusznikarz|kuznia|kuźnia)/i.test(shopId);
+  return /(kowal|zbych|szkarad|rusznikarz|kuznia|kuźnia|warsztat_brygidy|szklarz|sklep_stoczni)/i.test(
+    shopId
+  );
 }
 
 export function isForgeMaterialItem(itemId: string): boolean {
   return FORGE_TROPHY_MATERIAL_IDS.has(itemId);
+}
+
+export function getForgeMaterialTierHint(itemId: string): 'złom' | '+1' | '+2' | '+3' | null {
+  if (itemId === STEEL_SCRAP_ITEM_ID) return 'złom';
+  if (TIER1_TROPHIES.has(itemId)) return '+1';
+  if (TIER2_TROPHIES.has(itemId)) return '+2';
+  if (TIER3_TROPHIES.has(itemId)) return '+3';
+  return null;
 }
 
 export function isUpgradeableGear(item: ItemDef | undefined): boolean {
@@ -115,10 +138,10 @@ export function getGearUpgradeRequirement(
   const baseValue = Math.max(10, item.value ?? 20);
   const baseGold =
     nextTier === 1
-      ? Math.max(20, Math.round(baseValue * 0.45))
+      ? Math.min(120, Math.max(20, Math.round(baseValue * 0.45)))
       : nextTier === 2
-        ? Math.max(45, Math.round(baseValue * 0.85))
-        : Math.max(95, Math.round(baseValue * 1.4));
+        ? Math.min(220, Math.max(45, Math.round(baseValue * 0.85)))
+        : Math.min(360, Math.max(95, Math.round(baseValue * 1.4)));
 
   const goldCost =
     mode === 'camp' ? 0 : hasFieldSmith ? Math.max(10, Math.round(baseGold * 0.75)) : baseGold;
@@ -149,7 +172,13 @@ export function getGearUpgradeRequirement(
     tierLabel: GEAR_UPGRADE_TIER_LABELS[3],
     goldCost,
     scrapQty: 3,
-    acceptedTrophyIds: ['bursztyn_blednika', 'odlamek_krateru'],
+    acceptedTrophyIds: [
+      'bursztyn_blednika',
+      'odlamek_krateru',
+      'rdzen_szklany',
+      'stal_cesarska',
+      'odlamek_czarnego_szkla'
+    ],
     trophyQty: 1
   };
 }

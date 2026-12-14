@@ -98,6 +98,33 @@ const CRAFTING_AND_FORGE_ITEMS: ItemDef[] = [
     value: 6,
     description:
       'Odzyskane z rozłożonego oręża sztabki i okucia. Podstawa hartowania broni i pancerzy w Kuźni oraz przy Ognisku.'
+  },
+  {
+    id: 'rdzen_szklany',
+    name: 'Rdzeń szklany',
+    type: 'material',
+    weight: 0.3,
+    value: 75,
+    description:
+      'Krystaliczny rdzeń z ruin Szklanego Wzgórza (Akt III). Rzadki katalizator do runicznego przekucia +3 w Kuźni.'
+  },
+  {
+    id: 'stal_cesarska',
+    name: 'Sztaba stali cesarskiej',
+    type: 'material',
+    weight: 0.8,
+    value: 85,
+    description:
+      'Wielokrotnie skuwana stal z cesarskich kuźni frontowych i Ulfgrodu (Akt IV). Materiał do runicznego przekucia +3.'
+  },
+  {
+    id: 'odlamek_czarnego_szkla',
+    name: 'Odłamek Czarnego Szkła',
+    type: 'material',
+    weight: 0.3,
+    value: 95,
+    description:
+      'Ciemny okruch z Domu z Czarnego Szkła na Jarnowie (Akt V). Najczystszy składnik do runicznego przekucia +3 przed Wirem.'
   }
 ];
 
@@ -361,6 +388,51 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
   }
 ];
 
+const LATE_WEAPON_VALUE_OVERRIDE: Readonly<Record<string, number>> = {
+  miecz_mistrza: 260,
+  para_wloczni_kutych: 260
+};
+
+const EXTRA_SHOP_STOCK: Readonly<Record<string, ReadonlyArray<{ id: string; qty: number }>>> = {
+  kowal_brod: [{ id: 'zlom_stalowy', qty: 6 }],
+  szkarad_ruszniczar: [{ id: 'zlom_stalowy', qty: 4 }],
+  kowal_gluszec_sklep: [{ id: 'zlom_stalowy', qty: 6 }],
+  warsztat_brygidy: [
+    { id: 'zlom_stalowy', qty: 6 },
+    { id: 'rdzen_szklany', qty: 2 }
+  ],
+  kuznia_polowa: [
+    { id: 'zlom_stalowy', qty: 6 },
+    { id: 'stal_cesarska', qty: 2 },
+    { id: 'miecz_mistrza', qty: 1 },
+    { id: 'para_wloczni_kutych', qty: 1 }
+  ],
+  szklarz: [
+    { id: 'zlom_stalowy', qty: 6 },
+    { id: 'stal_cesarska', qty: 2 }
+  ],
+  sklep_stoczni: [
+    { id: 'zlom_stalowy', qty: 8 },
+    { id: 'odlamek_czarnego_szkla', qty: 2 },
+    { id: 'miecz_mistrza', qty: 1 },
+    { id: 'para_wloczni_kutych', qty: 1 }
+  ]
+};
+
+function enrichShopsStock(rawShops: ShopDef[]): ShopDef[] {
+  return rawShops.map((shop) => {
+    const extras = EXTRA_SHOP_STOCK[shop.id];
+    if (!extras || extras.length === 0) return shop;
+    const existingIds = new Set(shop.stock.map((entry) => entry.id));
+    const toAdd = extras.filter((entry) => !existingIds.has(entry.id));
+    if (toAdd.length === 0) return shop;
+    return {
+      ...shop,
+      stock: [...shop.stock, ...toAdd]
+    };
+  });
+}
+
 export const ORIGIN_DATA: OriginGameData = {
   attributes: attributesJson as unknown as AttributeDef[],
   classes: classesJson as unknown as ClassDef[],
@@ -371,14 +443,20 @@ export const ORIGIN_DATA: OriginGameData = {
   items: [
     ...(itemsJson as unknown as ItemDef[]).map((it) => {
       const parityDmg = SPEAR_PARITY_DAMAGE[it.id];
-      return parityDmg ? { ...it, damage: parityDmg } : it;
+      const valOverride = LATE_WEAPON_VALUE_OVERRIDE[it.id];
+      if (!parityDmg && valOverride === undefined) return it;
+      return {
+        ...it,
+        ...(parityDmg ? { damage: parityDmg } : {}),
+        ...(valOverride !== undefined ? { value: valOverride } : {})
+      };
     }),
     ...PROLOGUE_COMPANION_ITEMS,
     ...RELIKTY_ITEMS,
     ...CRAFTING_AND_FORGE_ITEMS
   ],
   enemies: [...(enemiesJson as unknown as EnemyDef[]), ...ACT3_TO_ACT6_ENEMIES],
-  shops: shopsJson as unknown as ShopDef[],
+  shops: enrichShopsStock(shopsJson as unknown as ShopDef[]),
   quests: questsJson as unknown as QuestDef[],
   story: storyJson as unknown as StoryDataDef,
   travelScenes,

@@ -21,6 +21,7 @@ import {
 } from '../../rules/bestiary';
 import {
   formatUpgradedItemName,
+  getForgeMaterialTierHint,
   getGearUpgradeTier,
   isForgeMaterialItem
 } from '../../rules/blacksmithing';
@@ -39,6 +40,7 @@ import {
 } from '../../rules/combatConsumables';
 import type { SeededRng } from '../../rules/dice';
 import {
+  classifyInventoryItem,
   countInventoryByCategory,
   filterAndSortInventoryEntries,
   type InventoryCategoryFilter
@@ -493,7 +495,15 @@ export function renderCharacterSheetView(params: {
             const upgradeTier = getGearUpgradeTier(state, entry.id);
             const displayName = formatUpgradedItemName(item?.name ?? entry.id, upgradeTier);
             const itemSet = findEquipmentSetForItem(entry.id);
+            const forgeHint = getForgeMaterialTierHint(entry.id);
             const isForgeMat = isForgeMaterialItem(entry.id);
+            const isPureSellable =
+              !isForgeMat &&
+              !itemSet &&
+              !isEquipped &&
+              pinnedSlotIdx < 0 &&
+              !entry.id.startsWith('relikt_') &&
+              Boolean(item && item.type !== 'quest' && classifyInventoryItem(item) === 'other');
             return `
               <div class="ostrze-row ostrze-gear-row">
                 <div style="flex:1;min-width:0;">
@@ -503,7 +513,8 @@ export function renderCharacterSheetView(params: {
                     ${isEquipped ? '<span class="ostrze-gear-equipped-tag">Założono</span>' : ''}
                     ${pinnedSlotIdx >= 0 ? `<span class="ostrze-gear-belt-tag">Pas ${pinnedSlotIdx + 4}</span>` : ''}
                     ${itemSet ? `<span class="ostrze-gear-set-tag" title="Element zestawu: ${escapeHtml(itemSet.name)}">🛡️ ${escapeHtml(itemSet.name)}</span>` : ''}
-                    ${isForgeMat ? '<span class="ostrze-gear-forge-tag" title="Surowiec do Kuźni i polowego hartowania">⚒️ Kuźnia</span>' : ''}
+                    ${isForgeMat ? `<span class="ostrze-gear-forge-tag" title="Surowiec do Kuźni — chroniony przed masową sprzedażą">⚒️ Kuźnia${forgeHint ? ` (${escapeHtml(forgeHint)})` : ''}</span>` : ''}
+                    ${isPureSellable ? '<span class="ostrze-shop-tag" title="Łup wyłącznie na sprzedaż — bezpiecznie sprzedasz jednym kliknięciem u kupca">🪙 Na sprzedaż</span>' : ''}
                   </div>
                   ${statPillsHtml}
                 </div>

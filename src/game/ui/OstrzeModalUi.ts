@@ -1233,7 +1233,7 @@ export class OstrzeModalUi {
     const trophySummary = summarizeSellableTrophies(shopId, this.state, this.data);
     const sellAllTrophiesHtml =
       trophySummary.totalQty > 0
-        ? `<button type="button" class="ostrze-hub-btn" data-sell-all-trophies="true" style="font-size:0.76rem;padding:4px 9px;">Sprzedaj trofea (${trophySummary.totalQty} szt. · +${trophySummary.totalGold} gr)</button>`
+        ? `<button type="button" class="ostrze-hub-btn" data-sell-all-trophies="true" title="Sprzedaje wyłącznie czyste łupy — chroni materiały Kuźni (+1/+2/+3), relikty, zestawy i pas bojowy" style="font-size:0.76rem;padding:4px 9px;">🪙 Sprzedaj łupy (${trophySummary.totalQty} szt. · +${trophySummary.totalGold} gr)</button>`
         : '';
 
     const closeShop = (): void => {

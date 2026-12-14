@@ -1,7 +1,8 @@
 import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
 import { evaluateCondition } from './conditions';
 import { classifyInventoryItem } from './inventoryFilter';
-import { STEEL_SCRAP_ITEM_ID } from './blacksmithing';
+import { isForgeMaterialItem, STEEL_SCRAP_ITEM_ID } from './blacksmithing';
+import { findEquipmentSetForItem } from './equipmentSets';
 import { getStats } from './stats';
 
 interface ShopRulesConfig {
@@ -191,8 +192,16 @@ export function summarizeSellableTrophies(
   let totalGold = 0;
   const itemIds: string[] = [];
 
+  const quickBeltSet = new Set(
+    (state.inventory.quickBelt ?? []).filter((id): id is string => Boolean(id))
+  );
+
   for (const entry of state.inventory.items) {
     if (entry.qty <= 0 || entry.id === STEEL_SCRAP_ITEM_ID) continue;
+    if (isForgeMaterialItem(entry.id)) continue;
+    if (entry.id.startsWith('relikt_')) continue;
+    if (quickBeltSet.has(entry.id)) continue;
+    if (findEquipmentSetForItem(entry.id) !== null) continue;
     const item = data.items.find((i) => i.id === entry.id);
     if (!item || item.type === 'quest') continue;
     if (classifyInventoryItem(item) !== 'other') continue;
