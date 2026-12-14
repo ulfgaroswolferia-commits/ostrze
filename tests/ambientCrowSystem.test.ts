@@ -9,6 +9,14 @@ import {
   updatePerchedCrows,
   type CrowPerchPropLike
 } from '@ulf/renderer/ambientCrowSystem';
+import { isOutdoorMap } from '@ulf/renderer/isoSceneView';
+import { createWilczyBrodScene } from '../src/game/maps/chapter1Maps';
+import { createGluszecScene } from '../src/game/maps/chapter2Maps';
+import { createObserwatoriumScene, createPoleSzklaScene } from '../src/game/maps/chapter3Maps';
+import { createObozWroniaScene, createPoleBitwyScene } from '../src/game/maps/chapter4aMaps';
+import { createCmentarzZbiorowyScene, createUlfgrodScene } from '../src/game/maps/chapter4bcMaps';
+import { createLysaSkalaScene, createPrzystanJarnowoScene } from '../src/game/maps/chapter5Maps';
+import { createWirLysaSkalaScene } from '../src/game/maps/chapter6Maps';
 
 const SAMPLE_PROPS: CrowPerchPropLike[] = [
   { id: 'f1', kind: 'wood_fence', x: 2, y: 2, heightZ: 0 },
@@ -90,6 +98,30 @@ describe('Ambient Perched Crow System (fences -> takeoff -> fly away)', () => {
       expect(getAmbientCrow3DSpec()).toBe(dummySpec);
     } finally {
       registerAmbientCrow3DSpec(prev);
+    }
+  });
+
+  it('spawns living spookable crows across every Act I–VI outdoor map (fences, signposts, pillars, wrecks, Vortex)', () => {
+    const scenes = [
+      createWilczyBrodScene(),
+      createGluszecScene(),
+      createObserwatoriumScene(),
+      createPoleSzklaScene(),
+      createObozWroniaScene(),
+      createPoleBitwyScene(),
+      createUlfgrodScene(),
+      createCmentarzZbiorowyScene(),
+      createPrzystanJarnowoScene(),
+      createLysaSkalaScene(),
+      createWirLysaSkalaScene({ bossDefeated: false })
+    ];
+
+    for (const scene of scenes) {
+      const outdoor = isOutdoorMap(scene.map);
+      expect(outdoor, `Expected outdoor classification for ${scene.id}`).toBe(true);
+      const maxCrows = scene.map.width >= 34 ? 7 : 5;
+      const crows = spawnPerchedCrowsForMap(scene.map.props, outdoor, 1337, maxCrows);
+      expect(crows.length, `Expected living spookable crows on ${scene.id}`).toBeGreaterThanOrEqual(2);
     }
   });
 });
