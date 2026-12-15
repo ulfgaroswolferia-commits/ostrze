@@ -1,0 +1,46 @@
+# Plan Rozbudowy Ostrze 2.5D — Stan i Kolejka na Następną Sesję
+
+> **Cel:** Dokończenie wszystkich ulepszeń pozamodelowych (poza 3D Meshy): tereny 2D, dedykowane propy 2.5D dla Aktów III–VI, powiększenie i zagęszczenie map Aktu I–II, ilustracje fabularne & Epilogi, brakujące portrety NPC pobocznych oraz rozbudowa audio.
+
+## Ukończone etapy
+
+- [x] **Etap 1 — 8 nowych bezszwowych tekstur terenu 2D (Akty III–VI):**
+  - `teren_szklo_popiol.webp` (`ash_glass`), `teren_krater_metal.webp` (`crater_metal`), `teren_bloto_front.webp` (`war_mud`), `teren_pogorzelisko.webp` (`scorched_earth`), `teren_bruk_stolica.webp` (`capital_cobble`), `teren_kanaly_woda.webp` (`sewer_water`), `teren_piasek_wybrzeze.webp` (`coastal_sand`), `teren_czarne_szklo.webp` (`black_glass`).
+  - Pełna integracja w `engine/` (`worldMap.ts`, `terrainBlending.ts`, `proceduralForge.ts`, `isoSceneView.ts`), `painterlyTerrain.ts`, `ostrzeAudio.ts` i mapach Aktów III–VI.
+  - Commity: `engine` `8762ed0`, `ostrze` `2826199`.
+
+- [x] **Etap 2A — 5/16 dedykowanych propów 2.5D (Akt III: Gwiazdy):**
+  - `obserwatorium_kopula.webp`, `szklana_iglica.webp`, `wrak_kapsuly.webp`, `menhir_runiczny.webp`, `szczatki_kabli.webp` — wypalone i podpięte w `painterlyProps.ts`.
+  - Commit: `ostrze` `93422b3`.
+
+- [x] **Etap 4 — Powiększenie i zagęszczenie map Aktu I i II (z zachowaniem hierarchii skali):**
+  - Nowy moduł `src/game/maps/classicMapEnricher.ts` zastosowany we wszystkich 17 mapach Aktu I (8) i Aktu II (9):
+    - Huby (`Wilczy Bród`, `Osada Głuszec`): `28×28` → **`34×30`** (mniejsze niż Akty III–V: `42×36 – 44×36`).
+    - Satelity: `22×22–24×24` → **`28×26 – 30×26`** (mniejsze niż Akty III–V: `34×30 – 38×32`).
+  - Otwarcie dawnego obrzeża na grywalny perymetr, przesunięcie spawnu/aktorów/patroli/świateł oraz zagęszczenie biomowymi propami i pochodniami + testy w `tests/classicMapsScaleAndEnrichmentStage4.test.ts`.
+
+---
+
+## Kolejka na następną sesję (po resecie kwoty Nano Banana)
+
+- [ ] **Etap 2B — Pozostałe 11 propów 2.5D (Akt III + Akt IVa: Front):**
+  - Akt III (3): `konsoleta_rdzenia`, `gwiezdne_kowadlo`, `krater_meteorytu`.
+  - Akt IVa (8): `namiot_cesarski`, `namiot_jarnowian`, `barykada_palisada`, `woz_amunicyjny`, `szubienica`, `szpital_polowy`, `zatruta_studnia`, `zerwany_most_filar`.
+  - Wypalenie WebP (1:1 `1024×1024` → `192–384px`, key-out tła), rejestracja w `src/game/assets/painterlyProps.ts` pod ID z `chapter3Maps.ts` i `chapter4aMaps.ts`.
+
+- [ ] **Etap 3 — 16 dedykowanych propów 2.5D (Akt IVb–c: Stolica & Loch + Akt V–VI: Jarnowo & Wir):**
+  - Akt IVb–c (8): `kamienica_ulfgrod`, `brama_palacowa`, `zuraw_portowy`, `krata_wodociagow`, `cela_lochu`, `oltarz_ciszy`, `latarnia_miejska`, `kram_stolica`.
+  - Akt V–VI (8): `kadlub_stocznia`, `pomost_portowy`, `wrak_floty`, `kuznia_ragnara`, `namiot_hetmana`, `monolit_czarnego_szkla`, `kotwica_wrak`, `wir_obelisk`.
+  - Rejestracja w `src/game/assets/painterlyProps.ts` pod ID z `chapter4bcMaps.ts`, `chapter5Maps.ts`, `chapter6Maps.ts`.
+
+- [ ] **Etap 5 — Ilustracje fabularne (`StoryVistaBanner` Akt IV–VI) + ilustrowane Epilogi:**
+  - Nowe motywy `StoryVistaTheme` w `src/game/ui/storyVistaBanner.ts` dla Frontu, Ulfgrodu/Lochu, Jarnowa i Wiru.
+  - 6 malowanych olejnych ilustracji WebP (`512px`, `--no-keyout`) dla `src/game/ui/views/EpilogueSlidesView.ts` (wojna, cesarz, ostrze, towarzysze, *Święty spokój*, *Cisza po wirze*).
+
+- [ ] **Etap 6 — Uzupełnienie portretów olejnych NPC pobocznych (Akty IV–V):**
+  - Audyt wszystkich dialogów Aktów I–VI pod kątem fallbacków w `painterlyPortraits.ts`.
+  - Wygenerowanie i wypalenie brakujących portretów `384×384` WebP (`--no-keyout`), m.in. Tomasz (dezerter), Szyper, kluczowi oficerowie/kupcy poboczni.
+
+- [ ] **Etap 7 — Rozbudowa oprawy audio (Akty III–VI):**
+  - Rozszerzenie `OstrzeMusicTheme` w `src/game/audio/ostrzeAudio.ts` o 5 nowych motywów regionalnych (`astral`, `war_front`, `capital`, `sea_harbor`, `vortex_finale`).
+  - Wzbogacenie wielogłosowej syntezy Web Audio oraz dodanie dedykowanych efektów SFX (salwy rusznic, pękające szkło gwiazdowe, puls Wiru) i podpięcie w dyrektorach Aktów III–VI.

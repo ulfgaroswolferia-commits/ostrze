@@ -3,6 +3,7 @@ import { IsometricWorldMap, MapId, TileCell, TileTerrainType } from '@ulf/core/w
 import { createDefaultProficiencies } from '@ulf/rpg/combatSystem';
 import { ActorEntity } from '@ulf/rpg/gameLoop';
 import type { CustomSceneConfig } from '../../engine-bridge/OstrzeEngineState';
+import { expandAndEnrichClassicScene } from './classicMapEnricher';
 import { organicPatchNoise } from './terrainNoise';
 import { applyWorldDressing } from './worldDressing';
 
@@ -618,16 +619,19 @@ export function createGluszecScene(): CustomSceneConfig {
     beltDepth: 2
   });
 
-  return {
-    id: 'gluszec',
-    map,
-    spawnX: 13,
-    spawnY: 22,
-    actors,
-    ambientLightIntensity: 0.78,
-    fogOfWarEnabled: false,
-    introLog: '🏘️ Osada Głuszec — leśna osada za Kamienną Przełęczą.'
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'gluszec',
+      map,
+      spawnX: 13,
+      spawnY: 22,
+      actors,
+      ambientLightIntensity: 0.78,
+      fogOfWarEnabled: false,
+      introLog: '🏘️ Osada Głuszec — leśna osada za Kamienną Przełęczą.'
+    },
+    { targetWidth: 34, targetHeight: 30, biome: 'village_hub', seed: 22001 }
+  );
 }
 
 /**
@@ -843,15 +847,18 @@ export function createBorKlusownikowScene(opts?: { withHunt?: boolean }): Custom
     beltDepth: 2
   });
 
-  return {
-    id: 'bor_klusownikow',
-    map,
-    spawnX: 11,
-    spawnY: 19,
-    actors,
-    ambientLightIntensity: 0.72,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'bor_klusownikow',
+      map,
+      spawnX: 11,
+      spawnY: 19,
+      actors,
+      ambientLightIntensity: 0.72,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'forest', seed: 22002 }
+  );
 }
 
 /**
@@ -993,15 +1000,18 @@ export function createStaryTraktScene(opts?: { withHunt?: boolean }): CustomScen
     beltDepth: 2
   });
 
-  return {
-    id: 'stary_trakt',
-    map,
-    spawnX: 11,
-    spawnY: 19,
-    actors,
-    ambientLightIntensity: 0.74,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'stary_trakt',
+      map,
+      spawnX: 11,
+      spawnY: 19,
+      actors,
+      ambientLightIntensity: 0.74,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'road', seed: 22003 }
+  );
 }
 
 /**
@@ -1239,15 +1249,18 @@ export function createKapliczkaRozstajeScene(): CustomSceneConfig {
     beltDepth: 2
   });
 
-  return {
-    id: 'kapliczka_rozstaje',
-    map,
-    spawnX: 11,
-    spawnY: 19,
-    actors,
-    ambientLightIntensity: 0.82,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'kapliczka_rozstaje',
+      map,
+      spawnX: 11,
+      spawnY: 19,
+      actors,
+      ambientLightIntensity: 0.82,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'road', seed: 22004 }
+  );
 }
 
 /**
@@ -1434,15 +1447,18 @@ export function createKamieniolomScene(opts?: { withHunt?: boolean }): CustomSce
     beltDepth: 2
   });
 
-  return {
-    id: 'kamieniolom',
-    map,
-    spawnX: 11,
-    spawnY: 19,
-    actors,
-    ambientLightIntensity: 0.68,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'kamieniolom',
+      map,
+      spawnX: 11,
+      spawnY: 19,
+      actors,
+      ambientLightIntensity: 0.68,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'ruins', seed: 22005 }
+  );
 }
 
 /**
@@ -1680,15 +1696,18 @@ export function createBagnaSzarejWodyScene(opts?: { withHunt?: boolean }): Custo
     beltDepth: 2
   });
 
-  return {
-    id: 'bagna_szarej_wody',
-    map,
-    spawnX: 11,
-    spawnY: 19,
-    actors,
-    ambientLightIntensity: 0.6,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'bagna_szarej_wody',
+      map,
+      spawnX: 11,
+      spawnY: 19,
+      actors,
+      ambientLightIntensity: 0.6,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'swamp', seed: 22006 }
+  );
 }
 
 /**
@@ -1849,15 +1868,18 @@ export function createWzgorzeWartowniczeScene(opts?: { withHunt?: boolean }): Cu
     beltDepth: 2
   });
 
-  return {
-    id: 'wzgorze_wartownicze',
-    map,
-    spawnX: 11,
-    spawnY: 19,
-    actors,
-    ambientLightIntensity: 0.8,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'wzgorze_wartownicze',
+      map,
+      spawnX: 11,
+      spawnY: 19,
+      actors,
+      ambientLightIntensity: 0.8,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'forest', seed: 22007 }
+  );
 }
 
 /**
@@ -2115,15 +2137,18 @@ export function createSpalonaOsadaScene(opts?: { withHunt?: boolean }): CustomSc
     beltDepth: 2
   });
 
-  return {
-    id: 'spalona_osada',
-    map,
-    spawnX: 11,
-    spawnY: 15,
-    actors,
-    ambientLightIntensity: 0.65,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'spalona_osada',
+      map,
+      spawnX: 11,
+      spawnY: 15,
+      actors,
+      ambientLightIntensity: 0.65,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'ruins', seed: 22008 }
+  );
 }
 
 /**
@@ -2362,13 +2387,16 @@ export function createStaraKopalniaScene(opts?: { withHunt?: boolean }): CustomS
     beltDepth: 2
   });
 
-  return {
-    id: 'stara_kopalnia',
-    map,
-    spawnX: 11,
-    spawnY: 15,
-    actors,
-    ambientLightIntensity: 0.56,
-    fogOfWarEnabled: true
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'stara_kopalnia',
+      map,
+      spawnX: 11,
+      spawnY: 15,
+      actors,
+      ambientLightIntensity: 0.56,
+      fogOfWarEnabled: true
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'mine_dungeon', seed: 22009 }
+  );
 }

@@ -3,6 +3,7 @@ import { IsometricWorldMap, MapId, TileCell, TileTerrainType } from '@ulf/core/w
 import { createDefaultProficiencies } from '@ulf/rpg/combatSystem';
 import { ActorEntity } from '@ulf/rpg/gameLoop';
 import type { CustomSceneConfig } from '../../engine-bridge/OstrzeEngineState';
+import { expandAndEnrichClassicScene } from './classicMapEnricher';
 import { organicEdgeWobble, organicPatchNoise } from './terrainNoise';
 import { applyWorldDressing } from './worldDressing';
 
@@ -721,15 +722,18 @@ export function createWilczyBrodScene(): CustomSceneConfig {
     ]
   });
 
-  return {
-    id: 'wilczy_brod',
-    map,
-    spawnX: 13,
-    spawnY: 19,
-    actors,
-    ambientLightIntensity: 0.44,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'wilczy_brod',
+      map,
+      spawnX: 13,
+      spawnY: 19,
+      actors,
+      ambientLightIntensity: 0.44,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 34, targetHeight: 30, biome: 'village_hub', seed: 11001 }
+  );
 }
 
 /**
@@ -980,15 +984,18 @@ export function createWilczaNoraScene(): CustomSceneConfig {
     ]
   });
 
-  return {
-    id: 'wilcza_nora',
-    map,
-    spawnX: 11,
-    spawnY: 17,
-    actors,
-    ambientLightIntensity: 0.24,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'wilcza_nora',
+      map,
+      spawnX: 11,
+      spawnY: 17,
+      actors,
+      ambientLightIntensity: 0.24,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 28, targetHeight: 26, biome: 'forest', seed: 11002 }
+  );
 }
 
 /**
@@ -1238,15 +1245,18 @@ export function createKamiennaPrzeleczScene(): CustomSceneConfig {
     ]
   });
 
-  return {
-    id: 'kamienna_przelecz',
-    map,
-    spawnX: 12,
-    spawnY: 16,
-    actors,
-    ambientLightIntensity: 0.36,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'kamienna_przelecz',
+      map,
+      spawnX: 12,
+      spawnY: 16,
+      actors,
+      ambientLightIntensity: 0.36,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'road', seed: 11003 }
+  );
 }
 
 /**
@@ -1503,15 +1513,18 @@ export function createWilczyLasScene(opts?: { withHunt?: boolean }): CustomScene
     ]
   });
 
-  return {
-    id: 'wilczy_las',
-    map,
-    spawnX: 11,
-    spawnY: 18,
-    actors,
-    ambientLightIntensity: 0.36,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'wilczy_las',
+      map,
+      spawnX: 11,
+      spawnY: 18,
+      actors,
+      ambientLightIntensity: 0.36,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'forest', seed: 11004 }
+  );
 }
 
 /**
@@ -1772,15 +1785,18 @@ export function createStaryMlynScene(opts?: { isNight?: boolean }): CustomSceneC
     ]
   });
 
-  return {
-    id: 'stary_mlyn',
-    map,
-    spawnX: 10,
-    spawnY: 16,
-    actors,
-    ambientLightIntensity: opts?.isNight ? 0.18 : 0.42,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'stary_mlyn',
+      map,
+      spawnX: 10,
+      spawnY: 16,
+      actors,
+      ambientLightIntensity: opts?.isNight ? 0.18 : 0.42,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 28, targetHeight: 26, biome: 'forest', seed: 11005 }
+  );
 }
 
 /**
@@ -2026,15 +2042,18 @@ export function createTraktKupieckiScene(opts?: { withHunt?: boolean }): CustomS
     ]
   });
 
-  return {
-    id: 'trakt_kupiecki',
-    map,
-    spawnX: 12,
-    spawnY: 18,
-    actors,
-    ambientLightIntensity: 0.34,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'trakt_kupiecki',
+      map,
+      spawnX: 12,
+      spawnY: 18,
+      actors,
+      ambientLightIntensity: 0.34,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'road', seed: 11006 }
+  );
 }
 
 /**
@@ -2320,15 +2339,18 @@ export function createLesniczowkaScene(opts?: { withHunt?: boolean }): CustomSce
     ]
   });
 
-  return {
-    id: 'lesniczowka',
-    map,
-    spawnX: 11,
-    spawnY: 16,
-    actors,
-    ambientLightIntensity: 0.38,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'lesniczowka',
+      map,
+      spawnX: 11,
+      spawnY: 16,
+      actors,
+      ambientLightIntensity: 0.38,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 28, targetHeight: 26, biome: 'forest', seed: 11007 }
+  );
 }
 
 /**
@@ -2700,13 +2722,16 @@ export function createRuinyStraznicyScene(opts?: { withHunt?: boolean }): Custom
     ]
   });
 
-  return {
-    id: 'ruiny_straznicy',
-    map,
-    spawnX: 12,
-    spawnY: 18,
-    actors,
-    ambientLightIntensity: 0.32,
-    fogOfWarEnabled: false
-  };
+  return expandAndEnrichClassicScene(
+    {
+      id: 'ruiny_straznicy',
+      map,
+      spawnX: 12,
+      spawnY: 18,
+      actors,
+      ambientLightIntensity: 0.32,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'ruins', seed: 11008 }
+  );
 }

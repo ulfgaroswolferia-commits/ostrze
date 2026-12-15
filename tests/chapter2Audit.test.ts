@@ -73,11 +73,16 @@ describe('Chapter 2 Phase 1 Audit (Gluszec, Bor Klusownikow, Stary Trakt & Visua
     expect(resolveCharacterArchetypeTag(byId.get('npc_najemnik_kogut')!.recipe)).toBe('knight');
 
     // Unobstructed exit gate in Głuszec
-    const gate = gluszec.map.props.find((p) => p.id === 'gluszec_drogowskaz');
+    const gate = gluszec.map.props.find((p) => p.id === 'gluszec_drogowskaz')!;
     expect(gate?.kind).toBe('exit_path');
     expect(gate?.blocksMovement).toBe(false);
     const blockingInGate = gluszec.map.props.filter(
-      (p) => p.blocksMovement && p.x <= 14 && p.x + p.sizeX - 1 >= 13 && p.y <= 26 && p.y + p.sizeY - 1 >= 24
+      (p) =>
+        p.blocksMovement &&
+        p.x <= gate.x + 1 &&
+        p.x + p.sizeX - 1 >= gate.x &&
+        p.y <= gate.y + 1 &&
+        p.y + p.sizeY - 1 >= gate.y - 1
     );
     expect(blockingInGate).toEqual([]);
 

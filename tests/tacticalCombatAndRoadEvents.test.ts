@@ -83,19 +83,26 @@ describe('Tactical Combat (Weapon Maneuvers, Oil Barrels, Cover) & Road Encounte
 
     engine.combatState.active = true;
     engine.player.combat!.ap = 7;
-    // Stand next to oil_barrel_kopalnia_1 at (11, 9)
-    engine.player.tileX = 11;
-    engine.player.tileY = 10;
+    const barrelProp = engine.map.props.find((p) => p.id === 'oil_barrel_kopalnia_1')!;
+    expect(barrelProp).toBeDefined();
+    // Stand next to oil_barrel_kopalnia_1
+    engine.player.tileX = barrelProp.x;
+    engine.player.tileY = barrelProp.y + 1;
 
     // Cover check: standing adjacent to solid barrel gives tactical cover before explosion
-    const coverBefore = computeActorTacticalCover(11, 10, engine.map.props, new Set());
+    const coverBefore = computeActorTacticalCover(
+      engine.player.tileX,
+      engine.player.tileY,
+      engine.map.props,
+      new Set()
+    );
     expect(coverBefore.hasCover).toBe(true);
     expect(coverBefore.rangedHitPenaltyPct).toBe(20);
 
-    // Move Zmora boss into blast radius of barrel at (11, 9)
+    // Move Zmora boss into blast radius of barrel
     const zmora = engine.npcs.find((n) => n.id === 'enemy_kopalnia_zmora_boss')!;
-    zmora.tileX = 11;
-    zmora.tileY = 8;
+    zmora.tileX = barrelProp.x;
+    zmora.tileY = barrelProp.y - 1;
     const hpBefore = zmora.combat!.hp;
 
     const barrel = engine.findNearbyOilBarrel();
