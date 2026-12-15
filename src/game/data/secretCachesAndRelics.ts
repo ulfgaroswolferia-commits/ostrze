@@ -150,6 +150,91 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     armor: 2,
     modifiers: { unik: 10, defense: 3, hpMax: 8 },
     description: 'Podkute miedzianymi ćwiekami buty żeglarskie, które trzymają krok nawet na mokrych skałach.'
+  },
+  // Dodatkowe relikty Akt III–V (zagęszczenie do 4 skrytek/akt)
+  {
+    id: 'relikt_pierscien_straznicy',
+    name: 'Sygnet Ostatniej Strażnicy',
+    type: 'trinket',
+    slot: 'talizman',
+    value: 92,
+    weight: 0.3,
+    modifiers: { defense: 3, resist_strach: 18, hpMax: 8 },
+    description: 'Pęknięty sygnet dawnego dowódcy strażnicy ze szczeliny w murze na Szklanych Wzgórzach.'
+  },
+  {
+    id: 'relikt_pas_menhirow',
+    name: 'Pas Runiczny Kręgu Menhirów',
+    type: 'armor',
+    slot: 'pas',
+    value: 95,
+    weight: 1.2,
+    armor: 1,
+    modifiers: { wiedza_tajemna: 12, resist_ogluszenie: 20, initiative: 2 },
+    description: 'Skórzany pas z wszytymi łupkami wyrytymi pod kręgiem menhirów — tłumi szept anomalii.'
+  },
+  {
+    id: 'relikt_plaszcz_zwiadowcy_frontu',
+    name: 'Płaszcz Zwiadowcy znad Szarej',
+    type: 'armor',
+    slot: 'plaszcz',
+    value: 98,
+    weight: 1.7,
+    armor: 2,
+    modifiers: { skradanie: 10, unik: 8, strzelecka: 6 },
+    description: 'Ciemnozielony płaszcz maskujący wygrzebany z porzuconego schronu w Jarze Dezerterów.'
+  },
+  {
+    id: 'relikt_krzyz_lazaretu',
+    name: 'Amulet Lazaretu Polowego',
+    type: 'trinket',
+    slot: 'talizman',
+    value: 94,
+    weight: 0.4,
+    modifiers: { medycyna: 14, hpMax: 12, resist_strach: 12 },
+    description: 'Miedziany medalion medyków polowych odnaleziony pod progiem spalonego Skjeldowa.'
+  },
+  {
+    id: 'relikt_rekawice_szklarza_cechu',
+    name: 'Rękawice Mistrza Cechu Szklarzy',
+    type: 'armor',
+    slot: 'rece',
+    value: 108,
+    weight: 1.3,
+    armor: 2,
+    modifiers: { sieczna: 10, drzewcowa: 8, unik: 6 },
+    description: 'Grube rękawice ze skóry podszytej azbestowym płótnem — chronią przed ogniem i szkłem.'
+  },
+  {
+    id: 'relikt_klucz_skarbnika',
+    name: 'Pieczęć Zaginionego Skarbnika',
+    type: 'trinket',
+    slot: 'talizman',
+    value: 112,
+    weight: 0.3,
+    modifiers: { perswazja: 12, handel: 14, initiative: 3 },
+    description: 'Złocona pieczęć miejska ukryta w cieniu zbiorowej mogiły Ulfgrodu.'
+  },
+  {
+    id: 'relikt_naramienniki_stoczni',
+    name: 'Naramienniki Mistrza Stoczni',
+    type: 'armor',
+    slot: 'rece',
+    value: 122,
+    weight: 2.1,
+    armor: 3,
+    modifiers: { sieczna: 10, obuchowa: 10, hpMax: 10 },
+    description: 'Masywne karwasze i naramienniki kute ze stoczniowej stali odpornej na słoną wodę.'
+  },
+  {
+    id: 'relikt_amulet_czarnego_szkla',
+    name: 'Okruch Czarnego Szkła w Srebrze',
+    type: 'trinket',
+    slot: 'talizman',
+    value: 130,
+    weight: 0.4,
+    modifiers: { wiedza_tajemna: 15, resist_strach: 25, defense: 3 },
+    description: 'Chłodny odłamek z progu Łysej Skały oprawiony w srebrny drut — wzmacnia wolę wobec Wiru.'
   }
 ];
 
@@ -279,6 +364,34 @@ export const SECRET_CACHES: Readonly<Record<string, SecretCacheDef>> = {
       return st.skills.skradanie >= 35 || st.attributes.bystrosc >= 7;
     }
   },
+  skrytka_ostatnia_strazica: {
+    propId: 'skrytka_ostatnia_strazica',
+    sceneId: 'ostatnia_strazica',
+    name: 'Szczelina w murze Ostatniej Strażnicy',
+    flagId: 'cache_opened_ostatnia_strazica',
+    relicId: 'relikt_pierscien_straznicy',
+    moneyReward: 50,
+    xpReward: 70,
+    requirementLabel: 'Bystrość ≥ 6 lub Skradanie ≥ 30%',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.attributes.bystrosc >= 6 || st.skills.skradanie >= 30;
+    }
+  },
+  skrytka_menhiry: {
+    propId: 'skrytka_menhiry',
+    sceneId: 'menhiry',
+    name: 'Runiczna nisza pod centralnym menhirem',
+    flagId: 'cache_opened_menhiry',
+    relicId: 'relikt_pas_menhirow',
+    moneyReward: 45,
+    xpReward: 65,
+    requirementLabel: 'Wiedza tajemna ≥ 24% lub Bystrość ≥ 6',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.skills.wiedza_tajemna >= 24 || st.attributes.bystrosc >= 6;
+    }
+  },
   // Akt IVa — Front
   skrytka_ruiny_fortu: {
     propId: 'skrytka_ruiny_fortu',
@@ -306,6 +419,34 @@ export const SECRET_CACHES: Readonly<Record<string, SecretCacheDef>> = {
     checkRequirement: (state, data) => {
       const st = getStats(state, data);
       return st.skills.skradanie >= 40 || st.attributes.bystrosc >= 7;
+    }
+  },
+  skrytka_jar_dezerterow: {
+    propId: 'skrytka_jar_dezerterow',
+    sceneId: 'jar_dezerterow',
+    name: 'Zasypany schron dezerterów w jarze',
+    flagId: 'cache_opened_jar_dezerterow',
+    relicId: 'relikt_plaszcz_zwiadowcy_frontu',
+    moneyReward: 50,
+    xpReward: 70,
+    requirementLabel: 'Skradanie ≥ 36% lub Bystrość ≥ 6',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.skills.skradanie >= 36 || st.attributes.bystrosc >= 6;
+    }
+  },
+  skrytka_spalona_wies: {
+    propId: 'skrytka_spalona_wies',
+    sceneId: 'spalona_wies',
+    name: 'Piwniczka pod pogorzeliskiem Skjeldowa',
+    flagId: 'cache_opened_spalona_wies',
+    relicId: 'relikt_krzyz_lazaretu',
+    moneyReward: 48,
+    xpReward: 68,
+    requirementLabel: 'Bystrość ≥ 6 lub Medycyna ≥ 25%',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.attributes.bystrosc >= 6 || st.skills.medycyna >= 25;
     }
   },
   // Akt IVb — Stolica (Ulfgród)
@@ -337,6 +478,34 @@ export const SECRET_CACHES: Readonly<Record<string, SecretCacheDef>> = {
       return st.skills.wiedza_tajemna >= 30 || st.attributes.bystrosc >= 7;
     }
   },
+  skrytka_zaulek_szklarzy: {
+    propId: 'skrytka_zaulek_szklarzy',
+    sceneId: 'zaulek_szklarzy',
+    name: 'Skrytka za piecem hutniczym w Zaułku',
+    flagId: 'cache_opened_zaulek_szklarzy',
+    relicId: 'relikt_rekawice_szklarza_cechu',
+    moneyReward: 58,
+    xpReward: 78,
+    requirementLabel: 'Bystrość ≥ 6 lub Skradanie ≥ 38%',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.attributes.bystrosc >= 6 || st.skills.skradanie >= 38;
+    }
+  },
+  skrytka_cmentarz_zbiorowy: {
+    propId: 'skrytka_cmentarz_zbiorowy',
+    sceneId: 'cmentarz_zbiorowy',
+    name: 'Zamaskowana płyta przy murze cmentarnym',
+    flagId: 'cache_opened_cmentarz_zbiorowy',
+    relicId: 'relikt_klucz_skarbnika',
+    moneyReward: 60,
+    xpReward: 80,
+    requirementLabel: 'Bystrość ≥ 6 lub Wiedza tajemna ≥ 25%',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.attributes.bystrosc >= 6 || st.skills.wiedza_tajemna >= 25;
+    }
+  },
   // Akt V — Jarnowo
   skrytka_cmentarz_lodzi: {
     propId: 'skrytka_cmentarz_lodzi',
@@ -364,6 +533,34 @@ export const SECRET_CACHES: Readonly<Record<string, SecretCacheDef>> = {
     checkRequirement: (state, data) => {
       const st = getStats(state, data);
       return st.attributes.zrecznosc >= 7 || st.attributes.bystrosc >= 7 || st.skills.wiedza_tajemna >= 32;
+    }
+  },
+  skrytka_stocznia: {
+    propId: 'skrytka_stocznia',
+    sceneId: 'stocznia',
+    name: 'Kuta skrzynia pod stępką okrętu',
+    flagId: 'cache_opened_stocznia',
+    relicId: 'relikt_naramienniki_stoczni',
+    moneyReward: 68,
+    xpReward: 88,
+    requirementLabel: 'Siła ≥ 7 lub Bystrość ≥ 6',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.attributes.sila >= 7 || st.attributes.bystrosc >= 6;
+    }
+  },
+  skrytka_lysa_skala: {
+    propId: 'skrytka_lysa_skala',
+    sceneId: 'lysa_skala',
+    name: 'Szczelina ofiarna pod progiem Łysej Skały',
+    flagId: 'cache_opened_lysa_skala',
+    relicId: 'relikt_amulet_czarnego_szkla',
+    moneyReward: 75,
+    xpReward: 95,
+    requirementLabel: 'Wiedza tajemna ≥ 28% lub Bystrość ≥ 7',
+    checkRequirement: (state, data) => {
+      const st = getStats(state, data);
+      return st.skills.wiedza_tajemna >= 28 || st.attributes.bystrosc >= 7;
     }
   }
 };

@@ -45,9 +45,11 @@ import {
 
 export type Chapter4bCombatStage =
   | 'none'
+  | 'targ_fight'
   | 'zaulek_fight'
   | 'port_fight'
   | 'koszary_fight'
+  | 'cmentarz_fight'
   | 'wodociagi_fight'
   | 'klasztor_fight'
   | 'piwnice_fight'
@@ -85,9 +87,11 @@ const CHAPTER4B_SCENE_TITLES: Readonly<Record<string, string>> = {
 };
 
 const CHAPTER4B_COMBAT_STAGE_BY_LOC: Readonly<Record<string, Chapter4bCombatStage>> = {
+  targ_pod_murem: 'targ_fight',
   zaulek_szklarzy: 'zaulek_fight',
   port_rzeczny: 'port_fight',
   koszary: 'koszary_fight',
+  cmentarz_zbiorowy: 'cmentarz_fight',
   stare_wodociagi: 'wodociagi_fight',
   opuszczony_klasztor: 'klasztor_fight',
   piwnice_szklarzy: 'piwnice_fight',
@@ -217,12 +221,12 @@ export class Chapter4bDirector implements IChapterDirector {
     markOstrzeLocationVisited(this.state, target);
 
     if (target === 'ulfgrod') this.engine.registerCustomScene(createUlfgrodScene());
-    else if (target === 'targ_pod_murem') this.engine.registerCustomScene(createTargPodMuremScene());
+    else if (target === 'targ_pod_murem') this.engine.registerCustomScene(createTargPodMuremScene({ cleared: Boolean(this.state.flags.targ_oczyszczony) }));
     else if (target === 'zaulek_szklarzy') this.engine.registerCustomScene(createZaulekSzklarzyScene({ cleared: Boolean(this.state.flags.zaulek_oczyszczony) }));
     else if (target === 'dom_ciszy') this.engine.registerCustomScene(createDomCiszyScene());
     else if (target === 'port_rzeczny') this.engine.registerCustomScene(createPortRzecznyScene({ cleared: Boolean(this.state.flags.port_oczyszczony) }));
     else if (target === 'koszary') this.engine.registerCustomScene(createKoszaryScene({ cleared: Boolean(this.state.flags.koszary_oczyszczone) }));
-    else if (target === 'cmentarz_zbiorowy') this.engine.registerCustomScene(createCmentarzZbiorowyScene());
+    else if (target === 'cmentarz_zbiorowy') this.engine.registerCustomScene(createCmentarzZbiorowyScene({ cleared: Boolean(this.state.flags.cmentarz_oczyszczony) }));
     else if (target === 'palac') this.engine.registerCustomScene(createPalacScene());
     else if (target === 'stare_wodociagi') this.engine.registerCustomScene(createStareWodociagiScene({ cleared: Boolean(this.state.flags.wodociagi_oczyszczone) }));
     else if (target === 'opuszczony_klasztor') this.engine.registerCustomScene(createOpuszczonyKlasztorScene({ cleared: Boolean(this.state.flags.klasztor_oczyszczony) }));
@@ -290,20 +294,18 @@ export class Chapter4bDirector implements IChapterDirector {
     if (!actor) return false;
 
     if (actor.combat?.isHostile && actor.combat.isAlive) {
-      const disguised = this.engine.isStealthActive || Boolean(this.state.flags.ukryte_insygnia);
-      if (disguised) {
-        this.engine.addLog('🥷 Skradanie / ukryte insygnia: patrol nie podniósł alarmu w dzielnicy.', 'info');
-      } else {
-        this.adjustPatrolAlert(1);
-        if (this.patrolAlertLevel >= 3) {
-          for (const npc of this.engine.npcs) {
-            if (npc.combat?.isHostile && npc.combat.isAlive) {
-              npc.combat.maxAp = Math.min(10, npc.combat.maxAp + 1);
-              npc.combat.ap = npc.combat.maxAp;
-            }
+      const dlgId = actor.dialogueId;
+      const seenFlag = dlgId ? `dlg_${dlgId}_seen` : '';
+      if (dlgId && this.data.prologueDialogues[dlgId] && this.ui && !this.state.flags[seenFlag]) {
+        this.state.flags[seenFlag] = true;
+        const session = startOstrzeDialogue(dlgId, this.state, this.data);
+        this.ui.showDialogue(session, {
+          onClosed: () => {
+            this.syncHeroTo25D();
+            this.startSceneCombat(actor.id);
           }
-          this.engine.addLog('🚨 Maksymalny alarm w Ulfgrodzie (3/3)! Patrole otrzymują +1 AP.', 'combat');
-        }
+        });
+        return true;
       }
       this.startSceneCombat(actor.id);
       return true;
@@ -327,6 +329,31 @@ export class Chapter4bDirector implements IChapterDirector {
   private startSceneCombat(enemyId: string): void {
     const loc = this.state.world.location;
     this.activeCombatStage = CHAPTER4B_COMBAT_STAGE_BY_LOC[loc] ?? 'none';
+
+    const disguised = this.engine.isStealthActive || Boolean(this.state.flags.ukryte_insygnia);
+    if (disguised) {
+      this.engine.addLog('🥷 Skradanie / ukryte insygnia: patrol nie podniósł alarmu w dzielnicy.', 'info');
+    } else {
+      this.adjustPatrolAlert(1);
+      if (this.patrolAlertLevel === 1) {
+        this.engine.addLog('🚨 Alarm w Ulfgrodzie (1/3): straże dzielnicy są podniesione na nogi.', 'info');
+      } else if (this.patrolAlertLevel === 2) {
+        for (const npc of this.engine.npcs) {
+          if (npc.combat?.isHostile && npc.combat.isAlive) {
+            npc.combat.ap = Math.min(npc.combat.maxAp + 1, npc.combat.ap + 1);
+          }
+        }
+        this.engine.addLog('🚨 Wysoki alarm w Ulfgrodzie (2/3)! Patrole ruszają z premią +1 AP w pierwszej turze.', 'combat');
+      } else if (this.patrolAlertLevel >= 3) {
+        for (const npc of this.engine.npcs) {
+          if (npc.combat?.isHostile && npc.combat.isAlive) {
+            npc.combat.maxAp = Math.min(10, npc.combat.maxAp + 1);
+            npc.combat.ap = npc.combat.maxAp;
+          }
+        }
+        this.engine.addLog('🚨 Maksymalny alarm w Ulfgrodzie (3/3)! Patrole otrzymują +1 max AP.', 'combat');
+      }
+    }
 
     this.ui?.setHubPanel(null);
     this.engine.startCombatWithEnemy(enemyId);
@@ -500,24 +527,67 @@ export class Chapter4bDirector implements IChapterDirector {
         }
       },
       {
+        id: 'notice_cmentarz_bounty',
+        title: '⚰️ Zlecenie: Hieny Cmentarne Ulfgrodu',
+        author: 'Grabarz z Cmentarza Zbiorowego',
+        reward: '75 gr · 120 XP',
+        body: 'Włamywacze grobowi okradają zbiorowe mogiły po zmroku. Rozbij szajkę na Cmentarzu Zbiorowym.',
+        actionLabel:
+          this.state.quests.zlecenie_cmentarz_wlamywacze === 'completed'
+            ? '✓ Ukończono'
+            : this.state.flags.cmentarz_oczyszczony
+              ? 'Odbierz nagrodę (75 gr)'
+              : this.state.quests.zlecenie_cmentarz_wlamywacze === 'active'
+                ? 'Przyjęte (Cmentarz Zbiorowy)'
+                : 'Przyjmij zlecenie',
+        actionDisabled:
+          this.state.quests.zlecenie_cmentarz_wlamywacze === 'completed' ||
+          (this.state.quests.zlecenie_cmentarz_wlamywacze === 'active' && !this.state.flags.cmentarz_oczyszczony),
+        onAction: () => {
+          if (this.state.flags.cmentarz_oczyszczony) {
+            this.state.quests.zlecenie_cmentarz_wlamywacze = 'completed';
+            if (this.state.character) this.state.character.money += 75;
+            const xp = grantXp(this.state, 120, this.data);
+            this.ui?.showToast(`Cmentarz Zbiorowy zabezpieczony: +75 gr, +120 XP (Poz. ${xp.newLevel})!`, 'gold');
+            this.syncHeroTo25D();
+            this.onAutoSave?.();
+            this.openSideQuestBoard();
+          } else {
+            this.state.quests.zlecenie_cmentarz_wlamywacze = 'active';
+            markOstrzeLocationVisited(this.state, 'cmentarz_zbiorowy');
+            this.ui?.showToast('Przyjęto zlecenie: Hieny Cmentarne Ulfgrodu!', 'gold');
+            this.refreshUiPanel();
+          }
+        }
+      },
+      {
         id: 'notice_ch4b_sekrety',
-        title: '🗝️ Zlecenie Cechu: Skrytki Podziemi',
+        title: '🗝️ Zlecenie Cechu: Skrytki Podziemi i Zaułków',
         author: 'Smyk i Bractwo Zaułków',
-        reward: '90 gr · 115 XP',
-        body: 'W Starych Wodociągach i Opuszczonym Klasztorze przetrwały dwie zapomniane skrytki. Odnajdź i otwórz oba schowki.',
-        actionLabel: this.state.flags.zlecenie_ch4b_sekrety_done
-          ? '✓ Rozliczono'
-          : this.state.flags.cache_opened_stare_wodociagi && this.state.flags.cache_opened_opuszczony_klasztor
-            ? 'Odbierz nagrodę (90 gr)'
-            : `Postęp: ${Number(Boolean(this.state.flags.cache_opened_stare_wodociagi)) + Number(Boolean(this.state.flags.cache_opened_opuszczony_klasztor))}/2`,
+        reward: '140 gr · 160 XP',
+        body: 'W Starych Wodociągach, Opuszczonym Klasztorze, Zaułku Szklarzy oraz na Cmentarzu Zbiorowym ukryto 4 sekretne skrytki.',
+        actionLabel: (() => {
+          if (this.state.flags.zlecenie_ch4b_sekrety_done) return '✓ Rozliczono';
+          const opened =
+            Number(Boolean(this.state.flags.cache_opened_stare_wodociagi)) +
+            Number(Boolean(this.state.flags.cache_opened_opuszczony_klasztor)) +
+            Number(Boolean(this.state.flags.cache_opened_zaulek_szklarzy)) +
+            Number(Boolean(this.state.flags.cache_opened_cmentarz_zbiorowy));
+          return opened >= 4 ? 'Odbierz nagrodę (140 gr)' : `Postęp: ${opened}/4`;
+        })(),
         actionDisabled:
           Boolean(this.state.flags.zlecenie_ch4b_sekrety_done) ||
-          !(this.state.flags.cache_opened_stare_wodociagi && this.state.flags.cache_opened_opuszczony_klasztor),
+          !(
+            this.state.flags.cache_opened_stare_wodociagi &&
+            this.state.flags.cache_opened_opuszczony_klasztor &&
+            this.state.flags.cache_opened_zaulek_szklarzy &&
+            this.state.flags.cache_opened_cmentarz_zbiorowy
+          ),
         onAction: () => {
           this.state.flags.zlecenie_ch4b_sekrety_done = true;
-          if (this.state.character) this.state.character.money += 90;
-          const xp = grantXp(this.state, 115, this.data);
-          this.ui?.showToast(`Rozliczono zlecenie cechu: +90 gr, +115 XP (Poz. ${xp.newLevel})!`, 'gold');
+          if (this.state.character) this.state.character.money += 140;
+          const xp = grantXp(this.state, 160, this.data);
+          this.ui?.showToast(`Rozliczono zlecenie cechu: +140 gr, +160 XP (Poz. ${xp.newLevel})!`, 'gold');
           this.syncHeroTo25D();
           this.onAutoSave?.();
           this.openSideQuestBoard();
@@ -652,10 +722,14 @@ export class Chapter4bDirector implements IChapterDirector {
 
     if (outcome === 'victory') {
       removeHostileNpcs(this.engine);
-      if (stage === 'zaulek_fight') this.state.flags.zaulek_oczyszczony = true;
+      if (stage === 'targ_fight') this.state.flags.targ_oczyszczony = true;
+      else if (stage === 'zaulek_fight') this.state.flags.zaulek_oczyszczony = true;
       else if (stage === 'port_fight') this.state.flags.port_oczyszczony = true;
       else if (stage === 'koszary_fight') this.state.flags.koszary_oczyszczone = true;
-      else if (stage === 'wodociagi_fight') this.state.flags.wodociagi_oczyszczone = true;
+      else if (stage === 'cmentarz_fight') {
+        this.state.flags.cmentarz_oczyszczony = true;
+        this.ui?.showToast('Hieny cmentarne przepędzone! Odbierz nagrodę na tablicy w Ulfgrodzie.', 'gold');
+      } else if (stage === 'wodociagi_fight') this.state.flags.wodociagi_oczyszczone = true;
       else if (stage === 'klasztor_fight') this.state.flags.klasztor_oczyszczony = true;
       else if (stage === 'piwnice_fight') {
         this.state.flags.piwnice_szklarzy_oczyszczone = true;

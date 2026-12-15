@@ -29,7 +29,73 @@ export const CHAPTER5_DIALOGUES: Record<string, DialogueFileDef> = {
   hetman: dlgHetman as unknown as DialogueFileDef,
   rozstrzygniecie_przejscie_smyka: dlgPrzejscieSmyka as unknown as DialogueFileDef,
   czarne_szklo: dlgCzarneSzklo as unknown as DialogueFileDef,
-  brama_z_wiru: dlgBramaZWiru as unknown as DialogueFileDef
+  brama_z_wiru: dlgBramaZWiru as unknown as DialogueFileDef,
+  marynarz_jar_wiesci: {
+    id: 'marynarz_jar_wiesci',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Marynarz Floty Jarnowa',
+        text: '„W nocy nad Łysą Skałą powietrze pęka jak szkło. Na Wrakach Floty rozpanoszył się Bosman Wraków ze swoją bandą — nikt nie odważy się tam podpłynąć po admiralską skrzynię.”',
+        options: [{ id: 'ok', text: 'Sprawdzę Wraki Floty.' }]
+      }
+    }
+  },
+  rybak_jar_wiesci: {
+    id: 'rybak_jar_wiesci',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Rybak z Jarnowa',
+        text: '„Ryby odeszły od brzegu od kiedy w Domu z Czarnego Szkła obudził się Strażnik. Jeśli zajrzysz do magazynu przystani, na stole kreślarskim wciąż leżą rysunki obcego urządzenia wyłowionego z zatoki.”',
+        options: [{ id: 'ok', text: 'Zajrzę do magazynu.' }]
+      }
+    }
+  },
+  wartownik_latarni_wiesci: {
+    id: 'wartownik_latarni_wiesci',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Wartownik Latarni Morskiej',
+        text: '„Z góry widać całą wyspę — od Kuźni Ragnara po samą Łysą Skałę. Pamiętaj, że twoje decyzje o prochu w Stoczni i piecach w Kuźniach przesądzą o końcu wojny, kiedy już przekroczysz Bramę Wiru.”',
+        options: [{ id: 'ok', text: 'Zapamiętam to.' }]
+      }
+    }
+  },
+  kupiec_jar_wiesci: {
+    id: 'kupiec_jar_wiesci',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Kupiec Żeglarski',
+        text: '„Jeśli brakuje ci porządnego oręża albo stali na ulepszenia przed Łysą Skałą, zajrzyj do Kuźni Ragnara w głębi wyspy — otworzył tam własny skład najlepszego żelaza!”',
+        options: [{ id: 'ok', text: 'Dzięki za cynk.' }]
+      }
+    }
+  },
+  gwardzista_hetmana: {
+    id: 'gwardzista_hetmana',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Gwardzista Hetmana Skjeldomira',
+        text: '„Hetman czeka przed głównym namiotem. Cała wyspa wstrzymała oddech — wieści z Ulfgrodu dotarły tu przed tobą.”',
+        options: [{ id: 'ok', text: 'Idę do Hetmana.' }]
+      }
+    }
+  },
+  zwiadowca_lysa_skala: {
+    id: 'zwiadowca_lysa_skala',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Zwiadowca Ekspedycji',
+        text: '„Za tą granią jest już tylko Brama Wiru. Odpocznij przy ognisku, pomódl się przy kapliczce, sprawdź skrzynię ekspedycji i szczelinę pod skałą. Kiedy przekroczysz próg, nie ma odwrotu.”',
+        options: [{ id: 'ok', text: 'Jestem prawie gotów.' }]
+      }
+    }
+  }
 };
 
 /**
@@ -113,6 +179,20 @@ export const CHAPTER5_SIDE_QUESTS: readonly QuestDef[] = [
         id: 'clear_rafy',
         text: 'Oczyść Rafy Wraków i przejmij kapitański kufer',
         at: 'rafy_wrakow'
+      }
+    ]
+  },
+  {
+    id: 'zlecenie_bosman_wrakow',
+    name: 'Król Szabrowników na Wrakach (Zlecenie)',
+    location: 'wraki_floty',
+    description:
+      'Bosman Wraków zajął rozbitą flotyllę i blokuje szlak morski. Pokonaj go wśród Wraków Floty, aby odebrać wysoką nagrodę w Przystani.',
+    objectives: [
+      {
+        id: 'clear_bosman',
+        text: 'Pokonaj Bosmana Wraków na Wrakach Floty',
+        at: 'wraki_floty'
       }
     ]
   }

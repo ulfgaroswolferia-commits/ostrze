@@ -141,6 +141,9 @@ export class Chapter6Director implements IChapterDirector {
     this.bindHooks();
     this.state.world.location = 'wir_lysa_skala';
     markOstrzeLocationVisited(this.state, 'wir_lysa_skala');
+    if (showIntro && !this.state.quests.watek_wir) {
+      this.state.quests.watek_wir = 'active';
+    }
     this.engine.registerCustomScene(
       createWirLysaSkalaScene({ bossDefeated: Boolean(this.state.flags.akt6_koniec) })
     );
@@ -221,6 +224,7 @@ export class Chapter6Director implements IChapterDirector {
     this.activeCombatStage = 'none';
     this.state.flags.istota_zginela = false;
     this.state.flags.akt6_koniec = true;
+    this.state.quests.watek_wir = 'completed';
     this.chapter6Completed = true;
 
     for (let i = this.engine.npcs.length - 1; i >= 0; i--) {
@@ -304,6 +308,69 @@ export class Chapter6Director implements IChapterDirector {
       } else {
         this.releaseEntityPeacefully();
       }
+      return true;
+    }
+
+    if (propId === 'wir_galeria_lustr') {
+      if (this.state.flags.wir_prog_lustra) {
+        this.ui?.showToast('Galeria Lustr ucichła — zachowałeś pamięć szlaku.', 'info');
+        return true;
+      }
+      this.state.flags.wir_prog_lustra = true;
+      this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
+      const xp = grantXp(this.state, 80, this.data);
+      this.ui?.showNarrative({
+        title: 'Próg I: Galeria Lustr',
+        subtitle: 'Odbicia z Pogórza, Głuszu, Obserwatorium i Ulfgrodu',
+        artId: 'krater_gwiazdy',
+        text: 'W gładkich taflach widzisz twarze tych, których spotkałeś na szlaku — Mistrza Gnieworada, Hieronima, Dobromiłę, Smyka. Lustra pękają, gdy zamiast uciekać, patrzysz prosto w swoje odbicie (+80 XP, +1 Wola).',
+        buttonLabel: 'Idź ku Hali Cewek',
+        onContinue: () => {
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+      this.engine.addLog(`🪞 Przekroczono Próg I: Galeria Lustr (+80 XP, +1 Wola, Poz. ${xp.newLevel}).`, 'important');
+      return true;
+    }
+
+    if (propId === 'wir_hala_cewek') {
+      if (this.state.flags.wir_prog_cewki) {
+        this.ui?.showToast('Hala Cewek została już rozbrojona.', 'info');
+        return true;
+      }
+      this.state.flags.wir_prog_cewki = true;
+      if (this.engine.player.combat) {
+        this.engine.player.combat.ap = Math.min(this.engine.player.combat.maxAp + 2, this.engine.player.combat.ap + 2);
+      }
+      const xp = grantXp(this.state, 90, this.data);
+      this.ui?.showToast('⚡ Hala Cewek rozbrojona! (+90 XP, energia rezonansu wzmacnia broń)', 'gold');
+      this.engine.addLog(`⚡ Przekroczono Próg II: Hala Cewek (+90 XP, Poz. ${xp.newLevel}).`, 'important');
+      this.syncHeroTo25D();
+      this.refreshUiPanel();
+      this.onAutoSave?.();
+      return true;
+    }
+
+    if (propId === 'wir_pomost_wiru') {
+      if (this.state.flags.wir_prog_pomost) {
+        this.ui?.showToast('Pomost Wiru jest już otwarty — przed tobą Serce Bramy.', 'info');
+        return true;
+      }
+      this.state.flags.wir_prog_pomost = true;
+      this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
+      const ch = this.state.character;
+      if (ch) {
+        const hpMax = getStats(this.state, this.data).derived.hpMax;
+        ch.hp = hpMax;
+      }
+      const xp = grantXp(this.state, 100, this.data);
+      this.ui?.showToast('🌀 Pomost Wiru przebyty! Pełne HP, +1 Wola, +100 XP.', 'gold');
+      this.engine.addLog(`🌀 Przekroczono Próg III: Pomost Wiru (Pełne HP, +1 Wola, +100 XP, Poz. ${xp.newLevel}).`, 'important');
+      this.syncHeroTo25D();
+      this.refreshUiPanel();
+      this.onAutoSave?.();
       return true;
     }
 

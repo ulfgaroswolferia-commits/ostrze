@@ -15,7 +15,12 @@ import dlgWinoDlaKoszar from '../../../origin/data/dialogues/rozstrzygniecie_win
 import dlgZaginionySkarbnik from '../../../origin/data/dialogues/rozstrzygniecie_zaginiony_skarbnik.json';
 import dlgSiostraDomuCiszy from '../../../origin/data/dialogues/siostra_domu_ciszy.json';
 import dlgSmyk from '../../../origin/data/dialogues/smyk.json';
+import dlgStraznikPrzySmyku from '../../../origin/data/dialogues/straznik_przy_smyku.json';
 import dlgSzulerzy from '../../../origin/data/dialogues/szulerzy.json';
+import dlgZasadzkaKarczma from '../../../origin/data/dialogues/zasadzka_karczma.json';
+import dlgZasadzkaKoszary from '../../../origin/data/dialogues/zasadzka_koszary.json';
+import dlgZasadzkaPort from '../../../origin/data/dialogues/zasadzka_port.json';
+import dlgZasadzkaTarg from '../../../origin/data/dialogues/zasadzka_targ.json';
 import type { DialogueFileDef, ItemDef, OriginGameData, QuestDef } from './originTypes';
 
 /**
@@ -39,7 +44,91 @@ export const CHAPTER4BC_DIALOGUES: Record<string, DialogueFileDef> = {
   dostawa_chleb_dla_grabarza: dlgDostawaChleb as unknown as DialogueFileDef,
   cesarz: dlgCesarz as unknown as DialogueFileDef,
   rozstrzygniecie_smyk_i_klucz: dlgSmykIKlucz as unknown as DialogueFileDef,
-  pelnomocnik: dlgPelnomocnik as unknown as DialogueFileDef
+  pelnomocnik: dlgPelnomocnik as unknown as DialogueFileDef,
+  straznik_przy_smyku: dlgStraznikPrzySmyku as unknown as DialogueFileDef,
+  zasadzka_karczma: dlgZasadzkaKarczma as unknown as DialogueFileDef,
+  zasadzka_targ: dlgZasadzkaTarg as unknown as DialogueFileDef,
+  zasadzka_port: dlgZasadzkaPort as unknown as DialogueFileDef,
+  zasadzka_koszary: dlgZasadzkaKoszary as unknown as DialogueFileDef,
+  straznik_ulf_patrol: {
+    id: 'straznik_ulf_patrol',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Strażnik Miejski Ulfgrodu',
+        text: '„Przechodź spokojnie, przybyszu. Po zmroku w Zaułku Szklarzy i przy Porcie Rzecznym patrole mają rozkaz zatrzymywać każdego z bronią. Jeśli nie chcesz podnosić alarmu, trzymaj się cienia albo załatw ukryte insygnia.”',
+        options: [{ id: 'ok', text: 'Przyjąłem do wiadomości.' }]
+      }
+    }
+  },
+  kupiec_ulf_plotki: {
+    id: 'kupiec_ulf_plotki',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Kupiec Hurtownik',
+        text: '„Interes ledwo zipie przez wojnę na Szarej. Mówią, że pod Starymi Wodociągami zaszył się sam Naczelnik Węszycieli, a na Cmentarzu Zbiorowym po nocy grasują włamywacze grobowi. Zajrzyj na stragan obok, mam świeży towar.”',
+        options: [{ id: 'ok', text: 'Dzięki za wieści.' }]
+      }
+    }
+  },
+  mieszczka_ulf_plotki: {
+    id: 'mieszczka_ulf_plotki',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Mieszkanka Ulfgrodu',
+        text: '„W Pałacu światła palą się całą noc, a z lochów pod dziedzińcem słychać czasem głuchy łomot. Ludzie mówią, że w Domu Ciszy siostry wciąż leczą rannych bez pytania o nazwisko.”',
+        options: [{ id: 'ok', text: 'Uważaj na siebie w tym mieście.' }]
+      }
+    }
+  },
+  siostra_zielarka_ciszy: {
+    id: 'siostra_zielarka_ciszy',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Siostra Zielarka (Dom Ciszy)',
+        text: '„Zbieramy bylicę i szałwię z przyklasztornego ogrodu. Jeśli ruszysz pod pałac lub do starych wodociągów, weź ten mały opatrunek — tam na dole rany goją się powoli.”',
+        options: [
+          {
+            id: 'take',
+            text: 'Przyjmij błogosławieństwo i opatrunek',
+            goto: 'blessed'
+          },
+          { id: 'bye', text: 'Dziękuję, siostro.' }
+        ]
+      },
+      blessed: {
+        speaker: 'Siostra Zielarka (Dom Ciszy)',
+        text: 'Siostra wręcza ci czysty bandaż i kreśli nad tobą znak ciszy. Czujesz przypływ spokoju.',
+        actions: [{ giveItem: { id: 'opatrunek', qty: 1 } }, { giveXp: 25 }],
+        options: [{ text: 'Niech cisza cię strzeże.' }]
+      }
+    }
+  },
+  gwardzista_palacu: {
+    id: 'gwardzista_palacu',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Gwardzista Cesarski',
+        text: '„Stój! Przed tronem zachowaj powagę i nie dobywaj stali. Cesarz przyjmuje w głębi sali, a zejście do lochu za tronem jest zapieczętowane z rozkazu dworu.”',
+        options: [{ id: 'ok', text: 'Idę na audiencję.' }]
+      }
+    }
+  },
+  herold_palacu: {
+    id: 'herold_palacu',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Herold Dworski',
+        text: '„Cesarz Ragnomir oczekuje wieści z frontu i ze Szklanych Wzgórz. Pamiętaj — kiedy zejdziesz do Lochu pod Pałacem, nie ma już powrotu na ulice Ulfgrodu. Załatw wszystkie sprawy w stolicy przed zejściem.”',
+        options: [{ id: 'ok', text: 'Dziękuję za ostrzeżenie.' }]
+      }
+    }
+  }
 };
 
 /**
@@ -123,6 +212,20 @@ export const CHAPTER4BC_SIDE_QUESTS: readonly QuestDef[] = [
         id: 'clear_sluz',
         text: 'Oczyść Komorę Śluz i przejmij skarbiec przemytników',
         at: 'komora_sluz'
+      }
+    ]
+  },
+  {
+    id: 'zlecenie_cmentarz_wlamywacze',
+    name: 'Hieny Cmentarne Ulfgrodu (Zlecenie)',
+    location: 'cmentarz_zbiorowy',
+    description:
+      'Włamywacze grobowi plądrują zbiorowe mogiły na przedmieściu. Przepędź szajkę, aby przywrócić spokój grabarzowi.',
+    objectives: [
+      {
+        id: 'clear_cmentarz',
+        text: 'Pokonaj włamywaczy na Cmentarzu Zbiorowym',
+        at: 'cmentarz_zbiorowy'
       }
     ]
   }

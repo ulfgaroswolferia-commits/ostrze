@@ -255,7 +255,15 @@ export function getShopMerchantPortraitId(shopId: string): string {
   const id = shopId.toLowerCase();
   if (id.includes('szkolny') || id.includes('kwatermistrz')) return 'portret_kwatermistrz';
   if (id.includes('szkarad') || id.includes('rusznikarz')) return 'portret_szkarad';
-  if (id.includes('ostromir') || id.includes('drogi')) return 'portret_ostromir';
-  if (id.includes('kowal') || id.includes('zbych')) return 'portret_kowal';
+  if (id.includes('ostromir') || id.includes('drogi') || id.includes('hurtownika')) return 'portret_ostromir';
+  if (id.includes('brygid')) return 'portret_brygida';
+  if (id.includes('obserwatorium')) return 'portret_hieronim';
+  if (id.includes('gwiazdy')) return 'portret_wedrowiec';
+  if (id.includes('kantyna') || id.includes('wedrowny_front')) return 'portret_wrzosek';
+  if (id.includes('ragnar') || id.includes('kowal_wysp')) return 'portret_kowal_wyspy';
+  if (id.includes('kowal') || id.includes('zbych') || id.includes('kuznia_polowa')) return 'portret_kowal';
+  if (id.includes('szklarz')) return 'portret_smyk';
+  if (id.includes('kantor') || id.includes('stoczni')) return 'portret_kapitan_przystani';
+  if (id.includes('gluszec')) return 'portret_ostromir';
   return 'kram';
 }

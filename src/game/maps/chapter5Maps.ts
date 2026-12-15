@@ -250,7 +250,7 @@ export function createPrzystanJarnowoScene(): CustomSceneConfig {
       x: 19,
       y: 24,
       direction: 4,
-      dialogueId: 'kapitan_przystani'
+      dialogueId: 'marynarz_jar_wiesci'
     }),
     makeIslandActor({
       id: 'npc_marynarz_jar_2',
@@ -260,7 +260,7 @@ export function createPrzystanJarnowoScene(): CustomSceneConfig {
       x: 30,
       y: 21,
       direction: 5,
-      dialogueId: 'kapitan_przystani'
+      dialogueId: 'rybak_jar_wiesci'
     }),
     makeIslandActor({
       id: 'npc_wartownik_latarni',
@@ -270,7 +270,7 @@ export function createPrzystanJarnowoScene(): CustomSceneConfig {
       x: 22,
       y: 9,
       direction: 4,
-      dialogueId: 'kapitan_przystani'
+      dialogueId: 'wartownik_latarni_wiesci'
     }),
     makeIslandActor({
       id: 'npc_kupiec_jar',
@@ -280,7 +280,7 @@ export function createPrzystanJarnowoScene(): CustomSceneConfig {
       x: 26,
       y: 22,
       direction: 4,
-      dialogueId: 'stoczniowiec'
+      dialogueId: 'kupiec_jar_wiesci'
     })
   ];
 
@@ -412,7 +412,7 @@ function buildIslandLocationScene(opts: {
   };
 }
 
-export function createStoczniaScene(): CustomSceneConfig {
+export function createStoczniaScene(opts?: { cleared?: boolean }): CustomSceneConfig {
   return buildIslandLocationScene({
     id: 'stocznia',
     name: 'Stocznia',
@@ -428,10 +428,17 @@ export function createStoczniaScene(): CustomSceneConfig {
       makeProp('st_warsztat', 'Hala Stoczni (Sklep i Kuźnia)', 'slavic_cottage', 18, 9, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 2, interactive: true }),
       makeProp('st_proch', 'Beczki Prochu Floty (Decyzja Epilogu)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: true }),
       makeProp('st_crates', 'Skrzynie z gwoździami', 'dungeon_crate', 16, 17, 0),
-      makeProp('st_chest', 'Skrzynia cieśli', 'chest', 27, 14, 0, { interactive: true })
+      makeProp('st_chest', 'Skrzynia cieśli', 'chest', 27, 14, 0, { interactive: true }),
+      makeProp('skrytka_stocznia', 'Kuta skrzynia pod stępką okrętu (Sekretna skrytka)', 'chest', 14, 21, 0, { interactive: true })
     ],
     actors: [
-      makeIslandActor({ id: 'npc_stocznia_gwozdzie', seed: 5121, name: 'Cieśla Stoczniowy', title: 'Stocznia', x: 17, y: 14, dialogueId: 'dostawa_gwozdzie_dla_stoczni' })
+      makeIslandActor({ id: 'npc_stocznia_gwozdzie', seed: 5121, name: 'Cieśla Stoczniowy', title: 'Stocznia', x: 17, y: 14, dialogueId: 'dostawa_gwozdzie_dla_stoczni' }),
+      ...(opts?.cleared
+        ? []
+        : [
+            makeIslandActor({ id: 'enemy_stocznia_1', seed: 5122, name: 'Szabrownik prochu', title: 'Szopa prochowa', x: 26, y: 18, hostile: true, hp: 52, xpReward: 95 }),
+            makeIslandActor({ id: 'enemy_stocznia_2', seed: 5123, name: 'Szabrownik prochu', title: 'Szopa prochowa', x: 28, y: 15, hostile: true, hp: 50, xpReward: 95 })
+          ])
     ],
     introLog: '⛵ Stocznia — zapach świeżej sosny, smoły i zapas beczek prochu dla floty.'
   });
@@ -450,7 +457,7 @@ export function createKuznieScene(): CustomSceneConfig {
     spawnX: 8,
     spawnY: 15,
     props: [
-      makeProp('kuz_budynek', 'Kuźnia Ragnara', 'slavic_cottage', 19, 9, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 4 }),
+      makeProp('kuz_budynek', 'Kuźnia Ragnara (Sklep Kowalski)', 'slavic_cottage', 19, 9, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 4, interactive: true }),
       makeProp('kuz_kowadlo', 'Piece Rusznikarskie (Decyzja Epilogu)', 'runic_altar', 22, 16, 0, { sizeX: 2, sizeY: 1, heightZ: 2, interactive: true }),
       makeProp('kuz_chest', 'Skrzynia kowalska', 'chest', 27, 15, 0, { interactive: true })
     ],
@@ -533,7 +540,7 @@ export function createObozHetmanaScene(): CustomSceneConfig {
     ],
     actors: [
       makeIslandActor({ id: 'npc_hetman', seed: 5151, name: 'Hetman Skjeldomir', title: 'Wódz Jarnowa', x: 21, y: 15, dialogueId: 'hetman' }),
-      makeIslandActor({ id: 'npc_gwardzista_hetmana_1', seed: 5152, name: 'Gwardzista Jarnowa', title: 'Straż Hetmana', x: 18, y: 14, dialogueId: 'hetman' }),
+      makeIslandActor({ id: 'npc_gwardzista_hetmana_1', seed: 5152, name: 'Gwardzista Jarnowa', title: 'Straż Hetmana', x: 18, y: 14, dialogueId: 'gwardzista_hetmana' }),
       makeIslandActor({
         id: 'npc_gwardzista_hetmana_2',
         seed: 5153,
@@ -541,7 +548,7 @@ export function createObozHetmanaScene(): CustomSceneConfig {
         title: 'Patrol Hetmana',
         x: 24,
         y: 17,
-        dialogueId: 'hetman',
+        dialogueId: 'gwardzista_hetmana',
         patrolPoints: [
           { x: 24, y: 17 },
           { x: 24, y: 21 },
@@ -549,7 +556,7 @@ export function createObozHetmanaScene(): CustomSceneConfig {
           { x: 17, y: 17 }
         ]
       }),
-      makeIslandActor({ id: 'npc_zwiadowca_hetmana', seed: 5154, name: 'Zwiadowca z Wybrzeża', title: 'Obóz Hetmana', x: 14, y: 16, dialogueId: 'hetman' })
+      makeIslandActor({ id: 'npc_zwiadowca_hetmana', seed: 5154, name: 'Zwiadowca z Wybrzeża', title: 'Obóz Hetmana', x: 14, y: 16, dialogueId: 'gwardzista_hetmana' })
     ],
     introLog: '🚩 Obóz hetmana — przed głównym namiotem powiewa sztandar wyspiarzy.'
   });
@@ -659,13 +666,26 @@ export function createWrakiFlotyScene(opts?: { cleared?: boolean }): CustomScene
               { x: 22, y: 18 }
             ]
           }),
-          makeIslandActor({ id: 'enemy_wf_2', seed: 5162, name: 'Jarnowski kowal', title: 'Wraki floty', x: 24, y: 18, hostile: true, hp: 58, xpReward: 105 })
+          makeIslandActor({
+            id: 'boss_korsarz_wrakow',
+            seed: 5162,
+            name: 'Bosman Wraków',
+            title: 'Mini-Boss — Król Szabrowników',
+            x: 24,
+            y: 18,
+            hostile: true,
+            difficulty: 'very_hard',
+            hp: 98,
+            ap: 8,
+            xpReward: 230,
+            mainHand: 'weapon_iron_longsword'
+          })
         ],
     introLog: '🌊 Wraki floty — fale rozbijają się o postrzępione burty dawnej armady.'
   });
 }
 
-export function createLysaSkalaScene(): CustomSceneConfig {
+export function createLysaSkalaScene(opts?: { cleared?: boolean }): CustomSceneConfig {
   return buildIslandLocationScene({
     id: 'lysa_skala',
     name: 'Łysa Skała',
@@ -692,7 +712,8 @@ export function createLysaSkalaScene(): CustomSceneConfig {
       makeProp('ls_p2', 'Monolit grani', 'pillar', 15, 20, 0, { heightZ: 3 }),
       makeProp('ls_ognisko', 'Ognisko Ostatniej Nocy (Obóz i Warzenie)', 'campfire', 12, 16, 0, { blocksMovement: false, interactive: true }),
       makeProp('ls_kapliczka', 'Kapliczka Przodków przed Wirem (Błogosławieństwo)', 'slavic_shrine', 12, 12, 0, { heightZ: 2, interactive: true }),
-      makeProp('ls_skrzynia', 'Skrzynia Zaopatrzenia Ekspedycji', 'chest', 13, 20, 0, { interactive: true })
+      makeProp('ls_skrzynia', 'Skrzynia Zaopatrzenia Ekspedycji', 'chest', 13, 20, 0, { interactive: true }),
+      makeProp('skrytka_lysa_skala', 'Szczelina ofiarna pod progiem Łysej Skały (Sekretna skrytka)', 'chest', 16, 23, 0, { interactive: true })
     ],
     actors: [
       makeIslandActor({
@@ -702,8 +723,14 @@ export function createLysaSkalaScene(): CustomSceneConfig {
         title: 'Ostatni posterunek przed Wirem',
         x: 11,
         y: 17,
-        dialogueId: 'brygida_wyspa'
-      })
+        dialogueId: 'zwiadowca_lysa_skala'
+      }),
+      ...(opts?.cleared
+        ? []
+        : [
+            makeIslandActor({ id: 'enemy_lysa_1', seed: 5171, name: 'Sługa Wiru', title: 'Straż progu Łysej Skały', x: 22, y: 14, hostile: true, hp: 56, xpReward: 110 }),
+            makeIslandActor({ id: 'enemy_lysa_2', seed: 5172, name: 'Sługa Wiru', title: 'Straż progu Łysej Skały', x: 22, y: 18, hostile: true, hp: 56, xpReward: 110 })
+          ])
     ],
     ambientLightIntensity: 0.44,
     introLog: '🌀 Łysa Skała — nad szczytem niebo wygina się w cichy wir światła. Za Bramą czeka finał.'

@@ -297,41 +297,44 @@ export function createObozWroniaScene(): CustomSceneConfig {
       dialogueId: 'rozstrzygniecie_furman_z_beczkami'
     }),
     makeFrontActor({
-      id: 'npc_wartownik_wronia_1',
+      id: 'npc_kantynier_wedrowny',
       seed: 4120,
-      name: 'Wartownik Zasieków',
-      title: 'Garnizon Wroniej Góry',
+      name: 'Wędrowny Kantynier',
+      title: 'Towary Kantyniera (Handel)',
       x: 13,
       y: 26,
       direction: 4,
-      torso: 'torso_warden_brigandine',
-      dialogueId: 'kapitan'
+      torso: 'torso_przeszywanica',
+      dialogueId: 'road_front_kantynier'
     }),
     makeFrontActor({
-      id: 'npc_wartownik_wronia_2',
+      id: 'npc_tomasz_front',
       seed: 4121,
-      name: 'Wartownik Bramy',
-      title: 'Garnizon Wroniej Góry',
+      name: 'Tomasz (Wędrowiec)',
+      title: 'Sojusznik ze Szklanego Wzgórza',
       x: 28,
       y: 26,
       direction: 4,
-      torso: 'torso_warden_brigandine',
-      dialogueId: 'kapitan'
+      torso: 'torso_przeszywanica',
+      cloak: 'cloak_forest',
+      dialogueId: 'tomasz_na_froncie'
     }),
     makeFrontActor({
-      id: 'npc_zwiadowca_front',
+      id: 'npc_stary_zolnierz_front',
       seed: 4122,
-      name: 'Zwiadowca z Rzeki',
-      title: 'Wieści z linii frontu',
+      name: 'Stary Żołnierz',
+      title: 'Weteran z Ostatniej Strażnicy',
       x: 15,
       y: 18,
       direction: 2,
-      torso: 'torso_przeszywanica',
-      dialogueId: 'kantyna'
+      torso: 'torso_warden_brigandine',
+      cloak: 'cloak_forest',
+      dialogueId: 'stary_zolnierz_na_froncie'
     })
   ];
 
   props.push(makeProp('wr_manekin', 'Manekin ćwiczebny garnizonu', 'training_dummy', 25, 22, 0));
+  props.push(makeProp('wr_kapliczka', 'Polowa kapliczka frontowa (Błogosławieństwo)', 'slavic_shrine', 14, 13, 0, { heightZ: 2, interactive: true }));
 
   const map: IsometricWorldMap = {
     id: 'slavic_village' as MapId,
@@ -609,16 +612,30 @@ export function createPoleBitwyScene(opts?: { cleared?: boolean }): CustomSceneC
       makeProp('pb_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 21, 15, 0, { variant: 1, interactive: true }),
       makeProp('pb_crow_1', 'Kruk na pobojowisku', 'perched_crow', 20, 14, 0, { blocksMovement: false }),
       makeProp('pb_crow_2', 'Kruk na pobojowisku', 'perched_crow', 23, 19, 0, { blocksMovement: false }),
+      makeProp('pb_camp', 'Ognisko sanitariuszy (Obóz)', 'campfire', 12, 18, 0, { blocksMovement: false, interactive: true }),
       makeProp('pb_loot', 'Porzucony ekwipunek poległych', 'ground_loot', 27, 14, 0, { blocksMovement: false, interactive: true })
     ],
-    actors,
+    actors: [
+      ...actors,
+      makeFrontActor({
+        id: 'npc_ranni_zolnierze',
+        seed: 4215,
+        name: 'Ranni Żołnierze',
+        title: 'Rannych się nie liczy',
+        x: 15,
+        y: 19,
+        direction: 2,
+        torso: 'torso_przeszywanica',
+        dialogueId: 'rozstrzygniecie_rannych_sie_nie_liczy'
+      })
+    ],
     forestSides: ['N', 'S', 'E'],
     deadForest: true,
     introLog: '⚔️ Pole sprzed trzech dni — zryta kopytami ziemia, połamane drzewce i stada kruków.'
   });
 }
 
-export function createSpalonaWiesScene(): CustomSceneConfig {
+export function createSpalonaWiesScene(opts?: { cleared?: boolean }): CustomSceneConfig {
   const actors: ActorEntity[] = [
     makeFrontActor({
       id: 'npc_skjeldowo_swiadek',
@@ -628,7 +645,34 @@ export function createSpalonaWiesScene(): CustomSceneConfig {
       x: 18,
       y: 15,
       dialogueId: 'rozstrzygniecie_studnia_pod_skjeldowem'
-    })
+    }),
+    ...(opts?.cleared
+      ? []
+      : [
+          makeFrontActor({
+            id: 'enemy_skjeldowo_1',
+            seed: 4222,
+            name: 'Maruder ze Skjeldowa',
+            title: 'Plądrujący pogorzelisko',
+            x: 25,
+            y: 14,
+            hostile: true,
+            hp: 44,
+            xpReward: 80,
+            mainHand: 'weapon_iron_longsword'
+          }),
+          makeFrontActor({
+            id: 'enemy_skjeldowo_2',
+            seed: 4223,
+            name: 'Jarnowski strzelec',
+            title: 'Zwiad w Skjeldowie',
+            x: 27,
+            y: 17,
+            hostile: true,
+            hp: 40,
+            xpReward: 80
+          })
+        ])
   ];
 
   return buildFrontFieldScene({
@@ -648,7 +692,9 @@ export function createSpalonaWiesScene(): CustomSceneConfig {
       makeProp('sk_chata_2', 'Pogorzelisko chaty', 'slavic_cottage', 24, 18, 0, { sizeX: 2, sizeY: 1, heightZ: 2, variant: 3 }),
       makeProp('sk_camp', 'Tlące się zgliszcza (Ognisko)', 'campfire', 17, 19, 0, { blocksMovement: false, interactive: true }),
       makeProp('sk_crow', 'Kruk na studni', 'perched_crow', 20, 14, 0, { blocksMovement: false }),
-      makeProp('sk_chest', 'Piwniczka pod pogorzeliskiem', 'chest', 26, 12, 0, { interactive: true })
+      makeProp('sk_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: true }),
+      makeProp('sk_chest', 'Piwniczka pod pogorzeliskiem', 'chest', 26, 12, 0, { interactive: true }),
+      makeProp('skrytka_spalona_wies', 'Piwniczka pod pogorzeliskiem Skjeldowa (Sekretna skrytka)', 'chest', 14, 12, 0, { interactive: true })
     ],
     actors,
     forestSides: ['N', 'S', 'E', 'W'],
@@ -662,15 +708,17 @@ export function createRuinyFortuScene(opts?: { cleared?: boolean }): CustomScene
     ? []
     : [
         makeFrontActor({
-          id: 'enemy_fort_pikinier_1',
+          id: 'boss_kapitan_fortu',
           seed: 4231,
-          name: 'Cesarski pikinier',
-          title: 'Ruiny fortu granicznego',
+          name: 'Kapitan Garnizonu Fortu',
+          title: 'Mini-Boss — Dowódca Ruin Fortu',
           x: 21,
           y: 13,
           hostile: true,
-          hp: 44,
-          xpReward: 80,
+          difficulty: 'very_hard',
+          hp: 84,
+          ap: 8,
+          xpReward: 185,
           mainHand: 'weapon_iron_longsword'
         }),
         makeFrontActor({
@@ -701,7 +749,7 @@ export function createRuinyFortuScene(opts?: { cleared?: boolean }): CustomScene
       makeProp('rf_baszta', 'Zrujnowana baszta', 'watchtower', 23, 9, 0, { sizeX: 2, sizeY: 1, heightZ: 3 }),
       makeProp('rf_p1', 'Filar fortu', 'pillar', 17, 11, 0, { heightZ: 3 }),
       makeProp('rf_p2', 'Filar fortu', 'pillar', 17, 19, 0, { heightZ: 3 }),
-      makeProp('oil_barrel_ruiny_fortu_1', 'Beczka oleju i prochu (Łatwopalna)', 'dungeon_barrel', 20, 15, 0, { variant: 1, interactive: false }),
+      makeProp('rf_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 20, 15, 0, { variant: 1, interactive: true }),
       makeProp('rf_chest', 'Skrzynia z żołdem garnizonu', 'chest', 27, 15, 0, { interactive: true }),
       makeProp('skrytka_ruiny_fortu', 'Zamurowana skrzynia saperska fortu (Sekretna skrytka)', 'chest', 14, 21, 0, { interactive: true })
     ],
@@ -773,7 +821,7 @@ export function createObozCesarskiPrzedniScene(opts?: { cleared?: boolean }): Cu
       makeProp('ocp_tent_1', 'Namiot pikinierów', 'ranger_tent', 18, 10, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('ocp_tent_2', 'Namiot oficerski', 'ranger_tent', 25, 11, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('ocp_barykada', 'Zasieki cesarskie', 'wattle_fence', 20, 15, 0),
-      makeProp('oil_barrel_oboz_cesarski_1', 'Beczka oleju i prochu (Łatwopalna)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: false }),
+      makeProp('ocp_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: true }),
       makeProp('ocp_chest', 'Kasa polowa', 'chest', 29, 15, 0, { interactive: true })
     ],
     actors,
@@ -847,7 +895,7 @@ export function createObozJarnowianPrzedniScene(opts?: { bossDefeated?: boolean 
       makeProp('ojp_tent_hauk', 'Namiot Setnika Hauka', 'ranger_tent', 27, 14, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('ojp_barykada_1', 'Barykada strzelców', 'wattle_fence', 20, 13, 0),
       makeProp('ojp_barykada_2', 'Barykada strzelców', 'wattle_fence', 20, 19, 0),
-      makeProp('oil_barrel_oboz_jarnowian_1', 'Beczka oleju i prochu (Łatwopalna)', 'dungeon_barrel', 21, 16, 0, { variant: 1, interactive: false }),
+      makeProp('ojp_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 21, 16, 0, { variant: 1, interactive: true }),
       makeProp('ojp_chest', 'Skrzynia Setnika Hauka', 'chest', 30, 16, 0, { interactive: true }),
       makeProp('ojp_crow', 'Kruk nad obozem', 'perched_crow', 20, 12, 0, { blocksMovement: false })
     ],
@@ -904,14 +952,27 @@ export function createWzgorzeWisielcowScene(opts?: { cleared?: boolean }): Custo
     spawnX: 8,
     spawnY: 15,
     props: [
-      makeProp('ww_dead_1', 'Drzewo wisielców', 'dead_tree', 20, 12, 0, { heightZ: 3 }),
+      makeProp('ww_dead_1', 'Drzewo wisielców (Zbadaj)', 'dead_tree', 20, 12, 0, { heightZ: 3, interactive: true }),
       makeProp('ww_dead_2', 'Martwy dąb', 'dead_tree', 24, 19, 0, { heightZ: 3, variant: 1 }),
       makeProp('ww_crow_1', 'Kruk na gałęzi', 'perched_crow', 20, 11, 0, { blocksMovement: false }),
       makeProp('ww_crow_2', 'Kruk na głazie', 'perched_crow', 23, 18, 0, { blocksMovement: false }),
       makeProp('ww_loot', 'Skrytka pod wzgórzem', 'ground_loot', 26, 15, 0, { blocksMovement: false, interactive: true }),
       makeProp('skrytka_wzgorze_wisielcow', 'Płytki schowek pod korzeniami (Sekretna skrytka)', 'chest', 14, 19, 0, { interactive: true })
     ],
-    actors,
+    actors: [
+      ...actors,
+      makeFrontActor({
+        id: 'npc_stary_dozorca',
+        seed: 4255,
+        name: 'Stary Dozorca',
+        title: 'Grabarz spod Wzgórza',
+        x: 12,
+        y: 14,
+        direction: 2,
+        torso: 'torso_przeszywanica',
+        dialogueId: 'stary_dozorca'
+      })
+    ],
     forestSides: ['N', 'S', 'E', 'W'],
     deadForest: true,
     ambientLightIntensity: 0.64,
@@ -919,7 +980,7 @@ export function createWzgorzeWisielcowScene(opts?: { cleared?: boolean }): Custo
   });
 }
 
-export function createJarDezerterowScene(): CustomSceneConfig {
+export function createJarDezerterowScene(opts?: { cleared?: boolean }): CustomSceneConfig {
   const actors: ActorEntity[] = [
     makeFrontActor({
       id: 'npc_gniewosz_jar',
@@ -938,7 +999,34 @@ export function createJarDezerterowScene(): CustomSceneConfig {
       x: 23,
       y: 17,
       dialogueId: 'rozstrzygniecie_dwoch_dezerterow'
-    })
+    }),
+    ...(opts?.cleared
+      ? []
+      : [
+          makeFrontActor({
+            id: 'enemy_jar_pogon_1',
+            seed: 4263,
+            name: 'Cesarski pikinier',
+            title: 'Pościg za dezerterami',
+            x: 29,
+            y: 14,
+            hostile: true,
+            hp: 46,
+            xpReward: 85,
+            mainHand: 'weapon_iron_longsword'
+          }),
+          makeFrontActor({
+            id: 'enemy_jar_pogon_2',
+            seed: 4264,
+            name: 'Szabrownik',
+            title: 'Pościg za dezerterami',
+            x: 30,
+            y: 18,
+            hostile: true,
+            hp: 42,
+            xpReward: 80
+          })
+        ])
   ];
 
   return buildFrontFieldScene({
@@ -957,7 +1045,8 @@ export function createJarDezerterowScene(): CustomSceneConfig {
       makeProp('jd_tent_2', 'Szałas dezerterów', 'ranger_tent', 24, 12, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('jd_camp', 'Ognisko w jarze (Obóz i Warzenie)', 'campfire', 21, 16, 0, { blocksMovement: false, interactive: true }),
       makeProp('jd_well', 'Źródło leśne', 'slavic_well', 15, 20, 0, { heightZ: 2 }),
-      makeProp('jd_chest', 'Zapasy dezerterów', 'chest', 27, 14, 0, { interactive: true })
+      makeProp('jd_chest', 'Zapasy dezerterów', 'chest', 27, 14, 0, { interactive: true }),
+      makeProp('skrytka_jar_dezerterow', 'Zasypany schron dezerterów w jarze (Sekretna skrytka)', 'chest', 14, 11, 0, { interactive: true })
     ],
     actors,
     cliffSides: ['N', 'S'],

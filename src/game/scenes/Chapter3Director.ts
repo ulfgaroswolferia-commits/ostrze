@@ -49,6 +49,7 @@ export type Chapter3CombatStage =
   | 'krater_fight'
   | 'wrak_fight'
   | 'zapadlisko_fight'
+  | 'ostatnia_strazica_fight'
   | 'lodz_fight'
   | 'ruiny_stacji_boss'
   | 'szczelina_odlamkow_fight'
@@ -88,6 +89,7 @@ const CHAPTER3_COMBAT_STAGE_BY_LOC: Readonly<Record<string, Chapter3CombatStage>
   krater_gwiazdy: 'krater_fight',
   wrak_maszyny: 'wrak_fight',
   zapadlisko_ciszy: 'zapadlisko_fight',
+  ostatnia_strazica: 'ostatnia_strazica_fight',
   rozbita_lodz: 'lodz_fight',
   ruiny_stacji: 'ruiny_stacji_boss',
   szczelina_odlamkow: 'szczelina_odlamkow_fight',
@@ -222,7 +224,9 @@ export class Chapter3Director implements IChapterDirector {
     } else if (target === 'zapadlisko_ciszy') {
       this.engine.registerCustomScene(createZapadliskoCiszyScene({ cleared: Boolean(this.state.flags.zapadlisko_oczyszczone) }));
     } else if (target === 'ostatnia_strazica') {
-      this.engine.registerCustomScene(createOstatniaStraznicaScene());
+      this.engine.registerCustomScene(
+        createOstatniaStraznicaScene({ cleared: Boolean(this.state.flags.ostatnia_strazica_oczyszczona) })
+      );
     } else if (target === 'rozbita_lodz') {
       this.engine.registerCustomScene(createRozbitaLodzScene({ cleared: Boolean(this.state.flags.lodz_oczyszczona) }));
     } else if (target === 'ruiny_stacji') {
@@ -277,6 +281,22 @@ export class Chapter3Director implements IChapterDirector {
       return true;
     }
 
+    if (actor.id === 'npc_alchemik_gwiazdy' && this.ui) {
+      if (this.data.prologueDialogues.road_gwiazdy_alchemik && !this.state.flags.dlg_alchemik_gwiazdy_seen) {
+        this.state.flags.dlg_alchemik_gwiazdy_seen = true;
+        const session = startOstrzeDialogue('road_gwiazdy_alchemik', this.state, this.data);
+        this.ui.showDialogue(session, {
+          onClosed: () => {
+            this.syncHeroTo25D();
+            this.openShop('wedrowny_gwiazdy');
+          }
+        });
+      } else {
+        this.openShop('wedrowny_gwiazdy');
+      }
+      return true;
+    }
+
     if (actor.dialogueId && this.data.prologueDialogues[actor.dialogueId] && this.ui) {
       const session = startOstrzeDialogue(actor.dialogueId, this.state, this.data);
       this.ui.showDialogue(session, {
@@ -298,6 +318,17 @@ export class Chapter3Director implements IChapterDirector {
 
     this.ui?.setHubPanel(null);
     this.engine.startCombatWithEnemy(enemyId);
+    if (this.glassResonanceActive && this.engine.player.combat) {
+      this.glassResonanceActive = false;
+      this.engine.player.combat.ap = Math.min(
+        this.engine.player.combat.maxAp + 2,
+        this.engine.player.combat.ap + 2
+      );
+      this.engine.addLog(
+        '✨ Energia Rezonansu Szklanego spływa na broń w 1. turze walki (+2 AP)!',
+        'important'
+      );
+    }
   }
 
   public activateGlassResonance(): void {
@@ -349,6 +380,136 @@ export class Chapter3Director implements IChapterDirector {
       return true;
     }
 
+    if (propId === 'obs_warsztat_ulepszenia') {
+      this.openBrygidaUpgrades();
+      return true;
+    }
+
+    if (propId === 'obs_wieza_hieronima') {
+      if (!this.state.flags.obs_archiwum_przeczytane) {
+        this.state.flags.obs_archiwum_przeczytane = true;
+        this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
+        const xp = grantXp(this.state, 45, this.data);
+        this.ui?.showNarrative({
+          title: 'Wieża Obserwacyjna — Archiwum i Taras',
+          subtitle: 'Zapiski Hieronima o spadających gwiazdach',
+          artId: 'obserwatorium',
+          text: 'Na górnym tarasie stoją mosiężne soczewki wymierzone w Krater i daleką północną wyspę. W księgach Hieronima znajdujesz wykresy z trzech stuleci: „Każdy upadek gwiazdy budził echo pod Łysą Skałą. Kto dotknie rdzenia bez silnej woli, ten słyszy już tylko głos długu.” (+45 XP, +1 Wola)',
+          buttonLabel: 'Zamknij księgi',
+          onContinue: () => {
+            this.syncHeroTo25D();
+            this.refreshUiPanel();
+            this.onAutoSave?.();
+          }
+        });
+        this.engine.addLog(`🔭 Zbadano Archiwum Wieży Hieronima (+45 XP, +1 Wola, Poz. ${xp.newLevel}).`, 'important');
+      } else {
+        this.ui?.showToast('Z tarasu wieży widać dymy nad dalekim frontem na północy.', 'info');
+      }
+      return true;
+    }
+
+    if (propId === 'ps_crys_1' && this.ui && this.data.prologueDialogues.szklo) {
+      const session = startOstrzeDialogue('szklo', this.state, this.data);
+      this.ui.showDialogue(session, { onClosed: () => this.refreshUiPanel() });
+      return true;
+    }
+
+    if (propId === 'rl_kadlub') {
+      if (!this.state.flags.rl_wlaz_zbadany) {
+        this.state.flags.rl_wlaz_zbadany = true;
+        this.addItem('odlamek_rdzenia', 1);
+        if (this.state.character) this.state.character.money += 35;
+        const xp = grantXp(this.state, 65, this.data);
+        this.ui?.showNarrative({
+          title: 'Właz Rozbitej Łodzi z Nieba',
+          subtitle: 'Zapisy pokładowe obcej konstrukcji',
+          artId: 'krater_gwiazdy',
+          text: 'Otwierasz pogięty właz kadłuba. Wewnątrz chłodne kryształy wciąż przechowują echa podróży sprzed wieków. Wśród zwojów znajdujesz Czysty Odłamek Rdzenia oraz 35 groszy pozostawionych przez poprzednich badaczy.',
+          buttonLabel: 'Zabierz znalezisko',
+          onContinue: () => {
+            this.syncHeroTo25D();
+            this.refreshUiPanel();
+            this.onAutoSave?.();
+          }
+        });
+        this.engine.addLog(`🛸 Zbadano właz Rozbitej Łodzi: +Czysty Odłamek Rdzenia, +35 gr, +65 XP (Poz. ${xp.newLevel}).`, 'important');
+      } else {
+        this.ui?.showToast('Komora rozbitej łodzi została już przebadana.', 'info');
+      }
+      return true;
+    }
+
+    if (propId === 'rs_rdzen') {
+      if (this.engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive)) {
+        this.ui?.showToast('Najpierw pokonaj Pełnomocnika Rdzenia i jego obstawę!', 'info');
+        return true;
+      }
+      if (!this.state.flags.rs_archiwum_odczytane) {
+        this.state.flags.rs_archiwum_odczytane = true;
+        this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
+        const xp = grantXp(this.state, 75, this.data);
+        this.engine.addLog(`🏛️ Odczytano Archiwum Głównego Rdzenia Stacji (+75 XP, +1 Wola, Poz. ${xp.newLevel}).`, 'important');
+      }
+      this.ui?.showNarrative({
+        title: 'Główny Rdzeń Stacji — Archiwum',
+        subtitle: 'Ślad prowadzi nad rzekę Szarą',
+        artId: 'ruiny_stacji',
+        text: 'Rdzeń stacji cichnie, ujawniając ostatni zapis: sieć rezonansu zasila nie tylko Szklane Wzgórza, ale i broń używaną na linii frontu między Cesarstwem a Jarnowem. Droga na Front (Akt IVa) stoi otworem.',
+        buttonLabel: this.onChapter3Completed ? 'Ruszaj na Front (Akt IVa)' : 'Zamknij Archiwum',
+        onContinue: () => {
+          if (this.onChapter3Completed) {
+            this.requestEnterChapter4a();
+          } else {
+            this.refreshUiPanel();
+          }
+        }
+      });
+      return true;
+    }
+
+    if (propId === 'ka_sarc') {
+      if (this.state.flags.ka_sarc_zbadany) {
+        this.ui?.showToast('Runy na Sarkofagu Mistrza Astrolabium zostały już odczytane.', 'info');
+        return true;
+      }
+      const st = getStats(this.state, this.data);
+      this.state.flags.ka_sarc_zbadany = true;
+      if (st.skills.wiedza_tajemna >= 25 || st.attributes.bystrosc >= 7) {
+        this.addItem('zlom_stalowy', 3);
+        if (this.state.character) this.state.character.money += 45;
+        this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
+        const xp = grantXp(this.state, 85, this.data);
+        this.ui?.showToast('🧭 Odczytano pieczęć Sarkofagu! +45 gr, +3 Złom stalowy, +1 Wola, +85 XP.', 'gold');
+        this.engine.addLog(`🧭 Rozwiązano zagadkę Sarkofagu Mistrza Astrolabium (+85 XP, +45 gr, Poz. ${xp.newLevel}).`, 'important');
+      } else {
+        const xp = grantXp(this.state, 35, this.data);
+        this.ui?.showToast('🧭 Zbadałeś inskrypcje na sarkofagu (+35 XP).', 'info');
+        this.engine.addLog(`🧭 Obejrzano Sarkofag Mistrza Astrolabium (+35 XP, Poz. ${xp.newLevel}).`, 'info');
+      }
+      this.syncHeroTo25D();
+      this.onAutoSave?.();
+      return true;
+    }
+
+    if (propId === 'zap_szkielet' && this.ui && this.data.prologueDialogues.znal_szkielet_zwiadowcy) {
+      const session = startOstrzeDialogue('znal_szkielet_zwiadowcy', this.state, this.data);
+      this.ui.showDialogue(session, { onClosed: () => { this.syncHeroTo25D(); this.refreshUiPanel(); } });
+      return true;
+    }
+
+    if (propId === 'rl_szkielet' && this.ui && this.data.prologueDialogues.znal_metalowy_szkielet) {
+      const session = startOstrzeDialogue('znal_metalowy_szkielet', this.state, this.data);
+      this.ui.showDialogue(session, { onClosed: () => { this.syncHeroTo25D(); this.refreshUiPanel(); } });
+      return true;
+    }
+
+    if (propId === 'szo_zagon' && this.ui && this.data.prologueDialogues.znal_szklany_zagon) {
+      const session = startOstrzeDialogue('znal_szklany_zagon', this.state, this.data);
+      this.ui.showDialogue(session, { onClosed: () => { this.syncHeroTo25D(); this.refreshUiPanel(); } });
+      return true;
+    }
+
     if (propId === 'obs_altar_kuznia') {
       if (this.ui && !this.state.flags.bron_gwiazd_wykuta && (this.state.flags.krater_zbadany || this.state.flags.stara_kopalnia_oczyszczona)) {
         this.openForgeStarWeaponChoice();
@@ -381,12 +542,6 @@ export class Chapter3Director implements IChapterDirector {
       this.ui?.showToast('Zdobyto: Płaszcz Gwiezdnego Obserwatora (Set)', 'gold');
       this.syncHeroTo25D();
       this.onAutoSave?.();
-      return true;
-    }
-
-    if (propId === 'ps_crys_1' && this.ui && this.data.prologueDialogues.szklo) {
-      const session = startOstrzeDialogue('szklo', this.state, this.data);
-      this.ui.showDialogue(session, { onClosed: () => this.refreshUiPanel() });
       return true;
     }
 
@@ -532,24 +687,67 @@ export class Chapter3Director implements IChapterDirector {
         }
       },
       {
+        id: 'notice_maruderzy_os',
+        title: '⚔️ Zlecenie: Maruderzy pod Ostatnią Strażnicą',
+        author: 'Stary Żołnierz ze Strażnicy',
+        reward: '65 gr · 100 XP',
+        body: 'Banda maruderów podeszła pod palisadę Ostatniej Strażnicy. Przepędź napastników, aby zabezpieczyć górską grań.',
+        actionLabel:
+          this.state.quests.zlecenie_maruderzy_straznicy === 'completed'
+            ? '✓ Ukończono'
+            : this.state.flags.ostatnia_strazica_oczyszczona
+              ? 'Odbierz żołd (65 gr)'
+              : this.state.quests.zlecenie_maruderzy_straznicy === 'active'
+                ? 'Przyjęte (Ostatnia Strażnica)'
+                : 'Przyjmij zlecenie',
+        actionDisabled:
+          this.state.quests.zlecenie_maruderzy_straznicy === 'completed' ||
+          (this.state.quests.zlecenie_maruderzy_straznicy === 'active' && !this.state.flags.ostatnia_strazica_oczyszczona),
+        onAction: () => {
+          if (this.state.flags.ostatnia_strazica_oczyszczona) {
+            this.state.quests.zlecenie_maruderzy_straznicy = 'completed';
+            if (this.state.character) this.state.character.money += 65;
+            const xp = grantXp(this.state, 100, this.data);
+            this.ui?.showToast(`Rozliczono zlecenie ze Strażnicy: +65 gr, +100 XP (Poz. ${xp.newLevel})!`, 'gold');
+            this.syncHeroTo25D();
+            this.onAutoSave?.();
+            this.openSideQuestBoard();
+          } else {
+            this.state.quests.zlecenie_maruderzy_straznicy = 'active';
+            markOstrzeLocationVisited(this.state, 'ostatnia_strazica');
+            this.ui?.showToast('Przyjęto zlecenie: Maruderzy pod Ostatnią Strażnicą!', 'gold');
+            this.refreshUiPanel();
+          }
+        }
+      },
+      {
         id: 'notice_ch3_sekrety',
         title: '🔍 Zlecenie badawcze: Ukryte Schowki Wzgórz',
         author: 'Hieronim z Obserwatorium',
-        reward: '70 gr · 90 XP',
-        body: 'We Wraku Maszyny oraz w Rozbitej Łodzi ukryto zapieczętowane komory. Odnajdź i otwórz oba sekretne schowki (wymaga Bystrości, Skradania lub Wiedzy tajemnej).',
-        actionLabel: this.state.flags.zlecenie_ch3_sekrety_done
-          ? '✓ Rozliczono'
-          : this.state.flags.cache_opened_wrak_maszyny && this.state.flags.cache_opened_rozbita_lodz
-            ? 'Odbierz nagrodę (70 gr)'
-            : `Postęp: ${Number(Boolean(this.state.flags.cache_opened_wrak_maszyny)) + Number(Boolean(this.state.flags.cache_opened_rozbita_lodz))}/2`,
+        reward: '110 gr · 130 XP',
+        body: 'We Wraku Maszyny, Rozbitej Łodzi, Kręgu Menhirów oraz w murze Ostatniej Strażnicy ukryto 4 sekretne schowki z reliktami.',
+        actionLabel: (() => {
+          if (this.state.flags.zlecenie_ch3_sekrety_done) return '✓ Rozliczono';
+          const opened =
+            Number(Boolean(this.state.flags.cache_opened_wrak_maszyny)) +
+            Number(Boolean(this.state.flags.cache_opened_rozbita_lodz)) +
+            Number(Boolean(this.state.flags.cache_opened_menhiry)) +
+            Number(Boolean(this.state.flags.cache_opened_ostatnia_strazica));
+          return opened >= 4 ? 'Odbierz nagrodę (110 gr)' : `Postęp: ${opened}/4`;
+        })(),
         actionDisabled:
           Boolean(this.state.flags.zlecenie_ch3_sekrety_done) ||
-          !(this.state.flags.cache_opened_wrak_maszyny && this.state.flags.cache_opened_rozbita_lodz),
+          !(
+            this.state.flags.cache_opened_wrak_maszyny &&
+            this.state.flags.cache_opened_rozbita_lodz &&
+            this.state.flags.cache_opened_menhiry &&
+            this.state.flags.cache_opened_ostatnia_strazica
+          ),
         onAction: () => {
           this.state.flags.zlecenie_ch3_sekrety_done = true;
-          if (this.state.character) this.state.character.money += 70;
-          const xp = grantXp(this.state, 90, this.data);
-          this.ui?.showToast(`Rozliczono zlecenie badawcze: +70 gr, +90 XP (Poz. ${xp.newLevel})!`, 'gold');
+          if (this.state.character) this.state.character.money += 110;
+          const xp = grantXp(this.state, 130, this.data);
+          this.ui?.showToast(`Rozliczono zlecenie badawcze: +110 gr, +130 XP (Poz. ${xp.newLevel})!`, 'gold');
           this.syncHeroTo25D();
           this.onAutoSave?.();
           this.openSideQuestBoard();
@@ -606,9 +804,41 @@ export class Chapter3Director implements IChapterDirector {
     this.onAutoSave?.();
   }
 
+  public openBrygidaUpgrades(): void {
+    if (!this.ui || !this.data.prologueDialogues.ulepszenia_brygida) {
+      this.openShop('warsztat_brygidy');
+      return;
+    }
+    const session = startOstrzeDialogue('ulepszenia_brygida', this.state, this.data);
+    this.ui.showDialogue(session, {
+      onOpenShop: (shopId) => this.openShop(shopId),
+      onClosed: () => {
+        this.syncHeroTo25D();
+        this.refreshUiPanel();
+        this.onAutoSave?.();
+      }
+    });
+  }
+
   public openForgeStarWeaponChoice(): void {
     if (!this.ui) {
       this.forgeStarWeapon('bogdana');
+      return;
+    }
+    if (
+      !this.state.flags.bron_gwiazd_wykuta &&
+      (this.state.flags.krater_zbadany || this.state.flags.stara_kopalnia_oczyszczona) &&
+      this.data.prologueDialogues.ostrze_z_nieba &&
+      !this.state.flags.dlg_ostrze_z_nieba_seen
+    ) {
+      this.state.flags.dlg_ostrze_z_nieba_seen = true;
+      const session = startOstrzeDialogue('ostrze_z_nieba', this.state, this.data);
+      this.ui.showDialogue(session, {
+        onClosed: () => {
+          this.syncHeroTo25D();
+          this.openForgeStarWeaponChoice();
+        }
+      });
       return;
     }
     const isSpear = this.state.character?.classId === 'wlocznia';
@@ -751,7 +981,10 @@ export class Chapter3Director implements IChapterDirector {
       else if (stage === 'krater_fight') this.state.flags.krater_oczyszczony = true;
       else if (stage === 'wrak_fight') this.state.flags.wrak_oczyszczony = true;
       else if (stage === 'zapadlisko_fight') this.state.flags.zapadlisko_oczyszczone = true;
-      else if (stage === 'lodz_fight') this.state.flags.lodz_oczyszczona = true;
+      else if (stage === 'ostatnia_strazica_fight') {
+        this.state.flags.ostatnia_strazica_oczyszczona = true;
+        this.ui?.showToast('Maruderzy pod Ostatnią Strażnicą rozbici! Odbierz nagrodę na tablicy lub w skrzyni.', 'gold');
+      } else if (stage === 'lodz_fight') this.state.flags.lodz_oczyszczona = true;
       else if (stage === 'szczelina_odlamkow_fight') {
         this.state.flags.szczelina_odlamkow_oczyszczona = true;
         this.ui?.showToast('Szczelina oczyszczona! Otwórz skrzynię po nagrodę setową.', 'gold');
@@ -826,7 +1059,7 @@ export class Chapter3Director implements IChapterDirector {
     this.ui.setHubPanel({
       title: CHAPTER3_SCENE_TITLES[loc] ?? 'Szklane Wzgórze (Akt III)',
       statusLine: ch
-        ? `${ch.name} · Poz. ${ch.level} · HP ${ch.hp}/${hpMax} · ${ch.money} gr · ${clockText}`
+        ? `${ch.name} · Poz. ${ch.level} · HP ${ch.hp}/${hpMax} · ${ch.money} gr${this.glassResonanceActive ? ' · ✨ Rezonans (+2 AP)' : ''} · ${clockText}`
         : clockText,
       questsLine:
         activeQuests.length > 0
@@ -848,7 +1081,16 @@ export class Chapter3Director implements IChapterDirector {
               {
                 id: 'ch3_forge',
                 label: '⚒️ Kuźnia Gwiazd',
-                onClick: () => this.forgeStarWeapon()
+                onClick: () =>
+                  !this.state.flags.bron_gwiazd_wykuta &&
+                  (this.state.flags.krater_zbadany || this.state.flags.stara_kopalnia_oczyszczona)
+                    ? this.openForgeStarWeaponChoice()
+                    : this.forgeStarWeapon()
+              },
+              {
+                id: 'ch3_upgrades',
+                label: '🔧 Ulepszenia (Brygida)',
+                onClick: () => this.openBrygidaUpgrades()
               }
             ]
           : [])

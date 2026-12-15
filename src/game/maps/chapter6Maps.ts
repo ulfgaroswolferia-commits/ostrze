@@ -203,6 +203,10 @@ export function createWirLysaSkalaScene(opts?: { bossDefeated?: boolean }): Cust
     makeProp('wir_p3', 'Monolit kręgu', 'pillar', 34, 12, 0, { heightZ: 3 }),
     makeProp('wir_p4', 'Monolit kręgu', 'pillar', 34, 24, 0, { heightZ: 3 }),
     makeProp('wir_shrine', 'Ołtarz Przodków (Błogosławieństwo przed Finałem)', 'slavic_shrine', 12, 14, 0, { heightZ: 2, interactive: true }),
+    makeProp('wir_kryjowka', 'Ognisko na Progu Wiru (Ostatni Odpoczynek)', 'campfire', 10, 21, 0, { blocksMovement: false, interactive: true }),
+    makeProp('wir_galeria_lustr', 'Próg I: Galeria Lustr (Echo Przeszłości)', 'arcane_crystal', 14, 16, 0, { heightZ: 2, interactive: true }),
+    makeProp('wir_hala_cewek', 'Próg II: Hala Cewek (Rezonans Gwiazd)', 'arcane_crystal', 17, 20, 0, { heightZ: 2, variant: 1, interactive: true }),
+    makeProp('wir_pomost_wiru', 'Próg III: Pomost Wiru (Próba Woli)', 'runic_altar', 20, 15, 0, { heightZ: 2, interactive: true }),
     makeProp('wir_oil', 'Stara amfora z ogniem', 'dungeon_barrel', 20, 18, 0, { variant: 1, interactive: true }),
     makeProp('wir_crow_1', 'Kruk nad przepaścią', 'perched_crow', 16, 11, 0, { blocksMovement: false }),
     makeProp('wir_crow_2', 'Kruk nad przepaścią', 'perched_crow', 16, 23, 0, { blocksMovement: false })

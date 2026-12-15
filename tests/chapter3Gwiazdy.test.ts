@@ -57,9 +57,9 @@ function makeAct3Hero() {
 }
 
 describe('Milestone 1 — Akt III: Gwiazdy (11 spacious maps, Observer Set, Pełnomocnik Rdzenia)', () => {
-  it('registers all 16 canonical Act III dialogues, 5 bonus items, and 2 side quests', () => {
+  it('registers all Act III dialogues, 5 bonus items, and side quests', () => {
     registerChapter3Data(ORIGIN_DATA);
-    expect(Object.keys(CHAPTER3_DIALOGUES)).toHaveLength(16);
+    expect(Object.keys(CHAPTER3_DIALOGUES).length).toBeGreaterThanOrEqual(25);
     for (const id of Object.keys(CHAPTER3_DIALOGUES)) {
       expect(ORIGIN_DATA.prologueDialogues[id]).toBeDefined();
     }

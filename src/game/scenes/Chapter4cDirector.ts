@@ -175,6 +175,29 @@ export class Chapter4cDirector implements IChapterDirector {
       this.openEmperorFateChoice();
       return true;
     }
+    if (propId === 'loch_sarc') {
+      if (this.state.flags.loch_sarc_zbadany) {
+        this.ui?.showToast('Stary sarkofag dworski został już przebadany.', 'info');
+        return true;
+      }
+      this.state.flags.loch_sarc_zbadany = true;
+      this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
+      const xp = grantXp(this.state, 60, this.data);
+      this.ui?.showNarrative({
+        title: 'Sarkofag Pierwszego Kanclerza',
+        subtitle: 'Zapiski o pakcie z Istotą',
+        artId: 'loch_pod_palacem',
+        text: 'Pod kamienną płytą kryje się mosiężna tuba z pieczęcią sprzed stu lat: „Układ zza Gwiazd daje pokój za cenę ciszy. Kto przerwie pieczęć pod Pałacem, ten zdecyduje o losie Cesarstwa.” (+60 XP, +1 Wola)',
+        buttonLabel: 'Idź dalej w głąb Lochu',
+        onContinue: () => {
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+      this.engine.addLog(`📜 Odczytano zapiski z Sarkofagu Kanclerza (+60 XP, +1 Wola, Poz. ${xp.newLevel}).`, 'important');
+      return true;
+    }
     if (propId === 'loch_chest') {
       if (this.state.flags.loch_chest_looted) {
         this.ui?.showToast('Skarbiec pod Pałacem jest już pusty.', 'info');
@@ -194,11 +217,11 @@ export class Chapter4cDirector implements IChapterDirector {
   private openEmperorFateChoice(): void {
     if (
       this.ui &&
-      this.data.prologueDialogues.mul_cesarz &&
-      !this.state.flags.dlg_mul_cesarz_seen
+      this.data.prologueDialogues.pelnomocnik &&
+      !this.state.flags.dlg_loch_pelnomocnik_seen
     ) {
-      this.state.flags.dlg_mul_cesarz_seen = true;
-      const session = startOstrzeDialogue('mul_cesarz', this.state, this.data);
+      this.state.flags.dlg_loch_pelnomocnik_seen = true;
+      const session = startOstrzeDialogue('pelnomocnik', this.state, this.data);
       this.ui.showDialogue(session, {
         onClosed: () => {
           this.syncHeroTo25D();
@@ -208,6 +231,29 @@ export class Chapter4cDirector implements IChapterDirector {
       return;
     }
     this.showEmperorFateBoard();
+  }
+
+  private presentFateResolutionNarrative(fate: 'bunt' | 'zamach' | 'pekniecie'): void {
+    const storyId = `akt4c_cisza_${fate}`;
+    const storyScene = this.data.story.scenes.find((s) => s.id === storyId);
+    const fallbackTexts: Record<'bunt' | 'zamach' | 'pekniecie', string> = {
+      bunt: 'Otwierasz podziemne kraty — z dziedzińca dobiega wrzawa zbuntowanego garnizonu. Noc płonących pochodni kończy rządy Cesarza.',
+      zamach: 'Stal zamyka rozdział w całkowitej ciszy. Rankiem Ulfgród budzi się bez władcy, a dwór milczy o tym, co zaszło pod Pałacem.',
+      pekniecie: 'Rdzeń pod Pałacem gaśnie — układ pęka od wewnątrz, a heroldowie ogłaszają naturalną śmierć Cesarza.'
+    };
+    const text = typeof storyScene?.text === 'string' && storyScene.text.trim() ? storyScene.text : fallbackTexts[fate];
+    if (this.ui) {
+      this.ui.showNarrative({
+        title: `Loch pod Pałacem — ${fate === 'bunt' ? 'Bunt w Stolicy' : fate === 'zamach' ? 'Cichy Zamach' : 'Pęknięcie Układu'}`,
+        subtitle: 'Droga ku wyspie Jarnowo (Akt V)',
+        artId: 'loch_pod_palacem',
+        text,
+        buttonLabel: 'Wypłyń na Jarnowo (Akt V)',
+        onContinue: () => this.requestSailToJarnowo()
+      });
+    } else {
+      this.requestSailToJarnowo();
+    }
   }
 
   private showEmperorFateBoard(): void {
@@ -225,7 +271,7 @@ export class Chapter4cDirector implements IChapterDirector {
         actionLabel: 'Wybierz: Bunt',
         onAction: () => {
           this.resolveEmperorFate('bunt');
-          this.requestSailToJarnowo();
+          this.presentFateResolutionNarrative('bunt');
         }
       },
       {
@@ -237,7 +283,7 @@ export class Chapter4cDirector implements IChapterDirector {
         actionLabel: 'Wybierz: Zamach',
         onAction: () => {
           this.resolveEmperorFate('zamach');
-          this.requestSailToJarnowo();
+          this.presentFateResolutionNarrative('zamach');
         }
       },
       {
@@ -245,11 +291,11 @@ export class Chapter4cDirector implements IChapterDirector {
         title: '⚖️ Pęknięcie Układu',
         author: 'Rozstrzygnięcie losu cesarza',
         reward: 'Flaga epilogu: Komunikat o naturalnej śmierci',
-        body: 'Odcinać cesarza od rdzenia i układu z Istotą. System rozsypuje się od środka, a dwór ogłasza naturalną śmierć władcy.',
+        body: 'Odcinasz cesarza od rdzenia i układu z Istotą. System rozsypuje się od środka, a dwór ogłasza naturalną śmierć władcy.',
         actionLabel: 'Wybierz: Pęknięcie',
         onAction: () => {
           this.resolveEmperorFate('pekniecie');
-          this.requestSailToJarnowo();
+          this.presentFateResolutionNarrative('pekniecie');
         }
       }
     ]);

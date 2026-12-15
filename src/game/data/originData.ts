@@ -46,6 +46,31 @@ import dlgZnalZwlokiKupca from '../../../origin/data/dialogues/znal_zwloki_kupca
 import dlgZnalPorzuconyWozek from '../../../origin/data/dialogues/znal_porzucony_wozek.json';
 import dlgZnalKapliczkaOfiary from '../../../origin/data/dialogues/znal_kapliczka_ofiary.json';
 import dlgMoralGlodnaWdowa from '../../../origin/data/dialogues/moral_glodna_wdowa.json';
+import dlgKontrolaDroga from '../../../origin/data/dialogues/kontrola_droga.json';
+import dlgProsbaPaczkaDlaMlynarki from '../../../origin/data/dialogues/prosba_paczka_dla_mlynarki.json';
+import dlgProsbaListOdGonca from '../../../origin/data/dialogues/prosba_list_od_gonca.json';
+import dlgZnalRozbityOboz from '../../../origin/data/dialogues/znal_rozbity_oboz.json';
+import dlgZnalMartwyZolnierz from '../../../origin/data/dialogues/znal_martwy_zolnierz.json';
+import dlgZnalZagubionaSkrzynia from '../../../origin/data/dialogues/znal_zagubiona_skrzynia.json';
+import dlgMoralDezerterNaDrodze from '../../../origin/data/dialogues/moral_dezerter_na_drodze.json';
+import dlgProsbaOstatniListZolnierza from '../../../origin/data/dialogues/prosba_ostatni_list_zolnierza.json';
+import dlgProsbaKobialkaDlaZielarki from '../../../origin/data/dialogues/prosba_kobialka_dla_zielarki.json';
+import dlgZnalSzklanyZagon from '../../../origin/data/dialogues/znal_szklany_zagon.json';
+import dlgZnalSzkieletZwiadowcy from '../../../origin/data/dialogues/znal_szkielet_zwiadowcy.json';
+import dlgZnalMetalowySzkielet from '../../../origin/data/dialogues/znal_metalowy_szkielet.json';
+import dlgMoralSzeptZeSzkla from '../../../origin/data/dialogues/moral_szept_ze_szkla.json';
+import dlgProsbaNotatnikUcznia from '../../../origin/data/dialogues/prosba_notatnik_ucznia.json';
+import dlgProsbaOdlamkiDlaZbieracza from '../../../origin/data/dialogues/prosba_odlamki_dla_zbieracza.json';
+import dlgZnalPoleglyGoniec from '../../../origin/data/dialogues/znal_polegly_goniec.json';
+import dlgZnalWozekZaopatrzenia from '../../../origin/data/dialogues/znal_wozek_zaopatrzenia.json';
+import dlgZnalOporzadzenieRusznikarza from '../../../origin/data/dialogues/znal_oporzadzenie_rusznikarza.json';
+import dlgMoralJeniecPodStraza from '../../../origin/data/dialogues/moral_jeniec_pod_straza.json';
+import dlgProsbaSiodloDlaZwiadowcow from '../../../origin/data/dialogues/prosba_siodlo_dla_zwiadowcow.json';
+import dlgProsbaSwieceNaKapliczke from '../../../origin/data/dialogues/prosba_swiece_na_kapliczke.json';
+import dlgProsbaZwojDlaPustelnika from '../../../origin/data/dialogues/prosba_zwoj_dla_pustelnika.json';
+import dlgProsbaButyDlaWartownika from '../../../origin/data/dialogues/prosba_buty_dla_wartownika.json';
+import dlgProsbaChlebDlaGrabarza from '../../../origin/data/dialogues/prosba_chleb_dla_grabarza.json';
+import dlgProsbaGwozdzieDlaStoczni from '../../../origin/data/dialogues/prosba_gwozdzie_dla_stoczni.json';
 
 import { CHAPTER1_SATELLITE_DIALOGUES } from './chapter1SatellitesData';
 import {
@@ -420,7 +445,7 @@ const EXTRA_SHOP_STOCK: Readonly<Record<string, ReadonlyArray<{ id: string; qty:
 };
 
 function enrichShopsStock(rawShops: ShopDef[]): ShopDef[] {
-  return rawShops.map((shop) => {
+  const enriched = rawShops.map((shop) => {
     const extras = EXTRA_SHOP_STOCK[shop.id];
     if (!extras || extras.length === 0) return shop;
     const existingIds = new Set(shop.stock.map((entry) => entry.id));
@@ -431,6 +456,26 @@ function enrichShopsStock(rawShops: ShopDef[]): ShopDef[] {
       stock: [...shop.stock, ...toAdd]
     };
   });
+  if (!enriched.some((s) => s.id === 'kuznia_ragnara')) {
+    enriched.push({
+      id: 'kuznia_ragnara',
+      name: 'Kuźnia Ragnara (Jarnowo)',
+      stock: [
+        { id: 'miecz_mistrza', qty: 1 },
+        { id: 'para_wloczni_kutych', qty: 1 },
+        { id: 'kolczuga_straznicza', qty: 1 },
+        { id: 'helm_zelazny', qty: 1 },
+        { id: 'karwasze', qty: 1 },
+        { id: 'nagolenniki', qty: 1 },
+        { id: 'zlom_stalowy', qty: 8 },
+        { id: 'stal_cesarska', qty: 3 },
+        { id: 'odlamek_czarnego_szkla', qty: 2 }
+      ],
+      buys: ['weapon', 'armor', 'material'],
+      priceModifiers: []
+    });
+  }
+  return enriched;
 }
 
 export const ORIGIN_DATA: OriginGameData = {
@@ -514,6 +559,31 @@ export const ORIGIN_DATA: OriginGameData = {
     znal_porzucony_wozek: dlgZnalPorzuconyWozek as unknown as DialogueFileDef,
     znal_kapliczka_ofiary: dlgZnalKapliczkaOfiary as unknown as DialogueFileDef,
     moral_glodna_wdowa: dlgMoralGlodnaWdowa as unknown as DialogueFileDef,
+    kontrola_droga: dlgKontrolaDroga as unknown as DialogueFileDef,
+    prosba_paczka_dla_mlynarki: dlgProsbaPaczkaDlaMlynarki as unknown as DialogueFileDef,
+    prosba_list_od_gonca: dlgProsbaListOdGonca as unknown as DialogueFileDef,
+    znal_rozbity_oboz: dlgZnalRozbityOboz as unknown as DialogueFileDef,
+    znal_martwy_zolnierz: dlgZnalMartwyZolnierz as unknown as DialogueFileDef,
+    znal_zagubiona_skrzynia: dlgZnalZagubionaSkrzynia as unknown as DialogueFileDef,
+    moral_dezerter_na_drodze: dlgMoralDezerterNaDrodze as unknown as DialogueFileDef,
+    prosba_ostatni_list_zolnierza: dlgProsbaOstatniListZolnierza as unknown as DialogueFileDef,
+    prosba_kobialka_dla_zielarki: dlgProsbaKobialkaDlaZielarki as unknown as DialogueFileDef,
+    znal_szklany_zagon: dlgZnalSzklanyZagon as unknown as DialogueFileDef,
+    znal_szkielet_zwiadowcy: dlgZnalSzkieletZwiadowcy as unknown as DialogueFileDef,
+    znal_metalowy_szkielet: dlgZnalMetalowySzkielet as unknown as DialogueFileDef,
+    moral_szept_ze_szkla: dlgMoralSzeptZeSzkla as unknown as DialogueFileDef,
+    prosba_notatnik_ucznia: dlgProsbaNotatnikUcznia as unknown as DialogueFileDef,
+    prosba_odlamki_dla_zbieracza: dlgProsbaOdlamkiDlaZbieracza as unknown as DialogueFileDef,
+    znal_polegly_goniec: dlgZnalPoleglyGoniec as unknown as DialogueFileDef,
+    znal_wozek_zaopatrzenia: dlgZnalWozekZaopatrzenia as unknown as DialogueFileDef,
+    znal_oporzadzenie_rusznikarza: dlgZnalOporzadzenieRusznikarza as unknown as DialogueFileDef,
+    moral_jeniec_pod_straza: dlgMoralJeniecPodStraza as unknown as DialogueFileDef,
+    prosba_siodlo_dla_zwiadowcow: dlgProsbaSiodloDlaZwiadowcow as unknown as DialogueFileDef,
+    prosba_swiece_na_kapliczke: dlgProsbaSwieceNaKapliczke as unknown as DialogueFileDef,
+    prosba_zwoj_dla_pustelnika: dlgProsbaZwojDlaPustelnika as unknown as DialogueFileDef,
+    prosba_buty_dla_wartownika: dlgProsbaButyDlaWartownika as unknown as DialogueFileDef,
+    prosba_chleb_dla_grabarza: dlgProsbaChlebDlaGrabarza as unknown as DialogueFileDef,
+    prosba_gwozdzie_dla_stoczni: dlgProsbaGwozdzieDlaStoczni as unknown as DialogueFileDef,
     kowal: dlgKowal as unknown as DialogueFileDef,
     zona_borka: dlgZonaBorka as unknown as DialogueFileDef,
     corka: dlgCorka as unknown as DialogueFileDef,

@@ -151,11 +151,28 @@ const NPC_BARKS: Readonly<Record<string, readonly string[]>> = {
   ],
   npc_tomasz: [
     'Soczewki znów zaszły szronem... a przecież nie ma mrozu.',
-    'Na Polu Szkła słychać rezonans nawet w bezwietrzny dzień.'
+    'Na Polu Szkła słychać rezonans nawet w bezwietrzny dzień.',
+    'Jeśli ruszysz pod Ruiny Stacji, mogę iść z tobą.'
   ],
   npc_zbieracz_odlamkow: [
     'Uważaj na krawędzie odłamków — tną skórę i rękawice jak brzytwa.',
     'Dobry zysk za czysty kryształ, byle wrócić ze Szczeliny w jednym kawałku.'
+  ],
+  npc_uczen_hieronima: [
+    'Gdzie ja podziałem mój notatnik z pomiarami z zeszłej nocy...',
+    'Mistrz Hieronim każe spisywać każdy rozbłysk nad kraterem.'
+  ],
+  npc_wartownik_obs: [
+    'Mgła znów podchodzi pod mur — trzymaj pochodnię wysoko.',
+    'Na gościńcu widziano maruderów ciągnących od strony strażnicy.'
+  ],
+  npc_alchemik_gwiazdy: [
+    'Eliksiry, odtrutki na szklany pył i sole rezonansowe — świeża partia!',
+    'Kto idzie do Krateru bez mikstury, ten wraca na noszach.'
+  ],
+  npc_pomocnik_latarnia: [
+    'Oliwa w latarniach pachnie dziś ozonem — zły znak przed nocą.',
+    'Kot Kometa znowu uciekł na mur i wpatruje się w krater.'
   ],
 
   // === ACT IVa — OBÓZ NA WRONIEJ GÓRZE ===
@@ -177,6 +194,26 @@ const NPC_BARKS: Readonly<Record<string, readonly string[]>> = {
     'Wyszczerbiona klinga w okopie to wyrok — dawaj, podkuję od ręki.',
     'Młot wali od świtu, a pikinierzy wciąż przynoszą pogięte napierśniki.'
   ],
+  npc_wartownik_buty: [
+    'Błoto na Wroniej Górze zżera podeszwy w trzy dni...',
+    'Ktoś widział kuriera z nowymi butami dla naszej warty?'
+  ],
+  npc_furman_wronia: [
+    'Cztery beczki prochu na jednym wozie — jedna iskra i po obozie.',
+    'Most na Szarej skrzypi pod każdym kołem.'
+  ],
+  npc_kantynier_wedrowny: [
+    'Towary spod lady! Suchy proch, oliwa i zapasowe lonty!',
+    'Ceny frontowe, ale za to towar pewny jak stal.'
+  ],
+  npc_tomasz_front: [
+    'Widzisz? Mówiłem, że jeszcze się spotkamy, kiedy zacznie się prawdziwa wojna.',
+    'Uważaj na dym prochowy — w gęstej chmurze strzelcy ślepną.'
+  ],
+  npc_stary_zolnierz_front: [
+    'Przeżyłem trzy wojny i wciąż nie wiem, po co im ten bród.',
+    'Trzymaj gardę nisko przeciw pikinierom, a przeżyjesz.'
+  ],
 
   // === ACT IVb — STOLICA ULFGRÓD ===
   npc_hjalmar: [
@@ -193,6 +230,26 @@ const NPC_BARKS: Readonly<Record<string, readonly string[]>> = {
     'W Ulfgrodzie ściany mają uszy, ale dachy i kanały należą do nas.',
     'Nie pchaj się na wprost koszar, gdy miasto stoi na baczność.'
   ],
+  npc_urzednik_skarbu: [
+    'Księgi podatkowe się nie zgadzają... ktoś wyciąga srebro z pałacowego skarbca.',
+    'Ciszej — tu nawet brukarz może być na żołdzie węszycieli.'
+  ],
+  npc_straznik_smyka: [
+    'Dokumenty do wglądu! Obcy w Ulfgrodzie nie chodzą po nocy bez przepustki.',
+    'Kto rozmawia z ulicznikami, ten szybko trafia na listę koszar.'
+  ],
+  npc_kupiec_ulf_1: [
+    'Towary ze Składu Pod Murem! Ostatnie dostawy przed blokadą rzeki!',
+    'Dobra cena tylko dziś — jutro cesarski poborca podniesie cło.'
+  ],
+  npc_mieszczka_ulf_1: [
+    'Słyszałeś? W Zaułku Szklarzy znów płoną piece po północy.',
+    'Cesarz nie pokazuje się ludowi od tygodni... to nie wróży pokoju.'
+  ],
+  npc_straznik_ulf_1: [
+    'Rozejść się! Żadnych zbiegowisk pod murami pałacu!',
+    'Włącz skradanie [C], jeśli nie chcesz przyciągać uwagi patroli.'
+  ],
 
   // === ACT V — PRZYSTAŃ JARNOWO ===
   npc_kapitan_przystani: [
@@ -207,6 +264,26 @@ const NPC_BARKS: Readonly<Record<string, readonly string[]>> = {
   npc_brygida_wyspa: [
     'Aż tutaj przywiało nas za gwiezdnym żelazem... i dobrze — kuźnia gotowa!',
     'Przed Łysą Skałą sprawdź każdy nit w zbroi i każdą krawędź ostrza.'
+  ],
+  npc_smyk_jarnowo: [
+    'Przeprawa łodzią była gorsza niż kanały Ulfgrodu, ale przynajmniej tu nie ma węszycieli.',
+    'Na cmentarzu łodzi widziałem skrzynie z cesarskimi pieczęciami.'
+  ],
+  npc_marynarz_jar_1: [
+    'W nocy nad Łysą Skałą widać fioletową łunę — ryby uciekły z całej zatoki.',
+    'Kto wraca z Domu Czarnego Szkła, ten już nigdy nie śpi spokojnie.'
+  ],
+  npc_marynarz_jar_2: [
+    'Hetman Skjeldomir szykuje flotyllę, ale bez prochu ze stoczni daleko nie popłyną.',
+    'Ragnar w kuźniach kuje od świtu do nocy — słychać go aż na molo.'
+  ],
+  npc_wartownik_latarni: [
+    'Ogień na latarni ledwo przebija tę słoną mgłę znad raf.',
+    'Uważaj na wrakach — Bosman Wraków zebrał tam całą bandę szabrowników.'
+  ],
+  npc_kupiec_jar: [
+    'Linie okrętowe, tran, suchary i stal z wyspiarskich kuźni — podchodź!',
+    'Przed finałową wyprawą nie oszczędzaj na eliksirach.'
   ]
 };
 

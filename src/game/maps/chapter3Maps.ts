@@ -188,6 +188,9 @@ export function createObserwatoriumScene(): CustomSceneConfig {
       blocksSight: true,
       interactive: true
     }),
+    makeProp('obs_warsztat_ulepszenia', 'Stół Ulepszeń Brygidy (Hartowanie broni i zbroi)', 'market_stall', 26, 17, 0, {
+      interactive: true
+    }),
     makeProp('obs_altar_kuznia', 'Gwiezdne Kowadło (Kucie Ostrza Gwiazd)', 'runic_altar', 28, 17, 0, {
       sizeX: 2,
       sizeY: 1,
@@ -275,18 +278,30 @@ export function createObserwatoriumScene(): CustomSceneConfig {
       y: 27,
       direction: 4,
       torso: 'torso_warden_brigandine',
-      dialogueId: 'hieronim'
+      dialogueId: 'wartownik_obs'
     }),
     makeChapter3Actor({
-      id: 'npc_zbieracz_obs',
+      id: 'npc_alchemik_gwiazdy',
       seed: 3111,
-      name: 'Zbieracz Odłamków',
-      title: 'Stragan Obserwatorium',
-      x: 26,
-      y: 25,
+      name: 'Wędrowny Alchemik',
+      title: 'Namiot Alchemika (Handel)',
+      x: 25,
+      y: 26,
       direction: 5,
       torso: 'torso_przeszywanica',
-      dialogueId: 'brygida'
+      cloak: 'cloak_forest',
+      dialogueId: 'road_gwiazdy_alchemik'
+    }),
+    makeChapter3Actor({
+      id: 'npc_pomocnik_latarnia',
+      seed: 3112,
+      name: 'Pomocnik z Latarnią',
+      title: 'Opiekun Kota Komety',
+      x: 24,
+      y: 16,
+      direction: 4,
+      torso: 'torso_przeszywanica',
+      dialogueId: 'pomocnik_latarnia'
     }),
     makeChapter3Actor({
       id: 'npc_tomasz',
@@ -497,8 +512,8 @@ export function createPoleSzklaScene(opts?: { cleared?: boolean }): CustomSceneC
     spawnX: 8,
     spawnY: 15,
     props: [
-      makeProp('ps_crys_1', 'Szklana iglica (Rezonans)', 'arcane_crystal', 18, 12, 0, { heightZ: 2, interactive: true }),
-      makeProp('ps_crys_2', 'Szklana iglica (Rezonans)', 'arcane_crystal', 24, 14, 0, { heightZ: 2, variant: 1 }),
+      makeProp('ps_crys_1', 'Śpiewająca iglica szkła (Zbadaj)', 'arcane_crystal', 18, 12, 0, { heightZ: 2, interactive: true }),
+      makeProp('ps_crys_2', 'Kryształ rezonansu (Aktywuj)', 'arcane_crystal', 24, 14, 0, { heightZ: 2, variant: 1, interactive: true }),
       makeProp('ps_crys_3', 'Odłamek szkła', 'arcane_crystal', 16, 19, 0, { heightZ: 2 }),
       makeProp('ps_pillar', 'Pęknięty filar', 'pillar', 20, 18, 0, { heightZ: 2 }),
       makeProp('ps_loot', 'Skrytka wśród szkła', 'chest', 28, 13, 0, { interactive: true }),
@@ -574,9 +589,10 @@ export function createKraterGwiazdyScene(opts?: { cleared?: boolean }): CustomSc
         heightZ: 2,
         interactive: true
       }),
-      makeProp('kg_crys_1', 'Rozżarzony kryształ', 'arcane_crystal', 17, 13, 0, { heightZ: 2 }),
+      makeProp('kg_crys_1', 'Rozżarzony kryształ (Rezonans)', 'arcane_crystal', 17, 13, 0, { heightZ: 2, interactive: true }),
       makeProp('kg_crys_2', 'Rozżarzony kryształ', 'arcane_crystal', 26, 14, 0, { heightZ: 2, variant: 1 }),
       makeProp('kg_crys_3', 'Rozżarzony kryształ', 'arcane_crystal', 22, 21, 0, { heightZ: 2 }),
+      makeProp('kg_camp', 'Ognisko badaczy krateru (Obóz)', 'campfire', 11, 18, 0, { blocksMovement: false, interactive: true }),
       makeProp('kg_rock_1', 'Skała krateru', 'rock_cliff', 14, 19, 0, { heightZ: 2 }),
       makeProp('kg_chest', 'Wydobyta skrzynia z rudą', 'chest', 27, 19, 0, { interactive: true }),
       makeProp('kg_crow', 'Kruk nad kraterem', 'perched_crow', 14, 18, 0, { blocksMovement: false })
@@ -615,6 +631,17 @@ export function createMenhiryScene(): CustomSceneConfig {
       torso: 'torso_przeszywanica',
       cloak: 'cloak_forest',
       dialogueId: 'dostawa_zwoj_dla_pustelnika'
+    }),
+    makeChapter3Actor({
+      id: 'npc_stara_kamieniarka',
+      seed: 3121,
+      name: 'Stara Kamieniarka',
+      title: 'Znawczyni starych run',
+      x: 23,
+      y: 15,
+      direction: 5,
+      torso: 'torso_przeszywanica',
+      dialogueId: 'stara_kamieniarka'
     })
   ];
 
@@ -644,7 +671,8 @@ export function createMenhiryScene(): CustomSceneConfig {
       makeProp('men_camp', 'Ognisko pustelnika (Obóz i Warzenie)', 'campfire', 15, 16, 0, { blocksMovement: false, interactive: true }),
       makeProp('men_tent', 'Szałas pustelnika', 'ranger_tent', 12, 11, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('men_crow', 'Kruk na menhirze', 'perched_crow', 16, 10, 0, { blocksMovement: false }),
-      makeProp('men_flowers', 'Polne kwiaty i zioła (Zbierz)', 'wildflower_patch', 23, 17, 0, { blocksMovement: false, interactive: true })
+      makeProp('men_flowers', 'Polne kwiaty i zioła (Zbierz)', 'wildflower_patch', 23, 17, 0, { blocksMovement: false, interactive: true }),
+      makeProp('skrytka_menhiry', 'Runiczna nisza pod centralnym menhirem (Sekretna skrytka)', 'chest', 21, 11, 0, { interactive: true })
     ],
     actors,
     forestSides: ['N', 'S', 'E', 'W'],
@@ -702,12 +730,25 @@ export function createWrakMaszynyScene(opts?: { cleared?: boolean }): CustomScen
       }),
       makeProp('wrak_rib_1', 'Żebro kadłuba', 'dungeon_support', 18, 11, 0, { heightZ: 2 }),
       makeProp('wrak_rib_2', 'Żebro kadłuba', 'dungeon_support', 26, 11, 0, { heightZ: 2 }),
-      makeProp('wrak_crys', 'Rdzeń zasilający', 'arcane_crystal', 24, 13, 0, { heightZ: 2 }),
+      makeProp('wrak_crys', 'Rdzeń zasilający (Rezonans)', 'arcane_crystal', 24, 13, 0, { heightZ: 2, interactive: true }),
       makeProp('wrak_chest', 'Zasobnik z wraku', 'chest', 27, 18, 0, { interactive: true }),
       makeProp('skrytka_wrak_maszyny', 'Zapieczętowany luk pomiarowy wraku (Sekretna skrytka)', 'chest', 26, 9, 0, { interactive: true }),
       makeProp('oil_barrel_wrak_1', 'Beczka z olejem (Łatwopalna)', 'dungeon_barrel', 17, 16, 0, { variant: 1, interactive: false })
     ],
-    actors,
+    actors: [
+      ...actors,
+      makeChapter3Actor({
+        id: 'npc_zlomiarz_wrak',
+        seed: 3125,
+        name: 'Złomiarz spod Wraku',
+        title: 'Zbieracz drutów i stali',
+        x: 12,
+        y: 13,
+        direction: 2,
+        torso: 'torso_przeszywanica',
+        dialogueId: 'zlomiarz_wrak'
+      })
+    ],
     cliffSides: ['N', 'E'],
     forestSides: ['W', 'S'],
     ruinsScatter: true,
@@ -776,14 +817,36 @@ export function createZapadliskoCiszyScene(opts?: { cleared?: boolean }): Custom
     props: [
       makeProp('zap_dead_1', 'Martwy dąb', 'dead_tree', 18, 10, 0, { heightZ: 3, blocksSight: true }),
       makeProp('zap_dead_2', 'Martwy dąb', 'dead_tree', 24, 21, 0, { heightZ: 3, variant: 1, blocksSight: true }),
-      makeProp('zap_crys', 'Cichy odłamek', 'arcane_crystal', 21, 15, 0, { heightZ: 2 }),
+      makeProp('zap_crys', 'Cichy odłamek (Rezonans)', 'arcane_crystal', 21, 15, 0, { heightZ: 2, interactive: true }),
       makeProp('zap_loot', 'Porzucony ekwipunek zwiadowcy', 'ground_loot', 26, 15, 0, {
+        blocksMovement: false,
+        interactive: true
+      }),
+      makeProp('zap_szkielet', 'Szkielet Zwiadowcy (Zbadaj)', 'ground_loot', 18, 17, 0, {
+        blocksMovement: false,
+        interactive: true
+      }),
+      makeProp('zap_camp', 'Ognisko na brzegu mgły (Obóz)', 'campfire', 12, 18, 0, {
         blocksMovement: false,
         interactive: true
       }),
       makeProp('zap_log', 'Zwalony pień', 'fallen_log', 16, 19, 0, { sizeY: 2 })
     ],
-    actors,
+    actors: [
+      ...actors,
+      makeChapter3Actor({
+        id: 'npc_niemowa_zapadlisko',
+        seed: 3131,
+        name: 'Niemowa z Zapadliska',
+        title: 'Człowiek, który nie mówi',
+        x: 15,
+        y: 11,
+        direction: 4,
+        torso: 'torso_przeszywanica',
+        cloak: 'cloak_forest',
+        dialogueId: 'niemowa_zapadlisko'
+      })
+    ],
     forestSides: ['N', 'S', 'E', 'W'],
     deadForest: true,
     ambientLightIntensity: 0.64,
@@ -791,7 +854,7 @@ export function createZapadliskoCiszyScene(opts?: { cleared?: boolean }): Custom
   });
 }
 
-export function createOstatniaStraznicaScene(): CustomSceneConfig {
+export function createOstatniaStraznicaScene(opts?: { cleared?: boolean }): CustomSceneConfig {
   const actors: ActorEntity[] = [
     makeChapter3Actor({
       id: 'npc_stary_zolnierz',
@@ -805,7 +868,46 @@ export function createOstatniaStraznicaScene(): CustomSceneConfig {
       cloak: 'cloak_forest',
       mainHand: 'weapon_iron_longsword',
       dialogueId: 'stary_zolnierz'
-    })
+    }),
+    makeChapter3Actor({
+      id: 'npc_wartownik_straznica',
+      seed: 3141,
+      name: 'Wartownik na Murze',
+      title: 'Strażnik Ostatniej Strażnicy',
+      x: 16,
+      y: 16,
+      direction: 2,
+      torso: 'torso_warden_brigandine',
+      dialogueId: 'wartownik_straznica'
+    }),
+    ...(opts?.cleared
+      ? []
+      : [
+          makeChapter3Actor({
+            id: 'enemy_maruder_os_1',
+            seed: 3241,
+            name: 'Maruder ze Wzgórz',
+            title: 'Napastnik pod Strażnicą',
+            x: 29,
+            y: 14,
+            hostile: true,
+            hp: 40,
+            xpReward: 75,
+            mainHand: 'weapon_iron_longsword'
+          }),
+          makeChapter3Actor({
+            id: 'enemy_maruder_os_2',
+            seed: 3242,
+            name: 'Maruder ze Wzgórz',
+            title: 'Napastnik pod Strażnicą',
+            x: 31,
+            y: 18,
+            hostile: true,
+            hp: 38,
+            xpReward: 75,
+            mainHand: 'weapon_iron_longsword'
+          })
+        ])
   ];
 
   return buildChapter3WildsScene({
@@ -842,6 +944,7 @@ export function createOstatniaStraznicaScene(): CustomSceneConfig {
       makeProp('os_plot_2', 'Palisada strażnicy', 'wattle_fence', 14, 21, 0),
       makeProp('os_plot_3', 'Palisada strażnicy', 'wattle_fence', 15, 21, 0),
       makeProp('os_chest', 'Skrzynia kwatermistrza', 'chest', 26, 15, 0, { interactive: true }),
+      makeProp('skrytka_ostatnia_strazica', 'Szczelina w murze Ostatniej Strażnicy (Sekretna skrytka)', 'chest', 23, 9, 0, { interactive: true }),
       makeProp('os_crow', 'Kruk na palisadzie', 'perched_crow', 15, 20, 0, { blocksMovement: false })
     ],
     actors,
@@ -898,13 +1001,27 @@ export function createRozbitaLodzScene(opts?: { cleared?: boolean }): CustomScen
         heightZ: 2,
         interactive: true
       }),
-      makeProp('rl_crys_1', 'Uszkodzony rdzeń', 'arcane_crystal', 20, 12, 0, { heightZ: 2 }),
+      makeProp('rl_crys_1', 'Uszkodzony rdzeń (Rezonans)', 'arcane_crystal', 20, 12, 0, { heightZ: 2, interactive: true }),
       makeProp('rl_crys_2', 'Uszkodzony rdzeń', 'arcane_crystal', 24, 17, 0, { heightZ: 2, variant: 1 }),
+      makeProp('rl_szkielet', 'Metalowy Szkielet przy Kadłubie (Zbadaj)', 'ground_loot', 17, 13, 0, { blocksMovement: false, interactive: true }),
       makeProp('rl_chest', 'Ocalała skrzynia ładunkowa', 'chest', 27, 14, 0, { interactive: true }),
       makeProp('skrytka_rozbita_lodz', 'Ukryta komora w poszyciu łodzi (Sekretna skrytka)', 'chest', 15, 20, 0, { interactive: true }),
       makeProp('rl_crow', 'Kruk na kadłubie', 'perched_crow', 22, 13, 0, { blocksMovement: false })
     ],
-    actors,
+    actors: [
+      ...actors,
+      makeChapter3Actor({
+        id: 'npc_astronom_gwidon',
+        seed: 3145,
+        name: 'Astronom Gwidon',
+        title: 'Badacz upadłej łodzi',
+        x: 12,
+        y: 12,
+        direction: 2,
+        torso: 'torso_przeszywanica',
+        dialogueId: 'astronom_gwidon'
+      })
+    ],
     cliffSides: ['N', 'S'],
     ruinsScatter: true,
     introLog: '🛸 Rozbita łódź z nieba — wygięty metal i stopiona ziemia znaczą miejsce pradawnego upadku.'
@@ -977,8 +1094,8 @@ export function createRuinyStacjiScene(opts?: { bossDefeated?: boolean }): Custo
       makeProp('rs_p2', 'Kolumna stacji', 'pillar', 28, 10, 0, { heightZ: 3 }),
       makeProp('rs_p3', 'Kolumna stacji', 'pillar', 18, 21, 0, { heightZ: 3 }),
       makeProp('rs_p4', 'Kolumna stacji', 'pillar', 28, 21, 0, { heightZ: 3 }),
-      makeProp('rs_crys_1', 'Kryształ rezonansu', 'arcane_crystal', 22, 10, 0, { heightZ: 2 }),
-      makeProp('rs_crys_2', 'Kryształ rezonansu', 'arcane_crystal', 22, 21, 0, { heightZ: 2, variant: 1 }),
+      makeProp('rs_crys_1', 'Kryształ rezonansu (Aktywuj)', 'arcane_crystal', 22, 10, 0, { heightZ: 2, interactive: true }),
+      makeProp('rs_crys_2', 'Kryształ rezonansu (Aktywuj)', 'arcane_crystal', 22, 21, 0, { heightZ: 2, variant: 1, interactive: true }),
       makeProp('oil_barrel_ruiny_stacji_1', 'Stary zbiornik z olejem (Łatwopalny)', 'dungeon_barrel', 19, 15, 0, {
         variant: 1,
         interactive: false
@@ -988,15 +1105,16 @@ export function createRuinyStacjiScene(opts?: { bossDefeated?: boolean }): Custo
     actors: [
       ...actors,
       makeChapter3Actor({
-        id: 'npc_sluchacz_krateru',
-        seed: 3129,
-        name: 'Badacz Krateru',
-        title: 'Szept ze szkła',
+        id: 'npc_kustosz_jaromir',
+        seed: 3150,
+        name: 'Kustosz Jaromir',
+        title: 'Kronikarz Ruin Stacji',
         x: 12,
         y: 15,
         direction: 2,
         torso: 'torso_przeszywanica',
-        dialogueId: 'moral_szept_ze_szkla'
+        cloak: 'cloak_forest',
+        dialogueId: 'kustosz_jaromir'
       })
     ],
     cliffSides: ['N', 'S', 'E'],
@@ -1061,8 +1179,9 @@ export function createSzczelinaOdlamkowScene(opts?: { cleared?: boolean }): Cust
     spawnX: 7,
     spawnY: 13,
     props: [
-      makeProp('szo_crys_1', 'Klaster odłamków', 'arcane_crystal', 16, 10, 0, { heightZ: 2 }),
+      makeProp('szo_crys_1', 'Klaster odłamków (Rezonans)', 'arcane_crystal', 16, 10, 0, { heightZ: 2, interactive: true }),
       makeProp('szo_crys_2', 'Klaster odłamków', 'arcane_crystal', 22, 16, 0, { heightZ: 2, variant: 1 }),
+      makeProp('szo_zagon', 'Szklany Zagon (Zbadaj)', 'ground_loot', 14, 15, 0, { blocksMovement: false, interactive: true }),
       makeProp('szo_shrine', 'Kapliczka Odłamków (Błogosławieństwo)', 'slavic_shrine', 11, 18, 0, { heightZ: 2, interactive: true }),
       makeProp('szo_chest', 'Skrzynia Zwiadowcy (Set Obserwatora)', 'chest', 23, 12, 0, { interactive: true }),
       makeProp('szo_crow', 'Kruk nad szczeliną', 'perched_crow', 11, 17, 0, { blocksMovement: false }),
@@ -1085,15 +1204,17 @@ export function createKryptaAstrolabiumScene(opts?: { cleared?: boolean }): Cust
     ? []
     : [
         makeChapter3Actor({
-          id: 'enemy_krypta_1',
+          id: 'boss_kustosz_krypty',
           seed: 3411,
-          name: 'Kustosz Kabli',
-          title: 'Krypta Astrolabium',
+          name: 'Starszy Kustosz Astrolabium',
+          title: 'Mini-Boss — Strażnik Krypty',
           x: 19,
           y: 11,
           hostile: true,
-          hp: 42,
-          xpReward: 80
+          difficulty: 'very_hard',
+          hp: 76,
+          ap: 8,
+          xpReward: 165
         }),
         makeChapter3Actor({
           id: 'enemy_krypta_2',
@@ -1126,17 +1247,18 @@ export function createKryptaAstrolabiumScene(opts?: { cleared?: boolean }): Cust
     spawnX: 7,
     spawnY: 13,
     props: [
-      makeProp('ka_sarc', 'Sarkofag Mistrza Astrolabium', 'sarcophagus', 20, 12, 0, {
+      makeProp('ka_sarc', 'Sarkofag Mistrza Astrolabium (Zbadaj)', 'sarcophagus', 20, 12, 0, {
         sizeX: 1,
         sizeY: 2,
-        heightZ: 2
+        heightZ: 2,
+        interactive: true
       }),
       makeProp('ka_p1', 'Kolumna krypty', 'pillar', 15, 9, 0, { heightZ: 3 }),
       makeProp('ka_p2', 'Kolumna krypty', 'pillar', 23, 9, 0, { heightZ: 3 }),
       makeProp('ka_p3', 'Kolumna krypty', 'pillar', 15, 17, 0, { heightZ: 3 }),
       makeProp('ka_p4', 'Kolumna krypty', 'pillar', 23, 17, 0, { heightZ: 3 }),
       makeProp('ka_chest', 'Relikwiarz Astrolabium (Set Obserwatora)', 'chest', 24, 13, 0, { interactive: true }),
-      makeProp('ka_crys', 'Kryształ Astrolabium', 'arcane_crystal', 18, 16, 0, { heightZ: 2 })
+      makeProp('ka_crys', 'Kryształ Astrolabium (Rezonans)', 'arcane_crystal', 18, 16, 0, { heightZ: 2, interactive: true })
     ],
     actors,
     cliffSides: ['N', 'S', 'E', 'W'],

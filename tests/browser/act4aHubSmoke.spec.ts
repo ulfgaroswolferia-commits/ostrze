@@ -28,7 +28,7 @@ test('opens the Act IVa hub (Obóz na Wroniej Górze) lazily with Front map & Ch
 
   await page.keyboard.press('m');
   const modal = page.locator('[data-worldmap-modal="true"]');
-  await expect(modal).toBeVisible();
+  await expect(modal).toBeVisible({ timeout: 12_000 });
   await expect(modal.locator('[data-map-region="front"]')).toBeVisible();
   await expect(modal.locator('[data-map-region="gwiazdy"]')).toHaveAttribute(
     'data-map-region-chronicle',

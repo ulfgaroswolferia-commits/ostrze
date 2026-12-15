@@ -43,9 +43,11 @@ import {
 
 export type Chapter5CombatStage =
   | 'none'
+  | 'stocznia_fight'
   | 'cmentarz_lodzi_fight'
   | 'dom_czarnego_szkla_boss'
   | 'wraki_floty_fight'
+  | 'lysa_skala_fight'
   | 'jaskinia_szypra_fight'
   | 'rafy_wrakow_fight'
   | 'travel_encounter';
@@ -77,9 +79,11 @@ const CHAPTER5_SCENE_TITLES: Readonly<Record<string, string>> = {
 };
 
 const CHAPTER5_COMBAT_STAGE_BY_LOC: Readonly<Record<string, Chapter5CombatStage>> = {
+  stocznia: 'stocznia_fight',
   cmentarz_lodzi: 'cmentarz_lodzi_fight',
   dom_czarnego_szkla: 'dom_czarnego_szkla_boss',
   wraki_floty: 'wraki_floty_fight',
+  lysa_skala: 'lysa_skala_fight',
   jaskinia_szypra: 'jaskinia_szypra_fight',
   rafy_wrakow: 'rafy_wrakow_fight'
 };
@@ -198,13 +202,13 @@ export class Chapter5Director implements IChapterDirector {
     markOstrzeLocationVisited(this.state, target);
 
     if (target === 'przystan_jarnowo') this.engine.registerCustomScene(createPrzystanJarnowoScene());
-    else if (target === 'stocznia') this.engine.registerCustomScene(createStoczniaScene());
+    else if (target === 'stocznia') this.engine.registerCustomScene(createStoczniaScene({ cleared: Boolean(this.state.flags.stocznia_oczyszczona) }));
     else if (target === 'kuznie') this.engine.registerCustomScene(createKuznieScene());
     else if (target === 'cmentarz_lodzi') this.engine.registerCustomScene(createCmentarzLodziScene({ cleared: Boolean(this.state.flags.cmentarz_lodzi_oczyszczony) }));
     else if (target === 'oboz_hetmana') this.engine.registerCustomScene(createObozHetmanaScene());
     else if (target === 'dom_czarnego_szkla') this.engine.registerCustomScene(createDomCzarnegoSzklaScene({ bossDefeated: Boolean(this.state.flags.straznik_szkla_pokonany) }));
     else if (target === 'wraki_floty') this.engine.registerCustomScene(createWrakiFlotyScene({ cleared: Boolean(this.state.flags.wraki_floty_oczyszczone) }));
-    else if (target === 'lysa_skala') this.engine.registerCustomScene(createLysaSkalaScene());
+    else if (target === 'lysa_skala') this.engine.registerCustomScene(createLysaSkalaScene({ cleared: Boolean(this.state.flags.lysa_skala_oczyszczona) }));
     else if (target === 'jaskinia_szypra') this.engine.registerCustomScene(createJaskiniaSzypraScene({ cleared: Boolean(this.state.flags.jaskinia_szypra_oczyszczona) }));
     else if (target === 'rafy_wrakow') this.engine.registerCustomScene(createRafyWrakowScene({ cleared: Boolean(this.state.flags.rafy_wrakow_oczyszczone) }));
 
@@ -398,6 +402,27 @@ export class Chapter5Director implements IChapterDirector {
       return true;
     }
 
+    if (propId === 'kuz_budynek') {
+      this.openShop('kuznia_ragnara');
+      return true;
+    }
+
+    if (propId === 'jar_magazyn') {
+      if (this.ui && this.data.prologueDialogues.rozstrzygniecie_rozpoznanie_urzadzenia) {
+        const session = startOstrzeDialogue('rozstrzygniecie_rozpoznanie_urzadzenia', this.state, this.data);
+        this.ui.showDialogue(session, {
+          onClosed: () => {
+            this.syncHeroTo25D();
+            this.refreshUiPanel();
+            this.onAutoSave?.();
+          }
+        });
+      } else {
+        this.ui?.showToast('Na stole kreślarskim w magazynie leżą szkice wyłowionego urządzenia.', 'info');
+      }
+      return true;
+    }
+
     if (propId === 'ls_brama') {
       if (
         this.ui &&
@@ -500,7 +525,7 @@ export class Chapter5Director implements IChapterDirector {
       return true;
     }
 
-    if (propId.endsWith('_chest') || propId.endsWith('_loot')) {
+    if (propId.endsWith('_chest') || propId.endsWith('_loot') || propId.endsWith('_skrzynia')) {
       const flagKey = `ch5_loot_${propId}`;
       if (this.state.flags[flagKey]) {
         this.ui?.showToast('To miejsce zostało już przeszukane.', 'info');
@@ -563,24 +588,67 @@ export class Chapter5Director implements IChapterDirector {
         }
       },
       {
-        id: 'notice_ch5_sekrety',
-        title: '⚓ Zlecenie Nawigatora: Relikty Wraków',
+        id: 'notice_bosman_bounty',
+        title: '☠️ Zlecenie: Bosman Wraków',
         author: 'Kapitan Przystani',
-        reward: '100 gr · 130 XP',
-        body: 'Na Cmentarzu Łodzi i wśród Wraków Floty spoczywają dwa zapieczętowane kufry nawigatorskie. Odnajdź i otwórz oba schowki.',
-        actionLabel: this.state.flags.zlecenie_ch5_sekrety_done
-          ? '✓ Rozliczono'
-          : this.state.flags.cache_opened_cmentarz_lodzi && this.state.flags.cache_opened_wraki_floty
-            ? 'Odbierz nagrodę (100 gr)'
-            : `Postęp: ${Number(Boolean(this.state.flags.cache_opened_cmentarz_lodzi)) + Number(Boolean(this.state.flags.cache_opened_wraki_floty))}/2`,
+        reward: '95 gr · 150 XP',
+        body: 'Bosman Wraków zajął rozbitą flotyllę. Pokonaj króla szabrowników wśród Wraków Floty, aby oczyścić szlak morski.',
+        actionLabel:
+          this.state.quests.zlecenie_bosman_wrakow === 'completed'
+            ? '✓ Ukończono'
+            : this.state.flags.wraki_floty_oczyszczone
+              ? 'Odbierz nagrodę (95 gr)'
+              : this.state.quests.zlecenie_bosman_wrakow === 'active'
+                ? 'Przyjęte (Wraki Floty)'
+                : 'Przyjmij zlecenie',
+        actionDisabled:
+          this.state.quests.zlecenie_bosman_wrakow === 'completed' ||
+          (this.state.quests.zlecenie_bosman_wrakow === 'active' && !this.state.flags.wraki_floty_oczyszczone),
+        onAction: () => {
+          if (this.state.flags.wraki_floty_oczyszczone) {
+            this.state.quests.zlecenie_bosman_wrakow = 'completed';
+            if (this.state.character) this.state.character.money += 95;
+            const xp = grantXp(this.state, 150, this.data);
+            this.ui?.showToast(`Wraki Floty oczyszczone: +95 gr, +150 XP (Poz. ${xp.newLevel})!`, 'gold');
+            this.syncHeroTo25D();
+            this.onAutoSave?.();
+            this.openSideQuestBoard();
+          } else {
+            this.state.quests.zlecenie_bosman_wrakow = 'active';
+            markOstrzeLocationVisited(this.state, 'wraki_floty');
+            this.ui?.showToast('Przyjęto zlecenie: Bosman Wraków!', 'gold');
+            this.refreshUiPanel();
+          }
+        }
+      },
+      {
+        id: 'notice_ch5_sekrety',
+        title: '⚓ Zlecenie Nawigatora: Relikty Jarnowa',
+        author: 'Kapitan Przystani',
+        reward: '160 gr · 180 XP',
+        body: 'Na Cmentarzu Łodzi, Wrakach Floty, w Stoczni oraz pod progiem Łysej Skały spoczywają 4 zapieczętowane skrytki z reliktami.',
+        actionLabel: (() => {
+          if (this.state.flags.zlecenie_ch5_sekrety_done) return '✓ Rozliczono';
+          const opened =
+            Number(Boolean(this.state.flags.cache_opened_cmentarz_lodzi)) +
+            Number(Boolean(this.state.flags.cache_opened_wraki_floty)) +
+            Number(Boolean(this.state.flags.cache_opened_stocznia)) +
+            Number(Boolean(this.state.flags.cache_opened_lysa_skala));
+          return opened >= 4 ? 'Odbierz nagrodę (160 gr)' : `Postęp: ${opened}/4`;
+        })(),
         actionDisabled:
           Boolean(this.state.flags.zlecenie_ch5_sekrety_done) ||
-          !(this.state.flags.cache_opened_cmentarz_lodzi && this.state.flags.cache_opened_wraki_floty),
+          !(
+            this.state.flags.cache_opened_cmentarz_lodzi &&
+            this.state.flags.cache_opened_wraki_floty &&
+            this.state.flags.cache_opened_stocznia &&
+            this.state.flags.cache_opened_lysa_skala
+          ),
         onAction: () => {
           this.state.flags.zlecenie_ch5_sekrety_done = true;
-          if (this.state.character) this.state.character.money += 100;
-          const xp = grantXp(this.state, 130, this.data);
-          this.ui?.showToast(`Rozliczono zlecenie nawigatora: +100 gr, +130 XP (Poz. ${xp.newLevel})!`, 'gold');
+          if (this.state.character) this.state.character.money += 160;
+          const xp = grantXp(this.state, 180, this.data);
+          this.ui?.showToast(`Rozliczono zlecenie nawigatora: +160 gr, +180 XP (Poz. ${xp.newLevel})!`, 'gold');
           this.syncHeroTo25D();
           this.onAutoSave?.();
           this.openSideQuestBoard();
@@ -713,8 +781,12 @@ export class Chapter5Director implements IChapterDirector {
 
     if (outcome === 'victory') {
       removeHostileNpcs(this.engine);
-      if (stage === 'cmentarz_lodzi_fight') this.state.flags.cmentarz_lodzi_oczyszczony = true;
-      else if (stage === 'wraki_floty_fight') this.state.flags.wraki_floty_oczyszczone = true;
+      if (stage === 'stocznia_fight') this.state.flags.stocznia_oczyszczona = true;
+      else if (stage === 'cmentarz_lodzi_fight') this.state.flags.cmentarz_lodzi_oczyszczony = true;
+      else if (stage === 'wraki_floty_fight') {
+        this.state.flags.wraki_floty_oczyszczone = true;
+        this.ui?.showToast('Bosman Wraków pokonany! Odbierz nagrodę na tablicy w Przystani.', 'gold');
+      } else if (stage === 'lysa_skala_fight') this.state.flags.lysa_skala_oczyszczona = true;
       else if (stage === 'jaskinia_szypra_fight') {
         this.state.flags.jaskinia_szypra_oczyszczona = true;
         this.ui?.showToast('Jaskinia oczyszczona! Otwórz skrzynię po element setu.', 'gold');

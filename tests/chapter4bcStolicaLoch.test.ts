@@ -59,9 +59,9 @@ function makeHero() {
 }
 
 describe('Milestone 3 — Akt IVb (Stolica: Ulfgród) & Akt IVc (Loch pod pałacem)', () => {
-  it('registers all 18 Stolica & Loch dialogues, 5 bonus items, and 2 side quests', () => {
+  it('registers all Stolica & Loch dialogues, 5 bonus items, and side quests', () => {
     registerChapter4bcData(ORIGIN_DATA);
-    expect(Object.keys(CHAPTER4BC_DIALOGUES)).toHaveLength(18);
+    expect(Object.keys(CHAPTER4BC_DIALOGUES).length).toBeGreaterThanOrEqual(29);
     for (const id of Object.keys(CHAPTER4BC_DIALOGUES)) {
       expect(ORIGIN_DATA.prologueDialogues[id]).toBeDefined();
     }

@@ -260,7 +260,7 @@ export function createUlfgrodScene(): CustomSceneConfig {
       x: 19,
       y: 22,
       direction: 4,
-      dialogueId: 'pisarz',
+      dialogueId: 'straznik_ulf_patrol',
       patrolPoints: [
         { x: 19, y: 22 },
         { x: 25, y: 22 },
@@ -269,34 +269,34 @@ export function createUlfgrodScene(): CustomSceneConfig {
       ]
     }),
     makeCapitalActor({
-      id: 'npc_straznik_ulf_2',
+      id: 'npc_straznik_smyka',
       seed: 4516,
-      name: 'Wartownik Bramy',
-      title: 'Straż Ulfgrodu',
+      name: 'Strażnik przy Smyku',
+      title: 'Warta przy zaułku',
       x: 25,
       y: 28,
       direction: 4,
-      dialogueId: 'pisarz'
+      dialogueId: 'straznik_przy_smyku'
     }),
     makeCapitalActor({
-      id: 'npc_kupiec_ulf',
+      id: 'npc_kupiec_ulf_1',
       seed: 4517,
       name: 'Kupiec Hurtownik',
       title: 'Kramy Ulfgrodu',
       x: 16,
       y: 23,
       direction: 2,
-      dialogueId: 'hjalmar'
+      dialogueId: 'kupiec_ulf_plotki'
     }),
     makeCapitalActor({
-      id: 'npc_mieszczanka_ulf',
+      id: 'npc_mieszczka_ulf_1',
       seed: 4518,
       name: 'Kobieta przy Studni',
       title: 'Mieszkanka Ulfgrodu',
       x: 21,
       y: 19,
       direction: 3,
-      dialogueId: 'hjalmar'
+      dialogueId: 'mieszczka_ulf_plotki'
     })
   ];
 
@@ -434,7 +434,7 @@ function buildCapitalDistrictScene(opts: {
   };
 }
 
-export function createTargPodMuremScene(): CustomSceneConfig {
+export function createTargPodMuremScene(opts?: { cleared?: boolean }): CustomSceneConfig {
   return buildCapitalDistrictScene({
     id: 'targ_pod_murem',
     name: 'Targ Pod Murem',
@@ -456,7 +456,35 @@ export function createTargPodMuremScene(): CustomSceneConfig {
     actors: [
       makeCapitalActor({ id: 'npc_przekupka', seed: 4521, name: 'Przekupka', title: 'Targ Pod Murem', x: 17, y: 13, dialogueId: 'przekupka' }),
       makeCapitalActor({ id: 'npc_szulerzy', seed: 4522, name: 'Szulerzy', title: 'Stolik pod murem', x: 24, y: 19, dialogueId: 'szulerzy' }),
-      makeCapitalActor({ id: 'npc_piekarz_muru', seed: 4523, name: 'Piekarz spod Muru', title: 'Chleb dla grabarza', x: 13, y: 18, dialogueId: 'dostawa_chleb_dla_grabarza' })
+      makeCapitalActor({ id: 'npc_piekarz_muru', seed: 4523, name: 'Piekarz spod Muru', title: 'Chleb dla grabarza', x: 13, y: 18, dialogueId: 'dostawa_chleb_dla_grabarza' }),
+      makeCapitalActor({ id: 'npc_dluznik_przekupki', seed: 4524, name: 'Dłużnik Przekupki', title: 'Dług na targu', x: 14, y: 11, dialogueId: 'rozstrzygniecie_dlug_przekupki' }),
+      ...(opts?.cleared
+        ? []
+        : [
+            makeCapitalActor({
+              id: 'enemy_targ_1',
+              seed: 4525,
+              name: 'Rzezimieszek z targu',
+              title: 'Zasadzka pod murem',
+              x: 27,
+              y: 14,
+              hostile: true,
+              hp: 44,
+              xpReward: 85,
+              dialogueId: 'zasadzka_targ'
+            }),
+            makeCapitalActor({
+              id: 'enemy_targ_2',
+              seed: 4526,
+              name: 'Kieszonkowiec',
+              title: 'Zasadzka pod murem',
+              x: 29,
+              y: 17,
+              hostile: true,
+              hp: 38,
+              xpReward: 75
+            })
+          ])
     ],
     introLog: '🧺 Targ Pod Murem — zgiełk kramarzy i szybkie spojrzenia kieszonkowców.'
   });
@@ -478,7 +506,8 @@ export function createZaulekSzklarzyScene(opts?: { cleared?: boolean }): CustomS
       makeProp('zs_warsztat', 'Huta Szklarzy (Sklep i Kuźnia)', 'slavic_cottage', 18, 10, 0, { sizeX: 3, sizeY: 2, heightZ: 3, variant: 4, interactive: true }),
       makeProp('zs_crys', 'Płyta z ciemnego szkła', 'arcane_crystal', 22, 15, 0, { heightZ: 2 }),
       makeProp('oil_barrel_zaulek_1', 'Beczka z olejem szklarskim (Łatwopalna)', 'dungeon_barrel', 21, 16, 0, { variant: 1, interactive: false }),
-      makeProp('zs_chest', 'Skrzynia huty', 'chest', 27, 16, 0, { interactive: true })
+      makeProp('zs_chest', 'Skrzynia huty', 'chest', 27, 16, 0, { interactive: true }),
+      makeProp('skrytka_zaulek_szklarzy', 'Skrytka za piecem hutniczym w Zaułku (Sekretna skrytka)', 'chest', 23, 10, 0, { interactive: true })
     ],
     actors: [
       makeCapitalActor({ id: 'npc_zaulek_swiadek', seed: 4531, name: 'Czeladnik Szklarzy', title: 'Zaułek Szklarzy', x: 16, y: 14, dialogueId: 'rozstrzygniecie_kto_pali_w_zaulku' }),
@@ -533,7 +562,7 @@ export function createDomCiszyScene(): CustomSceneConfig {
     ],
     actors: [
       makeCapitalActor({ id: 'npc_siostra_ciszy', seed: 4541, name: 'Siostra Domu Ciszy', title: 'Opiekunka Domu Ciszy', x: 19, y: 16, dialogueId: 'siostra_domu_ciszy' }),
-      makeCapitalActor({ id: 'npc_siostra_zielarka', seed: 4542, name: 'Siostra Zielarka', title: 'Ogród Domu Ciszy', x: 16, y: 20, dialogueId: 'siostra_domu_ciszy' }),
+      makeCapitalActor({ id: 'npc_siostra_zielarka', seed: 4542, name: 'Siostra Zielarka', title: 'Ogród Domu Ciszy', x: 16, y: 20, dialogueId: 'siostra_zielarka_ciszy' }),
       makeCapitalActor({ id: 'npc_nowicjuszka_ciszy', seed: 4543, name: 'Kobieta w Habicie', title: 'Nowicjuszka', x: 23, y: 16, dialogueId: 'siostra_domu_ciszy' })
     ],
     introLog: '🕯️ Dom Ciszy — za ciężką furtą gwar stolicy milknie niemal całkowicie.'
@@ -561,6 +590,7 @@ export function createPortRzecznyScene(opts?: { cleared?: boolean }): CustomScen
     ],
     actors: [
       makeCapitalActor({ id: 'npc_przemyt_port', seed: 4551, name: 'Szyper z Nabrzeża', title: 'Port rzeczny', x: 16, y: 15, dialogueId: 'rozstrzygniecie_przemyt_z_portu' }),
+      makeCapitalActor({ id: 'npc_goniec_marszalka', seed: 4554, name: 'Goniec Marszałka', title: 'List dla marszałka', x: 13, y: 12, dialogueId: 'rozstrzygniecie_list_dla_marszalka' }),
       ...(opts?.cleared
         ? []
         : [
@@ -574,6 +604,7 @@ export function createPortRzecznyScene(opts?: { cleared?: boolean }): CustomScen
               hostile: true,
               hp: 44,
               xpReward: 85,
+              dialogueId: 'zasadzka_port',
               patrolPoints: [
                 { x: 24, y: 13 },
                 { x: 24, y: 18 },
@@ -623,6 +654,7 @@ export function createKoszaryScene(opts?: { cleared?: boolean }): CustomSceneCon
               hostile: true,
               hp: 48,
               xpReward: 90,
+              dialogueId: 'zasadzka_koszary',
               patrolPoints: [
                 { x: 23, y: 13 },
                 { x: 20, y: 13 },
@@ -637,7 +669,7 @@ export function createKoszaryScene(opts?: { cleared?: boolean }): CustomSceneCon
   });
 }
 
-export function createCmentarzZbiorowyScene(): CustomSceneConfig {
+export function createCmentarzZbiorowyScene(opts?: { cleared?: boolean }): CustomSceneConfig {
   return buildCapitalDistrictScene({
     id: 'cmentarz_zbiorowy',
     name: 'Cmentarz zbiorowy',
@@ -654,10 +686,17 @@ export function createCmentarzZbiorowyScene(): CustomSceneConfig {
       makeProp('cz_fence_2', 'Ogrodzenie cmentarne', 'graveyard_fence', 17, 12, 0),
       makeProp('cz_sarc', 'Mogiła zbiorowa', 'sarcophagus', 22, 15, 0, { sizeX: 1, sizeY: 2, heightZ: 2 }),
       makeProp('cz_crow_1', 'Kruk cmentarny', 'perched_crow', 17, 11, 0, { blocksMovement: false }),
-      makeProp('cz_loot', 'Skrytka przy murze', 'ground_loot', 26, 16, 0, { blocksMovement: false, interactive: true })
+      makeProp('cz_loot', 'Skrytka przy murze', 'ground_loot', 26, 16, 0, { blocksMovement: false, interactive: true }),
+      makeProp('skrytka_cmentarz_zbiorowy', 'Zamaskowana płyta przy murze cmentarnym (Sekretna skrytka)', 'chest', 14, 19, 0, { interactive: true })
     ],
     actors: [
-      makeCapitalActor({ id: 'npc_grabarz_stolica', seed: 4571, name: 'Grabarz ze Stolicy', title: 'Cmentarz zbiorowy', x: 18, y: 16, dialogueId: 'rozstrzygniecie_cmentarz_bez_nazwisk' })
+      makeCapitalActor({ id: 'npc_grabarz_stolica', seed: 4571, name: 'Grabarz ze Stolicy', title: 'Cmentarz zbiorowy', x: 18, y: 16, dialogueId: 'rozstrzygniecie_cmentarz_bez_nazwisk' }),
+      ...(opts?.cleared
+        ? []
+        : [
+            makeCapitalActor({ id: 'enemy_cmentarz_1', seed: 4572, name: 'Włamywacz grobowy', title: 'Cmentarz zbiorowy', x: 25, y: 13, hostile: true, hp: 44, xpReward: 85 }),
+            makeCapitalActor({ id: 'enemy_cmentarz_2', seed: 4573, name: 'Kieszonkowiec', title: 'Cmentarz zbiorowy', x: 27, y: 18, hostile: true, hp: 40, xpReward: 80 })
+          ])
     ],
     ambientLightIntensity: 0.62,
     introLog: '⚰️ Cmentarz zbiorowy — rzędy świeżych mogił bez nazwisk przypominają o cenie wojny.'
@@ -702,10 +741,10 @@ export function createPalacScene(): CustomSceneConfig {
         direction: 4,
         dialogueId: 'cesarz'
       }),
-      makeCapitalActor({ id: 'npc_gwardzista_pal_1', seed: 4582, name: 'Gwardzista Cesarski', title: 'Straż Pałacowa', x: 19, y: 12, dialogueId: 'cesarz' }),
-      makeCapitalActor({ id: 'npc_gwardzista_pal_2', seed: 4583, name: 'Gwardzista Cesarski', title: 'Straż Pałacowa', x: 19, y: 20, dialogueId: 'cesarz' }),
-      makeCapitalActor({ id: 'npc_gwardzista_pal_3', seed: 4584, name: 'Gwardzista Cesarski', title: 'Straż Pałacowa', x: 27, y: 12, dialogueId: 'cesarz' }),
-      makeCapitalActor({ id: 'npc_herold_palacu', seed: 4585, name: 'Herold Dworski', title: 'Kancelaria Pałacu', x: 15, y: 16, dialogueId: 'pisarz' })
+      makeCapitalActor({ id: 'npc_gwardzista_pal_1', seed: 4582, name: 'Gwardzista Cesarski', title: 'Straż Pałacowa', x: 19, y: 12, dialogueId: 'gwardzista_palacu' }),
+      makeCapitalActor({ id: 'npc_gwardzista_pal_2', seed: 4583, name: 'Gwardzista Cesarski', title: 'Straż Pałacowa', x: 19, y: 20, dialogueId: 'gwardzista_palacu' }),
+      makeCapitalActor({ id: 'npc_gwardzista_pal_3', seed: 4584, name: 'Gwardzista Cesarski', title: 'Straż Pałacowa', x: 27, y: 12, dialogueId: 'gwardzista_palacu' }),
+      makeCapitalActor({ id: 'npc_herold_palacu', seed: 4585, name: 'Herold Dworski', title: 'Kancelaria Pałacu', x: 15, y: 16, dialogueId: 'herold_palacu' })
     ],
     introLog: '👑 Pałac cesarski — marmurowa kolumnada prowadzi prosto przed oblicze Cesarza i zejście do Lochu.'
   });
@@ -734,15 +773,17 @@ export function createStareWodociagiScene(opts?: { cleared?: boolean }): CustomS
       : [
           makeCapitalActor({ id: 'enemy_wodociagi_1', seed: 4591, name: 'Upiór schodów', title: 'Stare wodociągi', x: 21, y: 13, hostile: true, hp: 48, xpReward: 95 }),
           makeCapitalActor({
-            id: 'enemy_wodociagi_2',
+            id: 'boss_kapitan_weszycieli',
             seed: 4592,
-            name: 'Cesarski węszyciel',
-            title: 'Stare wodociągi',
+            name: 'Naczelnik Węszycieli Ulfgrodu',
+            title: 'Mini-Boss — Dowódca Tajnej Straży',
             x: 24,
             y: 17,
             hostile: true,
-            hp: 46,
-            xpReward: 90,
+            difficulty: 'very_hard',
+            hp: 90,
+            ap: 8,
+            xpReward: 200,
             patrolPoints: [
               { x: 24, y: 17 },
               { x: 19, y: 17 },
@@ -920,7 +961,8 @@ export function createLochPodPalacemScene(opts?: { bossDefeated?: boolean }): Cu
       makeProp('loch_p2', 'Kolumna lochu', 'pillar', 30, 11, 0, { heightZ: 3 }),
       makeProp('loch_p3', 'Kolumna lochu', 'pillar', 19, 23, 0, { heightZ: 3 }),
       makeProp('loch_p4', 'Kolumna lochu', 'pillar', 30, 23, 0, { heightZ: 3 }),
-      makeProp('loch_sarc', 'Stary sarkofag', 'sarcophagus', 14, 12, 0, { sizeX: 1, sizeY: 2, heightZ: 2 }),
+      makeProp('loch_sarc', 'Stary sarkofag dworski (Zbadaj)', 'sarcophagus', 14, 12, 0, { sizeX: 1, sizeY: 2, heightZ: 2, interactive: true }),
+      makeProp('loch_kryjowka', 'Ukryte ognisko w niszy lochu (Odpoczynek i Obóz)', 'campfire', 12, 20, 0, { blocksMovement: false, interactive: true }),
       makeProp('oil_barrel_loch_1', 'Beczka oleju i oliwy (Łatwopalna)', 'dungeon_barrel', 20, 17, 0, { variant: 1, interactive: false }),
       makeProp('loch_chest', 'Skarbiec pod Pałacem', 'chest', 33, 17, 0, { interactive: true })
     ],

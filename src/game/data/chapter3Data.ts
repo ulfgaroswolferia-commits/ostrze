@@ -5,6 +5,7 @@ import dlgDostawaZwoj from '../../../origin/data/dialogues/dostawa_zwoj_dla_pust
 import dlgHieronim from '../../../origin/data/dialogues/hieronim.json';
 import dlgMenhir from '../../../origin/data/dialogues/menhir.json';
 import dlgMoralSzept from '../../../origin/data/dialogues/moral_szept_ze_szkla.json';
+import dlgOstrzeZNieba from '../../../origin/data/dialogues/ostrze_z_nieba.json';
 import dlgPanelWraku from '../../../origin/data/dialogues/panel_wraku.json';
 import dlgPelnomocnik from '../../../origin/data/dialogues/pelnomocnik.json';
 import dlgStaryZolnierz from '../../../origin/data/dialogues/stary_zolnierz.json';
@@ -35,7 +36,211 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
   pelnomocnik: dlgPelnomocnik as unknown as DialogueFileDef,
   szklo_pamieta: dlgSzkloPamieta as unknown as DialogueFileDef,
   znal_szklany_zagon: dlgZnalSzklanyZagon as unknown as DialogueFileDef,
-  moral_szept_ze_szkla: dlgMoralSzept as unknown as DialogueFileDef
+  moral_szept_ze_szkla: dlgMoralSzept as unknown as DialogueFileDef,
+  ostrze_z_nieba: dlgOstrzeZNieba as unknown as DialogueFileDef,
+  wartownik_obs: {
+    id: 'wartownik_obs',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Wartownik przy Bramie Obserwatorium',
+        text: '„Wzgórze wygląda spokojnie, ale po zmroku szkło zaczyna dzwonić. Maruderzy kręcą się pod Ostatnią Strażnicą, a w Szczelinie Odłamków nikt nie wyszedł cało bez pełnej gardy.”',
+        options: [
+          {
+            id: 'tips',
+            text: 'Jak walczyć ze szklanymi strażnikami?',
+            goto: 'tips'
+          },
+          { id: 'bye', text: 'Będę czujny. Bywaj.' }
+        ]
+      },
+      tips: {
+        speaker: 'Wartownik przy Bramie Obserwatorium',
+        text: '„Dotknij aktywnego kryształu rezonansu przed starciem — fale przechodzą przez stal i dają ci przewagę w pierwszej turze. A jak wrócisz z łupem, zajrzyj do wędrownego alchemika przy murze.”',
+        actions: [{ giveXp: 15 }],
+        options: [{ text: 'Zapamiętam. Dzięki.' }]
+      }
+    }
+  },
+  pomocnik_latarnia: {
+    id: 'pomocnik_latarnia',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Pomocnik z Latarnią (i Kot Kometa)',
+        text: 'Młody czeladnik dolewa oliwy do mosiężnej latarni, a u jego nóg mruczy czarny kot z białą plamą na czole. „To Kometa — zawsze siada przodem do Krateru, kiedy rdzeń się budzi. Jeśli szukasz notatek Hieronima, wejdź do Wieży Obserwacyjnej.”',
+        options: [
+          {
+            id: 'pet',
+            text: 'Pogłaszcz Kota Kometę',
+            goto: 'pet'
+          },
+          { id: 'bye', text: 'Trzymaj ogień wysoko.' }
+        ]
+      },
+      pet: {
+        speaker: 'Pomocnik z Latarnią (i Kot Kometa)',
+        text: 'Kometa mruczy głęboko i ociera się o twój but. Czujesz dziwny spokój wobec szumu Szklanych Wzgórz (+1 Wola).',
+        actions: [{ addVar: { wola: 1 } }, { giveXp: 20 }],
+        options: [{ text: 'Dobry kocur. Ruszam dalej.' }]
+      }
+    }
+  },
+  stara_kamieniarka: {
+    id: 'stara_kamieniarka',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Stara Kamieniarka z Kręgu',
+        text: 'Siwowłosa kobieta przesuwa dłonią po wyrytych runach menhiru. „Te kamienie stały tu, zanim spadła pierwsza gwiazda. Pod głównym głazem jest nisza — kto rozumie stare znaki, ten znajdzie pas runiczny.”',
+        options: [
+          {
+            id: 'ask',
+            text: 'Co pamiętają te kamienie?',
+            check: { skill: 'wiedza_tajemna', difficulty: 28, retry: false },
+            success: 'lore',
+            failure: 'simple'
+          },
+          { id: 'bye', text: 'Dziękuję za wskazówkę.' }
+        ]
+      },
+      lore: {
+        speaker: 'Stara Kamieniarka z Kręgu',
+        text: '„Widzę, że słuchasz uważnie. Menhiry były kotwicą przeciw Wirowi — dawni ludzie stawiali je, by niebo nie rozdarło się do końca.”',
+        actions: [{ giveXp: 40 }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Zapiszę to w pamięci.' }]
+      },
+      simple: {
+        speaker: 'Stara Kamieniarka z Kręgu',
+        text: '„Kamień mówi tylko do tych, którzy mają cierpliwość. Zbadaj główny ołtarz i kapliczkę na północy.”',
+        actions: [{ giveXp: 15 }],
+        options: [{ text: 'Zbadam krąg.' }]
+      }
+    }
+  },
+  zlomiarz_wrak: {
+    id: 'zlomiarz_wrak',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Złomiarz spod Wraku',
+        text: 'Przy wejściu do rozbitego kadłuba kuca człowiek z workiem miedzianych drutów. „Nie podchodź do panelu bez rozbrojenia strażników progu! A jak zajrzysz w północny luk, znajdziesz soczewkę, której sam nie umiałem otworzyć.”',
+        options: [
+          {
+            id: 'trade_info',
+            text: 'Masz jakieś zapasowe kawałki stali?',
+            goto: 'give_scrap'
+          },
+          { id: 'bye', text: 'Uważaj na siebie.' }
+        ]
+      },
+      give_scrap: {
+        speaker: 'Złomiarz spod Wraku',
+        text: '„Weź dwie sztabki złomu — w Obserwatorium Brygida przekuje ci z tego coś porządnego. Byleś oczyścił wrak z tych żelaznych widm.”',
+        actions: [{ giveItem: { id: 'zlom_stalowy', qty: 2 } }, { giveXp: 20 }],
+        options: [{ text: 'Dzięki, przyda się.' }]
+      }
+    }
+  },
+  niemowa_zapadlisko: {
+    id: 'niemowa_zapadlisko',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Niemowa z Zapadliska',
+        text: 'Człowiek w szarym płaszczu przykłada palec do ust i wskazuje najpierw na gęstą mgłę, potem na leżący przy pniu szkielet zwiadowcy. Na dłoni ma narysowany kredą znak kryształu.',
+        options: [
+          {
+            id: 'nod',
+            text: 'Skinąć głową i podać mu garść sucharów',
+            goto: 'gift'
+          },
+          { id: 'bye', text: 'Odejść w ciszy.' }
+        ]
+      },
+      gift: {
+        speaker: 'Niemowa z Zapadliska',
+        text: 'Niemowa przyjmuje jedzenie, kłania się nisko i wciska ci w dłoń chłodny odłamek z krateru — najwyraźniej chciał cię ostrzec przed Szeptaczami.',
+        actions: [{ giveXp: 35 }, { giveMoney: 18 }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Ruszaj ostrożnie w mgłę.' }]
+      }
+    }
+  },
+  wartownik_straznica: {
+    id: 'wartownik_straznica',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Wartownik na Murze Strażnicy',
+        text: '„Maruderzy podeszli pod samą palisadę od wschodu! Stary Żołnierz nie chce zostawić wieży, ale jeśli ich przepędzisz, oddamy ci zapas srebra z kasy garnizonu. A w pęknięciu muru za basztą leży stary sygnet dowódcy.”',
+        options: [{ id: 'ok', text: 'Zajmę się maruderami.' }]
+      }
+    }
+  },
+  astronom_gwidon: {
+    id: 'astronom_gwidon',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Astronom Gwidon',
+        text: 'Uczony z mosiężną lunetą siedzi na krawędzi skarpy nad rozbitą łodzią. „Niesamowite! Ten kadłub spadł pod kątem trzydziestu stopni prosto od strony Łysej Skały. Zajrzyj do włazu komory — tam wciąż biją zapisy lotu!”',
+        options: [
+          {
+            id: 'discuss',
+            text: 'Porównaj jego zapiski z obserwacjami Hieronima',
+            check: { skill: 'wiedza_tajemna', difficulty: 30, retry: false },
+            success: 'insight',
+            failure: 'basic'
+          },
+          { id: 'bye', text: 'Zbadam wrak łodzi.' }
+        ]
+      },
+      insight: {
+        speaker: 'Astronom Gwidon',
+        text: '„Genialne! Twoje wyliczenia łączą Krater z Wirem na wyspie Jarnowo. Weź te 30 groszy za pomoc badawczą — Hieronim musi to zobaczyć!”',
+        actions: [{ giveMoney: 30 }, { giveXp: 45 }],
+        options: [{ text: 'Powodzenia w badaniach, Gwidonie.' }]
+      },
+      basic: {
+        speaker: 'Astronom Gwidon',
+        text: '„Uważaj na strażników przy kadłubie — budzą się, gdy ktoś dotyka rdzenia.”',
+        actions: [{ giveXp: 15 }],
+        options: [{ text: 'Będę uważał.' }]
+      }
+    }
+  },
+  kustosz_jaromir: {
+    id: 'kustosz_jaromir',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Kustosz Jaromir',
+        text: 'W sieni przed salą rdzenia stoi stary kronikarz z zakrwawionym bandażem na skroni. „Pełnomocnik Rdzenia przejął główną komnatę. Zanim ruszysz na niego, dotknij kryształów rezonansu po bokach sali — i nie zapomnij po walce odczytać Archiwum na głównym rdzeniu.”',
+        options: [
+          {
+            id: 'heal',
+            text: 'Popraw mu opatrunek przed wejściem do sali',
+            check: { skill: 'medycyna', difficulty: 30, retry: false },
+            success: 'healed',
+            failure: 'bye_node'
+          },
+          { id: 'bye', text: 'Idę na Pełnomocnika.' }
+        ]
+      },
+      healed: {
+        speaker: 'Kustosz Jaromir',
+        text: '„Dziękuję, wędrowcze. Weź tę fiolkę i pamiętaj: kiedy Pełnomocnik wejdzie w drugą fazę, garda i ogłuszenie ratują życie.”',
+        actions: [{ giveXp: 40 }, { giveMoney: 25 }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Zaraz z tym skończę.' }]
+      },
+      bye_node: {
+        speaker: 'Kustosz Jaromir',
+        text: '„Bądź ostrożny — rdzeń wzmacnia jego ciosy.”',
+        actions: [{ giveXp: 15 }],
+        options: [{ text: 'Ruszam.' }]
+      }
+    }
+  }
 };
 
 /**
@@ -120,6 +325,20 @@ export const CHAPTER3_SIDE_QUESTS: readonly QuestDef[] = [
         id: 'clear_krypta',
         text: 'Oczyść Kryptę Astrolabium i zdobądź relikty setu Obserwatora',
         at: 'krypta_astrolabium'
+      }
+    ]
+  },
+  {
+    id: 'zlecenie_maruderzy_straznicy',
+    name: 'Maruderzy pod Ostatnią Strażnicą (Zlecenie)',
+    location: 'ostatnia_strazica',
+    description:
+      'Banda maruderów podeszła pod palisadę Ostatniej Strażnicy. Rozbij napastników, aby zabezpieczyć górską grań i odebrać żołd garnizonu.',
+    objectives: [
+      {
+        id: 'clear_maruderzy_os',
+        text: 'Pokonaj maruderów pod Ostatnią Strażnicą',
+        at: 'ostatnia_strazica'
       }
     ]
   }

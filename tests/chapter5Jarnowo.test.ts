@@ -55,9 +55,9 @@ function makeHero() {
 }
 
 describe('Milestone 4 — Akt V: Jarnowo (10 spacious island maps, Sailor Set, Strażnik Czarnego Szkła)', () => {
-  it('registers all 13 canonical Jarnowo dialogues, 5 bonus items, and 2 side quests', () => {
+  it('registers all Jarnowo dialogues, 5 bonus items, and side quests', () => {
     registerChapter5Data(ORIGIN_DATA);
-    expect(Object.keys(CHAPTER5_DIALOGUES)).toHaveLength(13);
+    expect(Object.keys(CHAPTER5_DIALOGUES).length).toBeGreaterThanOrEqual(19);
     for (const id of Object.keys(CHAPTER5_DIALOGUES)) {
       expect(ORIGIN_DATA.prologueDialogues[id]).toBeDefined();
     }

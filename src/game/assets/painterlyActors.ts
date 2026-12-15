@@ -240,7 +240,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /zona|żona|corka|córka|halina|zielarka|znachorka|wdowa|jaga|kobieta|borkowa|brygid|medyczk|dobromi|przekupk|siostra_ciszy|siostra domu ciszy/i.test(
+      /zona|żona|corka|córka|halina|zielarka|znachorka|wdowa|jaga|kobieta|borkowa|brygid|medyczk|dobromi|przekupk|siostra_ciszy|siostra domu ciszy|kamieniark|mieszczk/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
@@ -285,7 +285,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /bandyt|maruder|rozbój|zbój|herszt|najemnik|rabus|rabuś|klusownik|kłusownik|lucznik|łucznik|oblawa|obława|kustosz|szeptacz|szabrownik|jarnowsk|strzelec|dezerter|rzezimieszek|kieszonkowiec|szuler/i.test(
+      /bandyt|maruder|rozbój|zbój|herszt|najemnik|rabus|rabuś|klusownik|kłusownik|lucznik|łucznik|oblawa|obława|kustosz|szeptacz|szabrownik|jarnowsk|strzelec|dezerter|rzezimieszek|kieszonkowiec|szuler|wlamywacz|włamywacz|korsarz|bosman/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
@@ -296,7 +296,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /ostromir|kupiec|kramarz|wrzosek|karczmarz|kowal|zbych|bogdan|szkarad|dobrogost|soltys|sołtys|dozorca|kwatermistrz|zold_garnizonu|kantyna|gospodarz|pisarz|urzednik|urzędnik|piekarz|herold/i.test(
+      /ostromir|kupiec|kramarz|wrzosek|karczmarz|kowal|zbych|bogdan|szkarad|dobrogost|soltys|sołtys|dozorca|kwatermistrz|zold_garnizonu|kantyna|kantynier|gospodarz|pisarz|urzednik|urzędnik|skarbnik|piekarz|herold|alchemik|astronom|gwidon/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
@@ -307,7 +307,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /wiesniak|wieśniak|chłop|osadnik|pielgrzym|wędrowiec|drwal|młynarz|mlynarz|wojmir|ostap|czcibor|gniewosz|furman|kopacz|pasterz|pogorzelec|pustelnik|gornik|górnik|stach|slad|szlak|swiadek|ocalały|ocalaly|czeladnik|grabarz|ciesla|cieśla|stocznia_gwozdzie|uczen|uczeń|zbieracz|badacz|poganiacz|rybak|marynarz|tragarz/i.test(
+      /wiesniak|wieśniak|chłop|osadnik|pielgrzym|wędrowiec|drwal|młynarz|mlynarz|wojmir|ostap|czcibor|gniewosz|furman|kopacz|pasterz|pogorzelec|pustelnik|gornik|górnik|stach|slad|szlak|swiadek|ocalały|ocalaly|czeladnik|grabarz|ciesla|cieśla|stocznia_gwozdzie|uczen|uczeń|zbieracz|badacz|poganiacz|rybak|marynarz|tragarz|pomocnik|zlomiarz|złomiarz|niemow|ranni|dluznik|dłużnik|goniec|jaromir/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   }

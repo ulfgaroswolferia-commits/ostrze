@@ -81,7 +81,7 @@ export function resolveCampaignEpilogue(
       'Rusznice przestają się odzywać po kolei, jak psy, kiedy wiatr zmienia kierunek. Do Przystani dociera wieść, że Istota nie podtrzymuje już wojny.'
     )
   ];
-  if (state.flags.epilog_proch_u) {
+  if (state.flags.epilog_proch_u || state.flags.jarnowo_proch_ukryty) {
     warParagraphs.push(
       getStoryText(
         data,
@@ -89,7 +89,7 @@ export function resolveCampaignEpilogue(
         'Gdzieś w wydmach leżą cztery beczki prochu, o których wie tylko szyper i ty.'
       )
     );
-  } else if (state.flags.epilog_proch_k) {
+  } else if (state.flags.epilog_proch_k || state.flags.jarnowo_proch_kapitan) {
     warParagraphs.push(
       getStoryText(
         data,
@@ -106,7 +106,7 @@ export function resolveCampaignEpilogue(
       )
     );
   }
-  if (state.flags.epilog_kuznia_b) {
+  if (state.flags.epilog_kuznia_b || state.flags.jarnowo_kuznia_sabotaz) {
     warParagraphs.push(
       getStoryText(
         data,

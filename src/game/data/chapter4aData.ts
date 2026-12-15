@@ -41,7 +41,79 @@ export const CHAPTER4A_DIALOGUES: Record<string, DialogueFileDef> = {
   setnik_hauk: dlgSetnikHauk as unknown as DialogueFileDef,
   setnik_hauk_po: dlgSetnikHaukPo as unknown as DialogueFileDef,
   gniewosz: dlgGniewosz as unknown as DialogueFileDef,
-  gniewosz_po: dlgGniewoszPo as unknown as DialogueFileDef
+  gniewosz_po: dlgGniewoszPo as unknown as DialogueFileDef,
+  tomasz_na_froncie: {
+    id: 'tomasz_na_froncie',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Tomasz (Wędrowiec ze Szklanego Wzgórza)',
+        text: '„A jednak dotarłeś nad Szarą! Hieronim kazał przekazać, że im bliżej frontu, tym więcej broni wykutej z gwiezdnych odłamków. Na Polu Bitwy wciąż leżą ranni obu stron, a w Ruinach Fortu okopał się stary kapitan garnizonu.”',
+        options: [
+          {
+            id: 'supply',
+            text: 'Masz jakieś wieści o Setniku Hauku?',
+            goto: 'hauk'
+          },
+          { id: 'bye', text: 'Dobrze cię znów widzieć, Tomaszu.' }
+        ]
+      },
+      hauk: {
+        speaker: 'Tomasz (Wędrowiec ze Szklanego Wzgórza)',
+        text: '„Hauk trzyma strzelców za barykadami. Odpal beczkę z prochem, zanim wyjdziesz na otwarty ogień — dym oślepi ich rusznice na dwie tury. Trzymaj te bandaże na drogę.”',
+        actions: [{ giveXp: 35 }, { giveItem: { id: 'opatrunek', qty: 2 } }],
+        options: [{ text: 'Dzięki, przydadzą się.' }]
+      }
+    }
+  },
+  stary_zolnierz_na_froncie: {
+    id: 'stary_zolnierz_na_froncie',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Stary Żołnierz (Weteran ze Strażnicy)',
+        text: '„Zeszedłem ze wzgórz, bo w tej dolinie pachnie końcem wojny. Jeśli pójdziesz do Skjeldowa, zajrzyj do studni i piwniczki pod pogorzeliskiem — ludzie zostawili tam leki, zanim uciekli przed maruderami.”',
+        options: [
+          {
+            id: 'advice',
+            text: 'Jak rozbić cesarski fort?',
+            goto: 'fort'
+          },
+          { id: 'bye', text: 'Uważaj na siebie, weteranie.' }
+        ]
+      },
+      fort: {
+        speaker: 'Stary Żołnierz (Weteran ze Strażnicy)',
+        text: '„Kapitan Fortu nie ustąpi bez walki. Najpierw wykończ kusznika, a gdy Kapitan wejdzie w gardę, złam ją ciężkim uderzeniem. Powodzenia!”',
+        actions: [{ giveXp: 30 }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Zapamiętam.' }]
+      }
+    }
+  },
+  stary_dozorca: {
+    id: 'stary_dozorca',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Stary Dozorca spod Wzgórza',
+        text: 'Przygarbiony grabarz opiera się o łopatę. „Wieszają tu dezerterów z obu stron, a w nocy przylatują kruki i szabrownicy. Pod korzeniami starego dębu ktoś zakopał sygnet chorążego — jeśli przepędzisz rabusiów, zabierz go, nim wpadnie w złe ręce.”',
+        options: [
+          {
+            id: 'respect',
+            text: 'Pomóż mu zabezpieczyć prowizoryczne krzyże (+Wola)',
+            goto: 'helped'
+          },
+          { id: 'bye', text: 'Rozejrzę się po wzgórzu.' }
+        ]
+      },
+      helped: {
+        speaker: 'Stary Dozorca spod Wzgórza',
+        text: 'Dozorca kiwa głową z wdzięcznością. „Mało tu już ludzi, którzy pamiętają o zmarłych. Niech cię stal nie zawiedzie nad rzeką.”',
+        actions: [{ addVar: { wola: 1 } }, { giveXp: 35 }],
+        options: [{ text: 'Bywaj w pokoju.' }]
+      }
+    }
+  }
 };
 
 /**
@@ -126,6 +198,20 @@ export const CHAPTER4A_SIDE_QUESTS: readonly QuestDef[] = [
         id: 'clear_kurhan',
         text: 'Oczyść Kurhan Chorążego i zabezpiecz relikwiarz pułkowy',
         at: 'kurhan_chorazego'
+      }
+    ]
+  },
+  {
+    id: 'zlecenie_skjeldowo_maruderzy',
+    name: 'Oczyszczenie Skjeldowa (Zlecenie frontowe)',
+    location: 'spalona_wies',
+    description:
+      'Maruderzy wrócili na pogorzelisko Skjeldowa i odcinają dostęp do studni. Rozbij napastników i zabezpiecz wieś.',
+    objectives: [
+      {
+        id: 'clear_skjeldowo',
+        text: 'Pokonaj maruderów w spalonym Skjeldowie',
+        at: 'spalona_wies'
       }
     ]
   }

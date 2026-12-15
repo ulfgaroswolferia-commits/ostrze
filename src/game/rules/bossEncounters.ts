@@ -7,9 +7,13 @@ export type BossArchetypeId =
   | 'dowodca_oblawy'
   | 'zmora_kopalni'
   | 'pelnomocnik_rdzenia'
+  | 'kustosz_krypty'
   | 'setnik_hauk'
+  | 'kapitan_fortu'
+  | 'kapitan_weszycieli'
   | 'niespiacy_straznik'
   | 'straznik_czarnego_szkla'
+  | 'korsarz_wrakow'
   | 'istota_wir';
 
 export interface BossTelegraphMeta {
@@ -168,6 +172,17 @@ export const BOSS_PROFILES: Readonly<Record<BossArchetypeId, BossProfile>> = {
     phase1CooldownRounds: 3,
     phase2CooldownRounds: 2
   },
+  kustosz_krypty: {
+    id: 'kustosz_krypty',
+    title: 'Starszy Kustosz Astrolabium',
+    phase2Name: 'PRZEPIĘCIE OBWODÓW KRYPTY',
+    phase2Bark: 'Kryształy krypty rozjarzają się białym światłem — Kustosz ściąga energię z sarkofagu!',
+    phase2Summary: 'Widmowe Rozdarcie co 2 rundy · wzmocniony pancerz szklany',
+    primaryTelegraph: 'astral_rift',
+    phase2Telegraph: 'astral_rift',
+    phase1CooldownRounds: 3,
+    phase2CooldownRounds: 2
+  },
   setnik_hauk: {
     id: 'setnik_hauk',
     title: 'Setnik Hauk — Dowódca Frontu',
@@ -176,6 +191,30 @@ export const BOSS_PROFILES: Readonly<Record<BossArchetypeId, BossProfile>> = {
     phase2Summary: 'Wezwanie strzelców · Przełamanie tarczy i salwa co 2 rundy',
     primaryTelegraph: 'heavy_cleave',
     phase2Telegraph: 'rally_order',
+    phase1CooldownRounds: 3,
+    phase2CooldownRounds: 2,
+    summonsKind: 'zwiadowca'
+  },
+  kapitan_fortu: {
+    id: 'kapitan_fortu',
+    title: 'Kapitan Garnizonu Fortu',
+    phase2Name: 'OBRONA WYŁOMU',
+    phase2Bark: '„Nie oddamy ani kamienia! Pikinierzy, zgnieść napastnika!”',
+    phase2Summary: 'Wezwanie posiłków · natychmiastowa Garda · Rozkaz Natarcia',
+    primaryTelegraph: 'rally_order',
+    phase2Telegraph: 'heavy_cleave',
+    phase1CooldownRounds: 3,
+    phase2CooldownRounds: 2,
+    summonsKind: 'zwiadowca'
+  },
+  kapitan_weszycieli: {
+    id: 'kapitan_weszycieli',
+    title: 'Naczelnik Węszycieli Ulfgrodu',
+    phase2Name: 'OBŁAWA W KANAŁACH',
+    phase2Bark: '„Gwizdki w górę! Nikt nie wychodzi z wodociągów żywy!”',
+    phase2Summary: 'Wezwanie szpicli · szybkie przełamanie gardy co 2 rundy',
+    primaryTelegraph: 'rally_order',
+    phase2Telegraph: 'heavy_cleave',
     phase1CooldownRounds: 3,
     phase2CooldownRounds: 2,
     summonsKind: 'zwiadowca'
@@ -199,6 +238,17 @@ export const BOSS_PROFILES: Readonly<Record<BossArchetypeId, BossProfile>> = {
     phase2Summary: 'Widmowe Rozdarcie co 2 rundy · +20% obrażeń',
     primaryTelegraph: 'astral_rift',
     phase2Telegraph: 'terror_howl',
+    phase1CooldownRounds: 3,
+    phase2CooldownRounds: 2
+  },
+  korsarz_wrakow: {
+    id: 'korsarz_wrakow',
+    title: 'Bosman Wraków — Król Szabrowników',
+    phase2Name: 'ABORDŻ NA MIELIŹNIE',
+    phase2Bark: '„Wszystko z tej floty jest moje! Brać go na haki!”',
+    phase2Summary: 'Morderczy Zamach co 2 rundy · natychmiastowa Garda',
+    primaryTelegraph: 'heavy_cleave',
+    phase2Telegraph: 'heavy_cleave',
     phase1CooldownRounds: 3,
     phase2CooldownRounds: 2
   },
@@ -235,6 +285,18 @@ export function resolveBossArchetypeId(
   }
   if (low.includes('setnik_hauk') || low.includes('hauk')) {
     return 'setnik_hauk';
+  }
+  if (low.includes('korsarz_wrakow') || low.includes('bosman wraków')) {
+    return 'korsarz_wrakow';
+  }
+  if (low.includes('kapitan_weszycieli') || low.includes('naczelnik węszycieli')) {
+    return 'kapitan_weszycieli';
+  }
+  if (low.includes('kapitan_fortu') || low.includes('kapitan garnizonu')) {
+    return 'kapitan_fortu';
+  }
+  if (low.includes('kustosz_krypty') || low.includes('starszy kustosz')) {
+    return 'kustosz_krypty';
   }
   if (low.includes('pelnomocnik') || low.includes('pełnomocnik')) {
     return 'pelnomocnik_rdzenia';

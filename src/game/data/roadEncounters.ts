@@ -577,8 +577,157 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
         options: [{ text: 'Podziękuj za wieści i zajrzyj do kramu.' }]
       }
     }
+  },
+
+  road_gwiazdy_alchemik: {
+    id: 'road_gwiazdy_alchemik',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Wędrowny Alchemik ze Szklanych Wzgórz',
+        text: 'Między popielatymi głazami rozbito niewielki namiot pachnący siarką i ozonem. Alchemik z mosiężnymi goglami unosi fiolkę: „Pył z krateru zżera płuca, ale też dobrze płaci! Handlujesz czy chcesz zbadać świeży odłamek rezonansu?”',
+        options: [
+          {
+            id: 'study',
+            text: 'Zbadaj odłamek rezonansu z alchemikiem',
+            check: { skill: 'wiedza_tajemna', difficulty: 35, retry: false },
+            success: 'studied',
+            failure: 'trade_only'
+          },
+          { id: 'trade', text: 'Pokaż towary z namiotu.' },
+          { id: 'leave', text: 'Idź dalej w stronę wzgórz.' }
+        ]
+      },
+      studied: {
+        speaker: 'Wędrowny Alchemik ze Szklanych Wzgórz',
+        text: '„Znakomite oko!” — alchemik notuje twoje spostrzeżenia i wręcza ci odłamek oraz garść monet za pomoc w kalibracji.',
+        actions: [{ giveXp: 45 }, { giveMoney: 28 }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Podziękuj i zajrzyj do kramu.' }]
+      },
+      trade_only: {
+        speaker: 'Wędrowny Alchemik ze Szklanych Wzgórz',
+        text: '„Kryształ gaśnie, nic straconego — zajrzyj lepiej do mojego namiotu po zapasy.”',
+        actions: [{ giveXp: 15 }],
+        options: [{ text: 'Przejrzyj towary.' }]
+      }
+    }
+  },
+
+  road_front_kantynier: {
+    id: 'road_front_kantynier',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Wędrowny Kantynier Frontowy',
+        text: 'Wóz wyładowany skrzyniami prochu, sucharów i opatrunków ugrzązł w błotnistej koleinie. Kantynier ociera pot z czoła: „Pomóż wypchnąć oś z błota, a dam ci zniżkę i podzielę się wieściami z obu brzegów Szarej!”',
+        options: [
+          {
+            id: 'push',
+            text: 'Pomóż wypchnąć wóz z błota (Siła)',
+            check: { attribute: 'sila', difficulty: 6, retry: false },
+            success: 'helped',
+            failure: 'helped_minor'
+          },
+          { id: 'trade', text: 'Pokaż, co masz na wozie.' },
+          { id: 'leave', text: 'Ruszaj dalej.' }
+        ]
+      },
+      helped: {
+        speaker: 'Wędrowny Kantynier Frontowy',
+        text: 'Wóz z chrzęstem wytacza się na twardy grunt. „Silne ramiona! Weź te 25 groszy i uważaj na beczki prochu przy okopach — jedna iskra robi zasłonę dymną na pół pola!”',
+        actions: [{ giveMoney: 25 }, { giveXp: 40 }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Zajrzyj do towarów kantyniera.' }]
+      },
+      helped_minor: {
+        speaker: 'Wędrowny Kantynier Frontowy',
+        text: 'We dwóch z trudem podkładacie deski pod koła. Kantynier kiwa głową z wdzięcznością i otwiera skrzynie z towarem.',
+        actions: [{ giveXp: 20 }],
+        options: [{ text: 'Przejrzyj towary.' }]
+      }
+    }
+  },
+
+  road_stolica_informator: {
+    id: 'road_stolica_informator',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Uliczny Szpieg w Płaszczu',
+        text: 'W wąskim przejściu między kamienicami Ulfgrodu ktoś łapie cię za rękaw. „Psst! Cesarski patrol zamyka główną bramę. Jeśli masz głowę na karku albo parę groszy, pokażę ci przejście dachami i tajny skład szklarzy.”',
+        options: [
+          {
+            id: 'persuade',
+            text: 'Przekonaj go, że działacie po tej samej stronie',
+            check: { skill: 'wymowa', difficulty: 40, retry: false },
+            success: 'ally',
+            failure: 'pay_or_go'
+          },
+          {
+            id: 'stealth',
+            text: 'Przemknij bokiem bez słowa (Skradanie)',
+            check: { skill: 'skradanie', difficulty: 40, retry: false },
+            success: 'sneak',
+            failure: 'pay_or_go'
+          },
+          { id: 'leave', text: 'Strząśnij jego dłoń i idź dalej.' }
+        ]
+      },
+      ally: {
+        speaker: 'Uliczny Szpieg w Płaszczu',
+        text: 'Informator uśmiecha się krzywo i wręcza ci zwitek z rozkładem wart. „Smyk miał rację, że warto ci zaufać. Weź to i uważaj na węszycieli w zaułkach.”',
+        actions: [{ giveXp: 50 }, { giveMoney: 30 }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Podziękuj i ruszaj dalej.' }]
+      },
+      sneak: {
+        speaker: 'Uliczny Szpieg w Płaszczu',
+        text: 'Rozpływasz się w cieniu arkad, mijając patrol i zabierając porzuconą sakiewkę szpicla.',
+        actions: [{ giveXp: 45 }, { giveMoney: 22 }],
+        options: [{ text: 'Idź dalej zaułkiem.' }]
+      },
+      pay_or_go: {
+        speaker: 'Uliczny Szpieg w Płaszczu',
+        text: '„Jak nie, to nie — radź sobie sam z węszycielami.” Informator znika w bramie.',
+        actions: [{ giveXp: 15 }],
+        options: [{ text: 'Idź dalej.' }]
+      }
+    }
+  },
+
+  road_jarnowo_rozbitek: {
+    id: 'road_jarnowo_rozbitek',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Ocalały Marynarz na Wybrzeżu',
+        text: 'Przy wyrzuconej na brzeg szalupie siedzi przemoczony żeglarz z rozbitym czołem. „Sługi Wiru wyszły z mgły przy rafach... jeśli masz opatrunek albo mocne ramię, oddam ci mapę z zatopionym żołdem!”',
+        options: [
+          {
+            id: 'heal',
+            text: 'Opatrz żeglarza i rozpal mały ogień',
+            check: { skill: 'medycyna', difficulty: 38, retry: false },
+            success: 'saved',
+            failure: 'saved_partial'
+          },
+          { id: 'leave', text: 'Zostaw mu suchary i ruszaj dalej.' }
+        ]
+      },
+      saved: {
+        speaker: 'Ocalały Marynarz na Wybrzeżu',
+        text: 'Marynarz odzyskuje siły i wciska ci w dłoń skórzaną tubę z monetami i ostrzeżeniem o pułapkach na Łysej Skale.',
+        actions: [{ giveMoney: 38 }, { giveXp: 55 }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Ruszaj dalej brzegiem.' }]
+      },
+      saved_partial: {
+        speaker: 'Ocalały Marynarz na Wybrzeżu',
+        text: 'Opatrunek trzyma, a marynarz dziękuje ci garścią srebra i pokazuje bezpieczną ścieżkę między skałami.',
+        actions: [{ giveMoney: 20 }, { giveXp: 30 }],
+        options: [{ text: 'Ruszaj dalej.' }]
+      }
+    }
   }
 };
+
+const EARLY_REGIONS_ONLY = { any: [{ region: 'pogorze' }, { region: 'glusz' }] };
 
 export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
   {
@@ -586,6 +735,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     kind: 'encounter',
     weight: 16,
     once: true,
+    if: EARLY_REGIONS_ONLY,
     scenes: [{ id: 'sc_road_dezerter', type: 'dialogue', dialogue: 'road_dezerter' }]
   },
   {
@@ -593,6 +743,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     kind: 'encounter',
     weight: 16,
     once: true,
+    if: EARLY_REGIONS_ONLY,
     scenes: [{ id: 'sc_road_przemytnicy', type: 'dialogue', dialogue: 'road_przemytnicy' }]
   },
   {
@@ -600,6 +751,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     kind: 'encounter',
     weight: 14,
     once: true,
+    if: EARLY_REGIONS_ONLY,
     scenes: [{ id: 'sc_road_kamien_graniczny', type: 'dialogue', dialogue: 'road_kamien_graniczny' }]
   },
   {
@@ -607,6 +759,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     kind: 'encounter',
     weight: 14,
     once: true,
+    if: EARLY_REGIONS_ONLY,
     scenes: [{ id: 'sc_road_znachor_kram', type: 'dialogue', dialogue: 'road_znachor_kram' }]
   },
   {
@@ -614,6 +767,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     kind: 'encounter',
     weight: 15,
     once: true,
+    if: EARLY_REGIONS_ONLY,
     scenes: [{ id: 'sc_road_zasadzka_drzewo', type: 'dialogue', dialogue: 'road_zasadzka_drzewo' }]
   },
   {
@@ -621,6 +775,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     kind: 'encounter',
     weight: 14,
     once: true,
+    if: EARLY_REGIONS_ONLY,
     scenes: [{ id: 'sc_road_kapliczka_wedrowcow', type: 'dialogue', dialogue: 'road_kapliczka_wedrowcow' }]
   },
   {
@@ -628,6 +783,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     kind: 'encounter',
     weight: 15,
     once: true,
+    if: EARLY_REGIONS_ONLY,
     scenes: [{ id: 'sc_road_wedrowny_guslarz', type: 'dialogue', dialogue: 'road_wedrowny_guslarz' }]
   },
   {
@@ -635,6 +791,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     kind: 'encounter',
     weight: 14,
     once: true,
+    if: EARLY_REGIONS_ONLY,
     scenes: [{ id: 'sc_road_zawalony_most', type: 'dialogue', dialogue: 'road_zawalony_most' }]
   },
   {
@@ -642,6 +799,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     kind: 'encounter',
     weight: 15,
     once: true,
+    if: EARLY_REGIONS_ONLY,
     scenes: [{ id: 'sc_road_nocny_krzyk', type: 'dialogue', dialogue: 'road_nocny_krzyk' }]
   },
   {
@@ -649,12 +807,14 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     kind: 'encounter',
     weight: 14,
     once: true,
+    if: EARLY_REGIONS_ONLY,
     scenes: [{ id: 'sc_road_kurhan_straznika', type: 'dialogue', dialogue: 'road_kurhan_straznika' }]
   },
   {
     id: 'ev_road_wataha_wilkow',
     kind: 'attack',
     weight: 18,
+    if: EARLY_REGIONS_ONLY,
     scenes: [
       {
         id: 'sc_road_wataha_combat',
@@ -673,6 +833,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     id: 'ev_road_gniazdo_zmij',
     kind: 'attack',
     weight: 16,
+    if: EARLY_REGIONS_ONLY,
     scenes: [
       {
         id: 'sc_road_zmije_combat',
@@ -691,6 +852,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     id: 'ev_road_bandyci_karawana',
     kind: 'attack',
     weight: 18,
+    if: EARLY_REGIONS_ONLY,
     scenes: [
       {
         id: 'sc_road_karawana_combat',
@@ -710,7 +872,7 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
         id: 'sc_road_karawana_shop',
         type: 'shop',
         if: { flag: 'walka_wygrana' },
-        shop: 'kram_ostromira'
+        shop: 'kupiec_drogi'
       }
     ]
   },
@@ -718,9 +880,126 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
     id: 'ev_road_kupiec_wedrowny',
     kind: 'encounter',
     weight: 18,
+    if: EARLY_REGIONS_ONLY,
     scenes: [
       { id: 'sc_road_kupiec_dlg', type: 'dialogue', dialogue: 'road_kupiec_wedrowny' },
-      { id: 'sc_road_kupiec_shop', type: 'shop', shop: 'kram_ostromira' }
+      { id: 'sc_road_kupiec_shop', type: 'shop', shop: 'kupiec_drogi' }
+    ]
+  },
+  // === REGIONALNE SPOTKANIA AKTÓW III–V ===
+  {
+    id: 'ev_road_gwiazdy_alchemik',
+    kind: 'encounter',
+    weight: 10,
+    if: { region: 'gwiazdy' },
+    scenes: [
+      { id: 'sc_road_gwiazdy_alchemik_dlg', type: 'dialogue', dialogue: 'road_gwiazdy_alchemik' },
+      { id: 'sc_road_gwiazdy_alchemik_shop', type: 'shop', shop: 'wedrowny_gwiazdy' }
+    ]
+  },
+  {
+    id: 'ev_road_gwiazdy_patrol_szkla',
+    kind: 'attack',
+    weight: 10,
+    if: { region: 'gwiazdy' },
+    scenes: [
+      {
+        id: 'sc_road_gwiazdy_combat',
+        type: 'combat',
+        enemies: [{ id: 'straz_szklanna', count: 2 }]
+      },
+      {
+        id: 'sc_road_gwiazdy_win',
+        type: 'narration',
+        if: { flag: 'walka_wygrana' },
+        text: 'Rozbite sylwetki szklanych strażników opadają w popiół. Zbierasz odłamki i idziesz dalej.'
+      }
+    ]
+  },
+  {
+    id: 'ev_road_front_kantynier',
+    kind: 'encounter',
+    weight: 10,
+    if: { region: 'front' },
+    scenes: [
+      { id: 'sc_road_front_kantynier_dlg', type: 'dialogue', dialogue: 'road_front_kantynier' },
+      { id: 'sc_road_front_kantynier_shop', type: 'shop', shop: 'wedrowny_front' }
+    ]
+  },
+  {
+    id: 'ev_road_front_potyczka',
+    kind: 'attack',
+    weight: 10,
+    if: { region: 'front' },
+    scenes: [
+      {
+        id: 'sc_road_front_combat',
+        type: 'combat',
+        enemies: [{ id: 'szabrownik', count: 2 }]
+      },
+      {
+        id: 'sc_road_front_win',
+        type: 'narration',
+        if: { flag: 'walka_wygrana' },
+        text: 'Szabrownicy pierzchają w błoto. Odzyskujesz zapasy z rozbitego wozu i ruszasz w dalszą drogę.'
+      }
+    ]
+  },
+  {
+    id: 'ev_road_stolica_informator',
+    kind: 'encounter',
+    weight: 10,
+    once: true,
+    if: { region: 'stolica' },
+    scenes: [{ id: 'sc_road_stolica_inf_dlg', type: 'dialogue', dialogue: 'road_stolica_informator' }]
+  },
+  {
+    id: 'ev_road_stolica_zasadzka',
+    kind: 'attack',
+    weight: 10,
+    if: { region: 'stolica' },
+    scenes: [
+      {
+        id: 'sc_road_stolica_combat',
+        type: 'combat',
+        enemies: [
+          { id: 'kieszonkowiec', count: 1 },
+          { id: 'rzezimieszek_z_portu', count: 1 }
+        ]
+      },
+      {
+        id: 'sc_road_stolica_win',
+        type: 'narration',
+        if: { flag: 'walka_wygrana' },
+        text: 'Uliczni opryszkowie uciekają w boczne podwórza, zostawiając porzucony łup.'
+      }
+    ]
+  },
+  {
+    id: 'ev_road_jarnowo_rozbitek',
+    kind: 'encounter',
+    weight: 10,
+    once: true,
+    if: { region: 'jarnowo' },
+    scenes: [{ id: 'sc_road_jarnowo_rozb_dlg', type: 'dialogue', dialogue: 'road_jarnowo_rozbitek' }]
+  },
+  {
+    id: 'ev_road_jarnowo_szabrownicy',
+    kind: 'attack',
+    weight: 10,
+    if: { region: 'jarnowo' },
+    scenes: [
+      {
+        id: 'sc_road_jarnowo_combat',
+        type: 'combat',
+        enemies: [{ id: 'szabrownik_wrakow', count: 2 }]
+      },
+      {
+        id: 'sc_road_jarnowo_win',
+        type: 'narration',
+        if: { flag: 'walka_wygrana' },
+        text: 'Brzeg znów cichnie — zabierasz z wraku kilka przydatnych drobiazgów i ruszasz dalej.'
+      }
     ]
   }
 ];

@@ -46,10 +46,12 @@ export type Chapter4aCombatStage =
   | 'none'
   | 'przeprawa_fight'
   | 'pole_bitwy_fight'
+  | 'spalona_wies_fight'
   | 'ruiny_fortu_fight'
   | 'oboz_cesarski_fight'
   | 'oboz_jarnowian_boss'
   | 'wzgorze_wisielcow_fight'
+  | 'jar_dezerterow_fight'
   | 'okopy_saperow_fight'
   | 'kurhan_chorazego_fight'
   | 'travel_encounter';
@@ -85,10 +87,12 @@ const CHAPTER4A_SCENE_TITLES: Readonly<Record<string, string>> = {
 const CHAPTER4A_COMBAT_STAGE_BY_LOC: Readonly<Record<string, Chapter4aCombatStage>> = {
   przeprawa_szarej: 'przeprawa_fight',
   pole_bitwy: 'pole_bitwy_fight',
+  spalona_wies: 'spalona_wies_fight',
   ruiny_fortu: 'ruiny_fortu_fight',
   oboz_cesarski_przedni: 'oboz_cesarski_fight',
   oboz_jarnowian_przedni: 'oboz_jarnowian_boss',
   wzgorze_wisielcow: 'wzgorze_wisielcow_fight',
+  jar_dezerterow: 'jar_dezerterow_fight',
   okopy_saperow: 'okopy_saperow_fight',
   kurhan_chorazego: 'kurhan_chorazego_fight'
 };
@@ -214,12 +218,12 @@ export class Chapter4aDirector implements IChapterDirector {
     if (target === 'oboz_wronia') this.engine.registerCustomScene(createObozWroniaScene());
     else if (target === 'przeprawa_szarej') this.engine.registerCustomScene(createPrzeprawaSzarejScene({ cleared: Boolean(this.state.flags.przeprawa_oczyszczona) }));
     else if (target === 'pole_bitwy') this.engine.registerCustomScene(createPoleBitwyScene({ cleared: Boolean(this.state.flags.pole_bitwy_oczyszczone) }));
-    else if (target === 'spalona_wies') this.engine.registerCustomScene(createSpalonaWiesScene());
+    else if (target === 'spalona_wies') this.engine.registerCustomScene(createSpalonaWiesScene({ cleared: Boolean(this.state.flags.spalona_wies_oczyszczona) }));
     else if (target === 'ruiny_fortu') this.engine.registerCustomScene(createRuinyFortuScene({ cleared: Boolean(this.state.flags.ruiny_fortu_oczyszczone) }));
     else if (target === 'oboz_cesarski_przedni') this.engine.registerCustomScene(createObozCesarskiPrzedniScene({ cleared: Boolean(this.state.flags.oboz_cesarski_oczyszczony) }));
     else if (target === 'oboz_jarnowian_przedni') this.engine.registerCustomScene(createObozJarnowianPrzedniScene({ bossDefeated: Boolean(this.state.flags.akt4a_koniec) }));
     else if (target === 'wzgorze_wisielcow') this.engine.registerCustomScene(createWzgorzeWisielcowScene({ cleared: Boolean(this.state.flags.wzgorze_wisielcow_oczyszczone) }));
-    else if (target === 'jar_dezerterow') this.engine.registerCustomScene(createJarDezerterowScene());
+    else if (target === 'jar_dezerterow') this.engine.registerCustomScene(createJarDezerterowScene({ cleared: Boolean(this.state.flags.jar_dezerterow_oczyszczony) }));
     else if (target === 'okopy_saperow') this.engine.registerCustomScene(createOkopySaperowScene({ cleared: Boolean(this.state.flags.okopy_saperow_oczyszczone) }));
     else if (target === 'kurhan_chorazego') this.engine.registerCustomScene(createKurhanChorazegoScene({ cleared: Boolean(this.state.flags.kurhan_chorazego_oczyszczony) }));
 
@@ -268,8 +272,30 @@ export class Chapter4aDirector implements IChapterDirector {
       return true;
     }
 
+    if (actor.id === 'npc_kantynier_wedrowny' && this.ui) {
+      if (this.data.prologueDialogues.road_front_kantynier && !this.state.flags.dlg_kantynier_front_seen) {
+        this.state.flags.dlg_kantynier_front_seen = true;
+        const session = startOstrzeDialogue('road_front_kantynier', this.state, this.data);
+        this.ui.showDialogue(session, {
+          onClosed: () => {
+            this.syncHeroTo25D();
+            this.openShop('wedrowny_front');
+          }
+        });
+      } else {
+        this.openShop('wedrowny_front');
+      }
+      return true;
+    }
+
     if (actor.dialogueId && this.data.prologueDialogues[actor.dialogueId] && this.ui) {
-      const session = startOstrzeDialogue(actor.dialogueId, this.state, this.data);
+      let resolvedDlg = actor.dialogueId;
+      const poCandidate = `${actor.dialogueId}_po`;
+      if (this.state.flags[`dlg_${actor.dialogueId}_done`] && this.data.prologueDialogues[poCandidate]) {
+        resolvedDlg = poCandidate;
+      }
+      this.state.flags[`dlg_${actor.dialogueId}_done`] = true;
+      const session = startOstrzeDialogue(resolvedDlg, this.state, this.data);
       this.ui.showDialogue(session, {
         onOpenShop: (shopId) => this.openShop(shopId),
         onClosed: () => {
@@ -289,9 +315,28 @@ export class Chapter4aDirector implements IChapterDirector {
 
     this.ui?.setHubPanel(null);
     this.engine.startCombatWithEnemy(enemyId);
+    if (this.powderSmokeActive && this.powderSmokeTurns > 0) {
+      for (const npc of this.engine.npcs) {
+        if (npc.combat?.isHostile && npc.combat.isAlive) {
+          npc.combat.dazedHeadTurns = Math.max(npc.combat.dazedHeadTurns ?? 0, this.powderSmokeTurns);
+        }
+      }
+      this.engine.addLog(
+        `💨 Zasłona z dymu prochowego obejmuje pole walki (${this.powderSmokeTurns} tury oszołomienia wrogów)!`,
+        'important'
+      );
+      this.powderSmokeActive = false;
+      this.powderSmokeTurns = 0;
+    }
   }
 
-  public triggerPowderSmokeCover(): void {
+  public triggerPowderSmokeCover(propId = 'default'): void {
+    const barrelFlag = `ch4a_smoke_${this.state.world.location}_${propId}`;
+    if (this.state.flags[barrelFlag]) {
+      this.ui?.showToast('Ta beczka prochu została już odpalona — dym opadł.', 'info');
+      return;
+    }
+    this.state.flags[barrelFlag] = true;
     this.powderSmokeActive = true;
     this.powderSmokeTurns = 2;
     let affected = 0;
@@ -336,7 +381,37 @@ export class Chapter4aDirector implements IChapterDirector {
     }
 
     if (propId.includes('_oil')) {
-      this.triggerPowderSmokeCover();
+      this.triggerPowderSmokeCover(propId);
+      return true;
+    }
+
+    if (propId === 'sk_studnia') {
+      if (this.ui && this.data.prologueDialogues.rozstrzygniecie_studnia_pod_skjeldowem) {
+        const session = startOstrzeDialogue('rozstrzygniecie_studnia_pod_skjeldowem', this.state, this.data);
+        this.ui.showDialogue(session, {
+          onClosed: () => {
+            this.syncHeroTo25D();
+            this.refreshUiPanel();
+            this.onAutoSave?.();
+          }
+        });
+      } else {
+        this.ui?.showToast('Woda w studni Skjeldowa pachnie wapnem i popiołem.', 'info');
+      }
+      return true;
+    }
+
+    if (propId === 'ww_dead_1') {
+      if (!this.state.flags.ww_drzewo_zbadane) {
+        this.state.flags.ww_drzewo_zbadane = true;
+        this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
+        const xp = grantXp(this.state, 40, this.data);
+        this.ui?.showToast('🐦‍⬛ Odnalazłeś list pożegnalny przybity do dębu (+40 XP, +1 Wola).', 'gold');
+        this.engine.addLog(`📜 Przy Drzewie Wisielców znaleziono zapiski o rzezi w Skjeldowie (+40 XP, Poz. ${xp.newLevel}).`, 'important');
+        this.onAutoSave?.();
+      } else {
+        this.ui?.showToast('Stary dąb na Wzgórzu Wisielców milczy na wietrze.', 'info');
+      }
       return true;
     }
 
@@ -472,24 +547,67 @@ export class Chapter4aDirector implements IChapterDirector {
         }
       },
       {
+        id: 'notice_skjeldowo_bounty',
+        title: '🏚️ Zlecenie: Oczyszczenie Skjeldowa',
+        author: 'Medyczka Dobromiła',
+        reward: '70 gr · 110 XP',
+        body: 'Maruderzy i jarnowscy zwiadowcy wrócili na pogorzelisko Skjeldowa. Rozbij napastników, aby ocalali mogli oczyścić studnię.',
+        actionLabel:
+          this.state.quests.zlecenie_skjeldowo_maruderzy === 'completed'
+            ? '✓ Ukończono'
+            : this.state.flags.spalona_wies_oczyszczona
+              ? 'Odbierz nagrodę (70 gr)'
+              : this.state.quests.zlecenie_skjeldowo_maruderzy === 'active'
+                ? 'Przyjęte (Skjeldowo)'
+                : 'Przyjmij zlecenie',
+        actionDisabled:
+          this.state.quests.zlecenie_skjeldowo_maruderzy === 'completed' ||
+          (this.state.quests.zlecenie_skjeldowo_maruderzy === 'active' && !this.state.flags.spalona_wies_oczyszczona),
+        onAction: () => {
+          if (this.state.flags.spalona_wies_oczyszczona) {
+            this.state.quests.zlecenie_skjeldowo_maruderzy = 'completed';
+            if (this.state.character) this.state.character.money += 70;
+            const xp = grantXp(this.state, 110, this.data);
+            this.ui?.showToast(`Skjeldowo zabezpieczone: +70 gr, +110 XP (Poz. ${xp.newLevel})!`, 'gold');
+            this.syncHeroTo25D();
+            this.onAutoSave?.();
+            this.openSideQuestBoard();
+          } else {
+            this.state.quests.zlecenie_skjeldowo_maruderzy = 'active';
+            markOstrzeLocationVisited(this.state, 'spalona_wies');
+            this.ui?.showToast('Przyjęto zlecenie: Oczyszczenie Skjeldowa!', 'gold');
+            this.refreshUiPanel();
+          }
+        }
+      },
+      {
         id: 'notice_ch4a_sekrety',
         title: '🔍 Zlecenie zwiadowcze: Skrytki Frontu',
         author: 'Kwatermistrz Obozu',
-        reward: '80 gr · 100 XP',
-        body: 'W Ruinach Fortu oraz na Wzgórzu Wisielców ukryto stare skrytki z ekwipunkiem oficerskim. Odnajdź i otwórz oba schowki.',
-        actionLabel: this.state.flags.zlecenie_ch4a_sekrety_done
-          ? '✓ Rozliczono'
-          : this.state.flags.cache_opened_ruiny_fortu && this.state.flags.cache_opened_wzgorze_wisielcow
-            ? 'Odbierz nagrodę (80 gr)'
-            : `Postęp: ${Number(Boolean(this.state.flags.cache_opened_ruiny_fortu)) + Number(Boolean(this.state.flags.cache_opened_wzgorze_wisielcow))}/2`,
+        reward: '120 gr · 140 XP',
+        body: 'W Ruinach Fortu, na Wzgórzu Wisielców, w Skjeldowie oraz w Jarze Dezerterów ukryto 4 sekretne skrytki z ekwipunkiem oficerskim.',
+        actionLabel: (() => {
+          if (this.state.flags.zlecenie_ch4a_sekrety_done) return '✓ Rozliczono';
+          const opened =
+            Number(Boolean(this.state.flags.cache_opened_ruiny_fortu)) +
+            Number(Boolean(this.state.flags.cache_opened_wzgorze_wisielcow)) +
+            Number(Boolean(this.state.flags.cache_opened_spalona_wies)) +
+            Number(Boolean(this.state.flags.cache_opened_jar_dezerterow));
+          return opened >= 4 ? 'Odbierz nagrodę (120 gr)' : `Postęp: ${opened}/4`;
+        })(),
         actionDisabled:
           Boolean(this.state.flags.zlecenie_ch4a_sekrety_done) ||
-          !(this.state.flags.cache_opened_ruiny_fortu && this.state.flags.cache_opened_wzgorze_wisielcow),
+          !(
+            this.state.flags.cache_opened_ruiny_fortu &&
+            this.state.flags.cache_opened_wzgorze_wisielcow &&
+            this.state.flags.cache_opened_spalona_wies &&
+            this.state.flags.cache_opened_jar_dezerterow
+          ),
         onAction: () => {
           this.state.flags.zlecenie_ch4a_sekrety_done = true;
-          if (this.state.character) this.state.character.money += 80;
-          const xp = grantXp(this.state, 100, this.data);
-          this.ui?.showToast(`Rozliczono zlecenie zwiadowcze: +80 gr, +100 XP (Poz. ${xp.newLevel})!`, 'gold');
+          if (this.state.character) this.state.character.money += 120;
+          const xp = grantXp(this.state, 140, this.data);
+          this.ui?.showToast(`Rozliczono zlecenie zwiadowcze: +120 gr, +140 XP (Poz. ${xp.newLevel})!`, 'gold');
           this.syncHeroTo25D();
           this.onAutoSave?.();
           this.openSideQuestBoard();
@@ -626,10 +744,16 @@ export class Chapter4aDirector implements IChapterDirector {
       removeHostileNpcs(this.engine);
       if (stage === 'przeprawa_fight') this.state.flags.przeprawa_oczyszczona = true;
       else if (stage === 'pole_bitwy_fight') this.state.flags.pole_bitwy_oczyszczone = true;
-      else if (stage === 'ruiny_fortu_fight') this.state.flags.ruiny_fortu_oczyszczone = true;
+      else if (stage === 'spalona_wies_fight') {
+        this.state.flags.spalona_wies_oczyszczona = true;
+        this.ui?.showToast('Skjeldowo oczyszczone z maruderów! Zbadaj studnię i odbierz nagrodę.', 'gold');
+      } else if (stage === 'ruiny_fortu_fight') this.state.flags.ruiny_fortu_oczyszczone = true;
       else if (stage === 'oboz_cesarski_fight') this.state.flags.oboz_cesarski_oczyszczony = true;
       else if (stage === 'wzgorze_wisielcow_fight') this.state.flags.wzgorze_wisielcow_oczyszczone = true;
-      else if (stage === 'okopy_saperow_fight') {
+      else if (stage === 'jar_dezerterow_fight') {
+        this.state.flags.jar_dezerterow_oczyszczony = true;
+        this.ui?.showToast('Pościg w Jarze Dezerterów rozbity!', 'gold');
+      } else if (stage === 'okopy_saperow_fight') {
         this.state.flags.okopy_saperow_oczyszczone = true;
         this.ui?.showToast('Okopy oczyszczone! Otwórz skrzynię saperską po element setu.', 'gold');
       } else if (stage === 'kurhan_chorazego_fight') {
