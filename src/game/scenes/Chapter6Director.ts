@@ -32,6 +32,7 @@ export class Chapter6Director implements IChapterDirector {
 
   public activeCombatStage: Chapter6CombatStage = 'none';
   public chapter6Completed = false;
+  public vortexCoilBoostActive = false;
   public lastEpilogueSummary: CampaignFinaleSummary | null = null;
 
   public onSaveRequested?: () => void;
@@ -195,6 +196,7 @@ export class Chapter6Director implements IChapterDirector {
   public resetRuntimeState(): void {
     this.activeCombatStage = 'none';
     this.chapter6Completed = false;
+    this.vortexCoilBoostActive = false;
     this.lastEpilogueSummary = null;
   }
 
@@ -215,6 +217,14 @@ export class Chapter6Director implements IChapterDirector {
     this.ui?.setHubPanel(null);
     this.engine.addLog('🌀 Stajesz naprzeciw Istoty zza Gwiazd! Ostateczna bitwa o losy Wiru!', 'combat');
     this.engine.startCombatWithEnemy(boss.id);
+    if (this.vortexCoilBoostActive && this.engine.player.combat) {
+      this.vortexCoilBoostActive = false;
+      this.engine.player.combat.ap = Math.min(
+        this.engine.player.combat.maxAp + 2,
+        this.engine.player.combat.ap + 2
+      );
+      this.engine.addLog('⚡ Energia Hali Cewek wzmacnia Ostrze w 1. turze finału (+2 AP)!', 'important');
+    }
   }
 
   /**
@@ -292,6 +302,14 @@ export class Chapter6Director implements IChapterDirector {
       this.activeCombatStage = 'wir_final_boss';
       this.ui?.setHubPanel(null);
       this.engine.startCombatWithEnemy(actor.id);
+      if (this.vortexCoilBoostActive && this.engine.player.combat) {
+        this.vortexCoilBoostActive = false;
+        this.engine.player.combat.ap = Math.min(
+          this.engine.player.combat.maxAp + 2,
+          this.engine.player.combat.ap + 2
+        );
+        this.engine.addLog('⚡ Energia Hali Cewek wzmacnia Ostrze w 1. turze finału (+2 AP)!', 'important');
+      }
       return true;
     }
     return false;
@@ -341,11 +359,9 @@ export class Chapter6Director implements IChapterDirector {
         return true;
       }
       this.state.flags.wir_prog_cewki = true;
-      if (this.engine.player.combat) {
-        this.engine.player.combat.ap = Math.min(this.engine.player.combat.maxAp + 2, this.engine.player.combat.ap + 2);
-      }
+      this.vortexCoilBoostActive = true;
       const xp = grantXp(this.state, 90, this.data);
-      this.ui?.showToast('⚡ Hala Cewek rozbrojona! (+90 XP, energia rezonansu wzmacnia broń)', 'gold');
+      this.ui?.showToast('⚡ Hala Cewek rozbrojona! (+90 XP, +2 AP w 1. turze finałowej walki)', 'gold');
       this.engine.addLog(`⚡ Przekroczono Próg II: Hala Cewek (+90 XP, Poz. ${xp.newLevel}).`, 'important');
       this.syncHeroTo25D();
       this.refreshUiPanel();
@@ -452,6 +468,7 @@ export class Chapter6Director implements IChapterDirector {
       removeHostileNpcs(this.engine);
       this.state.flags.istota_zginela = true;
       this.state.flags.akt6_koniec = true;
+      this.state.quests.watek_wir = 'completed';
       this.chapter6Completed = true;
       const xp = grantXp(this.state, 500, this.data);
       this.engine.addLog(

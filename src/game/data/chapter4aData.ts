@@ -53,6 +53,7 @@ export const CHAPTER4A_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'supply',
             text: 'Masz jakieś wieści o Setniku Hauku?',
+            requires: { notFlag: 'dlg_reward_tomasz_front' },
             goto: 'hauk'
           },
           { id: 'bye', text: 'Dobrze cię znów widzieć, Tomaszu.' }
@@ -61,7 +62,7 @@ export const CHAPTER4A_DIALOGUES: Record<string, DialogueFileDef> = {
       hauk: {
         speaker: 'Tomasz (Wędrowiec ze Szklanego Wzgórza)',
         text: '„Hauk trzyma strzelców za barykadami. Odpal beczkę z prochem, zanim wyjdziesz na otwarty ogień — dym oślepi ich rusznice na dwie tury. Trzymaj te bandaże na drogę.”',
-        actions: [{ giveXp: 35 }, { giveItem: { id: 'opatrunek', qty: 2 } }],
+        actions: [{ setFlag: 'dlg_reward_tomasz_front' }, { giveXp: 35 }, { giveItem: { id: 'opatrunek', qty: 2 } }],
         options: [{ text: 'Dzięki, przydadzą się.' }]
       }
     }
@@ -77,6 +78,7 @@ export const CHAPTER4A_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'advice',
             text: 'Jak rozbić cesarski fort?',
+            requires: { notFlag: 'dlg_reward_stary_zolnierz_front' },
             goto: 'fort'
           },
           { id: 'bye', text: 'Uważaj na siebie, weteranie.' }
@@ -85,7 +87,7 @@ export const CHAPTER4A_DIALOGUES: Record<string, DialogueFileDef> = {
       fort: {
         speaker: 'Stary Żołnierz (Weteran ze Strażnicy)',
         text: '„Kapitan Fortu nie ustąpi bez walki. Najpierw wykończ kusznika, a gdy Kapitan wejdzie w gardę, złam ją ciężkim uderzeniem. Powodzenia!”',
-        actions: [{ giveXp: 30 }, { addVar: { wola: 1 } }],
+        actions: [{ setFlag: 'dlg_reward_stary_zolnierz_front' }, { giveXp: 30 }, { addVar: { wola: 1 } }],
         options: [{ text: 'Zapamiętam.' }]
       }
     }
@@ -101,6 +103,7 @@ export const CHAPTER4A_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'respect',
             text: 'Pomóż mu zabezpieczyć prowizoryczne krzyże (+Wola)',
+            requires: { notFlag: 'dlg_reward_stary_dozorca' },
             goto: 'helped'
           },
           { id: 'bye', text: 'Rozejrzę się po wzgórzu.' }
@@ -109,7 +112,7 @@ export const CHAPTER4A_DIALOGUES: Record<string, DialogueFileDef> = {
       helped: {
         speaker: 'Stary Dozorca spod Wzgórza',
         text: 'Dozorca kiwa głową z wdzięcznością. „Mało tu już ludzi, którzy pamiętają o zmarłych. Niech cię stal nie zawiedzie nad rzeką.”',
-        actions: [{ addVar: { wola: 1 } }, { giveXp: 35 }],
+        actions: [{ setFlag: 'dlg_reward_stary_dozorca' }, { addVar: { wola: 1 } }, { giveXp: 35 }],
         options: [{ text: 'Bywaj w pokoju.' }]
       }
     }

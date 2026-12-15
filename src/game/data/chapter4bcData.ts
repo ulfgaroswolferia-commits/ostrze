@@ -94,6 +94,7 @@ export const CHAPTER4BC_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'take',
             text: 'Przyjmij błogosławieństwo i opatrunek',
+            requires: { notFlag: 'dlg_reward_siostra_zielarka_ciszy' },
             goto: 'blessed'
           },
           { id: 'bye', text: 'Dziękuję, siostro.' }
@@ -102,7 +103,7 @@ export const CHAPTER4BC_DIALOGUES: Record<string, DialogueFileDef> = {
       blessed: {
         speaker: 'Siostra Zielarka (Dom Ciszy)',
         text: 'Siostra wręcza ci czysty bandaż i kreśli nad tobą znak ciszy. Czujesz przypływ spokoju.',
-        actions: [{ giveItem: { id: 'opatrunek', qty: 1 } }, { giveXp: 25 }],
+        actions: [{ setFlag: 'dlg_reward_siostra_zielarka_ciszy' }, { giveItem: { id: 'opatrunek', qty: 1 } }, { giveXp: 25 }],
         options: [{ text: 'Niech cisza cię strzeże.' }]
       }
     }

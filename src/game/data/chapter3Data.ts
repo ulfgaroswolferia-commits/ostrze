@@ -49,6 +49,7 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'tips',
             text: 'Jak walczyć ze szklanymi strażnikami?',
+            requires: { notFlag: 'dlg_reward_wartownik_obs' },
             goto: 'tips'
           },
           { id: 'bye', text: 'Będę czujny. Bywaj.' }
@@ -57,7 +58,7 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
       tips: {
         speaker: 'Wartownik przy Bramie Obserwatorium',
         text: '„Dotknij aktywnego kryształu rezonansu przed starciem — fale przechodzą przez stal i dają ci przewagę w pierwszej turze. A jak wrócisz z łupem, zajrzyj do wędrownego alchemika przy murze.”',
-        actions: [{ giveXp: 15 }],
+        actions: [{ setFlag: 'dlg_reward_wartownik_obs' }, { giveXp: 15 }],
         options: [{ text: 'Zapamiętam. Dzięki.' }]
       }
     }
@@ -73,6 +74,7 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'pet',
             text: 'Pogłaszcz Kota Kometę',
+            requires: { notFlag: 'dlg_reward_pomocnik_latarnia' },
             goto: 'pet'
           },
           { id: 'bye', text: 'Trzymaj ogień wysoko.' }
@@ -81,7 +83,7 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
       pet: {
         speaker: 'Pomocnik z Latarnią (i Kot Kometa)',
         text: 'Kometa mruczy głęboko i ociera się o twój but. Czujesz dziwny spokój wobec szumu Szklanych Wzgórz (+1 Wola).',
-        actions: [{ addVar: { wola: 1 } }, { giveXp: 20 }],
+        actions: [{ setFlag: 'dlg_reward_pomocnik_latarnia' }, { addVar: { wola: 1 } }, { giveXp: 20 }],
         options: [{ text: 'Dobry kocur. Ruszam dalej.' }]
       }
     }
@@ -97,6 +99,7 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'ask',
             text: 'Co pamiętają te kamienie?',
+            requires: { notFlag: 'dlg_reward_stara_kamieniarka' },
             check: { skill: 'wiedza_tajemna', difficulty: 28, retry: false },
             success: 'lore',
             failure: 'simple'
@@ -107,13 +110,13 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
       lore: {
         speaker: 'Stara Kamieniarka z Kręgu',
         text: '„Widzę, że słuchasz uważnie. Menhiry były kotwicą przeciw Wirowi — dawni ludzie stawiali je, by niebo nie rozdarło się do końca.”',
-        actions: [{ giveXp: 40 }, { addVar: { wola: 1 } }],
+        actions: [{ setFlag: 'dlg_reward_stara_kamieniarka' }, { giveXp: 40 }, { addVar: { wola: 1 } }],
         options: [{ text: 'Zapiszę to w pamięci.' }]
       },
       simple: {
         speaker: 'Stara Kamieniarka z Kręgu',
         text: '„Kamień mówi tylko do tych, którzy mają cierpliwość. Zbadaj główny ołtarz i kapliczkę na północy.”',
-        actions: [{ giveXp: 15 }],
+        actions: [{ setFlag: 'dlg_reward_stara_kamieniarka' }, { giveXp: 15 }],
         options: [{ text: 'Zbadam krąg.' }]
       }
     }
@@ -129,6 +132,7 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'trade_info',
             text: 'Masz jakieś zapasowe kawałki stali?',
+            requires: { notFlag: 'dlg_reward_zlomiarz_wrak' },
             goto: 'give_scrap'
           },
           { id: 'bye', text: 'Uważaj na siebie.' }
@@ -137,7 +141,7 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
       give_scrap: {
         speaker: 'Złomiarz spod Wraku',
         text: '„Weź dwie sztabki złomu — w Obserwatorium Brygida przekuje ci z tego coś porządnego. Byleś oczyścił wrak z tych żelaznych widm.”',
-        actions: [{ giveItem: { id: 'zlom_stalowy', qty: 2 } }, { giveXp: 20 }],
+        actions: [{ setFlag: 'dlg_reward_zlomiarz_wrak' }, { giveItem: { id: 'zlom_stalowy', qty: 2 } }, { giveXp: 20 }],
         options: [{ text: 'Dzięki, przyda się.' }]
       }
     }
@@ -153,6 +157,7 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'nod',
             text: 'Skinąć głową i podać mu garść sucharów',
+            requires: { notFlag: 'dlg_reward_niemowa_zapadlisko' },
             goto: 'gift'
           },
           { id: 'bye', text: 'Odejść w ciszy.' }
@@ -161,7 +166,7 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
       gift: {
         speaker: 'Niemowa z Zapadliska',
         text: 'Niemowa przyjmuje jedzenie, kłania się nisko i wciska ci w dłoń chłodny odłamek z krateru — najwyraźniej chciał cię ostrzec przed Szeptaczami.',
-        actions: [{ giveXp: 35 }, { giveMoney: 18 }, { addVar: { wola: 1 } }],
+        actions: [{ setFlag: 'dlg_reward_niemowa_zapadlisko' }, { giveXp: 35 }, { giveMoney: 18 }, { addVar: { wola: 1 } }],
         options: [{ text: 'Ruszaj ostrożnie w mgłę.' }]
       }
     }
@@ -188,6 +193,7 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'discuss',
             text: 'Porównaj jego zapiski z obserwacjami Hieronima',
+            requires: { notFlag: 'dlg_reward_astronom_gwidon' },
             check: { skill: 'wiedza_tajemna', difficulty: 30, retry: false },
             success: 'insight',
             failure: 'basic'
@@ -198,13 +204,13 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
       insight: {
         speaker: 'Astronom Gwidon',
         text: '„Genialne! Twoje wyliczenia łączą Krater z Wirem na wyspie Jarnowo. Weź te 30 groszy za pomoc badawczą — Hieronim musi to zobaczyć!”',
-        actions: [{ giveMoney: 30 }, { giveXp: 45 }],
+        actions: [{ setFlag: 'dlg_reward_astronom_gwidon' }, { giveMoney: 30 }, { giveXp: 45 }],
         options: [{ text: 'Powodzenia w badaniach, Gwidonie.' }]
       },
       basic: {
         speaker: 'Astronom Gwidon',
         text: '„Uważaj na strażników przy kadłubie — budzą się, gdy ktoś dotyka rdzenia.”',
-        actions: [{ giveXp: 15 }],
+        actions: [{ setFlag: 'dlg_reward_astronom_gwidon' }, { giveXp: 15 }],
         options: [{ text: 'Będę uważał.' }]
       }
     }
@@ -220,6 +226,7 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'heal',
             text: 'Popraw mu opatrunek przed wejściem do sali',
+            requires: { notFlag: 'dlg_reward_kustosz_jaromir' },
             check: { skill: 'medycyna', difficulty: 30, retry: false },
             success: 'healed',
             failure: 'bye_node'
@@ -230,13 +237,13 @@ export const CHAPTER3_DIALOGUES: Record<string, DialogueFileDef> = {
       healed: {
         speaker: 'Kustosz Jaromir',
         text: '„Dziękuję, wędrowcze. Weź tę fiolkę i pamiętaj: kiedy Pełnomocnik wejdzie w drugą fazę, garda i ogłuszenie ratują życie.”',
-        actions: [{ giveXp: 40 }, { giveMoney: 25 }, { addVar: { wola: 1 } }],
+        actions: [{ setFlag: 'dlg_reward_kustosz_jaromir' }, { giveXp: 40 }, { giveMoney: 25 }, { addVar: { wola: 1 } }],
         options: [{ text: 'Zaraz z tym skończę.' }]
       },
       bye_node: {
         speaker: 'Kustosz Jaromir',
         text: '„Bądź ostrożny — rdzeń wzmacnia jego ciosy.”',
-        actions: [{ giveXp: 15 }],
+        actions: [{ setFlag: 'dlg_reward_kustosz_jaromir' }, { giveXp: 15 }],
         options: [{ text: 'Ruszam.' }]
       }
     }

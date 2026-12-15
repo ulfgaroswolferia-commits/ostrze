@@ -957,6 +957,7 @@ export function createWzgorzeWisielcowScene(opts?: { cleared?: boolean }): Custo
       makeProp('ww_crow_1', 'Kruk na gałęzi', 'perched_crow', 20, 11, 0, { blocksMovement: false }),
       makeProp('ww_crow_2', 'Kruk na głazie', 'perched_crow', 23, 18, 0, { blocksMovement: false }),
       makeProp('ww_loot', 'Skrytka pod wzgórzem', 'ground_loot', 26, 15, 0, { blocksMovement: false, interactive: true }),
+      makeProp('ww_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: true }),
       makeProp('skrytka_wzgorze_wisielcow', 'Płytki schowek pod korzeniami (Sekretna skrytka)', 'chest', 14, 19, 0, { interactive: true })
     ],
     actors: [
@@ -1045,6 +1046,7 @@ export function createJarDezerterowScene(opts?: { cleared?: boolean }): CustomSc
       makeProp('jd_tent_2', 'Szałas dezerterów', 'ranger_tent', 24, 12, 0, { sizeX: 2, sizeY: 1, heightZ: 2 }),
       makeProp('jd_camp', 'Ognisko w jarze (Obóz i Warzenie)', 'campfire', 21, 16, 0, { blocksMovement: false, interactive: true }),
       makeProp('jd_well', 'Źródło leśne', 'slavic_well', 15, 20, 0, { heightZ: 2 }),
+      makeProp('jd_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 26, 16, 0, { variant: 1, interactive: true }),
       makeProp('jd_chest', 'Zapasy dezerterów', 'chest', 27, 14, 0, { interactive: true }),
       makeProp('skrytka_jar_dezerterow', 'Zasypany schron dezerterów w jarze (Sekretna skrytka)', 'chest', 14, 11, 0, { interactive: true })
     ],
@@ -1118,7 +1120,8 @@ export function createOkopySaperowScene(opts?: { cleared?: boolean }): CustomSce
     props: [
       makeProp('osap_b1', 'Barykada okopu', 'wattle_fence', 15, 11, 0),
       makeProp('osap_b2', 'Barykada okopu', 'wattle_fence', 15, 15, 0),
-      makeProp('oil_barrel_okopy_1', 'Beczka oleju i prochu (Łatwopalna)', 'dungeon_barrel', 17, 13, 0, { variant: 1, interactive: false }),
+      makeProp('osap_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 17, 13, 0, { variant: 1, interactive: true }),
+      makeProp('oil_barrel_okopy_1', 'Beczka oleju i oliwy (Łatwopalna)', 'dungeon_barrel', 18, 16, 0, { variant: 1, interactive: false }),
       makeProp('osap_well', 'Studnia polowa', 'slavic_well', 12, 18, 0, { heightZ: 2 }),
       makeProp('osap_chest', 'Skrzynia Saperów (Set Frontu)', 'chest', 23, 13, 0, { interactive: true }),
       makeProp('osap_crow', 'Kruk nad okopem', 'perched_crow', 15, 10, 0, { blocksMovement: false })
@@ -1177,6 +1180,7 @@ export function createKurhanChorazegoScene(opts?: { cleared?: boolean }): Custom
       makeProp('kch_sarc', 'Kurhan Chorążego', 'sarcophagus', 20, 12, 0, { sizeX: 1, sizeY: 2, heightZ: 2 }),
       makeProp('kch_banner', 'Poszarpany sztandar pułku', 'school_banner', 18, 12, 0, { heightZ: 2 }),
       makeProp('kch_shrine', 'Polowa kapliczka (Błogosławieństwo)', 'slavic_shrine', 12, 18, 0, { heightZ: 2, interactive: true }),
+      makeProp('kch_oil', 'Beczka prochu (Dym prochowy)', 'dungeon_barrel', 17, 14, 0, { variant: 1, interactive: true }),
       makeProp('kch_chest', 'Relikwiarz Pułkowy (Set Frontu)', 'chest', 24, 13, 0, { interactive: true }),
       makeProp('kch_crow', 'Kruk na sztandarze', 'perched_crow', 18, 11, 0, { blocksMovement: false })
     ],

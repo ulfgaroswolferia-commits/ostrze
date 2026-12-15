@@ -335,6 +335,13 @@ export class Chapter4bDirector implements IChapterDirector {
       this.engine.addLog('🥷 Skradanie / ukryte insygnia: patrol nie podniósł alarmu w dzielnicy.', 'info');
     } else {
       this.adjustPatrolAlert(1);
+    }
+
+    this.ui?.setHubPanel(null);
+    this.engine.startCombatWithEnemy(enemyId);
+
+    // Apply Patrol Alert tactical modifiers AFTER startCombatWithEnemy so engine AP init does not overwrite them
+    if (!disguised) {
       if (this.patrolAlertLevel === 1) {
         this.engine.addLog('🚨 Alarm w Ulfgrodzie (1/3): straże dzielnicy są podniesione na nogi.', 'info');
       } else if (this.patrolAlertLevel === 2) {
@@ -354,9 +361,6 @@ export class Chapter4bDirector implements IChapterDirector {
         this.engine.addLog('🚨 Maksymalny alarm w Ulfgrodzie (3/3)! Patrole otrzymują +1 max AP.', 'combat');
       }
     }
-
-    this.ui?.setHubPanel(null);
-    this.engine.startCombatWithEnemy(enemyId);
   }
 
   private handlePropInteract(propId: string): boolean {

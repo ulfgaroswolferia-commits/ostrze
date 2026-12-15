@@ -424,6 +424,10 @@ export class Chapter5Director implements IChapterDirector {
     }
 
     if (propId === 'ls_brama') {
+      if (this.engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive)) {
+        this.ui?.showToast('Najpierw pokonaj sługi Wiru strzegące Bramy na Łysej Skale!', 'info');
+        return true;
+      }
       if (
         this.ui &&
         this.data.prologueDialogues.brama_z_wiru &&

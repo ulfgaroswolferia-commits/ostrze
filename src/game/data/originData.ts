@@ -71,6 +71,13 @@ import dlgProsbaZwojDlaPustelnika from '../../../origin/data/dialogues/prosba_zw
 import dlgProsbaButyDlaWartownika from '../../../origin/data/dialogues/prosba_buty_dla_wartownika.json';
 import dlgProsbaChlebDlaGrabarza from '../../../origin/data/dialogues/prosba_chleb_dla_grabarza.json';
 import dlgProsbaGwozdzieDlaStoczni from '../../../origin/data/dialogues/prosba_gwozdzie_dla_stoczni.json';
+import dlgDostawaPaczkaDlaMlynarki from '../../../origin/data/dialogues/dostawa_paczka_dla_mlynarki.json';
+import dlgDostawaListOdGonca from '../../../origin/data/dialogues/dostawa_list_od_gonca.json';
+import dlgDostawaOstatniListZolnierza from '../../../origin/data/dialogues/dostawa_ostatni_list_zolnierza.json';
+import dlgDostawaKobialkaDlaZielarki from '../../../origin/data/dialogues/dostawa_kobialka_dla_zielarki.json';
+import dlgDostawaSiodloDlaZwiadowcow from '../../../origin/data/dialogues/dostawa_siodlo_dla_zwiadowcow.json';
+import dlgDostawaSwieceNaKapliczke from '../../../origin/data/dialogues/dostawa_swiece_na_kapliczke.json';
+import dlgEchoIstoty from '../../../origin/data/dialogues/echo_istoty.json';
 
 import { CHAPTER1_SATELLITE_DIALOGUES } from './chapter1SatellitesData';
 import {
@@ -584,6 +591,13 @@ export const ORIGIN_DATA: OriginGameData = {
     prosba_buty_dla_wartownika: dlgProsbaButyDlaWartownika as unknown as DialogueFileDef,
     prosba_chleb_dla_grabarza: dlgProsbaChlebDlaGrabarza as unknown as DialogueFileDef,
     prosba_gwozdzie_dla_stoczni: dlgProsbaGwozdzieDlaStoczni as unknown as DialogueFileDef,
+    dostawa_paczka_dla_mlynarki: dlgDostawaPaczkaDlaMlynarki as unknown as DialogueFileDef,
+    dostawa_list_od_gonca: dlgDostawaListOdGonca as unknown as DialogueFileDef,
+    dostawa_ostatni_list_zolnierza: dlgDostawaOstatniListZolnierza as unknown as DialogueFileDef,
+    dostawa_kobialka_dla_zielarki: dlgDostawaKobialkaDlaZielarki as unknown as DialogueFileDef,
+    dostawa_siodlo_dla_zwiadowcow: dlgDostawaSiodloDlaZwiadowcow as unknown as DialogueFileDef,
+    dostawa_swiece_na_kapliczke: dlgDostawaSwieceNaKapliczke as unknown as DialogueFileDef,
+    echo_istoty: dlgEchoIstoty as unknown as DialogueFileDef,
     kowal: dlgKowal as unknown as DialogueFileDef,
     zona_borka: dlgZonaBorka as unknown as DialogueFileDef,
     corka: dlgCorka as unknown as DialogueFileDef,

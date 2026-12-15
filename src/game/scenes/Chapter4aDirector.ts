@@ -214,6 +214,8 @@ export class Chapter4aDirector implements IChapterDirector {
     }
     this.state.world.location = target;
     markOstrzeLocationVisited(this.state, target);
+    this.powderSmokeActive = false;
+    this.powderSmokeTurns = 0;
 
     if (target === 'oboz_wronia') this.engine.registerCustomScene(createObozWroniaScene());
     else if (target === 'przeprawa_szarej') this.engine.registerCustomScene(createPrzeprawaSzarejScene({ cleared: Boolean(this.state.flags.przeprawa_oczyszczona) }));
