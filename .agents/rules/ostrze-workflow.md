@@ -16,3 +16,4 @@ trigger: always_on
   - Karta postaci to klawisz `[K]` (`[C]` to skradanie), podświetlanie interaktywnych obiektów to `[Alt]`.
   - Tryb deweloperskiego teleportu w testach przeglądarkowych: `/?devTeleport=1`.
 - **Pipeline grafik 2.5D:** przy generowaniu, wypalaniu do WebP lub podpinaniu grafik używaj skilla `ostrze-asset-pipeline` (`.agents/skills/ostrze-asset-pipeline/SKILL.md`).
+- **Kolejka zadań („co teraz?”):** gdy użytkownik zapyta „co teraz?” (lub o kolejne zadania), sprawdź `docs/PLAN_ROZBUDOWY_2D_I_AUDIO.md` i wskaż kolejny nieukończony etap z tego planu (oprócz osobnej kolejki modeli 3D Meshy w `AGENTS.md`).
