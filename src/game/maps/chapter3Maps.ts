@@ -158,8 +158,8 @@ export function createObserwatoriumScene(): CustomSceneConfig {
     let terrain: TileTerrainType = 'forest_grass';
     if (inCourtyard && patch > -0.15) terrain = 'mossy_cobble';
     else if (onMainRoad) terrain = 'dirt_path';
-    else if (patch < -0.25) terrain = 'forest_soil';
-    if (x >= 18 && x <= 24 && y >= 9 && y <= 13) terrain = 'sanctum_marble';
+    else if (patch < -0.25) terrain = 'ash_glass';
+    if (x >= 18 && x <= 24 && y >= 9 && y <= 13) terrain = 'crater_metal';
     const z = isBorder ? 1 : y <= 9 && x >= 15 && x <= 27 ? 1 : 0;
     return { z, terrain, walkable: !isBorder };
   });
@@ -507,8 +507,8 @@ export function createPoleSzklaScene(opts?: { cleared?: boolean }): CustomSceneC
     width: 36,
     height: 30,
     seed: 3011,
-    primaryTerrain: 'mossy_cobble',
-    secondaryTerrain: 'forest_soil',
+    primaryTerrain: 'ash_glass',
+    secondaryTerrain: 'crater_metal',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -578,8 +578,8 @@ export function createKraterGwiazdyScene(opts?: { cleared?: boolean }): CustomSc
     width: 36,
     height: 32,
     seed: 3012,
-    primaryTerrain: 'dungeon_stone',
-    secondaryTerrain: 'arcane_inlay',
+    primaryTerrain: 'crater_metal',
+    secondaryTerrain: 'ash_glass',
     spawnX: 8,
     spawnY: 16,
     props: [
@@ -717,8 +717,8 @@ export function createWrakMaszynyScene(opts?: { cleared?: boolean }): CustomScen
     width: 36,
     height: 30,
     seed: 3014,
-    primaryTerrain: 'dungeon_stone',
-    secondaryTerrain: 'forest_soil',
+    primaryTerrain: 'crater_metal',
+    secondaryTerrain: 'ash_glass',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -810,8 +810,8 @@ export function createZapadliskoCiszyScene(opts?: { cleared?: boolean }): Custom
     width: 34,
     height: 30,
     seed: 3015,
-    primaryTerrain: 'forest_soil',
-    secondaryTerrain: 'mossy_cobble',
+    primaryTerrain: 'ash_glass',
+    secondaryTerrain: 'forest_soil',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -990,8 +990,8 @@ export function createRozbitaLodzScene(opts?: { cleared?: boolean }): CustomScen
     width: 36,
     height: 30,
     seed: 3017,
-    primaryTerrain: 'forest_soil',
-    secondaryTerrain: 'dungeon_stone',
+    primaryTerrain: 'ash_glass',
+    secondaryTerrain: 'crater_metal',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -1079,7 +1079,7 @@ export function createRuinyStacjiScene(opts?: { bossDefeated?: boolean }): Custo
     width: 38,
     height: 32,
     seed: 3018,
-    primaryTerrain: 'sanctum_marble',
+    primaryTerrain: 'crater_metal',
     secondaryTerrain: 'arcane_inlay',
     spawnX: 8,
     spawnY: 16,
@@ -1174,8 +1174,8 @@ export function createSzczelinaOdlamkowScene(opts?: { cleared?: boolean }): Cust
     width: 30,
     height: 26,
     seed: 3021,
-    primaryTerrain: 'dungeon_stone',
-    secondaryTerrain: 'mossy_cobble',
+    primaryTerrain: 'ash_glass',
+    secondaryTerrain: 'crater_metal',
     spawnX: 7,
     spawnY: 13,
     props: [

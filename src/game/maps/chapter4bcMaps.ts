@@ -154,10 +154,10 @@ export function createUlfgrodScene(): CustomSceneConfig {
       (Math.abs(x - 22) <= 2 && y >= 6 && y <= height - 3) ||
       (Math.abs(y - 18) <= 2 && x >= 6 && x <= width - 7);
     const inPlaza = x >= 15 && x <= 29 && y >= 13 && y <= 24;
-    let terrain: TileTerrainType = 'mossy_cobble';
+    let terrain: TileTerrainType = 'capital_cobble';
     if (inPlaza) terrain = 'sanctum_marble';
     else if (onAvenue) terrain = 'dungeon_stone';
-    else if (organicPatchNoise(x, y, 4501) < -0.3) terrain = 'dirt_path';
+    else if (organicPatchNoise(x, y, 4501) < -0.3) terrain = 'mossy_cobble';
     return { z: isBorder ? 1 : 0, terrain, walkable: !isBorder };
   });
 
@@ -442,7 +442,7 @@ export function createTargPodMuremScene(opts?: { cleared?: boolean }): CustomSce
     width: 36,
     height: 30,
     seed: 4511,
-    primaryTerrain: 'mossy_cobble',
+    primaryTerrain: 'capital_cobble',
     secondaryTerrain: 'dirt_path',
     spawnX: 8,
     spawnY: 15,
@@ -498,8 +498,8 @@ export function createZaulekSzklarzyScene(opts?: { cleared?: boolean }): CustomS
     width: 36,
     height: 30,
     seed: 4512,
-    primaryTerrain: 'dungeon_stone',
-    secondaryTerrain: 'mossy_cobble',
+    primaryTerrain: 'capital_cobble',
+    secondaryTerrain: 'dungeon_stone',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -548,7 +548,7 @@ export function createDomCiszyScene(): CustomSceneConfig {
     height: 30,
     seed: 4513,
     primaryTerrain: 'sanctum_marble',
-    secondaryTerrain: 'mossy_cobble',
+    secondaryTerrain: 'capital_cobble',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -577,8 +577,8 @@ export function createPortRzecznyScene(opts?: { cleared?: boolean }): CustomScen
     width: 36,
     height: 30,
     seed: 4514,
-    primaryTerrain: 'mossy_cobble',
-    secondaryTerrain: 'dirt_path',
+    primaryTerrain: 'capital_cobble',
+    secondaryTerrain: 'coastal_sand',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -628,8 +628,8 @@ export function createKoszaryScene(opts?: { cleared?: boolean }): CustomSceneCon
     width: 36,
     height: 30,
     seed: 4515,
-    primaryTerrain: 'dungeon_stone',
-    secondaryTerrain: 'mossy_cobble',
+    primaryTerrain: 'capital_cobble',
+    secondaryTerrain: 'dungeon_stone',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -759,7 +759,7 @@ export function createStareWodociagiScene(opts?: { cleared?: boolean }): CustomS
     height: 30,
     seed: 4518,
     primaryTerrain: 'dungeon_stone',
-    secondaryTerrain: 'mossy_cobble',
+    secondaryTerrain: 'sewer_water',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -837,7 +837,7 @@ export function createPiwniceSzklarzyScene(opts?: { cleared?: boolean }): Custom
     height: 26,
     seed: 4621,
     primaryTerrain: 'dungeon_stone',
-    secondaryTerrain: 'mossy_cobble',
+    secondaryTerrain: 'sewer_water',
     spawnX: 7,
     spawnY: 13,
     props: [
@@ -866,8 +866,8 @@ export function createKomoraSluzScene(opts?: { cleared?: boolean }): CustomScene
     width: 30,
     height: 26,
     seed: 4631,
-    primaryTerrain: 'dungeon_stone',
-    secondaryTerrain: 'sanctum_marble',
+    primaryTerrain: 'sewer_water',
+    secondaryTerrain: 'dungeon_stone',
     spawnX: 7,
     spawnY: 13,
     props: [
@@ -896,7 +896,12 @@ export function createLochPodPalacemScene(opts?: { bossDefeated?: boolean }): Cu
   const tiles = buildGrid(width, height, (x, y) => {
     const isBorder = x <= 1 || y <= 1 || x >= width - 2 || y >= height - 2;
     const isChamber = x >= 18 && x <= 34 && y >= 10 && y <= 24;
-    const terrain: TileTerrainType = isChamber ? 'sanctum_marble' : 'dungeon_stone';
+    const isDrainChannel = !isChamber && (y <= 5 || y >= height - 6);
+    const terrain: TileTerrainType = isChamber
+      ? 'sanctum_marble'
+      : isDrainChannel
+        ? 'sewer_water'
+        : 'dungeon_stone';
     return { z: isBorder ? 1 : 0, terrain, walkable: !isBorder };
   });
 

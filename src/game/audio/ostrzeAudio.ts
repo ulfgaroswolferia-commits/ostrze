@@ -30,8 +30,16 @@ const DEFAULT_AUDIO_VOLUMES: Record<AudioVolumeChannel, number> = {
 
 export function classifyFootstepSurface(terrain: string): FootstepSurfaceKind {
   if (terrain === 'forest_grass' || terrain === 'forest_soil') return 'grass';
-  if (terrain === 'dirt_path') return 'dirt';
-  if (terrain === 'abyss_water') return 'water';
+  if (
+    terrain === 'dirt_path' ||
+    terrain === 'war_mud' ||
+    terrain === 'scorched_earth' ||
+    terrain === 'coastal_sand' ||
+    terrain === 'ash_glass'
+  ) {
+    return 'dirt';
+  }
+  if (terrain === 'abyss_water' || terrain === 'sewer_water') return 'water';
   return 'stone';
 }
 

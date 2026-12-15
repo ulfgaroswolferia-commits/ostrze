@@ -155,7 +155,7 @@ export function createObozWroniaScene(): CustomSceneConfig {
       (Math.abs(x - 21) <= 2 && y >= 10 && y <= height - 3) ||
       (Math.abs(y - 18) <= 2 && x >= 9 && x <= 33);
     const patch = organicPatchNoise(x, y, 4101);
-    let terrain: TileTerrainType = 'forest_soil';
+    let terrain: TileTerrainType = 'war_mud';
     if (onRoad) terrain = 'dirt_path';
     else if (inCamp && patch > 0.1) terrain = 'mossy_cobble';
     else if (!inCamp && patch > 0) terrain = 'forest_grass';
@@ -601,8 +601,8 @@ export function createPoleBitwyScene(opts?: { cleared?: boolean }): CustomSceneC
     width: 36,
     height: 30,
     seed: 4112,
-    primaryTerrain: 'forest_soil',
-    secondaryTerrain: 'mossy_cobble',
+    primaryTerrain: 'war_mud',
+    secondaryTerrain: 'scorched_earth',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -682,8 +682,8 @@ export function createSpalonaWiesScene(opts?: { cleared?: boolean }): CustomScen
     width: 36,
     height: 30,
     seed: 4113,
-    primaryTerrain: 'forest_soil',
-    secondaryTerrain: 'mossy_cobble',
+    primaryTerrain: 'scorched_earth',
+    secondaryTerrain: 'war_mud',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -741,8 +741,8 @@ export function createRuinyFortuScene(opts?: { cleared?: boolean }): CustomScene
     width: 36,
     height: 30,
     seed: 4114,
-    primaryTerrain: 'dungeon_stone',
-    secondaryTerrain: 'mossy_cobble',
+    primaryTerrain: 'scorched_earth',
+    secondaryTerrain: 'dungeon_stone',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -813,8 +813,8 @@ export function createObozCesarskiPrzedniScene(opts?: { cleared?: boolean }): Cu
     width: 38,
     height: 32,
     seed: 4115,
-    primaryTerrain: 'mossy_cobble',
-    secondaryTerrain: 'forest_soil',
+    primaryTerrain: 'war_mud',
+    secondaryTerrain: 'mossy_cobble',
     spawnX: 8,
     spawnY: 16,
     props: [
@@ -887,8 +887,8 @@ export function createObozJarnowianPrzedniScene(opts?: { bossDefeated?: boolean 
     width: 38,
     height: 32,
     seed: 4116,
-    primaryTerrain: 'forest_soil',
-    secondaryTerrain: 'mossy_cobble',
+    primaryTerrain: 'war_mud',
+    secondaryTerrain: 'scorched_earth',
     spawnX: 8,
     spawnY: 16,
     props: [
@@ -947,8 +947,8 @@ export function createWzgorzeWisielcowScene(opts?: { cleared?: boolean }): Custo
     width: 34,
     height: 30,
     seed: 4117,
-    primaryTerrain: 'forest_soil',
-    secondaryTerrain: 'forest_grass',
+    primaryTerrain: 'scorched_earth',
+    secondaryTerrain: 'war_mud',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -1113,8 +1113,8 @@ export function createOkopySaperowScene(opts?: { cleared?: boolean }): CustomSce
     width: 30,
     height: 26,
     seed: 4121,
-    primaryTerrain: 'forest_soil',
-    secondaryTerrain: 'mossy_cobble',
+    primaryTerrain: 'war_mud',
+    secondaryTerrain: 'scorched_earth',
     spawnX: 7,
     spawnY: 13,
     props: [
@@ -1172,8 +1172,8 @@ export function createKurhanChorazegoScene(opts?: { cleared?: boolean }): Custom
     width: 30,
     height: 26,
     seed: 4122,
-    primaryTerrain: 'mossy_cobble',
-    secondaryTerrain: 'forest_soil',
+    primaryTerrain: 'scorched_earth',
+    secondaryTerrain: 'war_mud',
     spawnX: 7,
     spawnY: 13,
     props: [

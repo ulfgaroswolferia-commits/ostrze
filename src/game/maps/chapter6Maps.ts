@@ -137,10 +137,10 @@ export function createWirLysaSkalaScene(opts?: { bossDefeated?: boolean }): Cust
     const dist = Math.hypot(x - cx, y - cy);
     const onApproach = Math.abs(y - cy) <= 2 && x >= 5 && x <= cx;
     const patch = organicPatchNoise(x, y, 6001);
-    let terrain: TileTerrainType = 'dungeon_stone';
+    let terrain: TileTerrainType = 'black_glass';
     if (dist <= 6.5) terrain = 'arcane_inlay';
     else if (dist <= 11.5 || onApproach) terrain = 'sanctum_marble';
-    else if (patch > 0.25) terrain = 'mossy_cobble';
+    else if (patch > 0.25) terrain = 'crater_metal';
     const z = isBorder ? 1 : dist > 15 ? 1 : 0;
     return { z, terrain, walkable: !isBorder };
   });

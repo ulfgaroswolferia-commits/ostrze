@@ -149,10 +149,10 @@ export function createPrzystanJarnowoScene(): CustomSceneConfig {
       (Math.abs(x - 22) <= 2 && y >= 8 && y <= height - 3) ||
       (Math.abs(y - 18) <= 2 && x >= 8 && x <= width - 9);
     const patch = organicPatchNoise(x, y, 5001);
-    let terrain: TileTerrainType = 'mossy_cobble';
+    let terrain: TileTerrainType = 'coastal_sand';
     if (isHarborWater) terrain = 'abyss_water';
-    else if (onRoad) terrain = 'dirt_path';
-    else if (patch > 0.15) terrain = 'forest_grass';
+    else if (onRoad) terrain = 'capital_cobble';
+    else if (patch > 0.2) terrain = 'mossy_cobble';
     return { z: isBorder ? 1 : 0, terrain, walkable: !isBorder && !isHarborWater };
   });
 
@@ -420,8 +420,8 @@ export function createStoczniaScene(opts?: { cleared?: boolean }): CustomSceneCo
     width: 36,
     height: 30,
     seed: 5111,
-    primaryTerrain: 'mossy_cobble',
-    secondaryTerrain: 'forest_soil',
+    primaryTerrain: 'coastal_sand',
+    secondaryTerrain: 'capital_cobble',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -477,8 +477,8 @@ export function createCmentarzLodziScene(opts?: { cleared?: boolean }): CustomSc
     width: 36,
     height: 30,
     seed: 5113,
-    primaryTerrain: 'forest_soil',
-    secondaryTerrain: 'mossy_cobble',
+    primaryTerrain: 'coastal_sand',
+    secondaryTerrain: 'war_mud',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -570,7 +570,7 @@ export function createDomCzarnegoSzklaScene(opts?: { bossDefeated?: boolean }): 
     width: 38,
     height: 32,
     seed: 5115,
-    primaryTerrain: 'sanctum_marble',
+    primaryTerrain: 'black_glass',
     secondaryTerrain: 'arcane_inlay',
     spawnX: 8,
     spawnY: 16,
@@ -636,8 +636,8 @@ export function createWrakiFlotyScene(opts?: { cleared?: boolean }): CustomScene
     width: 36,
     height: 30,
     seed: 5116,
-    primaryTerrain: 'mossy_cobble',
-    secondaryTerrain: 'forest_soil',
+    primaryTerrain: 'coastal_sand',
+    secondaryTerrain: 'black_glass',
     spawnX: 8,
     spawnY: 15,
     props: [
@@ -693,8 +693,8 @@ export function createLysaSkalaScene(opts?: { cleared?: boolean }): CustomSceneC
     width: 38,
     height: 32,
     seed: 5117,
-    primaryTerrain: 'dungeon_stone',
-    secondaryTerrain: 'arcane_inlay',
+    primaryTerrain: 'black_glass',
+    secondaryTerrain: 'crater_metal',
     spawnX: 8,
     spawnY: 16,
     props: [
@@ -747,7 +747,7 @@ export function createJaskiniaSzypraScene(opts?: { cleared?: boolean }): CustomS
     height: 26,
     seed: 5121,
     primaryTerrain: 'dungeon_stone',
-    secondaryTerrain: 'mossy_cobble',
+    secondaryTerrain: 'sewer_water',
     spawnX: 7,
     spawnY: 13,
     props: [
@@ -778,8 +778,8 @@ export function createRafyWrakowScene(opts?: { cleared?: boolean }): CustomScene
     width: 30,
     height: 26,
     seed: 5131,
-    primaryTerrain: 'mossy_cobble',
-    secondaryTerrain: 'dungeon_stone',
+    primaryTerrain: 'coastal_sand',
+    secondaryTerrain: 'black_glass',
     spawnX: 7,
     spawnY: 13,
     props: [
