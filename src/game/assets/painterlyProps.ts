@@ -20,7 +20,9 @@ import koszaryDrewnianeUrl from './props/koszary_drewniane.webp';
 import krysztalRunicznyUrl from './props/krysztal_runiczny.webp';
 import krzakJagodUrl from './props/krzak_jagod.webp';
 import manekinTreningowyUrl from './props/manekin_treningowy.webp';
+import menhirRunicznyUrl from './props/menhir_runiczny.webp';
 import namiotZwiadowcowUrl from './props/namiot_zwiadowcow.webp';
+import obserwatoriumKopulaUrl from './props/obserwatorium_kopula.webp';
 import ogniskoUrl from './props/ognisko.webp';
 import oltarzRunicznyUrl from './props/oltarz_runiczny.webp';
 import pienDrzewaUrl from './props/pien_drzewa.webp';
@@ -38,12 +40,15 @@ import staryMlynUrl from './props/stary_mlyn.webp';
 import stolDrewnianyUrl from './props/stol_drewniany.webp';
 import straganKupieckiUrl from './props/stragan_kupiecki.webp';
 import studniaSlowianskaUrl from './props/studnia_slowianska.webp';
+import szczatkiKabliUrl from './props/szczatki_kabli.webp';
+import szklanaIglicaUrl from './props/szklana_iglica.webp';
 import sztandarSzkolyUrl from './props/sztandar_szkoly.webp';
 import traktKapliczkaUrl from './props/trakt_kapliczka.webp';
 import traktWozUrl from './props/trakt_woz.webp';
 import wejscieKopalniUrl from './props/wejscie_kopalni.webp';
 import wiezaStrazniczaUrl from './props/wieza_straznicza.webp';
 import wozKupieckiUrl from './props/woz_kupiecki.webp';
+import wrakKapsulyUrl from './props/wrak_kapsuly.webp';
 import zwalonyPienUrl from './props/zwalony_pien.webp';
 
 /**
@@ -52,6 +57,138 @@ import zwalonyPienUrl from './props/zwalony_pien.webp';
  * bundled via Vite asset URLs with Sobel luminance PBR normal maps (no runtime white-keying overhead).
  */
 export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
+  // === ACT III (Gwiazdy — Obserwatorium, Pole Szkła, Menhiry, Wrak) ===
+  {
+    id: 'obs_wieza_hieronima',
+    url: obserwatoriumKopulaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 255,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'rl_kadlub',
+    url: wrakKapsulyUrl,
+    anchorX: 0.5,
+    anchorY: 0.82,
+    targetWidthPx: 225,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'wrak_panel',
+    url: wrakKapsulyUrl,
+    anchorX: 0.5,
+    anchorY: 0.82,
+    targetWidthPx: 215,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'men_altar',
+    url: menhirRunicznyUrl,
+    anchorX: 0.5,
+    anchorY: 0.89,
+    targetWidthPx: 162,
+    keyOutWhiteBackground: false
+  },
+  {
+    idPrefix: 'men_p',
+    url: menhirRunicznyUrl,
+    anchorX: 0.5,
+    anchorY: 0.89,
+    targetWidthPx: 132,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'wrak_rib',
+    url: szczatkiKabliUrl,
+    anchorX: 0.5,
+    anchorY: 0.82,
+    targetWidthPx: 128,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    id: 'rl_szkielet',
+    url: szczatkiKabliUrl,
+    anchorX: 0.5,
+    anchorY: 0.82,
+    targetWidthPx: 112,
+    keyOutWhiteBackground: false
+  },
+  {
+    idPrefix: 'obs_krysztal',
+    url: szklanaIglicaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 118,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'ps_crys',
+    url: szklanaIglicaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 124,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'kg_crys',
+    url: szklanaIglicaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 120,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'wrak_crys',
+    url: szklanaIglicaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 118,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'zap_crys',
+    url: szklanaIglicaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 118,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'rl_crys',
+    url: szklanaIglicaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 116,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'rs_crys',
+    url: szklanaIglicaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 122,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'so_crys',
+    url: szklanaIglicaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 122,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+
   // === PROLOGUE (Brzezina + Trakt) ===
   {
     id: 'brzezina_dwor_szkoly',
