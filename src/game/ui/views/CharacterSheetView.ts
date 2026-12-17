@@ -1276,15 +1276,18 @@ export function renderCharacterSheetView(params: {
       if (item && invEntry && invEntry.qty > 0 && state.character) {
         const curStats = getStats(state, data);
         const maxHp = curStats.derived.hpMax;
+        const hasCyrulik = state.character.perks.includes('cyrulik');
         let healed = 0;
         if (Array.isArray(item.heal)) {
           const [lo, hi] = item.heal;
           const skillBonus = item.healSkill ? (curStats.skills[item.healSkill] ?? 0) : 0;
-          const rawHeal = Math.floor(rng.int(lo, hi) * (1 + skillBonus / 100));
+          let rawHeal = Math.floor(rng.int(lo, hi) * (1 + skillBonus / 100));
+          if (hasCyrulik && rawHeal > 0) rawHeal = Math.ceil(rawHeal * 1.25);
           healed = Math.max(0, Math.min(maxHp - state.character.hp, rawHeal));
           state.character.hp += healed;
         } else if (typeof item.healHp === 'number' && item.healHp > 0) {
-          healed = Math.max(0, Math.min(maxHp - state.character.hp, item.healHp));
+          const rawHeal = hasCyrulik ? Math.ceil(item.healHp * 1.25) : item.healHp;
+          healed = Math.max(0, Math.min(maxHp - state.character.hp, rawHeal));
           state.character.hp += healed;
         }
         if (Array.isArray(item.removes) && item.removes.length > 0) {

@@ -1580,8 +1580,13 @@ export class OstrzeEngineState extends CrpgGameState {
           }
         : base.derived.weaponProfile;
 
-      const scaledMin = Math.max(1, Math.round(rawMin * mult));
-      const scaledMax = Math.max(scaledMin, Math.round(rawMax * mult));
+      const activePh = this.activeOstrzeState?.world.activePhenomenon ?? null;
+      const dampPowder = activePh === 'mgla_ciszy' && skill === 'proch';
+      const dampPowderHitPenalty = dampPowder ? 35 : 0;
+      const dampPowderDmgMult = dampPowder ? 0.75 : 1;
+
+      const scaledMin = Math.max(1, Math.round(rawMin * mult * dampPowderDmgMult));
+      const scaledMax = Math.max(scaledMin, Math.round(rawMax * mult * dampPowderDmgMult));
       return {
         ...base,
         derived: {
@@ -1594,7 +1599,12 @@ export class OstrzeEngineState extends CrpgGameState {
             98,
             Math.max(
               10,
-              base.derived.activeProficiency - hitPenalty + feintBonus + synergyHitBonus + diffHitBonus
+              base.derived.activeProficiency -
+                hitPenalty -
+                dampPowderHitPenalty +
+                feintBonus +
+                synergyHitBonus +
+                diffHitBonus
             )
           )
         }
@@ -1619,14 +1629,25 @@ export class OstrzeEngineState extends CrpgGameState {
       originId === 'straznik_czarnego_szkla' ||
       originId === 'istota_wir';
 
+    const activePh = this.activeOstrzeState?.world.activePhenomenon ?? null;
+    const isStarlessNightWraith =
+      activePh === 'noc_bez_gwiazd' &&
+      (originId === 'upior' ||
+        originId === 'upior_nocy' ||
+        originId === 'upior_schodow' ||
+        originId === 'zmora_kopalni' ||
+        originId === 'blednik');
+    const starlessDmgBonus = isStarlessNightWraith ? 2 : 0;
+    const starlessHitBonus = isStarlessNightWraith ? 10 : 0;
+
     const rawMinDamage = primaryAttack
       ? Math.max(1, primaryAttack.damage![0])
       : Math.min(base.derived.minDamage, 6);
     const rawMaxDamage = primaryAttack
       ? Math.max(rawMinDamage + 1, primaryAttack.damage![1])
       : Math.max(rawMinDamage + 1, Math.min(base.derived.maxDamage, 10));
-    const minDamage = Math.max(1, Math.round(rawMinDamage * diffProfile.enemyDamageMult));
-    const maxDamage = Math.max(minDamage + 1, Math.round(rawMaxDamage * diffProfile.enemyDamageMult));
+    const minDamage = Math.max(1, Math.round(rawMinDamage * diffProfile.enemyDamageMult)) + starlessDmgBonus;
+    const maxDamage = Math.max(minDamage + 1, Math.round(rawMaxDamage * diffProfile.enemyDamageMult) + starlessDmgBonus);
 
     const critChancePct =
       originId === 'instruktor' ? 5 : isBossOrVeryHard ? 10 : 6;
@@ -1639,7 +1660,7 @@ export class OstrzeEngineState extends CrpgGameState {
 
     const activeProficiency = Math.max(
       55,
-      Math.min(88, Math.round((primaryAttack?.hit ?? 62) + 12))
+      Math.min(92, Math.round((primaryAttack?.hit ?? 62) + 12 + starlessHitBonus))
     );
 
     const evasionPct = enemyDef

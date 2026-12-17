@@ -638,5 +638,28 @@ describe('Act III–VI Boss Phase 2 Mechanics, Full Bestiary Coverage & Classic 
     state.character!.skillPoints.wrecz = (state.character!.skillPoints.wrecz ?? 0) + 45;
     engine.syncFromOstrzeState(state, ORIGIN_DATA);
     expect(engine.player.combat!.proficiencies.unarmed_shield).toBeGreaterThan(unarmedLow);
+
+    // 4. mgla_ciszy dampens firearms (proch) and noc_bez_gwiazd empowers wraiths
+    engine.activeCustomSceneId = 'wilczy_brod';
+    state.inventory.equipped.bron = 'rusznica';
+    state.world.activePhenomenon = null;
+    engine.syncFromOstrzeState(state, ORIGIN_DATA);
+    const clearShot = engine.getActorCombatant(engine.player);
+    state.world.activePhenomenon = 'mgla_ciszy';
+    const fogShot = engine.getActorCombatant(engine.player);
+    expect(fogShot.derived.activeProficiency).toBeLessThan(clearShot.derived.activeProficiency);
+    expect(fogShot.derived.maxDamage).toBeLessThan(clearShot.derived.maxDamage);
+
+    const wraithActor = {
+      ...engine.player,
+      id: 'enemy_upior_1',
+      recipe: { ...engine.player.recipe, name: 'Upiór' }
+    };
+    state.world.activePhenomenon = null;
+    const clearWraith = engine.getActorCombatant(wraithActor);
+    state.world.activePhenomenon = 'noc_bez_gwiazd';
+    const starlessWraith = engine.getActorCombatant(wraithActor);
+    expect(starlessWraith.derived.maxDamage).toBe(clearWraith.derived.maxDamage + 2);
+    expect(starlessWraith.derived.activeProficiency).toBeGreaterThan(clearWraith.derived.activeProficiency);
   });
 });
