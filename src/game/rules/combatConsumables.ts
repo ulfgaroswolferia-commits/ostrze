@@ -4,6 +4,7 @@ import { ostrzeAudio } from '../audio/ostrzeAudio';
 import type { ItemDef, OriginGameData, OstrzeGameState } from '../data/originTypes';
 import type { SeededRng } from './dice';
 import { getDamageTypeLabel, getEnemyDamageMultiplier, resolveEnemyOriginId } from './combatEnemyMeta';
+import { getStatusEffectAliases } from './combatStatuses';
 import { getStats } from './stats';
 
 export const COMBAT_BELT_AP_COST = 2;
@@ -101,13 +102,23 @@ function summarizeBeltItem(item: ItemDef): string {
   return 'Użyj';
 }
 
-function scoreAutoCandidate(item: ItemDef, category: CombatBeltCategory): number {
+function scoreAutoCandidate(
+  item: ItemDef,
+  category: CombatBeltCategory,
+  activeEffectIds?: ReadonlySet<string>
+): number {
   if (category === 'heal') {
     if (Array.isArray(item.heal)) return item.heal[0] + item.heal[1];
     return (item.healHp ?? 0) * 2;
   }
   if (category === 'remedy') {
-    return item.id === 'opatrunek' ? 20 : 15;
+    const curesActiveDebuff = Boolean(
+      activeEffectIds &&
+        item.removes?.some((effId) =>
+          getStatusEffectAliases(effId).some((alias) => activeEffectIds.has(alias))
+        )
+    );
+    return (item.id === 'opatrunek' ? 20 : 15) + (curesActiveDebuff ? 25 : 0);
   }
   if (category === 'buff') {
     if (item.id === 'loj_do_ostrza') return 30;
@@ -170,7 +181,10 @@ export function resolveQuickBeltSlots(
       disabledReason = 'Pełne zdrowie';
     } else if (canUse && cat === 'remedy') {
       const hasMatchingDebuff = Boolean(
-        item.removes?.some((effId) => ch.effects.some((e) => e.id === effId))
+        item.removes?.some((effId) => {
+          const aliases = getStatusEffectAliases(effId);
+          return ch.effects.some((e) => aliases.includes(e.id));
+        })
       );
       const canHealMissingHp = Boolean(Array.isArray(item.heal) && item.heal[1] > 0 && hp < maxHp);
       if (!hasMatchingDebuff && !canHealMissingHp) {
@@ -207,13 +221,14 @@ export function resolveQuickBeltSlots(
   }
 
   // Pass 2: auto-fill unpinned slots by preferred category, then fallback to any remaining eligible item
+  const activeEffectIds = new Set(ch.effects.map((e) => e.id));
   for (let i = 0; i < 4; i++) {
     if (resolved[i]) continue;
     const targetCat = SLOT_DEFAULT_CATEGORIES[i];
     let best: { qty: number; item: ItemDef; cat: CombatBeltCategory; score: number } | null = null;
     for (const [id, inv] of inventoryMap.entries()) {
       if (assignedIds.has(id) || inv.cat !== targetCat) continue;
-      const score = scoreAutoCandidate(inv.item, inv.cat);
+      const score = scoreAutoCandidate(inv.item, inv.cat, activeEffectIds);
       if (!best || score > best.score) {
         best = { ...inv, score };
       }
@@ -300,10 +315,13 @@ export function useCombatBeltItem(params: {
     const removedNames: string[] = [];
     if (item.removes && item.removes.length > 0) {
       for (const effId of item.removes) {
-        const had = ch.effects.some((e) => e.id === effId);
+        const aliases = getStatusEffectAliases(effId);
+        const had = ch.effects.some((e) => aliases.includes(e.id));
         if (had) {
-          ch.effects = ch.effects.filter((e) => e.id !== effId);
-          engine.notifyPlayerStatusCured(effId);
+          ch.effects = ch.effects.filter((e) => !aliases.includes(e.id));
+          for (const aliasId of aliases) {
+            engine.notifyPlayerStatusCured(aliasId);
+          }
           const def = data.effects.find((d) => d.id === effId);
           removedNames.push(def?.name ?? effId);
         }
@@ -330,21 +348,18 @@ export function useCombatBeltItem(params: {
     const appliedNames: string[] = [];
     for (const effId of item.applies ?? []) {
       const def = data.effects.find((d) => d.id === effId);
+      const durationHours = def?.unit === 'hour' && typeof def.duration === 'number' ? def.duration : 2;
       const existing = ch.effects.find((e) => e.id === effId);
       if (existing) {
-        existing.remainingHours = Math.max(existing.remainingHours ?? 0, 2);
+        existing.remainingHours = Math.max(existing.remainingHours ?? 0, durationHours);
       } else {
-        ch.effects.push({ id: effId, stacks: 1, remainingHours: 2 });
+        ch.effects.push({ id: effId, stacks: 1, remainingHours: durationHours });
       }
       appliedNames.push(def?.name ?? effId);
     }
 
-    // Apply immediate combat damage bonus for natluszczone_ostrze
-    if (item.applies?.includes('natluszczone_ostrze')) {
-      pCombat.customDamageBonus = (pCombat.customDamageBonus ?? 0) + 2;
-    } else {
-      engine.syncFromOstrzeState(state, data);
-    }
+    // Re-sync derived combat bonuses cleanly (prevents infinite stacking of natluszczone_ostrze)
+    engine.syncFromOstrzeState(state, data);
 
     logMessage = `Użyto [${item.name}] → aktywowano: ${appliedNames.join(', ')} (-${slot.apCost} AP).`;
     engine.addCombatLog(logMessage);

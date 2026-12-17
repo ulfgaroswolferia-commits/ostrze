@@ -62,6 +62,8 @@ export interface EffectDef {
   id: string;
   name: string;
   unit?: 'turn' | 'hour';
+  duration?: number;
+  stack?: 'refresh' | 'stack' | 'extend';
   modifiers?: Record<string, number>;
   maxStacks?: number;
 }
@@ -208,7 +210,7 @@ export interface QuestDef {
   deadlineDays?: number | null;
   report?: boolean;
   reportTo?: string;
-  onComplete?: Array<{ giveMoney?: number; xp?: number }>;
+  onComplete?: DialogueActionSpec[];
 }
 
 export interface DialogueOptionDef {

@@ -6,6 +6,7 @@ import type { OriginGameData } from '../data/originTypes';
 import { resolveEnemyArchetype } from '../rules/combatAi';
 import { BOSS_TELEGRAPH_META } from '../rules/bossEncounters';
 import { resolveQuickBeltSlots } from '../rules/combatConsumables';
+import { getStatusEffectAliases } from '../rules/combatStatuses';
 import {
   classifyCombatLogEvent,
   formatEnemyResistances,
@@ -565,10 +566,11 @@ export class CombatTargetOverlay {
         })
       : [];
     const findCureHint = (effId: string): string => {
+      const aliases = getStatusEffectAliases(effId);
       for (const s of beltSlots) {
         if (!s) continue;
         const item = this.data.items.find((i) => i.id === s.itemId);
-        if (item?.removes?.includes(effId)) {
+        if (item?.removes?.some((r) => aliases.includes(r))) {
           return ` → [${s.slotIndex + 4}] ${item.name}`;
         }
       }

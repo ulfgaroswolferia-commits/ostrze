@@ -190,7 +190,7 @@ function findFieldTemperTargetItemId(
   state: OstrzeGameState,
   data: OriginGameData
 ): string | null {
-  const prioritySlots = ['bron_glowna', 'tulow', 'glowa', 'rece', 'nogi', 'plaszcz', 'pas'];
+  const prioritySlots = ['bron', 'tulow', 'glowa', 'rece', 'nogi', 'plaszcz', 'pas'];
   for (const slot of prioritySlots) {
     const itemId = state.inventory?.equipped?.[slot];
     if (!itemId) continue;

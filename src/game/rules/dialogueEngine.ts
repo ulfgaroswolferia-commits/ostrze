@@ -217,10 +217,11 @@ export function executeDialogueActions(
       if (state.quests[act.completeQuest] !== 'completed') {
         state.quests[act.completeQuest] = 'completed';
         const qDef = data.quests.find((q) => q.id === act.completeQuest);
-        if (qDef?.onComplete && state.character) {
-          for (const rew of qDef.onComplete) {
-            if (rew.giveMoney) state.character.money += rew.giveMoney;
-            if (rew.xp) grantXp(state, rew.xp, data);
+        if (qDef?.onComplete && qDef.onComplete.length > 0 && state.character) {
+          const safeRewards = qDef.onComplete.filter((rew) => !rew.completeQuest);
+          const rewardRes = executeDialogueActions(safeRewards, state, data);
+          if (rewardRes.pendingShopId) {
+            pendingShopId = rewardRes.pendingShopId;
           }
         }
       }

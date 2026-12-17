@@ -29,6 +29,13 @@ import { createRng } from '../src/game/rules/dice';
 import { getStats } from '../src/game/rules/stats';
 import { executeDialogueActions } from '../src/game/rules/dialogueEngine';
 import { describeItemStatsAndComparison } from '../src/game/rules/itemComparison';
+import { CAMP_RECIPES, canPerformCampRecipe, performCampRecipe } from '../src/game/rules/campCrafting';
+import { resolveQuickBeltSlots, useCombatBeltItem } from '../src/game/rules/combatConsumables';
+import {
+  createCombatStatusSessionState,
+  markPlayerStatusCured,
+  tryApplyPlayerCombatStatus
+} from '../src/game/rules/combatStatuses';
 import { RELIKTY_ITEMS } from '../src/game/data/secretCachesAndRelics';
 import { Chapter4bDirector } from '../src/game/scenes/Chapter4bDirector';
 
@@ -477,5 +484,117 @@ describe('Act III–VI Boss Phase 2 Mechanics, Full Bestiary Coverage & Classic 
     const oberog = ORIGIN_DATA.items.find((i) => i.id === 'oberog_krwawienia');
     const summary = describeItemStatsAndComparison(oberog, state, ORIGIN_DATA);
     expect(summary.statBadges.some((b) => b.includes('Odp. Krwawienie'))).toBe(true);
+  });
+
+  it('grants full quest onComplete rewards, lets odtrutka cure zatrucie, tempers bron at campfire, and avoids infinite oil stacking', () => {
+    const state = createEmptyOstrzeState(ORIGIN_DATA, 9090);
+    createCharacter(
+      state,
+      {
+        name: 'Alchemik',
+        classId: 'miecz',
+        attributes: { sila: 7, zrecznosc: 6, krzepa: 7, bystrosc: 6, rozum: 5, oglada: 5, fart: 5 },
+        tagged: ['sieczna', 'medycyna', 'handel']
+      },
+      ORIGIN_DATA
+    );
+
+    // 1. Quest onComplete executes giveItem, setFlag, reveal, hint (not only money/xp)
+    executeDialogueActions(
+      [
+        { completeQuest: 'szara_trzcina' },
+        { completeQuest: 'amulet_z_ruin' },
+        { completeQuest: 'list_do_lesniczego' },
+        { completeQuest: 'zboze_dla_mlyna' }
+      ],
+      state,
+      ORIGIN_DATA
+    );
+    expect(state.inventory.items.find((i) => i.id === 'napar_ziol')?.qty).toBeGreaterThanOrEqual(2);
+    expect(state.flags.technologia_wiedza).toBe(true);
+    expect(state.world.knownPlaces).toContain('ruiny_straznicy');
+    expect(state.world.knownPlaces).toContain('trakt_kupiecki');
+
+    // 2. Campfire field tempering targets canonical 'bron' slot
+    state.inventory.equipped = { bron: 'miecz_krotki' };
+    state.inventory.items.push(
+      { id: 'zlom_stalowy', qty: 3 },
+      { id: 'kly_wilcze', qty: 1 }
+    );
+    const temperRecipe = CAMP_RECIPES.find((r) => r.id === 'camp_field_temper')!;
+    expect(canPerformCampRecipe(state, ORIGIN_DATA, temperRecipe).ok).toBe(true);
+    const temperRes = performCampRecipe({
+      state,
+      data: ORIGIN_DATA,
+      rng: createRng(9090),
+      recipeId: 'camp_field_temper'
+    });
+    expect(temperRes.ok).toBe(true);
+    expect(state.inventory.gearUpgrades?.miecz_krotki).toBe(1);
+
+    // 3. Odtrutka (removes: ['trucizna']) recognizes & cures combat status 'zatrucie'
+    const statusSession = createCombatStatusSessionState();
+    const applied = tryApplyPlayerCombatStatus({
+      state,
+      session: statusSession,
+      statusId: 'zatrucie',
+      chancePct: 100,
+      currentRound: 1,
+      allowStatusEffects: true,
+      sourceName: 'Żmija',
+      rng: () => 0
+    });
+    expect(applied.applied).toBe(true);
+    state.inventory.items.push({ id: 'odtrutka', qty: 1 });
+    const slots = resolveQuickBeltSlots(state, ORIGIN_DATA, 6, {
+      playerHp: state.character!.hp,
+      playerMaxHp: getStats(state, ORIGIN_DATA).derived.hpMax,
+      hasLivingEnemy: true
+    });
+    const remedySlot = slots.find((s) => s?.itemId === 'odtrutka');
+    expect(remedySlot).toBeTruthy();
+    expect(remedySlot?.canUse).toBe(true);
+
+    markPlayerStatusCured(statusSession, 'trucizna', 1);
+    expect(statusSession.activeTurns.zatrucie).toBeUndefined();
+    expect(statusSession.immuneUntilRound.zatrucie).toBeGreaterThan(1);
+
+    // 4. Using loj_do_ostrza twice in combat does not infinitely stack customDamageBonus
+    const engine = new OstrzeEngineState();
+    engine.syncFromOstrzeState(state, ORIGIN_DATA);
+    engine.combatState.active = true;
+    engine.player.combat!.ap = 10;
+    const baseBonus = engine.player.combat!.customDamageBonus ?? 0;
+
+    state.inventory.items.push({ id: 'loj_do_ostrza', qty: 2 });
+    const beltWithOil = resolveQuickBeltSlots(state, ORIGIN_DATA, 10, {
+      playerHp: engine.player.combat!.hp,
+      playerMaxHp: engine.player.combat!.maxHp,
+      hasLivingEnemy: true
+    });
+    const oilSlotIdx = beltWithOil.findIndex((s) => s?.itemId === 'loj_do_ostrza');
+    expect(oilSlotIdx).toBeGreaterThanOrEqual(0);
+
+    const firstUse = useCombatBeltItem({
+      state,
+      data: ORIGIN_DATA,
+      rng: createRng(9090),
+      engine,
+      slotIndex: oilSlotIdx
+    });
+    expect(firstUse.used).toBe(true);
+    const afterFirst = engine.player.combat!.customDamageBonus ?? 0;
+    expect(afterFirst).toBe(baseBonus + 2);
+
+    const secondUse = useCombatBeltItem({
+      state,
+      data: ORIGIN_DATA,
+      rng: createRng(9090),
+      engine,
+      slotIndex: oilSlotIdx
+    });
+    expect(secondUse.used).toBe(true);
+    const afterSecond = engine.player.combat!.customDamageBonus ?? 0;
+    expect(afterSecond).toBe(afterFirst);
   });
 });

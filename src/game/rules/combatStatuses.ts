@@ -22,6 +22,26 @@ export function isSupportedCombatStatus(id: string): id is SupportedCombatStatus
   return id === 'krwawienie' || id === 'zatrucie' || id === 'strach';
 }
 
+/**
+ * Maps canonical `origin/data/effects.json` status IDs (e.g. `trucizna`) to their
+ * combat status counterpart (`zatrucie`) so cures and status ticks stay unified.
+ */
+export function normalizeCombatStatusId(id: string): SupportedCombatStatusId | null {
+  if (id === 'trucizna' || id === 'zatrucie') return 'zatrucie';
+  if (id === 'krwawienie' || id === 'strach') return id;
+  return null;
+}
+
+/**
+ * Returns all equivalent effect IDs for a given status ID (e.g. `trucizna` <-> `zatrucie`).
+ */
+export function getStatusEffectAliases(effId: string): readonly string[] {
+  if (effId === 'trucizna' || effId === 'zatrucie') {
+    return ['trucizna', 'zatrucie'];
+  }
+  return [effId];
+}
+
 const STATUS_DEFAULT_TURNS: Record<SupportedCombatStatusId, number> = {
   krwawienie: 2,
   zatrucie: 2,
@@ -130,9 +150,10 @@ export function markPlayerStatusCured(
   statusId: string,
   currentRound: number
 ): void {
-  if (!isSupportedCombatStatus(statusId)) return;
-  delete session.activeTurns[statusId];
-  session.immuneUntilRound[statusId] = currentRound + ANTI_STUNLOCK_IMMUNITY_TURNS;
+  const normalized = normalizeCombatStatusId(statusId);
+  if (!normalized) return;
+  delete session.activeTurns[normalized];
+  session.immuneUntilRound[normalized] = currentRound + ANTI_STUNLOCK_IMMUNITY_TURNS;
 }
 
 export interface PlayerStatusTickSummary {
@@ -168,7 +189,8 @@ export function tickPlayerCombatStatuses(params: {
     if (remaining <= 0) continue;
 
     // If cured externally from state.character.effects, respect the cure
-    if (state?.character && !state.character.effects.some((e) => e.id === statusId)) {
+    const aliases = getStatusEffectAliases(statusId);
+    if (state?.character && !state.character.effects.some((e) => aliases.includes(e.id))) {
       markPlayerStatusCured(session, statusId, currentRound);
       continue;
     }
@@ -195,7 +217,8 @@ export function tickPlayerCombatStatuses(params: {
       session.immuneUntilRound[statusId] = currentRound + ANTI_STUNLOCK_IMMUNITY_TURNS;
       summary.expiredStatuses.push(statusId);
       if (state?.character) {
-        state.character.effects = state.character.effects.filter((e) => e.id !== statusId);
+        const aliasesToRemove = getStatusEffectAliases(statusId);
+        state.character.effects = state.character.effects.filter((e) => !aliasesToRemove.includes(e.id));
       }
       summary.logs.push(
         `✨ Status [${STATUS_LABELS[statusId]}] ustępuje (2 tury odporności).`
@@ -213,6 +236,8 @@ export function getPlayerStatusHitPenaltyPct(
   session: CombatStatusSessionState
 ): number {
   const poisonedInSession = (session.activeTurns.zatrucie ?? 0) > 0;
-  const poisonedInState = Boolean(state?.character?.effects.some((e) => e.id === 'zatrucie'));
+  const poisonedInState = Boolean(
+    state?.character?.effects.some((e) => e.id === 'zatrucie' || e.id === 'trucizna')
+  );
   return poisonedInSession || poisonedInState ? 10 : 0;
 }

@@ -38,6 +38,7 @@ import {
   isQuickBeltEligible,
   pinItemToQuickBelt
 } from '../../rules/combatConsumables';
+import { getStatusEffectAliases } from '../../rules/combatStatuses';
 import type { SeededRng } from '../../rules/dice';
 import {
   classifyInventoryItem,
@@ -470,20 +471,27 @@ export function renderCharacterSheetView(params: {
             const healRange = item?.heal;
             const healFlat = item?.healHp;
             const canRemoveEffect = Boolean(
-              item?.removes?.some((effId) => ch.effects.some((e) => e.id === effId))
+              item?.removes?.some((effId) => {
+                const aliases = getStatusEffectAliases(effId);
+                return ch.effects.some((e) => aliases.includes(e.id));
+              })
             );
             const hasHeal =
               (Array.isArray(healRange) && healRange[1] > 0) ||
               (typeof healFlat === 'number' && healFlat > 0);
+            const hasApplies = Boolean(item?.type === 'consumable' && item.applies && item.applies.length > 0);
+            const isFood = Boolean(item?.type === 'consumable' && item.food);
             const canUse =
-              (hasHeal && ch.hp < stats.derived.hpMax) || canRemoveEffect;
+              (hasHeal && ch.hp < stats.derived.hpMax) || canRemoveEffect || hasApplies || isFood;
             const useLabel = Array.isArray(healRange)
               ? healRange[0] === healRange[1]
                 ? `Użyj (+${healRange[0]} HP)`
                 : `Użyj (+${healRange[0]}–${healRange[1]} HP)`
               : typeof healFlat === 'number' && healFlat > 0
                 ? `Użyj (+${healFlat} HP)`
-                : 'Użyj';
+                : isFood
+                  ? 'Zjedz'
+                  : 'Użyj';
             const beltEligible = isQuickBeltEligible(item);
             const pinnedSlotIdx = quickBelt.indexOf(entry.id);
             const beltPinHtml = beltEligible
@@ -1280,17 +1288,49 @@ export function renderCharacterSheetView(params: {
           state.character.hp += healed;
         }
         if (Array.isArray(item.removes) && item.removes.length > 0) {
-          const removeSet = new Set(item.removes);
+          const removeSet = new Set<string>();
+          for (const effId of item.removes) {
+            for (const alias of getStatusEffectAliases(effId)) {
+              removeSet.add(alias);
+            }
+          }
           state.character.effects = state.character.effects.filter(
             (eff) => !removeSet.has(eff.id)
           );
+        }
+        if (item.food) {
+          state.character.effects = state.character.effects.filter(
+            (eff) => eff.id !== 'glod_lekki' && eff.id !== 'glod' && eff.id !== 'glod_konanie'
+          );
+          state.vars.hours_without_food = 0;
+        }
+        const appliedNames: string[] = [];
+        if (Array.isArray(item.applies) && item.applies.length > 0) {
+          for (const effId of item.applies) {
+            const def = data.effects.find((d) => d.id === effId);
+            const durationHours = def?.unit === 'hour' && typeof def.duration === 'number' ? def.duration : 2;
+            const existing = state.character.effects.find((e) => e.id === effId);
+            if (existing) {
+              if (def?.stack === 'stack') {
+                existing.stacks = Math.min(def.maxStacks ?? 3, existing.stacks + 1);
+              }
+              existing.remainingHours = Math.max(existing.remainingHours ?? 0, durationHours);
+            } else {
+              state.character.effects.push({ id: effId, stacks: 1, remainingHours: durationHours });
+            }
+            appliedNames.push(def?.name ?? effId);
+          }
         }
         invEntry.qty -= 1;
         if (invEntry.qty <= 0) {
           state.inventory.items = state.inventory.items.filter((i) => i.id !== itemId);
         }
+        const toastParts: string[] = [];
+        if (healed > 0) toastParts.push(`+${healed} HP`);
+        if (item.food) toastParts.push('zaspokojono głód');
+        if (appliedNames.length > 0) toastParts.push(appliedNames.join(', '));
         onShowToast(
-          healed > 0 ? `Użyto ${item.name} (+${healed} HP)` : `Użyto ${item.name}`,
+          toastParts.length > 0 ? `Użyto ${item.name} (${toastParts.join(' · ')})` : `Użyto ${item.name}`,
           'success'
         );
         onUpdated();
