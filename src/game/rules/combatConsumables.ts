@@ -283,6 +283,15 @@ export function useCombatBeltItem(params: {
     return { used: false };
   }
 
+  // Validate throwable target BEFORE spending AP and consuming inventory
+  const throwTarget =
+    slot.category === 'throwable' && item.id !== 'swieca_dymna'
+      ? (livingEnemies.find((e) => e.id === engine.combatState.selectedTargetId) ?? livingEnemies[0] ?? null)
+      : null;
+  if (slot.category === 'throwable' && item.id !== 'swieca_dymna' && (!throwTarget || !throwTarget.combat)) {
+    return { used: false };
+  }
+
   // Spend AP and consume 1 item
   pCombat.ap = Math.max(0, pCombat.ap - slot.apCost);
   invEntry.qty -= 1;
@@ -403,8 +412,7 @@ export function useCombatBeltItem(params: {
     return { used: true, message: logMessage };
   }
 
-  const target =
-    livingEnemies.find((e) => e.id === engine.combatState.selectedTargetId) ?? livingEnemies[0];
+  const target = throwTarget;
   if (!target || !target.combat) {
     return { used: false };
   }
@@ -434,6 +442,12 @@ export function useCombatBeltItem(params: {
   }
 
   if (dmg > 0) {
+    const stats = getStats(state, data);
+    const throwSkillBonus = Math.floor((stats.skills.miotanie ?? 0) / 20);
+    if (throwSkillBonus > 0) {
+      dmg += throwSkillBonus;
+      statusNote += ` (+${throwSkillBonus} Miotanie)`;
+    }
     const hasSokoleOko = ch.perks.includes('sokole_oko');
     const hasPewnaReka = ch.perks.includes('pewna_reka');
     if (hasSokoleOko || hasPewnaReka) {
@@ -473,17 +487,9 @@ export function useCombatBeltItem(params: {
   );
 
   if (target.combat.hp <= 0) {
-    target.combat.isAlive = false;
     logMessage = `Trafienie! [${item.name}] Zadano ${dmg} obr.${statusNote} — Pokonano: ${target.recipe.name}! (-${slot.apCost} AP).`;
     engine.addCombatLog(logMessage);
-
-    const remainingHostiles = engine.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
-    if (remainingHostiles.length === 0) {
-      engine.combatState.active = false;
-      engine.addLog(`Zwycięstwo w walce! Pokonano: ${target.recipe.name}.`, 'important');
-    } else {
-      engine.combatState.selectedTargetId = remainingHostiles[0].id;
-    }
+    engine.handleExternalEnemyKilled(target, `Zwycięstwo w walce! Pokonano: ${target.recipe.name}.`);
   } else {
     logMessage = `Trafienie! [${item.name}] Zadano ${dmg} obr.: ${target.recipe.name}${statusNote} (-${slot.apCost} AP).`;
     engine.addCombatLog(logMessage);

@@ -136,8 +136,9 @@ export function applyShrineBlessing(
     const before = ch.hp;
     ch.hp = Math.min(cap, ch.hp + blessing.instantHealHp);
     healedHp = Math.max(0, ch.hp - before);
-    // Mokosz soothes mild fatigue
+    // Mokosz soothes mild fatigue and resets sleep-deprivation counter so fatigue does not immediately return
     ch.effects = ch.effects.filter((e) => e.id !== 'zmeczenie');
+    state.vars.hours_without_sleep = 0;
   }
 
   state.vars.last_shrine_blessing_minute = state.time.minutes;

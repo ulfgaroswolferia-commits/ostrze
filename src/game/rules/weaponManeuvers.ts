@@ -68,21 +68,22 @@ const MANEUVER_BY_SKILL: Readonly<Record<string, WeaponManeuverDef>> = {
     cooldownRounds: 2,
     rangeTiles: 6.0,
     damageMultiplier: 1.25
+  },
+  wrecz: {
+    id: 'cios_w_splot',
+    name: 'Cios w Splot',
+    shortLabel: 'Cios w Splot',
+    icon: '✊',
+    description: 'Mocne uderzenie wręcz — odbiera wrogowi 1 AP i wytrąca go z równowagi.',
+    weaponSkill: 'wrecz',
+    apCost: 4,
+    cooldownRounds: 2,
+    rangeTiles: 1.9,
+    damageMultiplier: 1.15
   }
 };
 
-const FALLBACK_MANEUVER: WeaponManeuverDef = {
-  id: 'cios_w_splot',
-  name: 'Cios w Splot',
-  shortLabel: 'Cios w Splot',
-  icon: '✊',
-  description: 'Mocne uderzenie wręcz — odbiera wrogowi 1 AP i wytrąca go z równowagi.',
-  weaponSkill: 'wrecz',
-  apCost: 4,
-  cooldownRounds: 2,
-  rangeTiles: 1.9,
-  damageMultiplier: 1.15
-};
+const FALLBACK_MANEUVER: WeaponManeuverDef = MANEUVER_BY_SKILL.wrecz;
 
 export function resolveActiveWeaponManeuver(
   state: OstrzeGameState | null,

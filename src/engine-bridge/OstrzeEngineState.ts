@@ -3366,6 +3366,25 @@ export class OstrzeEngineState extends CrpgGameState {
     return { ok: true, hitCount, totalDamage, message: msg };
   }
 
+  /**
+   * Records an enemy kill caused by an external combat action (e.g. Quick-Use Belt throwables),
+   * updating Bestiary progression, triggering boss-death morale break, and finishing combat cleanly.
+   */
+  public handleExternalEnemyKilled(enemy: ActorEntity, victoryLog?: string): void {
+    if (!enemy.combat) return;
+    enemy.combat.hp = 0;
+    enemy.combat.isAlive = false;
+    const originId = resolveEnemyOriginId(enemy.id, enemy.recipe.name);
+    this.checkAndRecordEnemyKill(enemy, originId);
+
+    const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+    if (remainingHostiles.length === 0) {
+      this.completeCombatVictory(victoryLog ?? `Zwycięstwo w walce! Pokonano: ${enemy.recipe.name}.`);
+    } else if (this.combatState.selectedTargetId === enemy.id || !this.combatState.selectedTargetId) {
+      this.combatState.selectedTargetId = remainingHostiles[0].id;
+    }
+  }
+
   private completeCombatVictory(victoryLog?: string): void {
     this.combatState.active = false;
     this.wasCombatActive = false;

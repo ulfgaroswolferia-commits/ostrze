@@ -39,7 +39,9 @@ import {
   tryApplyPlayerCombatStatus
 } from '../src/game/rules/combatStatuses';
 import { getEffectiveTravelMinutes, isUlfgrodLocation } from '../src/game/rules/travel';
-import { summarizePhenomenon } from '../src/game/rules/worldCycle';
+import { advanceWorldTimeAndPhenomena, summarizePhenomenon } from '../src/game/rules/worldCycle';
+import { applyShrineBlessing } from '../src/game/rules/slavicShrines';
+import { resolveActiveWeaponManeuver } from '../src/game/rules/weaponManeuvers';
 import { RELIKTY_ITEMS } from '../src/game/data/secretCachesAndRelics';
 import { Chapter4bDirector } from '../src/game/scenes/Chapter4bDirector';
 
@@ -730,5 +732,83 @@ describe('Act III–VI Boss Phase 2 Mechanics, Full Bestiary Coverage & Classic 
     expect(isUlfgrodLocation('zaulek_szklarzy')).toBe(true);
     expect(isUlfgrodLocation('loch_pod_palacem')).toBe(false);
     expect(isUlfgrodLocation('przystan_jarnowo')).toBe(false);
+  });
+
+  it('activates wrecz maneuver, resets Mokosz sleep debt, scales throwables with miotanie, and records throwable kills', () => {
+    const state = createEmptyOstrzeState(ORIGIN_DATA, 808);
+    createCharacter(
+      state,
+      {
+        name: 'Brawler',
+        classId: 'miecz',
+        attributes: { sila: 6, zrecznosc: 7, krzepa: 6, bystrosc: 6, rozum: 6, oglada: 5, fart: 5 },
+        tagged: ['sieczna', 'wrecz', 'miotanie']
+      },
+      ORIGIN_DATA
+    );
+
+    // 1. Unarmed/knuckles (wrecz) resolves Cios w Splot instead of class sword fallback
+    state.inventory.equipped.bron = 'kastet';
+    expect(resolveActiveWeaponManeuver(state, ORIGIN_DATA).id).toBe('cios_w_splot');
+
+    // 2. Mokosz shrine clears fatigue AND resets hours_without_sleep so fatigue does not return after 2h
+    state.vars.hours_without_sleep = 20;
+    state.character!.effects.push({ id: 'zmeczenie', stacks: 1, remainingHours: 12 });
+    const blessed = applyShrineBlessing(state, 'mokosz', 35);
+    expect(blessed.applied).toBe(true);
+    expect(state.vars.hours_without_sleep).toBe(0);
+    const tick = advanceWorldTimeAndPhenomena({
+      state,
+      data: ORIGIN_DATA,
+      rng: createRng(12),
+      deltaMinutes: 120
+    });
+    expect(tick.fatigueApplied).toBe(false);
+    expect(state.character!.effects.some((e) => e.id === 'zmeczenie')).toBe(false);
+
+    // 3. Throwable scales with miotanie and records Bestiary kill + triggers onCombatEnded('victory')
+    const engine = new OstrzeEngineState();
+    engine.syncFromOstrzeState(state, ORIGIN_DATA);
+    state.character!.skillPoints.miotanie = 40;
+    state.inventory.items.push({ id: 'flasza_oleju', qty: 1 });
+    state.inventory.quickBelt = [null, null, null, 'flasza_oleju'];
+
+    let endedOutcome: string | null = null;
+    engine.onCombatEnded = (outcome) => {
+      endedOutcome = outcome;
+    };
+    const enemy = {
+      ...engine.player,
+      id: 'enemy_wilk_throw',
+      tileX: engine.player.tileX + 2,
+      tileY: engine.player.tileY,
+      x: engine.player.x + 2,
+      y: engine.player.y,
+      recipe: { ...engine.player.recipe, name: 'Wilk' },
+      combat: {
+        ...engine.player.combat!,
+        hp: 4,
+        maxHp: 14,
+        isHostile: true,
+        isAlive: true
+      }
+    };
+    engine.npcs.splice(0, engine.npcs.length, enemy);
+    engine.combatState.active = true;
+    engine.combatState.selectedTargetId = enemy.id;
+    engine.player.combat!.ap = 6;
+
+    const throwRes = useCombatBeltItem({
+      state,
+      data: ORIGIN_DATA,
+      rng: createRng(77),
+      engine,
+      slotIndex: 3
+    });
+    expect(throwRes.used).toBe(true);
+    expect(throwRes.message).toContain('Miotanie');
+    expect(enemy.combat.isAlive).toBe(false);
+    expect(endedOutcome).toBe('victory');
+    expect(state.vars['bestiary_kills_wilk'] ?? 0).toBeGreaterThanOrEqual(1);
   });
 });
