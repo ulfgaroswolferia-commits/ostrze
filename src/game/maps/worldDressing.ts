@@ -378,4 +378,75 @@ export function applyWorldDressing(
       }
     }
   }
+
+  // Ensure no decorative border foliage (`bg_bush_*` / `bg_flora_*`) trapped behind
+  // trees or walls is marked interactive `(Zbierz)`.
+  const blocked = new Set<string>();
+  for (const prop of map.props) {
+    if (!prop.blocksMovement) continue;
+    for (let dx = 0; dx < (prop.sizeX || 1); dx++) {
+      for (let dy = 0; dy < (prop.sizeY || 1); dy++) {
+        blocked.add(`${prop.x + dx},${prop.y + dy}`);
+      }
+    }
+  }
+
+  const startX = Math.floor(width / 2);
+  const startY = Math.floor(height / 2);
+  let seedTile: [number, number] | null = null;
+  for (let r = 0; r <= Math.max(width, height) && !seedTile; r++) {
+    for (let dy = -r; dy <= r && !seedTile; dy++) {
+      for (let dx = -r; dx <= r && !seedTile; dx++) {
+        const tx = startX + dx;
+        const ty = startY + dy;
+        const t = map.tiles[ty]?.[tx];
+        if (t?.walkable && !blocked.has(`${tx},${ty}`)) {
+          seedTile = [tx, ty];
+        }
+      }
+    }
+  }
+
+  if (seedTile) {
+    const reachable = new Set<string>([`${seedTile[0]},${seedTile[1]}`]);
+    const queue: Array<[number, number]> = [seedTile];
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1]
+    ];
+    while (queue.length > 0) {
+      const [cx, cy] = queue.shift()!;
+      for (const [dx, dy] of dirs) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+        const key = `${nx},${ny}`;
+        if (reachable.has(key) || blocked.has(key)) continue;
+        if (!map.tiles[ny]?.[nx]?.walkable) continue;
+        reachable.add(key);
+        queue.push([nx, ny]);
+      }
+    }
+
+    for (const prop of map.props) {
+      if (!prop.interactive) continue;
+      if (!prop.id.startsWith('bg_bush_') && !prop.id.startsWith('bg_flora_')) continue;
+      let near = false;
+      for (let px = prop.x - 1; px <= prop.x + 1 && !near; px++) {
+        for (let py = prop.y - 1; py <= prop.y + 1 && !near; py++) {
+          if (reachable.has(`${px},${py}`)) near = true;
+        }
+      }
+      if (!near) {
+        prop.interactive = false;
+        prop.name = prop.id.startsWith('bg_bush_') ? 'Leśne Poszycie' : 'Kępa Paproci i Ziół';
+      }
+    }
+  }
 }

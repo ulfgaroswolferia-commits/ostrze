@@ -73,16 +73,20 @@ const ORIGIN_ENEMY_VOICE_MAP: Record<string, OstrzeCreatureSoundKind> = {
   skrzat_zlosnik: 'skrzat_snicker',
   upior_nocy: 'wraith_moan',
   upior_zwiadowca: 'wraith_moan',
-  // Akt III–VI przeciwnicy i bossowie
+  // Akt III–VI przeciwnicy i bossowie (obie formy ID: kanoniczne i z prefixem boss_)
   straz_szklanna: 'blednik_chime',
   straznik_progu: 'wraith_moan',
   szeptacz: 'ghost_breath',
   kustosz_kabli: 'blednik_chime',
+  pelnomocnik_rdzenia: 'wraith_moan',
   boss_pelnomocnik_rdzenia: 'wraith_moan',
   upior_schodow: 'wraith_moan',
+  niespiacy_straznik: 'ghost_breath',
   boss_niespiacy_straznik: 'ghost_breath',
   sluga_wiru: 'ghost_breath',
+  straznik_czarnego_szkla: 'blednik_chime',
   boss_straznik_czarnego_szkla: 'blednik_chime',
+  istota_wir: 'wraith_moan',
   boss_istota_wir: 'wraith_moan'
 };
 
@@ -454,6 +458,10 @@ class OstrzeAudioManager {
 
   public playEnemyAttackVoice(originId: string | null): boolean {
     if (!originId) return false;
+    if (originId === 'jarnowski_strzelec' || originId === 'setnik_hauk') {
+      this.playMusketVolleySfx(1);
+      return true;
+    }
     const voice = ORIGIN_ENEMY_VOICE_MAP[originId];
     if (!voice) return false;
     const jitter = 0.94 + Math.random() * 0.12;

@@ -14,6 +14,10 @@ export const HUNTER_MASTER_CRIT_BONUS_PCT = 5;
 
 export interface BestiaryMetaDef {
   id: string;
+  displayName?: string;
+  defaultHp?: number;
+  defaultAp?: number;
+  defaultDefense?: number;
   habitat: string;
   lootDrops: readonly string[];
   loreText: string;
@@ -125,6 +129,196 @@ export const BESTIARY_META: readonly BestiaryMetaDef[] = [
     lootDrops: ['Esencja zmory', 'Gwiezdny pył', 'Relikt'],
     loreText: 'Pradawna Zmora z Uroczyska, Starego Młyna i głębi Starej Kopalni, niemal niewrażliwa na zwykłe żelazo.',
     tacticalTip: 'Odporna (-90%) na zwykłe cięcia i kłucia! Używaj Flaszy oleju (×2 obr.), wybuchowych beczek lub Gwiezdnego Ostrza od Bogdana.'
+  },
+  // === Akt III (Gwiazdy) ===
+  {
+    id: 'straz_szklanna',
+    displayName: 'Strażnik Szklany',
+    defaultHp: 38,
+    defaultAp: 7,
+    defaultDefense: 12,
+    habitat: 'Pole Szkła · Ruiny Stacji · Szczelina Odłamków',
+    lootDrops: ['Odłamek szklany', 'Gwiezdny pył', 'Grosze'],
+    loreText: 'Milczący konstrukt z hartowanego szkła gwiazdowego, pilnujący dawnych węzłów rezonansu wokół Obserwatorium.',
+    tacticalTip: 'Aktywuj Kryształy Rezonansu (+2 AP) przed walką i rozbijaj jego gardę ciężkimi ciosami lub bronią z gwiezdnego metalu.'
+  },
+  {
+    id: 'straznik_progu',
+    displayName: 'Strażnik Progu',
+    defaultHp: 42,
+    defaultAp: 7,
+    defaultDefense: 13,
+    habitat: 'Wrak Maszyny · Ostatnia Strażnica',
+    lootDrops: ['Rdzeń rezonansu', 'Złom stalowy', 'Grosze'],
+    loreText: 'Ciężko opancerzony wartownik dawnych wraków, zrośnięty z miedzianymi przewodami i ciemnym szkłem.',
+    tacticalTip: 'Wolniejszy, ale bardzo twardy — korzystaj z Przełamania Gardy [2]/[R] oraz wybuchowych beczek z olejem.'
+  },
+  {
+    id: 'szeptacz',
+    displayName: 'Szeptacz Ciszy',
+    defaultHp: 34,
+    defaultAp: 8,
+    defaultDefense: 13,
+    habitat: 'Krater Gwiazdy · Zapadlisko Ciszy · Szczelina Odłamków',
+    lootDrops: ['Pył ciszy', 'Odłamek szkła'],
+    loreText: 'Eteryczna sylwetka rodząca się tam, gdzie dźwięk zamiera. Jej szept mąci zmysły i wysysa Wolę.',
+    tacticalTip: 'Wysoka zwinność i mobilność — nie daj się okrążyć i kontruj ogniem, Flaszą oleju lub Ostrzem Gwiazd.'
+  },
+  {
+    id: 'kustosz_kabli',
+    displayName: 'Kustosz Kabli',
+    defaultHp: 44,
+    defaultAp: 7,
+    defaultDefense: 12,
+    habitat: 'Krater Gwiazdy · Rozbita Łódź · Krypta Astrolabium',
+    lootDrops: ['Miedziane cewki', 'Odłamek rdzenia', 'Grosze'],
+    loreText: 'Zniekształcony strażnik starych przewodów zasilających, czerpiący energię z pękniętych rdzeni.',
+    tacticalTip: 'W Krypcie Astrolabium trzymaj dystans przed Widmowym Rozdarciem i przerywaj jego szarże ogłuszeniem.'
+  },
+  {
+    id: 'pelnomocnik_rdzenia',
+    displayName: 'Pełnomocnik Rdzenia (Boss)',
+    defaultHp: 96,
+    defaultAp: 8,
+    defaultDefense: 14,
+    habitat: 'Ruiny Stacji (Akt III — Finał)',
+    lootDrops: ['Czysty Odłamek Rdzenia', 'Element Setu Obserwatora', 'Grosze'],
+    loreText: 'Głos dawnej stacji, mówiący przez pęknięte szkło. Broni dostępu do zapisów o pochodzeniu Wiru.',
+    tacticalTip: 'Poniżej 50% HP uruchamia Przeciążenie Rdzenia (przeskok + +2 AP). Wykorzystaj kryształy rezonansu i Gardę [G] przeciw Rozdarciu.'
+  },
+  // === Akt IVa–IVc (Front, Stolica Ulfgród & Loch) ===
+  {
+    id: 'cesarski_pikinier',
+    displayName: 'Cesarski Pikinier',
+    defaultHp: 46,
+    defaultAp: 7,
+    defaultDefense: 13,
+    habitat: 'Obóz Cesarski · Przeprawa przez Szarą · Koszary Ulfgrodu',
+    lootDrops: ['Żołd cesarski', 'Bandaż', 'Złom stalowy'],
+    loreText: 'Zdyscyplinowany żołnierz liniowy Cesarstwa, walczący w zwartym szyku piką i pawężą.',
+    tacticalTip: 'Często wchodzi w Gardę — używaj Finty, Przełamania lub dymu z beczek prochu, by rozbić formację.'
+  },
+  {
+    id: 'jarnowski_strzelec',
+    displayName: 'Jarnowski Strzelec',
+    defaultHp: 40,
+    defaultAp: 7,
+    defaultDefense: 12,
+    habitat: 'Obóz Jarnowian · Pole Bitwy · Okopy Saperów',
+    lootDrops: ['Proch czarny', 'Kule ołowiane', 'Grosze'],
+    loreText: 'Zaprawiony w boju rusznicarz z wyspy Jarnowo. Jego salwa z bliskiej odległości potrafi przebić lżejszy pancerz.',
+    tacticalTip: 'Odpalaj beczki prochu (zasłona dymna oślepia strzelców na 2 tury) i szybko skracaj dystans!'
+  },
+  {
+    id: 'setnik_hauk',
+    displayName: 'Setnik Hauk (Boss)',
+    defaultHp: 108,
+    defaultAp: 8,
+    defaultDefense: 14,
+    habitat: 'Obóz Jarnowian na Pogórzu (Akt IVa — Finał)',
+    lootDrops: ['Rozkazy Frontu', 'Element Setu Frontu', 'Grosze'],
+    loreText: 'Bezwzględny dowódca jarnowskiej linii nad Szarą. Łączy twardy szermierczy styl z salwami swoich strzelców.',
+    tacticalTip: 'W Fazie II wzywa strzelców i rzuca Salwę Zaporową — zostaw beczkę prochu na jego posiłki i blokuj zamachy Gardą [G].'
+  },
+  {
+    id: 'cesarski_weszyciel',
+    displayName: 'Cesarski Węszyciel',
+    defaultHp: 48,
+    defaultAp: 8,
+    defaultDefense: 14,
+    habitat: 'Ulfgród · Stare Wodociągi · Piwnice Szklarzy',
+    lootDrops: ['Sygnet węszyciela', 'Ostrze sztyletu', 'Grosze'],
+    loreText: 'Tajny agent stolicy, tropiący buntowników i uciekinierów z pomocą psów oraz zatrutych ostrzy.',
+    tacticalTip: 'Szybki i groźny w zasadzce — trzymaj Odtrutkę na pasie i nie pozwól mu zajść się od pleców.'
+  },
+  {
+    id: 'rzezimieszek_port',
+    displayName: 'Rzezimieszek Portowy',
+    defaultHp: 44,
+    defaultAp: 7,
+    defaultDefense: 12,
+    habitat: 'Port Rzeczny · Targ pod Murem · Komora Śluz',
+    lootDrops: ['Grosze', 'Kordelas', 'Prowiant'],
+    loreText: 'Nożownik z rzecznych nabrzeży Ulfgrodu, żyjący z przemytu i haraczy podczas wojennej blokady.',
+    tacticalTip: 'Walczy brudno w grupie — eliminuj pojedynczo i wykorzystuj wąskie przejścia między skrzyniami.'
+  },
+  {
+    id: 'upior_schodow',
+    displayName: 'Upiór Schodów',
+    defaultHp: 52,
+    defaultAp: 8,
+    defaultDefense: 14,
+    habitat: 'Cmentarz Zbiorowy · Opuszczony Klasztor · Loch pod Pałacem',
+    lootDrops: ['Popiół upiora', 'Relikt Ciszy'],
+    loreText: 'Zimna zjawa błąkająca się po kamiennych stopniach pod Ulfgrodem, żywiąca się strachem skazańców.',
+    tacticalTip: 'Silna odporność na zwykłą stal — sięgnij po Flaszę oleju, ogień lub wykute Ostrze Gwiazd.'
+  },
+  {
+    id: 'niespiacy_straznik',
+    displayName: 'Nieśpiący — Strażnik Lochu (Boss)',
+    defaultHp: 118,
+    defaultAp: 8,
+    defaultDefense: 15,
+    habitat: 'Loch pod Pałacem (Akt IVc — Finał)',
+    lootDrops: ['Klucz Komory Ciszy', 'Element Setu Cienia Ulfgrodu', 'Grosze'],
+    loreText: 'Najstarszy strażnik pałacowych podziemi, który od dekad nie zmrużył oka, pilnując tajemnicy cesarza.',
+    tacticalTip: 'W Fazie II wzmacnia Gardę i zyskuje +2 AP — przełamuj jego tarczę manewrem [2]/[R] i unikaj Fali Strachu.'
+  },
+  // === Akt V–VI (Jarnowo & Wir na Łysej Skale) ===
+  {
+    id: 'szabrownik_wrakow',
+    displayName: 'Szabrownik Wraków',
+    defaultHp: 52,
+    defaultAp: 7,
+    defaultDefense: 13,
+    habitat: 'Cmentarz Łodzi · Wraki Floty · Rafy Wraków',
+    lootDrops: ['Srebro z wraku', 'Hak abordażowy', 'Grosze'],
+    loreText: 'Wyspiarski grabieżca przeszukujący rozbite okręty w poszukiwaniu prochu, stali i czarnego szkła.',
+    tacticalTip: 'Podobnie jak maruderzy lubi walczyć przy beczkach smoły — podpal pole walki na starcie starcia.'
+  },
+  {
+    id: 'jarnowski_kowal',
+    displayName: 'Kowal Szturmowy Jarnowa',
+    defaultHp: 58,
+    defaultAp: 7,
+    defaultDefense: 14,
+    habitat: 'Stocznia · Wraki Floty · Obóz Jarnowian',
+    lootDrops: ['Hartowana stal', 'Ciężki młot', 'Grosze'],
+    loreText: 'Potężny rzemieślnik-weteran z kuźni Jarnowa, walczący ciężkim młotem zdolnym skruszyć tarczę.',
+    tacticalTip: 'Wysoka pula HP i mocne ciosy obuchowe — narzucaj Krwawienie i trzymaj dystans włócznią lub unikami.'
+  },
+  {
+    id: 'sluga_wiru',
+    displayName: 'Sługa Wiru',
+    defaultHp: 56,
+    defaultAp: 8,
+    defaultDefense: 14,
+    habitat: 'Dom z Czarnego Szkła · Łysa Skała · Wir na Łysej Skale',
+    lootDrops: ['Odłamek Czarnego Szkła', 'Esencja Wiru'],
+    loreText: 'Pusty pancerz wypełniony błękitnym światłem zza Bramy. Porusza się bez dźwięku i bez lęku.',
+    tacticalTip: 'Niewrażliwy na Strach — najskuteczniejsze są ciosy Ostrzem Gwiazd, ogień oraz Przełamanie Gardy.'
+  },
+  {
+    id: 'straznik_czarnego_szkla',
+    displayName: 'Strażnik Czarnego Szkła (Boss)',
+    defaultHp: 128,
+    defaultAp: 8,
+    defaultDefense: 15,
+    habitat: 'Dom z Czarnego Szkła (Akt V — Finał)',
+    lootDrops: ['Pieczęć Czarnego Szkła', 'Element Setu Jarnowa', 'Grosze'],
+    loreText: 'Odbicie dawnych wojowników zamknięte w monolicie z czarnego szkła na brzegu Jarnowa.',
+    tacticalTip: 'W Fazie II przeskakuje za taflę i przyspiesza (+2 AP). Oszczędzaj Garnek Huku na przerwanie Widmowego Rozdarcia.'
+  },
+  {
+    id: 'istota_wir',
+    displayName: 'Istota zza Gwiazd (Boss Finałowy)',
+    defaultHp: 155,
+    defaultAp: 9,
+    defaultDefense: 16,
+    habitat: 'Wir na Łysej Skale (Akt VI — Finał Kampanii)',
+    lootDrops: ['Spłacony Dług', 'Święty Spokój'],
+    loreText: 'Byt zza spadających gwiazd, który nałożył na bohatera Dług i podsycał wojnę między Cesarstwem a Jarnowem.',
+    tacticalTip: 'Rozbrój Halę Cewek (+2 AP) przed finałem! W Fazie II regeneruje część HP z Wiru — Podpalenie zmniejsza leczenie o połowę.'
   }
 ];
 
@@ -235,7 +429,7 @@ export function evaluateBestiaryEntries(
     const masteryTier: 0 | 1 | 2 = masterTierActive ? 2 : hunterLoreActive ? 1 : 0;
     return {
       id: meta.id,
-      name: def?.name ?? meta.id,
+      name: def?.name ?? meta.displayName ?? meta.id,
       archetypeLabel: archetypeLabels[archetype],
       habitat: meta.habitat,
       lootDrops: meta.lootDrops,
@@ -244,10 +438,10 @@ export function evaluateBestiaryEntries(
       hunterLoreActive,
       masterTierActive,
       masteryTier,
-      hp: def?.hp ?? 20,
-      ap: def?.ap ?? 6,
-      defense: def?.defense ?? 10,
-      pixArtId: resolveEnemyPixArtId(meta.id, def?.name ?? meta.id),
+      hp: def?.hp ?? meta.defaultHp ?? 20,
+      ap: def?.ap ?? meta.defaultAp ?? 6,
+      defense: def?.defense ?? meta.defaultDefense ?? 10,
+      pixArtId: resolveEnemyPixArtId(meta.id, def?.name ?? meta.displayName ?? meta.id),
       resistances: formatEnemyResistances(meta.id, data),
       loreText: meta.loreText,
       tacticalTip: meta.tacticalTip

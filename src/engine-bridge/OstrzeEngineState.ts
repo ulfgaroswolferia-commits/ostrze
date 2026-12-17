@@ -651,6 +651,25 @@ export class OstrzeEngineState extends CrpgGameState {
       0xf59e0b
     );
 
+    const tryBossPhaseBlink = (logMsg: string, floatText: string, colorHex: number): void => {
+      const blinkDest = findBossPhaseShiftTile({
+        bossPos: { x: enemy.tileX, y: enemy.tileY },
+        playerPos: { x: this.player.tileX, y: this.player.tileY },
+        mapWidth: this.map.width,
+        mapHeight: this.map.height,
+        isWalkable: (tx, ty) => this.isTileWalkable(tx, ty, enemy.id)
+      });
+      if (blinkDest) {
+        enemy.tileX = blinkDest.x;
+        enemy.tileY = blinkDest.y;
+        enemy.x = blinkDest.x + 0.5;
+        enemy.y = blinkDest.y + 0.5;
+        enemy.z = this.map.tiles[blinkDest.y]?.[blinkDest.x]?.z ?? enemy.z;
+        this.addCombatLog(logMsg);
+        this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 2.0, floatText, colorHex);
+      }
+    };
+
     if (bossId === 'basior') {
       this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
         (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
@@ -675,22 +694,85 @@ export class OstrzeEngineState extends CrpgGameState {
       this.spawnBossReinforcements(enemy, 'zwiadowca');
     } else if (bossId === 'zmora_kopalni') {
       this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      const blinkDest = findBossPhaseShiftTile({
-        bossPos: { x: enemy.tileX, y: enemy.tileY },
-        playerPos: { x: this.player.tileX, y: this.player.tileY },
-        mapWidth: this.map.width,
-        mapHeight: this.map.height,
-        isWalkable: (tx, ty) => this.isTileWalkable(tx, ty, enemy.id)
-      });
-      if (blinkDest) {
-        enemy.tileX = blinkDest.x;
-        enemy.tileY = blinkDest.y;
-        enemy.x = blinkDest.x + 0.5;
-        enemy.y = blinkDest.y + 0.5;
-        enemy.z = this.map.tiles[blinkDest.y]?.[blinkDest.x]?.z ?? enemy.z;
-        this.addCombatLog('👻 Zmora przenika przez cień Gwiezdnego Żelaza, zrywając zwarcie!');
-        this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 2.0, '👻 PRZESKOK!', 0xc084fc);
-      }
+      tryBossPhaseBlink(
+        '👻 Zmora przenika przez cień Gwiezdnego Żelaza, zrywając zwarcie!',
+        '👻 PRZESKOK!',
+        0xc084fc
+      );
+    } else if (bossId === 'pelnomocnik_rdzenia') {
+      ostrzeAudio.playStarGlassShatterSfx(1.2);
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
+        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
+      tryBossPhaseBlink(
+        '✨ Pełnomocnik Rdzenia przechodzi przez impuls rezonansu szkła (+2 AP w kolejnej turze)!',
+        '⚡ PRZECIĄŻENIE!',
+        0x38bdf8
+      );
+    } else if (bossId === 'kustosz_krypty') {
+      ostrzeAudio.playStarGlassShatterSfx(1.0);
+      enemy.combat.defending = true;
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '🛡️ SZKLANY PANCERZ', 0x7dd3fc);
+    } else if (bossId === 'setnik_hauk') {
+      ostrzeAudio.playMusketVolleySfx(3);
+      enemy.combat.defending = true;
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      this.spawnBossReinforcements(enemy, 'zwiadowca');
+      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '💥 SALWA ZAPOROWA!', 0xf97316);
+    } else if (bossId === 'kapitan_fortu') {
+      ostrzeAudio.playMusketVolleySfx(2);
+      enemy.combat.defending = true;
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      this.spawnBossReinforcements(enemy, 'zwiadowca');
+      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '🛡️ OBRONA WYŁOMU!', 0x60a5fa);
+    } else if (bossId === 'kapitan_weszycieli') {
+      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
+        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      this.spawnBossReinforcements(enemy, 'zwiadowca');
+      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '🚨 OBŁAWA!', 0xfbbf24);
+    } else if (bossId === 'niespiacy_straznik') {
+      ostrzeAudio.playVortexPulseSfx(0.9);
+      enemy.combat.defending = true;
+      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
+        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '🔇 CISZA PAŁACOWA!', 0xa78bfa);
+    } else if (bossId === 'straznik_czarnego_szkla') {
+      ostrzeAudio.playStarGlassShatterSfx(1.25);
+      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
+        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      tryBossPhaseBlink(
+        '🪞 Strażnik Czarnego Szkła załamuje światło i znika za odbiciem (+2 AP)!',
+        '🪞 ODBICIE TAFLI!',
+        0x818cf8
+      );
+    } else if (bossId === 'korsarz_wrakow') {
+      ostrzeAudio.playMusketVolleySfx(2);
+      enemy.combat.defending = true;
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '⚓ ABORDAŻ!', 0x38bdf8);
+    } else if (bossId === 'istota_wir') {
+      ostrzeAudio.playVortexPulseSfx(1.35);
+      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
+        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
+      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
+      const isBurning = this.getEnemyBurnTurns(enemy.id) > 0;
+      const vortexHeal = Math.max(
+        3,
+        Math.round(enemy.combat.maxHp * (isBurning ? 0.05 : 0.1))
+      );
+      enemy.combat.hp = Math.min(enemy.combat.maxHp, enemy.combat.hp + vortexHeal);
+      this.addCombatLog(
+        `🌀 Istota czerpie z Bramy Wiru (+${vortexHeal} HP, +2 AP w kolejnej turze) i rozdziera przestrzeń!`
+      );
+      tryBossPhaseBlink(
+        '🌀 Istota zza Gwiazd przenika przez szczelinę Wiru!',
+        `🌀 ROZDARCIE WIRU (+${vortexHeal} HP)`,
+        0x38bdf8
+      );
     }
 
     this.onBossPhase2Triggered?.({

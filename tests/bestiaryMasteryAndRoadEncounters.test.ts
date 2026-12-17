@@ -22,7 +22,7 @@ describe('Bestiary Tier II Mastery, Habitats, Loot & Progress', () => {
   it('provides habitat and loot drops for every bestiary creature', () => {
     const state = createEmptyOstrzeState(ORIGIN_DATA);
     const entries = evaluateBestiaryEntries(state, ORIGIN_DATA);
-    expect(entries.length).toBe(15);
+    expect(entries.length).toBeGreaterThanOrEqual(32);
     for (const entry of entries) {
       expect(entry.habitat.length).toBeGreaterThan(3);
       expect(entry.lootDrops.length).toBeGreaterThan(0);
@@ -57,7 +57,7 @@ describe('Bestiary Tier II Mastery, Habitats, Loot & Progress', () => {
     expect(summary.unlocked).toBe(1);
     expect(summary.tier1Count).toBe(1);
     expect(summary.tier2Count).toBe(1);
-    expect(summary.pctUnlocked).toBe(Math.round((1 / 15) * 100));
+    expect(summary.pctUnlocked).toBe(Math.round((1 / entries.length) * 100));
   });
 });
 
