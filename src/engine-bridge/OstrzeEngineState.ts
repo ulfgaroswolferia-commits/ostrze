@@ -1257,8 +1257,9 @@ export class OstrzeEngineState extends CrpgGameState {
     hasHunterHood?: boolean;
     headVisual?: string | null;
     torsoVisual?: string;
-    mainHandVisual?: string;
+    mainHandVisual?: string | null;
     offHandVisual?: string | null;
+    weaponSkill?: string;
     stats?: ComputedStats;
   }): void {
     this.player.recipe.name = opts.name;
@@ -1268,7 +1269,12 @@ export class OstrzeEngineState extends CrpgGameState {
       torso: opts.torsoVisual ?? 'torso_przeszywanica',
       cloak: null,
       legs: 'legs_leather_boots',
-      mainHand: opts.mainHandVisual ?? (opts.classId === 'miecz' ? 'weapon_sunblade_longsword' : 'weapon_astral_staff'),
+      mainHand:
+        opts.mainHandVisual !== undefined
+          ? opts.mainHandVisual
+          : opts.classId === 'miecz'
+            ? 'weapon_sunblade_longsword'
+            : 'weapon_astral_staff',
       offHand: opts.offHandVisual ?? null
     };
     if (this.player.combat) {
@@ -1282,18 +1288,33 @@ export class OstrzeEngineState extends CrpgGameState {
 
       if (opts.stats) {
         const s = opts.stats;
+        const clampProf = (val: number): number => Math.max(60, Math.min(95, Math.round(val)));
         this.player.combat.customArmorBonus = Math.max(0, Math.round(s.derived.armor + s.derived.defense / 4));
         this.player.combat.customDamageBonus = Math.max(
           0,
           Math.floor((s.attributes.sila - 5) / 2) + s.derived.bonusDamage
         );
-        this.player.combat.proficiencies.blades = Math.max(
-          60,
-          Math.min(95, 55 + Math.round(s.skills.sieczna * 0.45) + Math.round(s.derived.meleeHitChance * 0.2))
+        const bladesSkill =
+          opts.weaponSkill === 'strzelecka'
+            ? s.skills.strzelecka
+            : opts.weaponSkill === 'proch'
+              ? s.skills.proch
+              : s.skills.sieczna;
+        const bladesHitBonus =
+          opts.weaponSkill === 'strzelecka' || opts.weaponSkill === 'proch'
+            ? s.derived.rangedHitChance
+            : s.derived.meleeHitChance;
+        this.player.combat.proficiencies.blades = clampProf(
+          55 + bladesSkill * 0.45 + bladesHitBonus * 0.2
         );
-        this.player.combat.proficiencies.axes_blunt = Math.max(
-          60,
-          Math.min(95, 55 + Math.round(s.skills.drzewcowa * 0.45) + Math.round(s.derived.meleeHitChance * 0.2))
+        this.player.combat.proficiencies.runic_staffs = clampProf(
+          55 + s.skills.drzewcowa * 0.45 + s.derived.meleeHitChance * 0.2
+        );
+        this.player.combat.proficiencies.axes_blunt = clampProf(
+          55 + Math.max(s.skills.sieczna, s.skills.drzewcowa) * 0.45 + s.derived.meleeHitChance * 0.2
+        );
+        this.player.combat.proficiencies.unarmed_shield = clampProf(
+          55 + s.skills.wrecz * 0.45 + s.derived.meleeHitChance * 0.2
         );
       }
     }
@@ -1323,13 +1344,16 @@ export class OstrzeEngineState extends CrpgGameState {
           ? 'torso_warden_brigandine'
           : 'torso_przeszywanica';
     const weaponItem = eq.bron ? data.items.find((i) => i.id === eq.bron) : undefined;
+    const weaponSkill =
+      weaponItem?.skill ?? (state.character.classId === 'wlocznia' ? 'drzewcowa' : 'sieczna');
     const mainHandVisual =
-      weaponItem?.skill === 'strzelecka'
+      weaponSkill === 'strzelecka' || weaponSkill === 'proch'
         ? 'weapon_hunting_bow'
-        : weaponItem?.skill === 'drzewcowa' ||
-            (!weaponItem && state.character.classId === 'wlocznia')
-          ? 'weapon_astral_staff'
-          : 'weapon_sunblade_longsword';
+        : weaponSkill === 'wrecz'
+          ? null
+          : weaponSkill === 'drzewcowa'
+            ? 'weapon_astral_staff'
+            : 'weapon_sunblade_longsword';
     const offHandVisual = eq.bron_druga || eq.tarcza ? 'offhand_slavic_shield' : null;
 
     this.syncHeroFromOstrze({
@@ -1342,6 +1366,7 @@ export class OstrzeEngineState extends CrpgGameState {
       torsoVisual,
       mainHandVisual,
       offHandVisual,
+      weaponSkill,
       stats
     });
 

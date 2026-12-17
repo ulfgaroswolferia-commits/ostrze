@@ -597,4 +597,46 @@ describe('Act III–VI Boss Phase 2 Mechanics, Full Bestiary Coverage & Classic 
     const afterSecond = engine.player.combat!.customDamageBonus ?? 0;
     expect(afterSecond).toBe(afterFirst);
   });
+
+  it('scales combat proficiency accurately for spear (runic_staffs), bow/crossbow (strzelecka), firearms (proch), and unarmed (wrecz)', () => {
+    const engine = new OstrzeEngineState();
+    const state = createEmptyOstrzeState(ORIGIN_DATA, 9191);
+    createCharacter(
+      state,
+      {
+        name: 'Strzelec',
+        classId: 'wlocznia',
+        attributes: { sila: 6, zrecznosc: 7, krzepa: 6, bystrosc: 7, rozum: 5, oglada: 5, fart: 5 },
+        tagged: ['drzewcowa', 'strzelecka', 'proch']
+      },
+      ORIGIN_DATA
+    );
+
+    // 1. Spear (drzewcowa) maps to runic_staffs and grows when drzewcowa increases
+    state.inventory.equipped.bron = 'para_wloczni';
+    engine.syncFromOstrzeState(state, ORIGIN_DATA);
+    const spearProfLow = engine.player.combat!.proficiencies.runic_staffs;
+    state.character!.skillPoints.drzewcowa = (state.character!.skillPoints.drzewcowa ?? 0) + 40;
+    engine.syncFromOstrzeState(state, ORIGIN_DATA);
+    expect(engine.player.combat!.proficiencies.runic_staffs).toBeGreaterThan(spearProfLow);
+    expect(engine.player.recipe.equipment.mainHand).toBe('weapon_astral_staff');
+
+    // 2. Firearm (proch) equips ranged visual and scales blades proficiency with proch (not sieczna)
+    state.inventory.equipped.bron = 'rusznica';
+    engine.syncFromOstrzeState(state, ORIGIN_DATA);
+    expect(engine.player.recipe.equipment.mainHand).toBe('weapon_hunting_bow');
+    const prochProfLow = engine.player.combat!.proficiencies.blades;
+    state.character!.skillPoints.proch = (state.character!.skillPoints.proch ?? 0) + 45;
+    engine.syncFromOstrzeState(state, ORIGIN_DATA);
+    expect(engine.player.combat!.proficiencies.blades).toBeGreaterThan(prochProfLow);
+
+    // 3. Unarmed / brass knuckles (wrecz) uses unarmed_shield proficiency
+    state.inventory.equipped.bron = 'kastet';
+    engine.syncFromOstrzeState(state, ORIGIN_DATA);
+    expect(engine.player.recipe.equipment.mainHand).toBeNull();
+    const unarmedLow = engine.player.combat!.proficiencies.unarmed_shield;
+    state.character!.skillPoints.wrecz = (state.character!.skillPoints.wrecz ?? 0) + 45;
+    engine.syncFromOstrzeState(state, ORIGIN_DATA);
+    expect(engine.player.combat!.proficiencies.unarmed_shield).toBeGreaterThan(unarmedLow);
+  });
 });
