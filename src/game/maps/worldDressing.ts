@@ -279,7 +279,7 @@ export function applyWorldDressing(
           });
           markOccupied(x, y, 1, 1, 0);
         } else if (roll < 0.70) {
-          const isForageable = hashInt(x, y, opts.seed + 227, 3) === 0;
+          const isForageable = cell.walkable && hashInt(x, y, opts.seed + 227, 3) === 0;
           map.props.push({
             id: `bg_bush_${x}_${y}`,
             name: isForageable ? 'Krzak Leśnych Jagód (Zbierz)' : 'Leśne Poszycie',
@@ -298,7 +298,7 @@ export function applyWorldDressing(
           markOccupied(x, y, 1, 1, 0);
         } else if (roll < 0.79) {
           const isStump = hashInt(x, y, opts.seed + 229, 3) === 0;
-          const isForageable = !isStump && hashInt(x, y, opts.seed + 239, 3) === 0;
+          const isForageable = cell.walkable && !isStump && hashInt(x, y, opts.seed + 239, 3) === 0;
           map.props.push({
             id: `bg_flora_${x}_${y}`,
             name: isStump

@@ -215,13 +215,21 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     allowMirrorX: true
   },
   {
-    idPrefix: 'so_crys',
+    idPrefix: 'szo_crys',
     url: szklanaIglicaUrl,
     anchorX: 0.5,
     anchorY: 0.88,
     targetWidthPx: 122,
     keyOutWhiteBackground: false,
     allowMirrorX: true
+  },
+  {
+    id: 'ka_crys',
+    url: szklanaIglicaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 122,
+    keyOutWhiteBackground: false
   },
 
   // === ACT IVa (Front — Obóz na Wroniej Górze, Przeprawa, Pobojowisko, Skjeldowo, Fort, Okopy) ===
@@ -814,6 +822,16 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     targetWidthPx: 74,
     keyOutWhiteBackground: false
   },
+  ...['psza_oil', 'pb_oil', 'sk_oil', 'rf_oil', 'ocp_oil', 'ojp_oil', 'ww_oil', 'jd_oil', 'osap_oil', 'kch_oil', 'wir_oil'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: beczkaWybuchowaUrl,
+      anchorX: 0.5,
+      anchorY: 0.86,
+      targetWidthPx: 74,
+      keyOutWhiteBackground: false
+    })
+  ),
   {
     kind: 'exit_path',
     url: bramaSzlakuUrl,
