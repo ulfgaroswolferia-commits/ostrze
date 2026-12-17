@@ -142,6 +142,13 @@ export function executeDialogueActions(
         }
       }
     }
+    if (act.unequipItem) {
+      for (const [slot, eqId] of Object.entries(state.inventory.equipped)) {
+        if (eqId === act.unequipItem) {
+          delete state.inventory.equipped[slot];
+        }
+      }
+    }
     if (act.takeMoney && state.character) {
       state.character.money = Math.max(0, state.character.money - act.takeMoney);
     }
@@ -189,6 +196,17 @@ export function executeDialogueActions(
     if (act.healFull && state.character) {
       state.character.hp = getStats(state, data).derived.hpMax;
     }
+    if (act.meal && state.character) {
+      const hpMax = getStats(state, data).derived.hpMax;
+      const healAmt = typeof act.meal === 'number' && act.meal > 0 ? act.meal : 0;
+      if (healAmt > 0) {
+        state.character.hp = Math.min(hpMax, state.character.hp + healAmt);
+      }
+      state.character.effects = state.character.effects.filter(
+        (e) => e.id !== 'glod_lekki' && e.id !== 'glod' && e.id !== 'glod_konanie'
+      );
+      applyEffectToState(state, 'najedzony', data);
+    }
     if (act.openShop) {
       pendingShopId = act.openShop;
     }
@@ -210,14 +228,18 @@ export function executeDialogueActions(
     if (act.failQuest) {
       state.quests[act.failQuest] = 'failed';
     }
-    if (act.reveal) {
-      if (!state.world.knownPlaces.includes(act.reveal)) {
-        state.world.knownPlaces.push(act.reveal);
+    const revealPlace = act.reveal ?? act.hint;
+    if (revealPlace) {
+      if (!state.world.knownPlaces.includes(revealPlace)) {
+        state.world.knownPlaces.push(revealPlace);
       }
-      const basePlace = act.reveal.split('.')[0];
+      const basePlace = revealPlace.split('.')[0];
       if (basePlace && !state.world.knownPlaces.includes(basePlace)) {
         state.world.knownPlaces.push(basePlace);
       }
+    }
+    if (typeof act.search === 'number' && Number.isFinite(act.search)) {
+      state.vars.search = Math.max(0, Math.min(100, (state.vars.search ?? 0) + act.search));
     }
     if (typeof act.time === 'number' && act.time > 0) {
       advanceMinutes(state, act.time, data);

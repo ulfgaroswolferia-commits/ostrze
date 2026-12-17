@@ -27,6 +27,8 @@ import {
 } from '../src/game/rules/combatAi';
 import { createRng } from '../src/game/rules/dice';
 import { getStats } from '../src/game/rules/stats';
+import { executeDialogueActions } from '../src/game/rules/dialogueEngine';
+import { describeItemStatsAndComparison } from '../src/game/rules/itemComparison';
 import { RELIKTY_ITEMS } from '../src/game/data/secretCachesAndRelics';
 import { Chapter4bDirector } from '../src/game/scenes/Chapter4bDirector';
 
@@ -432,5 +434,48 @@ describe('Act III–VI Boss Phase 2 Mechanics, Full Bestiary Coverage & Classic 
     expect(withEffects.derived.meleeHitChance).toBe(withRelics.derived.meleeHitChance - 15);
     expect(withEffects.derived.rangedHitChance).toBe(withRelics.derived.rangedHitChance - 15);
     expect(withEffects.derived.bonusDamage).toBe(withRelics.derived.bonusDamage + 3);
+  });
+
+  it('executes meal, unequipItem, hint, and search dialogue actions, provides objectives for every quest, and formats Polish item labels', () => {
+    const state = createEmptyOstrzeState(ORIGIN_DATA, 8080);
+    createCharacter(
+      state,
+      {
+        name: 'Wędrowiec',
+        classId: 'miecz',
+        attributes: { sila: 7, zrecznosc: 6, krzepa: 7, bystrosc: 6, rozum: 5, oglada: 5, fart: 5 },
+        tagged: ['sieczna', 'medycyna', 'handel']
+      },
+      ORIGIN_DATA
+    );
+    state.character!.hp = 10;
+    state.character!.effects.push({ id: 'glod', stacks: 1 });
+    state.inventory.equipped.bron = 'miecz_krotki';
+
+    executeDialogueActions(
+      [
+        { unequipItem: 'miecz_krotki' },
+        { meal: 15 },
+        { hint: 'ostatnia_strazica' },
+        { search: 25 }
+      ],
+      state,
+      ORIGIN_DATA
+    );
+
+    expect(state.inventory.equipped.bron).toBeUndefined();
+    expect(state.character!.hp).toBe(25);
+    expect(state.character!.effects.some((e) => e.id === 'glod')).toBe(false);
+    expect(state.character!.effects.some((e) => e.id === 'najedzony')).toBe(true);
+    expect(state.world.knownPlaces).toContain('ostatnia_strazica');
+    expect(state.vars.search).toBe(25);
+
+    for (const q of ORIGIN_DATA.quests) {
+      expect(q.objectives?.length ?? 0, `Quest ${q.id} missing objectives`).toBeGreaterThan(0);
+    }
+
+    const oberog = ORIGIN_DATA.items.find((i) => i.id === 'oberog_krwawienia');
+    const summary = describeItemStatsAndComparison(oberog, state, ORIGIN_DATA);
+    expect(summary.statBadges.some((b) => b.includes('Odp. Krwawienie'))).toBe(true);
   });
 });

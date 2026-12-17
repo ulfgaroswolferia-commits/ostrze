@@ -997,6 +997,7 @@ export class Chapter3Director implements IChapterDirector {
       } else if (stage === 'ruiny_stacji_boss') {
         this.chapter3Completed = true;
         this.state.flags.akt3b_koniec = true;
+        this.state.flags.pelnomocnik_pokonany = true;
         const xp = grantXp(this.state, 200, this.data);
         this.engine.addLog(
           `🏆 Pełnomocnik Rdzenia pokonany! Akt III (Gwiazdy) ukończony (+200 XP, Poz. ${xp.newLevel}).`,

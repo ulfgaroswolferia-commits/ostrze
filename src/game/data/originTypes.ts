@@ -163,6 +163,7 @@ export interface DialogueActionSpec {
   addVar?: Record<string, number>;
   giveItem?: string | { id: string; qty?: number };
   takeItem?: string | { id: string; qty?: number };
+  unequipItem?: string;
   takeMoney?: number;
   giveMoney?: number;
   giveXp?: number;
@@ -171,11 +172,14 @@ export interface DialogueActionSpec {
   applyEffect?: string | { id: string; stacks?: number };
   addEffect?: string | { id: string; stacks?: number };
   healFull?: boolean;
+  meal?: number | boolean;
   openShop?: string;
   startQuest?: string;
   completeQuest?: string;
   failQuest?: string;
   reveal?: string;
+  hint?: string;
+  search?: number;
   time?: number;
 }
 

@@ -13,12 +13,21 @@ export interface ItemComparisonSummary {
 }
 
 const MODIFIER_LABELS: Readonly<Record<string, string>> = {
+  sila: 'Siła',
+  zrecznosc: 'Zręczność',
+  krzepa: 'Krzepa',
+  bystrosc: 'Bystrość',
+  rozum: 'Rozum',
+  oglada: 'Ogłada',
+  fart: 'Fart',
   hpMax: 'HP',
   ap: 'AP',
+  carry: 'Udźwig',
   defense: 'Obrona',
   armor: 'Pancerz',
   damage: 'Obrażenia',
   critChance: '% Krytyk',
+  fleeChance: '% Ucieczka',
   initiative: 'Inicjatywa',
   meleeHitChance: '% Trafienie wręcz',
   rangedHitChance: '% Trafienie dyst.',
@@ -35,7 +44,11 @@ const MODIFIER_LABELS: Readonly<Record<string, string>> = {
   wiedza_tajemna: '% Wiedza tajemna',
   resist_strach: '% Odp. Strach',
   resist_ogluszenie: '% Odp. Ogłuszenie',
-  resist_rozkojarzenie: '% Odp. Rozkojarzenie'
+  resist_rozkojarzenie: '% Odp. Rozkojarzenie',
+  resist_krwawienie: '% Odp. Krwawienie',
+  resist_oslepienie: '% Odp. Oślepienie',
+  resist_zamroczenie: '% Odp. Zamroczenie',
+  effectDuration_strach: ' tur Strachu'
 };
 
 export function resolveItemEquipSlot(item: ItemDef | undefined): string | null {

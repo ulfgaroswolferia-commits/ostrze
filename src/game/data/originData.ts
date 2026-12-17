@@ -555,6 +555,27 @@ export const ORIGIN_DATA: OriginGameData = {
         ]
       };
     }
+    if (q.id === 'eskorta_ostromira' && (!q.objectives || q.objectives.length === 0)) {
+      return {
+        ...q,
+        objectives: [
+          {
+            id: 'eskorta_ostromira_przelecz',
+            text: 'Przeprowadź wóz Ostromira przez Kamienną Przełęcz i pokonaj zbójców',
+            at: 'kamienna_przelecz',
+            locationHint: 'Kamienna Przełęcz · Zasadzka zbójców',
+            done: { flag: 'herszt_pokonany' }
+          },
+          {
+            id: 'eskorta_ostromira_odbior',
+            text: 'Odbierz zapłatę od kupca Ostromira w Wilczym Brodzie',
+            at: 'wilczy_brod',
+            locationHint: 'Wilczy Bród · Brama przy wozie',
+            done: { flag: 'ostromir_zaplacil' }
+          }
+        ]
+      };
+    }
     return q;
   }),
   story: storyJson as unknown as StoryDataDef,
