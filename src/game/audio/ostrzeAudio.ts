@@ -17,7 +17,17 @@ export type OstrzeAmbienceMood =
   | 'war_camp'
   | 'sea_coast'
   | 'void_vortex';
-export type OstrzeMusicTheme = 'none' | 'town' | 'forest' | 'creepy' | 'combat';
+export type OstrzeMusicTheme =
+  | 'none'
+  | 'town'
+  | 'forest'
+  | 'creepy'
+  | 'combat'
+  | 'astral'
+  | 'war_front'
+  | 'capital'
+  | 'sea_harbor'
+  | 'vortex_finale';
 export type FootstepSurfaceKind = 'grass' | 'dirt' | 'stone' | 'water';
 export type AudioVolumeChannel = 'music' | 'ambient' | 'sfx';
 
@@ -197,6 +207,46 @@ class OstrzeAudioManager {
     } catch {
       return null;
     }
+  }
+
+  private playFilteredTone(
+    freq: number,
+    durationSec: number,
+    type: OscillatorType,
+    gainPeak: number,
+    filterFreq: number,
+    delaySec = 0,
+    endFreq?: number,
+    channel: AudioVolumeChannel = 'music',
+    attackSec = 0.08
+  ): void {
+    const scaledPeak = gainPeak * this.volumes[channel];
+    if (scaledPeak <= 0.0002) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + delaySec;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (typeof endFreq === 'number') {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + durationSec);
+    }
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(filterFreq, now);
+    filter.Q.setValueAtTime(0.9, now);
+
+    const safeAttack = Math.min(attackSec, durationSec * 0.4);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(scaledPeak, now + safeAttack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + durationSec + 0.04);
   }
 
   private playTone(
@@ -565,9 +615,15 @@ class OstrzeAudioManager {
         ? 'none'
         : mood === 'town'
           ? 'town'
-          : mood === 'creepy_forest' || mood === 'night_storm'
-            ? 'creepy'
-            : 'forest';
+          : mood === 'war_camp'
+            ? 'war_front'
+            : mood === 'sea_coast'
+              ? 'sea_harbor'
+              : mood === 'void_vortex'
+                ? 'vortex_finale'
+                : mood === 'creepy_forest' || mood === 'night_storm' || mood === 'dungeon'
+                  ? 'creepy'
+                  : 'forest';
     if (this.currentMusicTheme !== 'combat') {
       this.setMusicTheme(mappedMusic);
     } else {
@@ -912,9 +968,11 @@ class OstrzeAudioManager {
   }
 
   /**
-   * Monotonous synthetic exploration music loops remain disabled in favor of
-   * organic world ambience. During active combat, plays a subtle, low-volume
-   * Slavic frame-drum heartbeat pulse to build tension without melody fatigue.
+   * Procedural multi-voice Web Audio music layer.
+   * - Classic early-game exploration (`town`, `forest`, `creepy`) keeps organic world ambience in front.
+   * - Act III–VI regional themes (`astral`, `war_front`, `capital`, `sea_harbor`, `vortex_finale`)
+   *   weave subtle, low-pass filtered multi-voice modal harmonies on the `'music'` channel.
+   * - Active `combat` layers a Slavic frame-drum heartbeat pulse with a low war-drone foundation.
    */
   public setMusicTheme(theme: OstrzeMusicTheme): void {
     if (theme !== 'combat') {
@@ -924,23 +982,141 @@ class OstrzeAudioManager {
     this.currentMusicTheme = theme;
     this.musicStep = 0;
 
-    if (theme === 'combat' && !this.isMuted() && typeof window !== 'undefined') {
+    if (this.isMuted() || typeof window === 'undefined') return;
+
+    if (theme === 'combat') {
       this.musicTimer = setInterval(() => {
         if (this.isMuted() || this.currentMusicTheme !== 'combat') return;
-        const step = this.musicStep++ % 4;
+        const step = this.musicStep++ % 8;
+        const barStep = step % 4;
         if (step === 0) {
+          // Deep Slavic war-drone foundation on bar 1
+          this.playFilteredTone(73.42, 1.9, 'sawtooth', 0.015, 220, 0, 73.42, 'music', 0.14);
+          this.playFilteredTone(110.0, 1.6, 'triangle', 0.012, 300, 0.04, 110.0, 'music', 0.12);
+        }
+        if (barStep === 0) {
           // Deep frame-drum downbeat
           this.playTone(76, 0.18, 'sine', 0.036, 0, 44, 'music');
           this.playNoiseBurst(0.05, 'lowpass', 240, 1.0, 0.014, 0, 'music');
-        } else if (step === 2) {
+        } else if (barStep === 2) {
           // Double heartbeat pulse
           this.playTone(82, 0.13, 'sine', 0.026, 0, 48, 'music');
           this.playTone(68, 0.16, 'sine', 0.022, 0.16, 42, 'music');
-        } else if (step === 3) {
+        } else if (barStep === 3) {
           // Subtle dry rim/shaker accent
           this.playNoiseBurst(0.028, 'bandpass', 1100, 2.2, 0.009, 0, 'music');
         }
       }, 640);
+      return;
+    }
+
+    if (theme === 'astral') {
+      // Akt III (Gwiazdy): ethereal D-Lydian crystalline pad + glass-bell fifths
+      const bassCycle = [73.42, 73.42, 110.0, 110.0, 98.0, 98.0, 82.41, 73.42];
+      const chimeCycle = [587.33, 0, 739.99, 880.0, 0, 659.25, 987.77, 0];
+      this.musicTimer = setInterval(() => {
+        if (this.isMuted() || this.currentMusicTheme !== 'astral') return;
+        const step = this.musicStep++ % 8;
+        const bass = bassCycle[step];
+        if (step % 2 === 0) {
+          this.playFilteredTone(bass, 3.6, 'sine', 0.02, 340, 0, bass, 'music', 0.45);
+          this.playFilteredTone(bass * 1.5, 3.2, 'triangle', 0.012, 460, 0.18, bass * 1.5, 'music', 0.5);
+        }
+        const chime = chimeCycle[step];
+        if (chime > 0) {
+          this.playFilteredTone(chime, 1.9, 'sine', 0.013, 1800, 0.08, chime * 0.996, 'music', 0.06);
+          this.playFilteredTone(chime * 2, 1.1, 'sine', 0.005, 2400, 0.14, chime * 1.99, 'music', 0.05);
+        }
+      }, 2200);
+      return;
+    }
+
+    if (theme === 'war_front') {
+      // Akt IVa (Front): grim E-Phrygian war-camp march + low brass fifths
+      const hornCycle = [164.81, 0, 174.61, 0, 146.83, 0, 164.81, 130.81];
+      this.musicTimer = setInterval(() => {
+        if (this.isMuted() || this.currentMusicTheme !== 'war_front') return;
+        const step = this.musicStep++ % 8;
+        if (step % 2 === 0) {
+          // Muffled distant marching drum
+          this.playTone(68, 0.22, 'sine', 0.024, 0, 42, 'music');
+          this.playNoiseBurst(0.06, 'lowpass', 260, 1.1, 0.01, 0, 'music');
+        } else {
+          // Soft snare brush cadence
+          this.playNoiseBurst(0.05, 'bandpass', 1200, 1.8, 0.007, 0, 'music');
+        }
+        if (step === 0 || step === 4) {
+          // Low war-horn fifth drone (E2 + B2)
+          this.playFilteredTone(82.41, 2.5, 'sawtooth', 0.014, 320, 0.04, 82.41, 'music', 0.28);
+          this.playFilteredTone(123.47, 2.3, 'triangle', 0.011, 380, 0.08, 123.47, 'music', 0.28);
+        }
+        const horn = hornCycle[step];
+        if (horn > 0) {
+          this.playFilteredTone(horn, 1.25, 'triangle', 0.012, 520, 0.12, horn * 0.985, 'music', 0.14);
+        }
+      }, 1350);
+      return;
+    }
+
+    if (theme === 'capital') {
+      // Akt IVb (Ulfgród): austere C-minor imperial strings & plucked court lute motif
+      const bassCycle = [65.41, 65.41, 98.0, 98.0, 103.83, 103.83, 98.0, 73.42];
+      const luteCycle = [261.63, 311.13, 392.0, 311.13, 349.23, 311.13, 293.66, 246.94];
+      this.musicTimer = setInterval(() => {
+        if (this.isMuted() || this.currentMusicTheme !== 'capital') return;
+        const step = this.musicStep++ % 8;
+        if (step % 2 === 0) {
+          const bass = bassCycle[step];
+          this.playFilteredTone(bass, 2.9, 'sawtooth', 0.013, 290, 0, bass, 'music', 0.32);
+          this.playFilteredTone(bass * 2, 2.5, 'triangle', 0.01, 420, 0.1, bass * 2, 'music', 0.3);
+        }
+        const lute = luteCycle[step];
+        this.playFilteredTone(lute, 0.72, 'triangle', 0.014, 1450, 0.04, lute * 0.995, 'music', 0.02);
+        if (step === 0 || step === 4) {
+          this.playFilteredTone(lute * 1.5, 0.9, 'sine', 0.008, 1600, 0.22, lute * 1.495, 'music', 0.03);
+        }
+      }, 1650);
+      return;
+    }
+
+    if (theme === 'sea_harbor') {
+      // Akt V (Przystań Jarnowo): rolling D-Dorian northern sea-shanty drone & fiddle motif
+      const droneCycle = [73.42, 73.42, 65.41, 65.41, 73.42, 73.42, 55.0, 65.41];
+      const fiddleCycle = [293.66, 349.23, 440.0, 392.0, 329.63, 261.63, 293.66, 0];
+      this.musicTimer = setInterval(() => {
+        if (this.isMuted() || this.currentMusicTheme !== 'sea_harbor') return;
+        const step = this.musicStep++ % 8;
+        if (step % 2 === 0) {
+          const root = droneCycle[step];
+          this.playFilteredTone(root, 3.3, 'sawtooth', 0.014, 340, 0, root, 'music', 0.4);
+          this.playFilteredTone(root * 1.5, 3.0, 'triangle', 0.011, 460, 0.12, root * 1.5, 'music', 0.42);
+        }
+        const note = fiddleCycle[step];
+        if (note > 0) {
+          this.playFilteredTone(note, 1.35, 'triangle', 0.013, 980, 0.08, note * 1.004, 'music', 0.16);
+        }
+      }, 1850);
+      return;
+    }
+
+    if (theme === 'vortex_finale') {
+      // Akt VI (Wir na Łysej Skale): dark cosmic B-Phrygian sub-drone, choir pad & crystalline pulse
+      const chordCycle = [246.94, 261.63, 329.63, 246.94, 293.66, 261.63, 220.0, 246.94];
+      this.musicTimer = setInterval(() => {
+        if (this.isMuted() || this.currentMusicTheme !== 'vortex_finale') return;
+        const step = this.musicStep++ % 8;
+        if (step === 0 || step === 4) {
+          // Deep Vortex sub-bass pulse + fifth overtone
+          this.playFilteredTone(61.74, 3.2, 'sine', 0.026, 180, 0, 58.27, 'music', 0.35);
+          this.playFilteredTone(92.5, 2.9, 'sawtooth', 0.014, 280, 0.08, 92.5, 'music', 0.38);
+          this.playTone(72, 0.24, 'sine', 0.022, 0, 38, 'music');
+        }
+        const pad = chordCycle[step];
+        this.playFilteredTone(pad, 2.1, 'triangle', 0.012, 620, 0.1, pad * 0.994, 'music', 0.26);
+        if (step === 2 || step === 6) {
+          this.playFilteredTone(pad * 3, 1.2, 'sine', 0.007, 2200, 0.16, pad * 2.98, 'music', 0.06);
+        }
+      }, 1550);
     }
   }
 
@@ -1257,6 +1433,70 @@ class OstrzeAudioManager {
     if (isKill) {
       this.playTone(196, 0.34, 'triangle', 0.042, 0.04, 110);
     }
+  }
+
+  /**
+   * Staggered black-powder matchlock/musket volley SFX for Act IVa Front & Act V Jarnowo.
+   */
+  public playMusketVolleySfx(shots = 3): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('sfx') <= 0.001) return;
+    const count = Math.max(1, Math.min(5, Math.round(shots)));
+    for (let i = 0; i < count; i++) {
+      const delay = i === 0 ? 0 : i * 0.075 + (i % 2) * 0.022;
+      const jitter = 0.92 + Math.random() * 0.16;
+      // Sharp black-powder muzzle crack
+      this.playNoiseBurst(0.085, 'highpass', 2100 * jitter, 1.3, 0.062, delay, 'sfx');
+      // Low barrel boom
+      this.playTone(145 * jitter, 0.22, 'sine', 0.085, delay, 38, 'sfx');
+      this.playNoiseBurst(0.24, 'lowpass', 640 * jitter, 0.9, 0.068, delay + 0.01, 'sfx');
+      // Smoky echo tail
+      this.playNoiseBurst(0.32, 'bandpass', 980 * jitter, 1.5, 0.026, delay + 0.09, 'sfx');
+    }
+  }
+
+  /**
+   * Crystalline star-glass shatter & resonance shimmer SFX for Act III Gwiazdy & Act V Black Glass.
+   */
+  public playStarGlassShatterSfx(intensity = 1): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('sfx') <= 0.001) return;
+    const g = Math.max(0.4, Math.min(1.4, intensity));
+    const jitter = 0.95 + Math.random() * 0.1;
+    // Crisp glass-fracture transient
+    this.playNoiseBurst(0.12, 'highpass', 3600 * jitter, 2.2, 0.055 * g, 0, 'sfx');
+    // Sparkling crystalline shard partials
+    const partials = [1760, 2349.32, 3135.96, 3951.07];
+    partials.forEach((freq, idx) => {
+      this.playTone(
+        freq * jitter,
+        0.32 - idx * 0.04,
+        idx % 2 === 0 ? 'sine' : 'triangle',
+        (0.036 - idx * 0.005) * g,
+        idx * 0.028,
+        freq * jitter * 0.96,
+        'sfx'
+      );
+    });
+    // Resonant astral harmonic undertone
+    this.playFilteredTone(293.66 * jitter, 0.65, 'triangle', 0.035 * g, 900, 0.02, 277.18 * jitter, 'sfx', 0.04);
+  }
+
+  /**
+   * Deep reality-warping Vortex pulse SFX for Act VI thresholds & final encounter.
+   */
+  public playVortexPulseSfx(intensity = 1): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('sfx') <= 0.001) return;
+    const g = Math.max(0.4, Math.min(1.4, intensity));
+    // Sub-bass gravity swell & drop
+    this.playTone(98, 0.72, 'sine', 0.095 * g, 0, 34, 'sfx');
+    this.playFilteredTone(123.47, 0.85, 'sawtooth', 0.042 * g, 340, 0.04, 61.74, 'sfx', 0.14);
+    // Ethereal void halo overtones
+    this.playFilteredTone(493.88, 0.9, 'triangle', 0.024 * g, 1400, 0.08, 466.16, 'sfx', 0.18);
+    this.playFilteredTone(739.99, 0.75, 'sine', 0.018 * g, 1800, 0.14, 698.46, 'sfx', 0.16);
+    // Airy dimensional suction sweep
+    this.playNoiseBurst(0.58, 'bandpass', 540, 2.4, 0.038 * g, 0.05, 'sfx');
   }
 
   public stopAmbience(): void {

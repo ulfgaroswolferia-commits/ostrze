@@ -180,7 +180,7 @@ export class Chapter4aDirector implements IChapterDirector {
     markOstrzeLocationVisited(this.state, 'oboz_wronia');
     this.engine.registerCustomScene(createObozWroniaScene());
     this.engine.loadCustomScene('oboz_wronia');
-    ostrzeAudio.setAmbience('dawn');
+    ostrzeAudio.setAmbience('war_camp');
     this.syncHeroTo25D();
     this.refreshUiPanel();
 
@@ -230,7 +230,8 @@ export class Chapter4aDirector implements IChapterDirector {
     else if (target === 'kurhan_chorazego') this.engine.registerCustomScene(createKurhanChorazegoScene({ cleared: Boolean(this.state.flags.kurhan_chorazego_oczyszczony) }));
 
     this.engine.loadCustomScene(target);
-    ostrzeAudio.setAmbience(meta?.ambience ?? 'dawn');
+    ostrzeAudio.setAmbience(meta?.ambience ?? 'war_camp');
+    ostrzeAudio.setMusicTheme('war_front');
     this.syncHeroTo25D();
     this.refreshUiPanel();
   }
@@ -341,6 +342,7 @@ export class Chapter4aDirector implements IChapterDirector {
     this.state.flags[barrelFlag] = true;
     this.powderSmokeActive = true;
     this.powderSmokeTurns = 2;
+    ostrzeAudio.playMusketVolleySfx(2);
     let affected = 0;
     for (const npc of this.engine.npcs) {
       if (npc.combat?.isHostile && npc.combat.isAlive) {

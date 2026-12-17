@@ -178,6 +178,7 @@ export class Chapter3Director implements IChapterDirector {
     this.engine.registerCustomScene(createObserwatoriumScene());
     this.engine.loadCustomScene('obserwatorium');
     ostrzeAudio.setAmbience('dawn');
+    ostrzeAudio.setMusicTheme('astral');
     this.syncHeroTo25D();
     this.refreshUiPanel();
 
@@ -239,6 +240,7 @@ export class Chapter3Director implements IChapterDirector {
 
     this.engine.loadCustomScene(target);
     ostrzeAudio.setAmbience(meta?.ambience ?? 'dawn');
+    ostrzeAudio.setMusicTheme('astral');
     this.syncHeroTo25D();
     this.refreshUiPanel();
   }
@@ -339,6 +341,7 @@ export class Chapter3Director implements IChapterDirector {
     }
     this.state.flags[sceneFlag] = true;
     this.glassResonanceActive = true;
+    ostrzeAudio.playStarGlassShatterSfx(1.0);
     if (this.engine.player.combat) {
       this.engine.player.combat.ap = Math.min(
         this.engine.player.combat.maxAp + 2,

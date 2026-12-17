@@ -167,7 +167,7 @@ export class Chapter5Director implements IChapterDirector {
     markOstrzeLocationVisited(this.state, 'przystan_jarnowo');
     this.engine.registerCustomScene(createPrzystanJarnowoScene());
     this.engine.loadCustomScene('przystan_jarnowo');
-    ostrzeAudio.setAmbience('town');
+    ostrzeAudio.setAmbience('sea_coast');
     this.syncHeroTo25D();
     this.refreshUiPanel();
 
@@ -213,7 +213,10 @@ export class Chapter5Director implements IChapterDirector {
     else if (target === 'rafy_wrakow') this.engine.registerCustomScene(createRafyWrakowScene({ cleared: Boolean(this.state.flags.rafy_wrakow_oczyszczone) }));
 
     this.engine.loadCustomScene(target);
-    ostrzeAudio.setAmbience(meta?.ambience ?? 'dawn');
+    ostrzeAudio.setAmbience(meta?.ambience ?? 'sea_coast');
+    ostrzeAudio.setMusicTheme(
+      target === 'dom_czarnego_szkla' || target === 'lysa_skala' ? 'vortex_finale' : 'sea_harbor'
+    );
     this.syncHeroTo25D();
     this.refreshUiPanel();
   }
@@ -440,11 +443,13 @@ export class Chapter5Director implements IChapterDirector {
         });
         return true;
       }
+      ostrzeAudio.playVortexPulseSfx(0.9);
       this.requestEnterWir();
       return true;
     }
 
     if (propId === 'st_proch') {
+      ostrzeAudio.playMusketVolleySfx(2);
       this.openPowderArsenalChoice();
       return true;
     }

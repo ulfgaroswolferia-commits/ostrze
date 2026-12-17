@@ -24,6 +24,10 @@
     - Satelity: `22×22–24×24` → **`28×26 – 30×26`** (mniejsze niż Akty III–V: `34×30 – 38×32`).
   - Otwarcie dawnego obrzeża na grywalny perymetr, przesunięcie spawnu/aktorów/patroli/świateł oraz zagęszczenie biomowymi propami i pochodniami + testy w `tests/classicMapsScaleAndEnrichmentStage4.test.ts`.
 
+- [x] **Etap 7 — Rozbudowa oprawy audio (Akty III–VI):**
+  - Rozszerzono `OstrzeMusicTheme` w `src/game/audio/ostrzeAudio.ts` o 5 wielogłosowych motywów regionalnych (`astral`, `war_front`, `capital`, `sea_harbor`, `vortex_finale`) z filtrowaną syntezą Web Audio oraz wzbogacono motyw `combat`.
+  - Dodano dedykowane efekty SFX: `playMusketVolleySfx`, `playStarGlassShatterSfx`, `playVortexPulseSfx`, poprawiono mapowania `setAmbience` i podpięto motywy/SFX we wszystkich dyrektorach Aktów III–VI + testy w `tests/audioExpansionStage7.test.ts`.
+
 ---
 
 ## Kolejka na następną sesję (po resecie kwoty Nano Banana)
@@ -40,7 +44,3 @@
 - [ ] **Etap 6 — Uzupełnienie portretów olejnych NPC pobocznych (Akty IV–V):**
   - Audyt wszystkich dialogów Aktów I–VI pod kątem fallbacków w `painterlyPortraits.ts`.
   - Wygenerowanie i wypalenie brakujących portretów `384×384` WebP (`--no-keyout`), m.in. Tomasz (dezerter), Szyper, kluczowi oficerowie/kupcy poboczni.
-
-- [ ] **Etap 7 — Rozbudowa oprawy audio (Akty III–VI):**
-  - Rozszerzenie `OstrzeMusicTheme` w `src/game/audio/ostrzeAudio.ts` o 5 nowych motywów regionalnych (`astral`, `war_front`, `capital`, `sea_harbor`, `vortex_finale`).
-  - Wzbogacenie wielogłosowej syntezy Web Audio oraz dodanie dedykowanych efektów SFX (salwy rusznic, pękające szkło gwiazdowe, puls Wiru) i podpięcie w dyrektorach Aktów III–VI.

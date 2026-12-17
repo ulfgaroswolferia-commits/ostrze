@@ -187,6 +187,7 @@ export class Chapter4bDirector implements IChapterDirector {
     this.engine.registerCustomScene(createUlfgrodScene());
     this.engine.loadCustomScene('ulfgrod');
     ostrzeAudio.setAmbience('town');
+    ostrzeAudio.setMusicTheme('capital');
     this.syncHeroTo25D();
     this.refreshUiPanel();
 
@@ -235,6 +236,7 @@ export class Chapter4bDirector implements IChapterDirector {
 
     this.engine.loadCustomScene(target);
     ostrzeAudio.setAmbience(meta?.ambience ?? 'town');
+    ostrzeAudio.setMusicTheme(meta?.ambience === 'dungeon' ? 'creepy' : 'capital');
     this.syncHeroTo25D();
     this.refreshUiPanel();
   }

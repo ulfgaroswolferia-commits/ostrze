@@ -149,7 +149,7 @@ export class Chapter6Director implements IChapterDirector {
       createWirLysaSkalaScene({ bossDefeated: Boolean(this.state.flags.akt6_koniec) })
     );
     this.engine.loadCustomScene('wir_lysa_skala');
-    ostrzeAudio.setAmbience('creepy_forest');
+    ostrzeAudio.setAmbience('void_vortex');
     this.syncHeroTo25D();
     this.refreshUiPanel();
 
@@ -214,6 +214,7 @@ export class Chapter6Director implements IChapterDirector {
       return;
     }
     this.activeCombatStage = 'wir_final_boss';
+    ostrzeAudio.playVortexPulseSfx(1.2);
     this.ui?.setHubPanel(null);
     this.engine.addLog('🌀 Stajesz naprzeciw Istoty zza Gwiazd! Ostateczna bitwa o losy Wiru!', 'combat');
     this.engine.startCombatWithEnemy(boss.id);
@@ -317,6 +318,7 @@ export class Chapter6Director implements IChapterDirector {
 
   private handlePropInteract(propId: string): boolean {
     if (propId === 'wir_serce_bramy') {
+      ostrzeAudio.playVortexPulseSfx(1.0);
       if (this.state.flags.akt6_koniec) {
         this.openEpilogueSlides(this.state.flags.istota_zginela ? 'swiety_spokoj' : 'cisza_po_wirze');
         return true;
@@ -335,6 +337,7 @@ export class Chapter6Director implements IChapterDirector {
         return true;
       }
       this.state.flags.wir_prog_lustra = true;
+      ostrzeAudio.playStarGlassShatterSfx(1.1);
       this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
       const xp = grantXp(this.state, 80, this.data);
       this.ui?.showNarrative({
@@ -359,6 +362,7 @@ export class Chapter6Director implements IChapterDirector {
         return true;
       }
       this.state.flags.wir_prog_cewki = true;
+      ostrzeAudio.playVortexPulseSfx(0.95);
       this.vortexCoilBoostActive = true;
       const xp = grantXp(this.state, 90, this.data);
       this.ui?.showToast('⚡ Hala Cewek rozbrojona! (+90 XP, +2 AP w 1. turze finałowej walki)', 'gold');
@@ -375,6 +379,7 @@ export class Chapter6Director implements IChapterDirector {
         return true;
       }
       this.state.flags.wir_prog_pomost = true;
+      ostrzeAudio.playVortexPulseSfx(1.05);
       this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
       const ch = this.state.character;
       if (ch) {

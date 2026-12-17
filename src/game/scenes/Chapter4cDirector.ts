@@ -81,7 +81,7 @@ export class Chapter4cDirector implements IChapterDirector {
       createLochPodPalacemScene({ bossDefeated: Boolean(this.state.flags.niespiacy_pokonany) })
     );
     this.engine.loadCustomScene('loch_pod_palacem');
-    ostrzeAudio.setAmbience('creepy_forest');
+    ostrzeAudio.setAmbience('dungeon');
     this.syncHeroTo25D();
     this.refreshUiPanel();
 
