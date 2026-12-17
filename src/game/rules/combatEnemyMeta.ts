@@ -44,6 +44,34 @@ export function resolvePlayerWeaponDamageType(
 }
 
 /**
+ * Supplemental resistance/weakness multipliers for Act III–VI astral, glass, undead,
+ * and Vortex archetypes not listed in the Act I–II `origin/data/enemies.json`.
+ */
+const ACT3_TO_6_DAMAGE_TAKEN: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  straz_szklanna: { klute: 0.75, obuchowe: 1.35, gwiezdne: 1.4 },
+  straznik_progu: { sieczne: 0.8, obuchowe: 1.25, gwiezdne: 1.35 },
+  szeptacz: { sieczne: 0.55, klute: 0.55, ogien: 1.5, gwiezdne: 1.6 },
+  kustosz_kabli: { klute: 0.8, ogien: 1.3, gwiezdne: 1.35 },
+  pelnomocnik_rdzenia: { sieczne: 0.75, klute: 0.75, ogien: 1.25, gwiezdne: 1.45 },
+  upior_schodow: { sieczne: 0.45, klute: 0.45, ogien: 1.6, gwiezdne: 1.75 },
+  niespiacy_straznik: { sieczne: 0.8, klute: 0.8, ogien: 1.25, gwiezdne: 1.35 },
+  sluga_wiru: { sieczne: 0.65, klute: 0.65, ogien: 1.35, gwiezdne: 1.55 },
+  straznik_czarnego_szkla: { sieczne: 0.7, klute: 0.7, obuchowe: 1.25, gwiezdne: 1.5 },
+  istota_wir: { sieczne: 0.7, klute: 0.7, ogien: 1.3, gwiezdne: 1.6 }
+};
+
+function resolveDamageTakenTable(
+  originEnemyId: string,
+  data: OriginGameData
+): Readonly<Record<string, number>> | null {
+  const def = data.enemies.find((e) => e.id === originEnemyId);
+  if (def?.damageTaken && Object.keys(def.damageTaken).length > 0) {
+    return def.damageTaken;
+  }
+  return ACT3_TO_6_DAMAGE_TAKEN[originEnemyId] ?? null;
+}
+
+/**
  * Returns the enemy's `damageTaken` multiplier for a given damage type (default 1.0).
  */
 export function getEnemyDamageMultiplier(
@@ -52,10 +80,10 @@ export function getEnemyDamageMultiplier(
   data: OriginGameData
 ): number {
   if (!originEnemyId) return 1;
-  const def = data.enemies.find((e) => e.id === originEnemyId);
-  if (!def?.damageTaken) return 1;
+  const table = resolveDamageTakenTable(originEnemyId, data);
+  if (!table) return 1;
   const normalized = damageType === 'palne' ? 'ogien' : damageType === 'ciete' ? 'sieczne' : damageType;
-  const mult = def.damageTaken[normalized] ?? def.damageTaken[damageType];
+  const mult = table[normalized] ?? table[damageType];
   return typeof mult === 'number' && Number.isFinite(mult) && mult > 0 ? mult : 1;
 }
 
@@ -113,7 +141,25 @@ const ORIGIN_ENEMY_TO_PIX: Record<string, string> = {
   klusownik: 'klusownik',
   maruder: 'maruder',
   herszt_zbojcow: 'herszt_zbojcow',
-  kieszonkowiec: 'kieszonkowiec'
+  kieszonkowiec: 'kieszonkowiec',
+  // Akt III–VI archetypy i bossowie
+  straz_szklanna: 'upior_zwiadowca',
+  straznik_progu: 'upior_zwiadowca',
+  szeptacz: 'upior_zwiadowca',
+  kustosz_kabli: 'upior_zwiadowca',
+  pelnomocnik_rdzenia: 'upior_zwiadowca',
+  cesarski_pikinier: 'herszt_zbojcow',
+  jarnowski_strzelec: 'klusownik',
+  setnik_hauk: 'herszt_zbojcow',
+  cesarski_weszyciel: 'kieszonkowiec',
+  rzezimieszek_port: 'bandyta',
+  upior_schodow: 'upior_zwiadowca',
+  niespiacy_straznik: 'upior_zwiadowca',
+  szabrownik_wrakow: 'maruder',
+  jarnowski_kowal: 'herszt_zbojcow',
+  sluga_wiru: 'upior_zwiadowca',
+  straznik_czarnego_szkla: 'upior_zwiadowca',
+  istota_wir: 'upior_zwiadowca'
 };
 
 /**
@@ -137,11 +183,11 @@ export function formatEnemyResistances(
   data: OriginGameData
 ): EnemyResistanceTag[] {
   if (!originEnemyId) return [];
-  const def = data.enemies.find((e) => e.id === originEnemyId);
-  if (!def?.damageTaken) return [];
+  const table = resolveDamageTakenTable(originEnemyId, data);
+  if (!table) return [];
 
   const tags: EnemyResistanceTag[] = [];
-  for (const [dmgType, mult] of Object.entries(def.damageTaken)) {
+  for (const [dmgType, mult] of Object.entries(table)) {
     if (typeof mult !== 'number' || mult === 1) continue;
     const typeLabel = DAMAGE_TYPE_LABELS[dmgType] ?? dmgType;
     if (mult < 1) {

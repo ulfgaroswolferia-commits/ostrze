@@ -12,6 +12,11 @@ import {
   getHunterLoreCritBonusPct,
   recordBestiaryKill
 } from '../src/game/rules/bestiary';
+import {
+  formatEnemyResistances,
+  getEnemyDamageMultiplier,
+  resolveEnemyPixArtId
+} from '../src/game/rules/combatEnemyMeta';
 import { createEmptyOstrzeState } from '../src/game/rules/character';
 
 function collectClassicScenes(): Array<{ act: string; scene: CustomSceneConfig }> {
@@ -196,6 +201,18 @@ describe('Act III–VI Boss Phase 2 Mechanics, Full Bestiary Coverage & Classic 
     for (const id of ids) {
       expect(ostrzeAudio.playEnemyAttackVoice(id), `Expected attack voice for ${id}`).toBe(true);
     }
+  });
+
+  it('applies elemental/star-metal resistances and .pix portraits to Act III–VI astral and Vortex enemies', () => {
+    expect(getEnemyDamageMultiplier('istota_wir', 'gwiezdne', ORIGIN_DATA)).toBeGreaterThanOrEqual(1.25);
+    expect(getEnemyDamageMultiplier('istota_wir', 'sieczne', ORIGIN_DATA)).toBeLessThan(1.0);
+    expect(getEnemyDamageMultiplier('upior_schodow', 'ogien', ORIGIN_DATA)).toBeGreaterThan(1.4);
+    expect(formatEnemyResistances('pelnomocnik_rdzenia', ORIGIN_DATA).length).toBeGreaterThanOrEqual(2);
+    expect(formatEnemyResistances('sluga_wiru', ORIGIN_DATA).length).toBeGreaterThanOrEqual(2);
+
+    expect(resolveEnemyPixArtId('boss_istota_wir', 'Istota zza Gwiazd')).toBeTruthy();
+    expect(resolveEnemyPixArtId('boss_setnik_hauk', 'Setnik Hauk')).toBeTruthy();
+    expect(resolveEnemyPixArtId('enemy_straz_szklanna_1', 'Strażnik Szklany')).toBeTruthy();
   });
 
   it('verifies walkable spawns and BFS-reachable NPCs & interactive props on all Prologue and Act I–II classic maps', () => {

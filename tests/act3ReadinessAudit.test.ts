@@ -88,7 +88,7 @@ describe('Akt III+ Readiness & Code Review Regression Fixes', () => {
 
     const progress = evaluateCampaignProgress(state, ORIGIN_DATA);
     expect(progress.act2Pct).toBe(100);
-    expect(progress.chapters).toHaveLength(3);
+    expect(progress.chapters.length).toBeGreaterThanOrEqual(8);
     expect(progress.chapters.find((c) => c.id === 'chapter2')?.pct).toBe(100);
   });
 

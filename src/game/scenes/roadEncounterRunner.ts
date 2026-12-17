@@ -43,7 +43,13 @@ const NON_HUMAN_ROAD_ENEMIES = new Set([
   'utopiec',
   'upior_zwiadowca',
   'upior_nocy',
-  'pies'
+  'pies',
+  'straz_szklanna',
+  'straznik_progu',
+  'szeptacz',
+  'kustosz_kabli',
+  'upior_schodow',
+  'sluga_wiru'
 ]);
 
 /**

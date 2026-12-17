@@ -138,6 +138,64 @@ export const OSTRZE_ACHIEVEMENTS: readonly AchievementDef[] = [
           s.flags.oblawa_pokonana ||
           s.flags.gluszec_dyplomacja_sukces
       )
+  },
+  // === Akt III–VI & Kampania Całościowa ===
+  {
+    id: 'ostrze_gwiazd',
+    icon: '🌠',
+    title: 'Kuźnia Spadłej Gwiazdy',
+    description: 'Wykuj Ostrze Gwiazd na gwiezdnym kowadle Brygidy w Obserwatorium (Akt III).',
+    isUnlocked: (s) => Boolean(s.flags.bron_gwiazd_wykuta)
+  },
+  {
+    id: 'glos_rdzenia',
+    icon: '🔮',
+    title: 'Głos z Rdzenia',
+    description: 'Pokonaj Pełnomocnika Rdzenia w Ruinach Stacji i otwórz drogę na Front (Akt III).',
+    isUnlocked: (s) => Boolean(s.flags.akt3b_koniec)
+  },
+  {
+    id: 'przelamanie_frontu',
+    icon: '💥',
+    title: 'Przełamanie nad Szarą',
+    description: 'Pokonaj Setnika Hauka i przełam linię frontu pod Wronią Górą (Akt IVa).',
+    isUnlocked: (s) => Boolean(s.flags.akt4a_koniec)
+  },
+  {
+    id: 'cien_ulfgrodu',
+    icon: '🗝️',
+    title: 'Cień Ulfgrodu',
+    description: 'Przeniknij przez stolicę Ulfgród i dotrzyj do Pałacu cesarskiego (Akt IVb).',
+    isUnlocked: (s) =>
+      Boolean(s.flags.akt4b_koniec) || hasAnyKnown(s, ['loch_pod_palacem', 'przystan_jarnowo'])
+  },
+  {
+    id: 'los_cesarza',
+    icon: '⚖️',
+    title: 'Wyrok w Komorze Ciszy',
+    description: 'Pokonaj Nieśpiącego w Lochu pod Pałacem i rozstrzygnij los Cesarza (Akt IVc).',
+    isUnlocked: (s) => Boolean(s.flags.niespiacy_pokonany || s.flags.akt4c_koniec)
+  },
+  {
+    id: 'kres_czarnego_szkla',
+    icon: '⚓',
+    title: 'Kres Czarnego Szkła',
+    description: 'Pokonaj Strażnika Czarnego Szkła na wyspie Jarnowo i dotrzyj pod Łysą Skałę (Akt V).',
+    isUnlocked: (s) => Boolean(s.flags.straznik_szkla_pokonany || s.flags.akt5_koniec)
+  },
+  {
+    id: 'koniec_wiru',
+    icon: '🌀',
+    title: 'Spłacony Dług',
+    description: 'Ukończ kampanię Ostrze w Wirze na Łysej Skale (Święty spokój lub Cisza po wirze).',
+    isUnlocked: (s) => Boolean(s.flags.akt6_koniec)
+  },
+  {
+    id: 'kartograf_krolestwa',
+    icon: '🧭',
+    title: 'Kartograf Całego Szlaku',
+    description: 'Odkryj co najmniej 30 lokacji od Brzeziny aż po Łysą Skałę.',
+    isUnlocked: (s) => getVisitedOstrzeLocations(s).length >= 30
   }
 ];
 
@@ -219,6 +277,32 @@ export function evaluateCampaignProgress(
     ? 100
     : Math.min(100, Math.round((act2Visited / Math.max(1, act2Total)) * 100));
 
+  const calcChapterPct = (chapterId: string, doneFlag: boolean): number => {
+    if (doneFlag) return 100;
+    const total = OSTRZE_LOCATIONS.filter((l) => l.chapter === chapterId).length;
+    if (total === 0) return 0;
+    const count = OSTRZE_LOCATIONS.filter(
+      (l) => l.chapter === chapterId && visitedIds.has(l.id)
+    ).length;
+    return Math.min(100, Math.round((count / total) * 100));
+  };
+
+  const act3Pct = calcChapterPct('chapter3', Boolean(state.flags.akt3b_koniec));
+  const act4aPct = calcChapterPct('chapter4a', Boolean(state.flags.akt4a_koniec));
+  const act4bcPct = (() => {
+    if (state.flags.akt4c_koniec) return 100;
+    const total = OSTRZE_LOCATIONS.filter(
+      (l) => l.chapter === 'chapter4b' || l.chapter === 'chapter4c'
+    ).length;
+    if (total === 0) return 0;
+    const count = OSTRZE_LOCATIONS.filter(
+      (l) => (l.chapter === 'chapter4b' || l.chapter === 'chapter4c') && visitedIds.has(l.id)
+    ).length;
+    return Math.min(100, Math.round((count / total) * 100));
+  })();
+  const act5Pct = calcChapterPct('chapter5', Boolean(state.flags.akt5_koniec));
+  const act6Pct = calcChapterPct('chapter6', Boolean(state.flags.akt6_koniec));
+
   const evaluated = evaluateAchievements(state, data);
   const atmo = getWorldAtmosphere(state, data);
   const daysElapsed = Math.max(1, Math.floor(state.time.minutes / (24 * 60)) + 1);
@@ -237,7 +321,12 @@ export function evaluateCampaignProgress(
     chapters: [
       { id: 'prologue', label: 'Prolog — Brzezina', pct: prologuePct },
       { id: 'chapter1', label: 'Akt I — Pogórze', pct: act1Pct },
-      { id: 'chapter2', label: 'Akt II — Głusz', pct: act2Pct }
+      { id: 'chapter2', label: 'Akt II — Głusz', pct: act2Pct },
+      { id: 'chapter3', label: 'Akt III — Gwiazdy', pct: act3Pct },
+      { id: 'chapter4a', label: 'Akt IVa — Front', pct: act4aPct },
+      { id: 'chapter4bc', label: 'Akt IVb–c — Ulfgród i Loch', pct: act4bcPct },
+      { id: 'chapter5', label: 'Akt V — Jarnowo', pct: act5Pct },
+      { id: 'chapter6', label: 'Akt VI — Wir na Łysej Skale', pct: act6Pct }
     ],
     unlockedAchievements: evaluated.filter((a) => a.unlocked).length,
     totalAchievements: evaluated.length,

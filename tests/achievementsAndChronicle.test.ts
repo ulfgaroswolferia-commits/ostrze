@@ -34,9 +34,9 @@ function makeHero() {
 }
 
 describe('Achievements & Campaign Chronicle tab', () => {
-  it('evaluates all 10 achievements and fires each unlock exactly once', () => {
+  it('evaluates all 18 achievements (Prologue through Act VI) and fires each unlock exactly once', () => {
     const state = makeHero();
-    expect(OSTRZE_ACHIEVEMENTS.length).toBe(10);
+    expect(OSTRZE_ACHIEVEMENTS.length).toBe(18);
 
     // Fresh character has 0 unlocked
     const initial = evaluateAchievements(state, ORIGIN_DATA);
@@ -72,6 +72,7 @@ describe('Achievements & Campaign Chronicle tab', () => {
     expect(progress.daysElapsed).toBe(3);
     expect(progress.prologuePct).toBe(100);
     expect(progress.act1Pct).toBe(100);
+    expect(progress.chapters.length).toBe(8);
     expect(progress.visitedCount).toBe(3);
     expect(progress.atmosphereLabel).toContain('Burza iskier');
 
