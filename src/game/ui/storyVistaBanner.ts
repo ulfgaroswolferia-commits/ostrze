@@ -11,6 +11,11 @@ export type StoryVistaTheme =
   | 'haunted_night'
   | 'misty_mill'
   | 'astral_crater'
+  | 'war_front'
+  | 'imperial_capital'
+  | 'palace_dungeon'
+  | 'sea_harbor'
+  | 'void_vortex'
   | 'dawn_horizon';
 
 const ART_ID_TO_THEME: Readonly<Record<string, StoryVistaTheme>> = {
@@ -25,7 +30,6 @@ const ART_ID_TO_THEME: Readonly<Record<string, StoryVistaTheme>> = {
   stary_trakt: 'forest_trail',
   bor_klusownikow: 'forest_trail',
   mapa_brod: 'river_ford_map',
-  ulfgrod: 'river_ford_map',
   odpoczynek: 'campfire_night',
   oboz: 'campfire_night',
   noc_upiory: 'haunted_night',
@@ -33,8 +37,42 @@ const ART_ID_TO_THEME: Readonly<Record<string, StoryVistaTheme>> = {
   stary_mlyn: 'misty_mill',
   gluszec: 'misty_mill',
   obserwatorium: 'astral_crater',
+  pole_szkla: 'astral_crater',
   krater_gwiazdy: 'astral_crater',
   wrak_maszyny: 'astral_crater',
+  ruiny_stacji: 'astral_crater',
+  oboz_wronia: 'war_front',
+  przeprawa_szarej: 'war_front',
+  pole_bitwy: 'war_front',
+  spalona_wies: 'war_front',
+  ruiny_fortu: 'war_front',
+  oboz_cesarski_przedni: 'war_front',
+  oboz_jarnowian_przedni: 'war_front',
+  wzgorze_wisielcow: 'war_front',
+  okopy_saperow: 'war_front',
+  kurhan_chorazego: 'war_front',
+  ulfgrod: 'imperial_capital',
+  targ_pod_murem: 'imperial_capital',
+  zaulek_szklarzy: 'imperial_capital',
+  dom_ciszy: 'imperial_capital',
+  port_rzeczny: 'imperial_capital',
+  koszary: 'imperial_capital',
+  palac: 'imperial_capital',
+  loch_pod_palacem: 'palace_dungeon',
+  stare_wodociagi: 'palace_dungeon',
+  piwnice_szklarzy: 'palace_dungeon',
+  komora_sluz: 'palace_dungeon',
+  krypta_astrolabium: 'palace_dungeon',
+  przystan_jarnowo: 'sea_harbor',
+  stocznia: 'sea_harbor',
+  kuznie: 'sea_harbor',
+  cmentarz_lodzi: 'sea_harbor',
+  oboz_hetmana: 'sea_harbor',
+  wraki_floty: 'sea_harbor',
+  rafy_wrakow: 'sea_harbor',
+  dom_czarnego_szkla: 'void_vortex',
+  lysa_skala: 'void_vortex',
+  wir_lysa_skala: 'void_vortex',
   koniec: 'dawn_horizon'
 };
 
@@ -44,6 +82,11 @@ export function resolveStoryVistaTheme(artId: string | undefined): StoryVistaThe
   if (Object.hasOwn(ART_ID_TO_THEME, normalized)) {
     return ART_ID_TO_THEME[normalized];
   }
+  if (normalized.includes('wir') || normalized.includes('czarn') || normalized.includes('lysa')) return 'void_vortex';
+  if (normalized.includes('jarnow') || normalized.includes('przystan') || normalized.includes('stoczni') || normalized.includes('flot') || normalized.includes('raf')) return 'sea_harbor';
+  if (normalized.includes('loch') || normalized.includes('wodociag') || normalized.includes('piwnic') || normalized.includes('krypt') || normalized.includes('sluz')) return 'palace_dungeon';
+  if (normalized.includes('ulfgrod') || normalized.includes('palac') || normalized.includes('stolic') || normalized.includes('koszar') || normalized.includes('targ')) return 'imperial_capital';
+  if (normalized.includes('front') || normalized.includes('wronia') || normalized.includes('bitw') || normalized.includes('okop') || normalized.includes('spalon')) return 'war_front';
   if (normalized.includes('gwiazd') || normalized.includes('niebo')) return 'falling_star';
   if (normalized.includes('brzezin') || normalized.includes('dwor')) return 'birch_manor';
   if (normalized.includes('noc') || normalized.includes('upior') || normalized.includes('zmor')) return 'haunted_night';
@@ -549,6 +592,224 @@ function buildThemeSvgInner(theme: StoryVistaTheme, uid: string): string {
           <line x1="-24" y1="0" x2="24" y2="0"/>
         </g>
         ${buildMistBands(uid, '#d4bd98', 0.4, 198)}
+      `;
+
+    case 'war_front':
+      return `
+        <defs>
+          <linearGradient id="${uid}-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#140d0e"/>
+            <stop offset="46%" stop-color="#3a1d19"/>
+            <stop offset="78%" stop-color="#7c3723"/>
+            <stop offset="100%" stop-color="#22120e"/>
+          </linearGradient>
+          <radialGradient id="${uid}-blaze" cx="54%" cy="76%" r="52%">
+            <stop offset="0%" stop-color="#ffaa4c" stop-opacity="0.7"/>
+            <stop offset="45%" stop-color="#b8381d" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#140b09" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="480" height="240" fill="url(#${uid}-sky)"/>
+        <rect width="480" height="240" fill="url(#${uid}-blaze)" class="ostrze-vista-glow"/>
+        ${buildPainterlyCloudBank(96, '#2b1615', 0.62)}
+        <!-- Distant battlefront ridge & drifting smoke plumes -->
+        <path d="M0 162 Q112 138 228 156 T480 146 L480 240 L0 240 Z" fill="#1b110f"/>
+        <path class="ostrze-vista-smoke" d="M118 156 Q134 114 110 72 T138 20" fill="none" stroke="#66483e" stroke-width="14" stroke-linecap="round" opacity="0.26"/>
+        <path class="ostrze-vista-smoke" d="M352 152 Q368 110 344 74 T366 26" fill="none" stroke="#5b3e36" stroke-width="12" stroke-linecap="round" opacity="0.22"/>
+        <!-- War-camp tents & banners along ridge -->
+        <g fill="#120b0a">
+          <polygon points="56,192 98,138 144,192"/>
+          <polygon points="154,192 188,150 224,192"/>
+          <polygon points="316,192 362,134 408,192"/>
+          <rect x="96" y="114" width="3" height="32"/>
+          <path class="ostrze-vista-flame" d="M99 116 L124 121 L118 129 L99 132 Z" fill="#8f2018"/>
+          <rect x="360" y="110" width="3" height="32"/>
+          <path class="ostrze-vista-flame" d="M363 112 L388 117 L382 125 L363 128 Z" fill="#2c5960"/>
+        </g>
+        <!-- Sharpened wooden cheval-de-frise barricade silhouette -->
+        <path d="M0 198 L480 198 L480 240 L0 240 Z" fill="#0d0807"/>
+        <g stroke="#1b110d" stroke-width="4" stroke-linecap="round">
+          <line x1="20" y1="210" x2="46" y2="174"/>
+          <line x1="48" y1="210" x2="74" y2="174"/>
+          <line x1="230" y1="208" x2="256" y2="172"/>
+          <line x1="258" y1="208" x2="284" y2="172"/>
+          <line x1="418" y1="210" x2="444" y2="174"/>
+        </g>
+        ${buildEmbersLayer('#ff9c42', 240, 188)}
+        ${buildMistBands(uid, '#a86446', 0.4, 198)}
+      `;
+
+    case 'imperial_capital':
+      return `
+        <defs>
+          <linearGradient id="${uid}-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0b101c"/>
+            <stop offset="48%" stop-color="#22273a"/>
+            <stop offset="82%" stop-color="#5c4338"/>
+            <stop offset="100%" stop-color="#1e1718"/>
+          </linearGradient>
+          <radialGradient id="${uid}-city-glow" cx="50%" cy="76%" r="54%">
+            <stop offset="0%" stop-color="#ffcf78" stop-opacity="0.52"/>
+            <stop offset="48%" stop-color="#b86c36" stop-opacity="0.2"/>
+            <stop offset="100%" stop-color="#14141d" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="480" height="240" fill="url(#${uid}-sky)"/>
+        ${buildStarsLayer(uid, 12, '#f0e2c4')}
+        <rect width="480" height="240" fill="url(#${uid}-city-glow)" class="ostrze-vista-glow"/>
+        ${buildPainterlyCloudBank(92, '#282d3f', 0.45)}
+        <!-- Imperial Palace citadel & spires of Ulfgród -->
+        <g fill="#10121b">
+          <rect x="196" y="72" width="88" height="114"/>
+          <polygon points="188,72 240,34 292,72"/>
+          <rect x="164" y="92" width="28" height="94"/>
+          <polygon points="160,92 178,56 196,92"/>
+          <rect x="288" y="92" width="28" height="94"/>
+          <polygon points="284,92 302,56 320,92"/>
+          <!-- Flanking burgher townhouses & fortified city walls -->
+          <path d="M0 186 L0 116 L36 96 L72 118 L72 130 L110 108 L156 132 L156 186 Z"/>
+          <path d="M324 186 L324 128 L368 104 L412 126 L444 102 L480 120 L480 186 Z"/>
+          <rect x="0" y="180" width="480" height="60" fill="#0b0c12"/>
+        </g>
+        <!-- Warm lantern-lit arched palace & townhouse windows -->
+        <g class="ostrze-vista-glow" fill="#ffc86b">
+          <rect x="218" y="98" width="8" height="16" rx="4"/>
+          <rect x="236" y="94" width="8" height="20" rx="4"/>
+          <rect x="254" y="98" width="8" height="16" rx="4"/>
+          <rect x="30" y="132" width="6" height="9" rx="1"/>
+          <rect x="44" y="132" width="6" height="9" rx="1"/>
+          <rect x="122" y="138" width="6" height="9" rx="1"/>
+          <rect x="364" y="134" width="6" height="9" rx="1"/>
+          <rect x="440" y="130" width="6" height="9" rx="1"/>
+        </g>
+        <!-- Imperial crimson banners -->
+        <path d="M206 126 L206 154 L212 148 L218 154 L218 126 Z" fill="#7d1f1b"/>
+        <path d="M262 126 L262 154 L268 148 L274 154 L274 126 Z" fill="#7d1f1b"/>
+        ${buildMistBands(uid, '#c8a57a', 0.34, 196)}
+      `;
+
+    case 'palace_dungeon':
+      return `
+        <defs>
+          <linearGradient id="${uid}-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#05070c"/>
+            <stop offset="55%" stop-color="#0e1420"/>
+            <stop offset="100%" stop-color="#090d14"/>
+          </linearGradient>
+          <radialGradient id="${uid}-sconce-l" cx="25%" cy="48%" r="32%">
+            <stop offset="0%" stop-color="#ffbb5c" stop-opacity="0.62"/>
+            <stop offset="48%" stop-color="#a84e1c" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#080b12" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="${uid}-sconce-r" cx="75%" cy="48%" r="32%">
+            <stop offset="0%" stop-color="#ffbb5c" stop-opacity="0.62"/>
+            <stop offset="48%" stop-color="#a84e1c" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#080b12" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="480" height="240" fill="url(#${uid}-bg)"/>
+        <!-- Vaulted stone arches receding into darkness -->
+        <path d="M0 0 L480 0 L480 240 L410 240 L410 112 Q410 34 240 34 Q70 34 70 112 L70 240 L0 240 Z" fill="#0d111a"/>
+        <path d="M108 240 L108 124 Q108 66 240 66 Q372 66 372 124 L372 240 L338 240 L338 130 Q338 88 240 88 Q142 88 142 130 L142 240 Z" fill="#141a27"/>
+        <!-- Iron portcullis bars in the far archway -->
+        <g stroke="#1b2230" stroke-width="4">
+          <line x1="196" y1="98" x2="196" y2="196"/>
+          <line x1="218" y1="92" x2="218" y2="196"/>
+          <line x1="240" y1="90" x2="240" y2="196"/>
+          <line x1="262" y1="92" x2="262" y2="196"/>
+          <line x1="284" y1="98" x2="284" y2="196"/>
+          <line x1="180" y1="142" x2="300" y2="142"/>
+        </g>
+        <!-- Torch sconces -->
+        <rect width="480" height="240" fill="url(#${uid}-sconce-l)" class="ostrze-vista-glow"/>
+        <rect width="480" height="240" fill="url(#${uid}-sconce-r)" class="ostrze-vista-glow"/>
+        <path class="ostrze-vista-flame" d="M120 104 C126 112 127 120 120 124 C113 120 114 112 120 104 Z" fill="#ffbe5c"/>
+        <path class="ostrze-vista-flame" d="M360 104 C366 112 367 120 360 124 C353 120 354 112 360 104 Z" fill="#ffbe5c"/>
+        <!-- Damp reflective dungeon floor -->
+        <rect x="0" y="194" width="480" height="46" fill="#080c14"/>
+        ${buildMistBands(uid, '#5c7a94', 0.36, 200)}
+      `;
+
+    case 'sea_harbor':
+      return `
+        <defs>
+          <linearGradient id="${uid}-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#09151e"/>
+            <stop offset="50%" stop-color="#1b3442"/>
+            <stop offset="82%" stop-color="#3c5d69"/>
+            <stop offset="100%" stop-color="#13222b"/>
+          </linearGradient>
+          <radialGradient id="${uid}-beacon" cx="76%" cy="44%" r="38%">
+            <stop offset="0%" stop-color="#ffe7a6" stop-opacity="0.72"/>
+            <stop offset="36%" stop-color="#e3a652" stop-opacity="0.24"/>
+            <stop offset="100%" stop-color="#142934" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="480" height="240" fill="url(#${uid}-sky)"/>
+        ${buildStarsLayer(uid, 10, '#d9eef2')}
+        <rect width="480" height="240" fill="url(#${uid}-beacon)" class="ostrze-vista-glow"/>
+        ${buildPainterlyCloudBank(88, '#23404f', 0.5)}
+        <!-- Dark northern sea & moonlit water ripples -->
+        <rect x="0" y="158" width="480" height="82" fill="#0d1d26"/>
+        <ellipse cx="364" cy="186" rx="56" ry="6" fill="#f2cf84" opacity="0.22" class="ostrze-vista-glow"/>
+        <!-- Distant island cliff & harbor beacon tower -->
+        <path d="M292 162 Q350 126 422 142 L480 132 L480 184 L286 184 Z" fill="#101c23"/>
+        <g transform="translate(352, 82)">
+          <rect x="6" y="16" width="16" height="54" fill="#0c151a"/>
+          <polygon points="2,16 14,4 26,16" fill="#0c151a"/>
+          <circle class="ostrze-vista-glow" cx="14" cy="24" r="5" fill="#ffe08c"/>
+        </g>
+        <!-- Jarnowo ship hull, masts & rigging silhouette -->
+        <g transform="translate(88, 76)" fill="#0a1218" stroke="#0a1218">
+          <path d="M12 104 L132 104 L116 124 L26 124 Z" stroke="none"/>
+          <line x1="56" y1="16" x2="56" y2="108" stroke-width="3.5"/>
+          <line x1="96" y1="28" x2="96" y2="108" stroke-width="3"/>
+          <line x1="30" y1="42" x2="82" y2="42" stroke-width="2.4"/>
+          <line x1="74" y1="54" x2="118" y2="54" stroke-width="2.2"/>
+          <line x1="16" y1="104" x2="56" y2="20" stroke-width="1.2" opacity="0.7"/>
+          <line x1="126" y1="104" x2="96" y2="30" stroke-width="1.2" opacity="0.7"/>
+        </g>
+        <!-- Foreground stone quay -->
+        <path d="M0 198 L210 194 L228 240 L0 240 Z" fill="#091116"/>
+        ${buildMistBands(uid, '#99c4cc', 0.46, 196)}
+      `;
+
+    case 'void_vortex':
+      return `
+        <defs>
+          <linearGradient id="${uid}-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#03050d"/>
+            <stop offset="48%" stop-color="#0b142c"/>
+            <stop offset="85%" stop-color="#172442"/>
+            <stop offset="100%" stop-color="#080c18"/>
+          </linearGradient>
+          <radialGradient id="${uid}-vortex" cx="50%" cy="44%" r="48%">
+            <stop offset="0%" stop-color="#d8f9ff" stop-opacity="0.88"/>
+            <stop offset="22%" stop-color="#58c7ff" stop-opacity="0.48"/>
+            <stop offset="56%" stop-color="#4e46b5" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#060914" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="480" height="240" fill="url(#${uid}-sky)"/>
+        ${buildStarsLayer(uid, 18, '#c8f0ff')}
+        <!-- Vertical energy column & swirling Vortex rings -->
+        <polygon points="214,0 266,0 256,210 224,210" fill="#6fd6ff" opacity="0.16" class="ostrze-vista-glow"/>
+        <rect width="480" height="240" fill="url(#${uid}-vortex)" class="ostrze-vista-glow"/>
+        <g fill="none" stroke="#8de6ff" opacity="0.48" class="ostrze-vista-glow">
+          <ellipse cx="240" cy="106" rx="88" ry="26" stroke-width="2.2"/>
+          <ellipse cx="240" cy="106" rx="58" ry="16" stroke-width="1.8" stroke="#c8f6ff"/>
+          <ellipse cx="240" cy="106" rx="28" ry="8" stroke-width="1.5" stroke="#ffffff"/>
+        </g>
+        <!-- Barren Bald Peak (Łysa Skała) & black-glass monoliths -->
+        <path d="M0 184 L82 146 L168 180 L312 180 L398 144 L480 182 L480 240 L0 240 Z" fill="#080a12"/>
+        <g fill="#0c111e" stroke="#4da8d6" stroke-width="1">
+          <polygon points="104,196 118,118 134,196"/>
+          <polygon points="346,196 362,114 378,196"/>
+          <polygon points="164,192 174,142 184,192"/>
+          <polygon points="296,192 306,142 316,192"/>
+        </g>
+        ${buildEmbersLayer('#8ce8ff', 240, 168)}
+        ${buildMistBands(uid, '#6ea9d6', 0.4, 198)}
       `;
 
     case 'dawn_horizon':

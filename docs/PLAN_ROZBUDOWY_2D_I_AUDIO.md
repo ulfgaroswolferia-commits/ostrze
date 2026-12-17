@@ -38,9 +38,9 @@
   - Rejestracja w `src/game/assets/painterlyProps.ts` pod ID z `chapter4bcMaps.ts`, `chapter5Maps.ts`, `chapter6Maps.ts`.
 
 - [ ] **Etap 5 — Ilustracje fabularne (`StoryVistaBanner` Akt IV–VI) + ilustrowane Epilogi:**
-  - Nowe motywy `StoryVistaTheme` w `src/game/ui/storyVistaBanner.ts` dla Frontu, Ulfgrodu/Lochu, Jarnowa i Wiru.
-  - 6 malowanych olejnych ilustracji WebP (`512px`, `--no-keyout`) dla `src/game/ui/views/EpilogueSlidesView.ts` (wojna, cesarz, ostrze, towarzysze, *Święty spokój*, *Cisza po wirze*).
+  - [x] **Etap 5A (kod):** Dodano 5 nowych malarskich motywów `StoryVistaTheme` (`war_front`, `imperial_capital`, `palace_dungeon`, `sea_harbor`, `void_vortex`) w `src/game/ui/storyVistaBanner.ts` oraz auto-loader `src/game/assets/epilogueIllustrations.ts` podpięty w `src/game/ui/views/EpilogueSlidesView.ts` (z fallbackiem na `StoryVistaBanner`).
+  - [ ] **Etap 5B (grafiki po resecie kwoty):** 6 malowanych olejnych ilustracji WebP (`512px`, `--no-keyout`) w `src/game/assets/epilogues/`: `epilog_wojna.webp`, `epilog_cesarz.webp`, `epilog_towarzysze.webp`, `epilog_ostrze.webp`, `epilog_swiety_spokoj.webp`, `epilog_cisza_po_wirze.webp`.
 
 - [ ] **Etap 6 — Uzupełnienie portretów olejnych NPC pobocznych (Akty IV–V):**
-  - Audyt wszystkich dialogów Aktów I–VI pod kątem fallbacków w `painterlyPortraits.ts`.
-  - Wygenerowanie i wypalenie brakujących portretów `384×384` WebP (`--no-keyout`), m.in. Tomasz (dezerter), Szyper, kluczowi oficerowie/kupcy poboczni.
+  - [x] **Etap 6A (audyt + fallbacki):** Audyt wszystkich dialogów Aktów I–VI i dodanie `ARCHETYPE_PORTRAIT_FALLBACKS` w `src/game/assets/painterlyPortraits.ts` (zero fallbacków na 48×48 `.pix` u pobocznych NPC).
+  - [ ] **Etap 6B (grafiki po resecie kwoty):** Wygenerowanie i wypalenie 8 dedykowanych portretów `384×384` WebP (`--no-keyout`) dla kluczowych NPC pobocznych: `portret_tomasz`, `portret_kapitan_bratoslaw`, `portret_pisarz`, `portret_szyper`, `portret_siostra_ciszy`, `portret_soltys`, `portret_grabarz`, `portret_szuler`.

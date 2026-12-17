@@ -107,6 +107,26 @@ export function listLoadedPainterlyPortraitIds(): string[] {
 }
 
 /**
+ * Secondary archetype fallback patterns checked only when no primary named portrait matched.
+ * Ensures secondary NPCs across Acts I–VI display fitting oil-painted portraits instead of 48x48 `.pix` fallbacks
+ * until dedicated Stage 6 portraits are generated.
+ */
+const ARCHETYPE_PORTRAIT_FALLBACKS: ReadonlyArray<{ id: string; pattern: RegExp }> = [
+  { id: 'portret_wszebor', pattern: /strażnik|straznik|gwardzist|kapral|sierżant|sierzant|porucznik|kapitan bratosław|dowódca patrolu/i },
+  { id: 'portret_stary_zolnierz', pattern: /żołnierz|zolnierz|najemnik|maruder/i },
+  { id: 'portret_kowal', pattern: /cieśla|ciesla|kowal polowy/i },
+  { id: 'portret_wrzosek', pattern: /kantynier/i },
+  { id: 'portret_dobromila', pattern: /siostra|zielark|znachork/i },
+  { id: 'portret_hieronim', pattern: /astronom|uczony|alchemik|kustosz|pisarz|skarbnik/i },
+  { id: 'portret_kapitan_przystani', pattern: /szyper|bosman|marynarz|rybak|przewoźnik|przewoznik/i },
+  { id: 'portret_kurier', pattern: /posłaniec|poslaniec|herold/i },
+  { id: 'portret_smyk', pattern: /kieszonkowiec|szuler|szpieg|rzezimieszek|chłopak|chlopak|dłużnik|dluznik/i },
+  { id: 'portret_ostromir', pattern: /furman|rymarz|szewc|druciarz|świecarz|swiecarz|przekupk|piekark|młynarz|mlynarz|sołtys|soltys/i },
+  { id: 'portret_zona_borka', pattern: /młynark|mlynark|wdowa|mieszkank|stara (rojka|kamieniarka)/i },
+  { id: 'portret_pielgrzym', pattern: /guślarz|guslarz|zielarz|grabarz|dozorca|pasterz|kopacz|górnik|gornik|kłusownik|klusownik|gajowy|zbieracz|złomiarz|zlomiarz|uczeń|uczen/i }
+];
+
+/**
  * Resolves a painterly oil-painted WebP portrait URL for a dialogue speaker or explicit portrait ID.
  * Returns null if no painterly portrait has been generated yet (caller falls back to `.pix` or engine SVG).
  */
@@ -121,6 +141,12 @@ export function resolvePainterlyPortraitUrl(
   for (const spec of REQUIRED_PAINTERLY_PORTRAITS) {
     if (spec.pattern && spec.pattern.test(speaker)) {
       const url = getPainterlyPortraitById(spec.id);
+      if (url) return url;
+    }
+  }
+  for (const fallback of ARCHETYPE_PORTRAIT_FALLBACKS) {
+    if (fallback.pattern.test(speaker)) {
+      const url = getPainterlyPortraitById(fallback.id);
       if (url) return url;
     }
   }

@@ -1,7 +1,9 @@
+import { resolveEpilogueIllustration } from '../../assets/epilogueIllustrations';
 import { getPainterlyPortraitById } from '../../assets/painterlyPortraits';
 import type { CampaignFinaleSummary } from '../../rules/epilogueResolver';
 import { escapeHtml } from '../escapeHtml';
 import { mountModalCard } from '../mountModalCard';
+import { renderStoryVistaBannerHtml } from '../storyVistaBanner';
 
 export interface EpilogueSlidesOptions {
   summary: CampaignFinaleSummary;
@@ -28,6 +30,10 @@ export function renderEpilogueSlidesView(params: {
     const isFirst = slideIdx === 0;
     const isLast = slideIdx >= summary.slides.length - 1;
     const portraitUrl = slide.portraitId ? getPainterlyPortraitById(slide.portraitId) : null;
+    const epilogueArt = resolveEpilogueIllustration(slide.id, summary.endingKind);
+    const bannerHtml = epilogueArt.url
+      ? `<div class="ostrze-narrative-art-frame ostrze-epilogue-art-frame" data-epilogue-art="${escapeHtml(epilogueArt.id)}" style="margin-bottom:14px;border-radius:10px;overflow:hidden;border:1px solid rgba(229,184,105,0.35);"><img src="${escapeHtml(epilogueArt.url)}" alt="${escapeHtml(slide.title)}" style="display:block;width:100%;max-height:190px;object-fit:cover;" /></div>`
+      : `<div data-epilogue-art="${escapeHtml(epilogueArt.id)}" style="margin-bottom:14px;">${renderStoryVistaBannerHtml(epilogueArt.fallbackArtId, slide.title, 'ostrze-narrative-art-frame')}</div>`;
 
     const portraitHtml = portraitUrl
       ? `<img src="${escapeHtml(portraitUrl)}" alt="${escapeHtml(slide.title)}" style="width:92px;height:92px;border-radius:10px;object-fit:cover;border:1px solid rgba(229,184,105,0.45);flex-shrink:0;" />`
@@ -66,6 +72,7 @@ export function renderEpilogueSlidesView(params: {
       root,
       'ostrze-card ostrze-epilogue-card',
       `
+        ${bannerHtml}
         <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
           ${portraitHtml}
           <div>
