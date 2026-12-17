@@ -183,9 +183,9 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
   const travelEffect = phDef?.world?.travel;
   const travelWarning =
     travelEffect === 'dangerous'
-      ? '⚠️ Zjawisko czyni podróż niebezpieczną!'
+      ? '⚠️ Zjawisko czyni podróż niebezpieczną (+15% czasu i częstsze zasadzki)!'
       : travelEffect === 'slow'
-        ? '⏳ Zjawisko spowalnia marsz (+30% czasu).'
+        ? '⏳ Zjawisko spowalnia marsz (+25% czasu).'
         : null;
 
   let activeRegion: WorldMapRegionId =
