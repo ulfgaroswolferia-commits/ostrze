@@ -32,6 +32,7 @@ export const REQUIRED_PAINTERLY_PORTRAITS: readonly PainterlyPortraitSpec[] = [
   { id: 'portret_wszebor', label: 'Komendant Wszebor', pattern: /wszebor|komendant|wartownik|dezerter/i },
   { id: 'portret_wrzosek', label: 'Karczmarz Wrzosek', pattern: /wrzosek/i },
   { id: 'portret_szkarad', label: 'Rusznikarz Szkarad', pattern: /szkarad|rusznikarz/i },
+  { id: 'portret_tomasz', label: 'Tomasz (Wędrowiec ze Szklanego Wzgórza)', pattern: /tomasz/i },
   { id: 'portret_wedrowiec', label: 'Wędrowiec', pattern: /wędrowiec|wędrowny/i },
   { id: 'portret_ostromir', label: 'Kupiec Ostromir', pattern: /ostromir|kupiec|kramarz/i },
   { id: 'portret_kowal', label: 'Kowal Zbych', pattern: /zbych/i },
@@ -48,6 +49,7 @@ export const REQUIRED_PAINTERLY_PORTRAITS: readonly PainterlyPortraitSpec[] = [
   { id: 'portret_pelnomocnik', label: 'Pełnomocnik Rdzenia (Boss Aktu III)', pattern: /pełnomocnik|pelnomocnik/i },
 
   // Act IVa–IVc (Front, Stolica Ulfgród & Loch) cast
+  { id: 'portret_kapitan_bratoslaw', label: 'Kapitan Bratosław (Dowódca Frontu)', pattern: /bratosław|bratoslaw/i },
   { id: 'portret_dobromila', label: 'Medyczka Dobromiła', pattern: /dobromi|medyczk/i },
   { id: 'portret_setnik_hauk', label: 'Setnik Hauk', pattern: /hauk/i },
   { id: 'portret_hjalmar', label: 'Hjalmar (Karczmarz w Ulfgrodzie)', pattern: /hjalmar/i },

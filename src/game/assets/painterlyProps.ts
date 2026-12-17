@@ -24,15 +24,19 @@ import kamienicaUlfgrodUrl from './props/kamienica_ulfgrod.webp';
 import karczmaUrl from './props/karczma.webp';
 import konsoletaRdzeniaUrl from './props/konsoleta_rdzenia.webp';
 import koszaryDrewnianeUrl from './props/koszary_drewniane.webp';
+import kotwicaWrakUrl from './props/kotwica_wrak.webp';
 import kramStolicaUrl from './props/kram_stolica.webp';
 import krataWodociagowUrl from './props/krata_wodociagow.webp';
 import kraterMeteorytuUrl from './props/krater_meteorytu.webp';
 import krysztalRunicznyUrl from './props/krysztal_runiczny.webp';
 import krzakJagodUrl from './props/krzak_jagod.webp';
+import kuzniaRagnaraUrl from './props/kuznia_ragnara.webp';
 import latarniaMiejskaUrl from './props/latarnia_miejska.webp';
 import manekinTreningowyUrl from './props/manekin_treningowy.webp';
 import menhirRunicznyUrl from './props/menhir_runiczny.webp';
+import monolitCzarnegoSzklaUrl from './props/monolit_czarnego_szkla.webp';
 import namiotCesarskiUrl from './props/namiot_cesarski.webp';
+import namiotHetmanaUrl from './props/namiot_hetmana.webp';
 import namiotJarnowianUrl from './props/namiot_jarnowian.webp';
 import namiotZwiadowcowUrl from './props/namiot_zwiadowcow.webp';
 import obserwatoriumKopulaUrl from './props/obserwatorium_kopula.webp';
@@ -64,8 +68,10 @@ import traktKapliczkaUrl from './props/trakt_kapliczka.webp';
 import traktWozUrl from './props/trakt_woz.webp';
 import wejscieKopalniUrl from './props/wejscie_kopalni.webp';
 import wiezaStrazniczaUrl from './props/wieza_straznicza.webp';
+import wirObeliskUrl from './props/wir_obelisk.webp';
 import wozAmunicyjnyUrl from './props/woz_amunicyjny.webp';
 import wozKupieckiUrl from './props/woz_kupiecki.webp';
+import wrakFlotyUrl from './props/wrak_floty.webp';
 import wrakKapsulyUrl from './props/wrak_kapsuly.webp';
 import zatrutaStudniaUrl from './props/zatruta_studnia.webp';
 import zerwanyMostFilarUrl from './props/zerwany_most_filar.webp';
@@ -464,17 +470,15 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     })
   ),
 
-  // === ACT V (Jarnowo — Stage 3B partial) ===
-  ...['st_warsztat', 'cl_wrak'].map(
-    (id): CustomPropSpriteSpec => ({
-      id,
-      url: kadlubStoczniaUrl,
-      anchorX: 0.5,
-      anchorY: 0.84,
-      targetWidthPx: 270,
-      keyOutWhiteBackground: false
-    })
-  ),
+  // === ACT V–VI (Jarnowo & Wir na Łysej Skale — Stage 3A & 3B) ===
+  {
+    id: 'st_warsztat',
+    url: kadlubStoczniaUrl,
+    anchorX: 0.5,
+    anchorY: 0.84,
+    targetWidthPx: 270,
+    keyOutWhiteBackground: false
+  },
   ...['pr_pomost', 'jar_pomost'].map(
     (id): CustomPropSpriteSpec => ({
       id,
@@ -485,6 +489,128 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
       keyOutWhiteBackground: false
     })
   ),
+  ...['cl_wrak', 'wf_log', 'rw_log_1'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: wrakFlotyUrl,
+      anchorX: 0.5,
+      anchorY: 0.83,
+      targetWidthPx: 245,
+      keyOutWhiteBackground: false,
+      allowMirrorX: true
+    })
+  ),
+  {
+    id: 'rw_log_2',
+    url: kotwicaWrakUrl,
+    anchorX: 0.5,
+    anchorY: 0.84,
+    targetWidthPx: 175,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    id: 'kuz_budynek',
+    url: kuzniaRagnaraUrl,
+    anchorX: 0.5,
+    anchorY: 0.85,
+    targetWidthPx: 265,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'oh_namiot',
+    url: namiotHetmanaUrl,
+    anchorX: 0.5,
+    anchorY: 0.84,
+    targetWidthPx: 245,
+    keyOutWhiteBackground: false
+  },
+  ...['oh_namiot_2', 'oh_namiot_3'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: namiotHetmanaUrl,
+      anchorX: 0.5,
+      anchorY: 0.84,
+      targetWidthPx: 205,
+      keyOutWhiteBackground: false,
+      allowMirrorX: true
+    })
+  ),
+  ...['dcs_p1', 'dcs_p2', 'ls_p1', 'ls_p2'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: monolitCzarnegoSzklaUrl,
+      anchorX: 0.5,
+      anchorY: 0.88,
+      targetWidthPx: 168,
+      keyOutWhiteBackground: false,
+      allowMirrorX: true
+    })
+  ),
+  {
+    idPrefix: 'dcs_crys',
+    url: monolitCzarnegoSzklaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 128,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    id: 'rw_crys',
+    url: monolitCzarnegoSzklaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 132,
+    keyOutWhiteBackground: false
+  },
+  ...['wir_serce_bramy', 'ls_brama'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: wirObeliskUrl,
+      anchorX: 0.5,
+      anchorY: 0.88,
+      targetWidthPx: 205,
+      keyOutWhiteBackground: false
+    })
+  ),
+  {
+    idPrefix: 'wir_p',
+    url: wirObeliskUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 172,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  ...['wir_galeria_lustr', 'wir_hala_cewek', 'wir_pomost_wiru'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: wirObeliskUrl,
+      anchorX: 0.5,
+      anchorY: 0.88,
+      targetWidthPx: 152,
+      keyOutWhiteBackground: false
+    })
+  ),
+  {
+    idPrefix: 'wir_crys',
+    url: wirObeliskUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 136,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'ls_crys',
+    url: wirObeliskUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 134,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
 
   // === PROLOGUE (Brzezina + Trakt) ===
   {

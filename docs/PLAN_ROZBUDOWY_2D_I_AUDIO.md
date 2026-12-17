@@ -33,18 +33,19 @@
   - Akt V (2/8): `kadlub_stocznia.webp`, `pomost_portowy.webp`.
   - Wypalone do WebP i podpięte w `src/game/assets/painterlyProps.ts` pod ID z `chapter4bcMaps.ts` i `chapter5Maps.ts`.
 
+- [x] **Etap 3B — Pozostałe 6 dedykowanych propów 2.5D (Akt V–VI: Jarnowo & Wir):**
+  - `wrak_floty.webp`, `kuznia_ragnara.webp`, `namiot_hetmana.webp`, `monolit_czarnego_szkla.webp`, `kotwica_wrak.webp`, `wir_obelisk.webp`.
+  - Wypalone do WebP i podpięte w `src/game/assets/painterlyProps.ts` pod ID z `chapter5Maps.ts` i `chapter6Maps.ts`.
+
+- [x] **Etap 5 — Ilustracje fabularne (`StoryVistaBanner` Akt IV–VI) + ilustrowane Epilogi:**
+  - [x] **Etap 5A (kod):** Dodano 5 nowych malarskich motywów `StoryVistaTheme` (`war_front`, `imperial_capital`, `palace_dungeon`, `sea_harbor`, `void_vortex`) w `src/game/ui/storyVistaBanner.ts` oraz auto-loader `src/game/assets/epilogueIllustrations.ts` podpięty w `src/game/ui/views/EpilogueSlidesView.ts` (z fallbackiem na `StoryVistaBanner`).
+  - [x] **Etap 5B (grafiki 6/6):** Wygenerowano i wypalono komplet 6 olejnych ilustracji WebP (`512px`, `--no-keyout`) w `src/game/assets/epilogues/`: `epilog_wojna.webp`, `epilog_cesarz.webp`, `epilog_towarzysze.webp`, `epilog_ostrze.webp`, `epilog_swiety_spokoj.webp`, `epilog_cisza_po_wirze.webp`.
+
 ---
 
 ## Kolejka na następną sesję (po resecie kwoty Nano Banana)
 
-- [ ] **Etap 3B — Pozostałe 6 dedykowanych propów 2.5D (Akt V–VI: Jarnowo & Wir):**
-  - `wrak_floty`, `kuznia_ragnara`, `namiot_hetmana`, `monolit_czarnego_szkla`, `kotwica_wrak`, `wir_obelisk`.
-  - Rejestracja w `src/game/assets/painterlyProps.ts` pod ID z `chapter5Maps.ts` i `chapter6Maps.ts`.
-
-- [ ] **Etap 5 — Ilustracje fabularne (`StoryVistaBanner` Akt IV–VI) + ilustrowane Epilogi:**
-  - [x] **Etap 5A (kod):** Dodano 5 nowych malarskich motywów `StoryVistaTheme` (`war_front`, `imperial_capital`, `palace_dungeon`, `sea_harbor`, `void_vortex`) w `src/game/ui/storyVistaBanner.ts` oraz auto-loader `src/game/assets/epilogueIllustrations.ts` podpięty w `src/game/ui/views/EpilogueSlidesView.ts` (z fallbackiem na `StoryVistaBanner`).
-  - [ ] **Etap 5B (grafiki po resecie kwoty):** 6 malowanych olejnych ilustracji WebP (`512px`, `--no-keyout`) w `src/game/assets/epilogues/`: `epilog_wojna.webp`, `epilog_cesarz.webp`, `epilog_towarzysze.webp`, `epilog_ostrze.webp`, `epilog_swiety_spokoj.webp`, `epilog_cisza_po_wirze.webp`.
-
-- [ ] **Etap 6 — Uzupełnienie portretów olejnych NPC pobocznych (Akty IV–V):**
+- [ ] **Etap 6 — Uzupełnienie portretów olejnych NPC pobocznych (Akty II–V):**
   - [x] **Etap 6A (audyt + fallbacki):** Audyt wszystkich dialogów Aktów I–VI i dodanie `ARCHETYPE_PORTRAIT_FALLBACKS` w `src/game/assets/painterlyPortraits.ts` (zero fallbacków na 48×48 `.pix` u pobocznych NPC).
-  - [ ] **Etap 6B (grafiki po resecie kwoty):** Wygenerowanie i wypalenie 8 dedykowanych portretów `384×384` WebP (`--no-keyout`) dla kluczowych NPC pobocznych: `portret_tomasz`, `portret_kapitan_bratoslaw`, `portret_pisarz`, `portret_szyper`, `portret_siostra_ciszy`, `portret_soltys`, `portret_grabarz`, `portret_szuler`.
+  - [x] **Etap 6B (część 1 — 2/8 gotowe):** Wygenerowano, wypalono (`384×384` WebP, `--no-keyout`) i podpięto w `painterlyPortraits.ts`: `portret_tomasz.webp`, `portret_kapitan_bratoslaw.webp`.
+  - [ ] **Etap 6B (pozostałe 6/8 po resecie kwoty):** Wygenerować i wypalić `384×384` WebP (`--no-keyout`) dla: `portret_pisarz`, `portret_szyper`, `portret_siostra_ciszy`, `portret_soltys`, `portret_grabarz`, `portret_szuler` (i dodać ich wzorce do `REQUIRED_PAINTERLY_PORTRAITS` w `src/game/assets/painterlyPortraits.ts`).
