@@ -1,6 +1,6 @@
 import type { OstrzeGameState } from '../data/originTypes';
 
-export type SupportedCombatStatusId = 'krwawienie' | 'zatrucie' | 'strach';
+export type SupportedCombatStatusId = 'krwawienie' | 'zatrucie' | 'strach' | 'zamroczenie';
 
 export interface ActiveCombatStatusTracker {
   remainingTurns: number;
@@ -19,15 +19,16 @@ export function createCombatStatusSessionState(): CombatStatusSessionState {
 }
 
 export function isSupportedCombatStatus(id: string): id is SupportedCombatStatusId {
-  return id === 'krwawienie' || id === 'zatrucie' || id === 'strach';
+  return id === 'krwawienie' || id === 'zatrucie' || id === 'strach' || id === 'zamroczenie';
 }
 
 /**
- * Maps canonical `origin/data/effects.json` status IDs (e.g. `trucizna`) to their
- * combat status counterpart (`zatrucie`) so cures and status ticks stay unified.
+ * Maps canonical `origin/data/effects.json` status IDs (e.g. `trucizna`, `ogluszenie`) to their
+ * combat status counterpart (`zatrucie`, `zamroczenie`) so cures and status ticks stay unified.
  */
 export function normalizeCombatStatusId(id: string): SupportedCombatStatusId | null {
   if (id === 'trucizna' || id === 'zatrucie') return 'zatrucie';
+  if (id === 'ogluszenie' || id === 'zamroczenie') return 'zamroczenie';
   if (id === 'krwawienie' || id === 'strach') return id;
   return null;
 }
@@ -39,19 +40,24 @@ export function getStatusEffectAliases(effId: string): readonly string[] {
   if (effId === 'trucizna' || effId === 'zatrucie') {
     return ['trucizna', 'zatrucie'];
   }
+  if (effId === 'ogluszenie' || effId === 'zamroczenie') {
+    return ['ogluszenie', 'zamroczenie'];
+  }
   return [effId];
 }
 
 const STATUS_DEFAULT_TURNS: Record<SupportedCombatStatusId, number> = {
   krwawienie: 2,
   zatrucie: 2,
-  strach: 1
+  strach: 1,
+  zamroczenie: 1
 };
 
 const STATUS_LABELS: Record<SupportedCombatStatusId, string> = {
   krwawienie: 'Krwawienie',
   zatrucie: 'Zatrucie',
-  strach: 'Strach'
+  strach: 'Strach',
+  zamroczenie: 'Zamroczenie'
 };
 
 export const ANTI_STUNLOCK_IMMUNITY_TURNS = 2;
@@ -93,16 +99,17 @@ export function tryApplyPlayerCombatStatus(params: {
   if (!allowStatusEffects) {
     return { applied: false, reason: 'blocked_tier' };
   }
-  if (!isSupportedCombatStatus(statusId)) {
+  const normalizedId = normalizeCombatStatusId(statusId);
+  if (!normalizedId) {
     return { applied: false, reason: 'unsupported' };
   }
 
-  const immuneUntil = session.immuneUntilRound[statusId] ?? 0;
+  const immuneUntil = session.immuneUntilRound[normalizedId] ?? 0;
   if (currentRound <= immuneUntil) {
     return { applied: false, reason: 'immune' };
   }
 
-  if ((session.activeTurns[statusId] ?? 0) > 0) {
+  if ((session.activeTurns[normalizedId] ?? 0) > 0) {
     return { applied: false, reason: 'already_active' };
   }
 
@@ -111,34 +118,37 @@ export function tryApplyPlayerCombatStatus(params: {
     return { applied: false, reason: 'resisted' };
   }
 
-  const duration = STATUS_DEFAULT_TURNS[statusId];
-  session.activeTurns[statusId] = duration;
+  const duration = STATUS_DEFAULT_TURNS[normalizedId];
+  session.activeTurns[normalizedId] = duration;
 
   if (state?.character) {
-    const existing = state.character.effects.find((e) => e.id === statusId);
+    const aliases = getStatusEffectAliases(normalizedId);
+    const existing = state.character.effects.find((e) => aliases.includes(e.id));
     if (!existing) {
-      state.character.effects.push({ id: statusId, stacks: 1, remainingHours: 1 });
+      state.character.effects.push({ id: normalizedId, stacks: 1, remainingHours: 1 });
     }
   }
 
-  const label = STATUS_LABELS[statusId];
+  const label = STATUS_LABELS[normalizedId];
   const colorMap: Record<SupportedCombatStatusId, number> = {
     krwawienie: 0xff453a,
     zatrucie: 0x76ff03,
-    strach: 0xce93d8
+    strach: 0xce93d8,
+    zamroczenie: 0xffca28
   };
   const descMap: Record<SupportedCombatStatusId, string> = {
     krwawienie: `2–3 obr./turę (${duration} tury)`,
     zatrucie: `2 obr./turę i -10% trafienia (${duration} tury)`,
-    strach: `-1 AP w następnej turze`
+    strach: `-1 AP w następnej turze`,
+    zamroczenie: `-1 AP i -10% trafienia w następnej turze`
   };
 
   return {
     applied: true,
-    statusId,
+    statusId: normalizedId,
     floatingText: `⚠️ ${label.toUpperCase()}!`,
-    floatingColorHex: colorMap[statusId],
-    logMessage: `⚠️ ${sourceName} nakłada status [${label}]: ${descMap[statusId]}.`
+    floatingColorHex: colorMap[normalizedId],
+    logMessage: `⚠️ ${sourceName} nakłada status [${label}]: ${descMap[normalizedId]}.`
   };
 }
 
@@ -183,7 +193,7 @@ export function tickPlayerCombatStatuses(params: {
     expiredStatuses: []
   };
 
-  const trackedIds: SupportedCombatStatusId[] = ['krwawienie', 'zatrucie', 'strach'];
+  const trackedIds: SupportedCombatStatusId[] = ['krwawienie', 'zatrucie', 'strach', 'zamroczenie'];
   for (const statusId of trackedIds) {
     const remaining = session.activeTurns[statusId] ?? 0;
     if (remaining <= 0) continue;
@@ -209,6 +219,10 @@ export function tickPlayerCombatStatuses(params: {
       summary.apPenalty += 1;
       summary.logs.push('😨 Strach odbiera Ci 1 AP w tej turze.');
       summary.floatingTexts.push({ text: '😨 -1 AP (Strach)', colorHex: 0xce93d8 });
+    } else if (statusId === 'zamroczenie') {
+      summary.apPenalty += 1;
+      summary.logs.push('💫 Zamroczenie odbiera Ci 1 AP i -10% celności w tej turze.');
+      summary.floatingTexts.push({ text: '💫 -1 AP (Zamroczenie)', colorHex: 0xffca28 });
     }
 
     const nextRemaining = remaining - 1;
@@ -239,5 +253,9 @@ export function getPlayerStatusHitPenaltyPct(
   const poisonedInState = Boolean(
     state?.character?.effects.some((e) => e.id === 'zatrucie' || e.id === 'trucizna')
   );
-  return poisonedInSession || poisonedInState ? 10 : 0;
+  const dazedInSession = (session.activeTurns.zamroczenie ?? 0) > 0;
+  const dazedInState = Boolean(
+    state?.character?.effects.some((e) => e.id === 'zamroczenie' || e.id === 'ogluszenie')
+  );
+  return (poisonedInSession || poisonedInState ? 10 : 0) + (dazedInSession || dazedInState ? 10 : 0);
 }

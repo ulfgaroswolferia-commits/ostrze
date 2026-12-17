@@ -2,6 +2,7 @@ import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
 import type { SeededRng } from './dice';
 import { getStats } from './stats';
 import { timeOfDay } from './time';
+import { isUlfgrodLocation } from './travel';
 
 export interface StealthCheckResult {
   evadeChancePct: number;
@@ -36,7 +37,9 @@ export function computeStealthEvadeChance(
   }
 
   const distPenalty = enemyDistance < 4 ? Math.round((4 - enemyDistance) * 6) : 0;
-  const ulfgrodAlert = Math.max(0, Math.min(3, Math.floor(state.vars.ulfgrod_patrol_alert ?? 0)));
+  const ulfgrodAlert = isUlfgrodLocation(state.world.location)
+    ? Math.max(0, Math.min(3, Math.floor(state.vars.ulfgrod_patrol_alert ?? 0)))
+    : 0;
   const alertPenalty = ulfgrodAlert * 10;
   return Math.max(
     10,

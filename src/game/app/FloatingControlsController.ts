@@ -3,6 +3,7 @@ import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
 import { ostrzeAudio } from '../audio/ostrzeAudio';
 import type { OstrzeGameState } from '../data/originTypes';
 import { MODEL_SHOWCASE_SCENE_ID } from '../maps/modelShowcaseMap';
+import { isUlfgrodLocation } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
 
 export interface FloatingControlsControllerDeps {
@@ -433,7 +434,10 @@ export class FloatingControlsController {
       if (engine.isStealthActive) {
         badgeParts.push('<span class="ostrze-mobile-badge is-stealth" title="Skradanie aktywne">👁️</span>');
       }
-      const ulfgrodAlert = Math.max(0, Math.min(3, Math.floor(state.vars.ulfgrod_patrol_alert ?? 0)));
+      const activeLocationId = engine.activeCustomSceneId ?? engine.map.id ?? state.world.location;
+      const ulfgrodAlert = isUlfgrodLocation(activeLocationId)
+        ? Math.max(0, Math.min(3, Math.floor(state.vars.ulfgrod_patrol_alert ?? 0)))
+        : 0;
       if (ulfgrodAlert > 0) {
         badgeParts.push(
           `<span class="ostrze-mobile-badge is-alert" title="Alarm patroli w Ulfgrodzie">🚨 ${ulfgrodAlert}/3</span>`

@@ -5,6 +5,7 @@ import { getStats } from '../rules/stats';
 import { clockOf, timeOfDay } from '../rules/time';
 import {
   describeTravelEncounterPreview,
+  getEffectiveTravelMinutes,
   getOstrzeLocationMeta,
   rollOriginTravelEncounter
 } from '../rules/travel';
@@ -72,7 +73,7 @@ export function openChapterTravelModal(opts: {
       id: m.id,
       name: m.name,
       subtitle: m.subtitle,
-      travelMinutes: m.travelMinutes,
+      travelMinutes: getEffectiveTravelMinutes(m.travelMinutes, state, data),
       isCurrent: currentLoc === m.id
     }));
 

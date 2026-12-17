@@ -635,6 +635,38 @@ export function getOstrzeLocationMeta(locationId: string): OstrzeLocationMeta | 
   return OSTRZE_LOCATIONS.find((loc) => loc.id === locationId);
 }
 
+/**
+ * Returns true when the given scene/location ID belongs to Act IVb (Ulfgród),
+ * where the `ulfgrod_patrol_alert` city-watch alert mechanic applies.
+ */
+export function isUlfgrodLocation(locationId: string | null | undefined): boolean {
+  if (!locationId) return false;
+  return getOstrzeLocationMeta(locationId)?.chapter === 'chapter4b';
+}
+
+/**
+ * Computes effective travel duration in minutes, honoring the active phenomenon's
+ * `world.travel` modifier (`slow` = +25%, `dangerous` = +15%, rounded to 5 minutes).
+ */
+export function getEffectiveTravelMinutes(
+  baseMinutes: number,
+  state: OstrzeGameState,
+  data: OriginGameData
+): number {
+  if (baseMinutes <= 0) return 0;
+  const phenId = state.world.activePhenomenon;
+  if (!phenId) return baseMinutes;
+  const phen = data.phenomena.find((p) => p.id === phenId);
+  const travelEffect = phen?.world?.travel;
+  if (travelEffect === 'slow') {
+    return Math.max(5, Math.round((baseMinutes * 1.25) / 5) * 5);
+  }
+  if (travelEffect === 'dangerous') {
+    return Math.max(5, Math.round((baseMinutes * 1.15) / 5) * 5);
+  }
+  return baseMinutes;
+}
+
 export function markOstrzeLocationVisited(state: OstrzeGameState, sceneId: string): void {
   if (!getOstrzeLocationMeta(sceneId)) return;
   if (!state.world.knownPlaces.includes(sceneId)) {
@@ -697,7 +729,14 @@ export function rollOriginTravelEncounter(
 
   const currentPeriod = timeOfDay(state.time.minutes, data.rules);
   const isDark = travelRules.night?.periods.includes(currentPeriod) ?? false;
-  const finalChance = thinnedChance + (isDark ? (travelRules.night?.eventBonus ?? 0) : 0);
+  const activePhenomenon = state.world.activePhenomenon
+    ? data.phenomena.find((p) => p.id === state.world.activePhenomenon)
+    : undefined;
+  const isDangerousWeather = activePhenomenon?.world?.travel === 'dangerous';
+  const finalChance = Math.min(
+    95,
+    thinnedChance + (isDark ? (travelRules.night?.eventBonus ?? 0) : 0) + (isDangerousWeather ? 15 : 0)
+  );
 
   if (rng.int(1, 100) > finalChance) {
     return null;
@@ -713,10 +752,11 @@ export function rollOriginTravelEncounter(
 
   if (pool.length === 0) return null;
 
-  const attackMult = isDark ? (travelRules.night?.attackWeight ?? 1) : 1;
+  const attackMult =
+    (isDark ? (travelRules.night?.attackWeight ?? 1) : 1) * (isDangerousWeather ? 1.5 : 1);
   const weighted = pool.map((ev) => ({
     ev,
-    w: ev.weight * (ev.kind === 'attack' ? attackMult : 1)
+    w: Math.max(1, Math.round(ev.weight * (ev.kind === 'attack' ? attackMult : 1)))
   }));
   const totalWeight = weighted.reduce((sum, item) => sum + item.w, 0);
   let roll = rng.int(1, Math.max(1, totalWeight));

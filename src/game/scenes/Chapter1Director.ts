@@ -24,6 +24,7 @@ import { getStats } from '../rules/stats';
 import { advanceMinutes, clockOf, timeOfDay, waitUntilHour } from '../rules/time';
 import {
   describeTravelEncounterPreview,
+  getEffectiveTravelMinutes,
   getOstrzeLocationMeta,
   getVisitedOstrzeLocations,
   markOstrzeLocationVisited,
@@ -1757,7 +1758,11 @@ export class Chapter1Director {
     const dest = getOstrzeLocationMeta(destId);
     if (!dest) return;
 
-    advanceMinutes(this.state, dest.travelMinutes, this.data);
+    advanceMinutes(
+      this.state,
+      getEffectiveTravelMinutes(dest.travelMinutes, this.state, this.data),
+      this.data
+    );
     const encounter =
       preRolledEncounter !== undefined
         ? preRolledEncounter

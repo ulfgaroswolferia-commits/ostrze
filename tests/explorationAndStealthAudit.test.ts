@@ -130,6 +130,7 @@ describe('Exploration, Stealth, Patrols & Living World Audit (Acts I–VI)', () 
       ORIGIN_DATA
     );
     state.time.minutes = 12 * 60; // midday
+    state.world.location = 'ulfgrod';
     state.vars.ulfgrod_patrol_alert = 0;
     const base = computeStealthEvadeChance(state, ORIGIN_DATA, 5);
 
@@ -140,6 +141,11 @@ describe('Exploration, Stealth, Patrols & Living World Audit (Acts I–VI)', () 
     state.vars.ulfgrod_patrol_alert = 3;
     const alert3 = computeStealthEvadeChance(state, ORIGIN_DATA, 5);
     expect(alert3).toBe(Math.max(10, base - 30));
+
+    // Outside Act IVb (e.g. Jarnowo in Act V), Ulfgrod patrol alert must not penalize stealth
+    state.world.location = 'przystan_jarnowo';
+    const outsideAlert = computeStealthEvadeChance(state, ORIGIN_DATA, 5);
+    expect(outsideAlert).toBe(base);
   });
 
   it('enables Fog of War selectively on exactly the 7 closed underground dungeons', () => {

@@ -138,6 +138,7 @@ import {
   createCombatStatusSessionState,
   getPlayerStatusHitPenaltyPct,
   markPlayerStatusCured,
+  type SupportedCombatStatusId,
   tickPlayerCombatStatuses,
   tryApplyPlayerCombatStatus
 } from '../game/rules/combatStatuses';
@@ -898,7 +899,7 @@ export class OstrzeEngineState extends CrpgGameState {
     return this.enemyBleedTurns.get(enemyId) ?? 0;
   }
 
-  public getPlayerActiveStatusTurns(): Partial<Record<'krwawienie' | 'zatrucie' | 'strach', number>> {
+  public getPlayerActiveStatusTurns(): Partial<Record<SupportedCombatStatusId, number>> {
     return { ...this.combatStatusSession.activeTurns };
   }
 
@@ -1918,11 +1919,14 @@ export class OstrzeEngineState extends CrpgGameState {
               this.addCombatLog('🛡️ Uniknąłeś zasięgu Wycia Otchłani!');
               return;
             }
+            const resistStrach = this.activeOstrzeState?.character
+              ? getStats(this.activeOstrzeState, ORIGIN_DATA).derived.resistStrach
+              : 0;
             const res = tryApplyPlayerCombatStatus({
               state: this.activeOstrzeState,
               session: this.combatStatusSession,
               statusId: 'strach',
-              chancePct: 75,
+              chancePct: Math.max(0, 75 - resistStrach),
               currentRound: this.combatState.round,
               allowStatusEffects: true,
               sourceName: enemy.recipe.name,
@@ -1940,7 +1944,11 @@ export class OstrzeEngineState extends CrpgGameState {
                 );
               }
             } else {
-              this.addCombatLog('🛡️ Oparłeś się grozie Wycia!');
+              this.addCombatLog(
+                resistStrach > 0
+                  ? `🛡️ Twoja odporność na Strach (${resistStrach}%) pomogła oprzeć się grozie Wycia!`
+                  : '🛡️ Oparłeś się grozie Wycia!'
+              );
             }
           }
         };

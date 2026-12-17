@@ -22,6 +22,7 @@ import { getStats } from '../rules/stats';
 import { advanceMinutes, clockOf, timeOfDay, waitUntilHour } from '../rules/time';
 import {
   describeTravelEncounterPreview,
+  getEffectiveTravelMinutes,
   getOstrzeLocationMeta,
   markOstrzeLocationVisited,
   rollOriginTravelEncounter
@@ -196,7 +197,11 @@ export class Chapter5Director implements IChapterDirector {
     const target = CHAPTER5_SCENES.has(locId) ? locId : 'przystan_jarnowo';
     const meta = getOstrzeLocationMeta(target);
     if (!skipTimeAdvance && meta && target !== this.state.world.location) {
-      advanceMinutes(this.state, meta.travelMinutes, this.data);
+      advanceMinutes(
+        this.state,
+        getEffectiveTravelMinutes(meta.travelMinutes, this.state, this.data),
+        this.data
+      );
     }
     this.state.world.location = target;
     markOstrzeLocationVisited(this.state, target);

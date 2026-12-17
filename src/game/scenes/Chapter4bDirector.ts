@@ -24,6 +24,7 @@ import { getStats } from '../rules/stats';
 import { advanceMinutes, clockOf, timeOfDay, waitUntilHour } from '../rules/time';
 import {
   describeTravelEncounterPreview,
+  getEffectiveTravelMinutes,
   getOstrzeLocationMeta,
   markOstrzeLocationVisited,
   rollOriginTravelEncounter
@@ -216,7 +217,11 @@ export class Chapter4bDirector implements IChapterDirector {
     const target = CHAPTER4B_SCENES.has(locId) ? locId : 'ulfgrod';
     const meta = getOstrzeLocationMeta(target);
     if (!skipTimeAdvance && meta && target !== this.state.world.location) {
-      advanceMinutes(this.state, meta.travelMinutes, this.data);
+      advanceMinutes(
+        this.state,
+        getEffectiveTravelMinutes(meta.travelMinutes, this.state, this.data),
+        this.data
+      );
     }
     this.state.world.location = target;
     markOstrzeLocationVisited(this.state, target);

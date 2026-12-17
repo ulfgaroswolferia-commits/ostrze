@@ -40,6 +40,8 @@ export function summarizePhenomenon(
   if (ph.modifiers?.rangedHitChance) parts.push(`${ph.modifiers.rangedHitChance}% Strzelecka`);
   if (ph.bystroscSkillPenalty) parts.push(`${ph.bystroscSkillPenalty}% Bystrość`);
   if (ph.id === 'mgla_ciszy') parts.push('Blokuje proch');
+  if (ph.world?.travel === 'slow') parts.push('Wolniejsza podróż');
+  else if (ph.world?.travel === 'dangerous') parts.push('Groźny trakt');
   return parts.length > 0 ? parts.join(' · ') : ph.kind === 'magiczne' ? 'Zjawisko magiczne' : 'Pogoda';
 }
 

@@ -339,6 +339,7 @@ export class CombatTargetOverlay {
       playerStatuses.krwawienie ?? 0,
       playerStatuses.zatrucie ?? 0,
       playerStatuses.strach ?? 0,
+      playerStatuses.zamroczenie ?? 0,
       this.engine.player.tileX,
       this.engine.player.tileY,
       target.tileX,
@@ -591,6 +592,11 @@ export class CombatTargetOverlay {
     if ((playerStatuses.strach ?? 0) > 0) {
       playerPills.push(
         `<span class="ostrze-combat-pill is-status">😨 Strach (${playerStatuses.strach} t.)</span>`
+      );
+    }
+    if ((playerStatuses.zamroczenie ?? 0) > 0) {
+      playerPills.push(
+        `<span class="ostrze-combat-pill is-status">💫 Zamroczenie (${playerStatuses.zamroczenie} t.)</span>`
       );
     }
     if (playerDefending) {

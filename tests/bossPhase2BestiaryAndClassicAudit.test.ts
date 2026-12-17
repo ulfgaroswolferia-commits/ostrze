@@ -33,9 +33,13 @@ import { CAMP_RECIPES, canPerformCampRecipe, performCampRecipe } from '../src/ga
 import { resolveQuickBeltSlots, useCombatBeltItem } from '../src/game/rules/combatConsumables';
 import {
   createCombatStatusSessionState,
+  getPlayerStatusHitPenaltyPct,
   markPlayerStatusCured,
+  tickPlayerCombatStatuses,
   tryApplyPlayerCombatStatus
 } from '../src/game/rules/combatStatuses';
+import { getEffectiveTravelMinutes, isUlfgrodLocation } from '../src/game/rules/travel';
+import { summarizePhenomenon } from '../src/game/rules/worldCycle';
 import { RELIKTY_ITEMS } from '../src/game/data/secretCachesAndRelics';
 import { Chapter4bDirector } from '../src/game/scenes/Chapter4bDirector';
 
@@ -661,5 +665,70 @@ describe('Act III–VI Boss Phase 2 Mechanics, Full Bestiary Coverage & Classic 
     const starlessWraith = engine.getActorCombatant(wraithActor);
     expect(starlessWraith.derived.maxDamage).toBe(clearWraith.derived.maxDamage + 2);
     expect(starlessWraith.derived.activeProficiency).toBeGreaterThan(clearWraith.derived.activeProficiency);
+  });
+
+  it('supports zamroczenie/ogluszenie combat status, travel phenomenon modifiers, and Ulfgrod-scoped alert', () => {
+    const state = createEmptyOstrzeState(ORIGIN_DATA, 404);
+    createCharacter(
+      state,
+      {
+        name: 'Adept',
+        classId: 'miecz',
+        attributes: { sila: 6, zrecznosc: 7, krzepa: 6, bystrosc: 6, rozum: 6, oglada: 5, fart: 5 },
+        tagged: ['sieczna', 'skradanie', 'medycyna']
+      },
+      ORIGIN_DATA
+    );
+
+    // 1. zamroczenie/ogluszenie status works end-to-end with -1 AP, -10% hit, and anti-stunlock immunity
+    const session = createCombatStatusSessionState();
+    const dazed = tryApplyPlayerCombatStatus({
+      state,
+      session,
+      statusId: 'ogluszenie',
+      chancePct: 100,
+      currentRound: 1,
+      allowStatusEffects: true,
+      sourceName: 'Bandyta',
+      rng: () => 0.1
+    });
+    expect(dazed.applied).toBe(true);
+    expect(dazed.statusId).toBe('zamroczenie');
+    expect(getPlayerStatusHitPenaltyPct(state, session)).toBe(10);
+
+    const tick = tickPlayerCombatStatuses({ state, session, currentRound: 2, rng: () => 0.5 });
+    expect(tick.apPenalty).toBe(1);
+    expect(tick.expiredStatuses).toContain('zamroczenie');
+    expect(getPlayerStatusHitPenaltyPct(state, session)).toBe(0);
+
+    // Anti-stunlock blocks immediate reapplication on round 3
+    const blocked = tryApplyPlayerCombatStatus({
+      state,
+      session,
+      statusId: 'zamroczenie',
+      chancePct: 100,
+      currentRound: 3,
+      allowStatusEffects: true,
+      sourceName: 'Bandyta',
+      rng: () => 0.01
+    });
+    expect(blocked.applied).toBe(false);
+    expect(blocked.reason).toBe('immune');
+
+    // 2. Active phenomena world.travel ('slow' / 'dangerous') scale travel duration and summary
+    state.world.activePhenomenon = null;
+    expect(getEffectiveTravelMinutes(80, state, ORIGIN_DATA)).toBe(80);
+    state.world.activePhenomenon = 'ulewa';
+    expect(getEffectiveTravelMinutes(80, state, ORIGIN_DATA)).toBe(100);
+    expect(summarizePhenomenon('ulewa', ORIGIN_DATA)).toContain('Wolniejsza podróż');
+    state.world.activePhenomenon = 'burza_iskier';
+    expect(getEffectiveTravelMinutes(80, state, ORIGIN_DATA)).toBe(90);
+    expect(summarizePhenomenon('burza_iskier', ORIGIN_DATA)).toContain('Groźny trakt');
+
+    // 3. Ulfgrod alert scope helper matches Act IVb only
+    expect(isUlfgrodLocation('ulfgrod')).toBe(true);
+    expect(isUlfgrodLocation('zaulek_szklarzy')).toBe(true);
+    expect(isUlfgrodLocation('loch_pod_palacem')).toBe(false);
+    expect(isUlfgrodLocation('przystan_jarnowo')).toBe(false);
   });
 });
