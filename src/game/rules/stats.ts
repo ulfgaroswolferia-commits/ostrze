@@ -224,7 +224,16 @@ export function getStats(
   const oilDefHasDamage = Boolean(
     data.effects.find((e) => e.id === 'natluszczone_ostrze')?.modifiers?.damage
   );
-  const bonusDamage = sumKey(allSources, 'damage') + (hasOiledBlade && !oilDefHasDamage ? 2 : 0);
+  const hasFireBlade = !opts.permanentOnly && ch.effects.some((e) => e.id === 'ostrze_ognia');
+  const fireDefHasDamage = Boolean(
+    data.effects.find((e) => e.id === 'ostrze_ognia')?.modifiers?.damage
+  );
+  const bonusDamage =
+    sumKey(allSources, 'damage') +
+    (hasOiledBlade && !oilDefHasDamage ? 2 : 0) +
+    (hasFireBlade && !fireDefHasDamage ? 3 : 0);
+
+  const universalHit = sumKey(allSources, 'hitChance');
 
   return {
     attributes,
@@ -235,8 +244,8 @@ export function getStats(
       ap: Math.max(1, ap),
       carry,
       defense,
-      rangedHitChance: sumKey(allSources, 'rangedHitChance'),
-      meleeHitChance: sumKey(allSources, 'meleeHitChance'),
+      rangedHitChance: sumKey(allSources, 'rangedHitChance') + universalHit,
+      meleeHitChance: sumKey(allSources, 'meleeHitChance') + universalHit,
       critChance: attributes.fart + sumKey(allSources, 'critChance'),
       fleeChance: sumKey(allSources, 'fleeChance'),
       initiative: attributes.bystrosc + attributes.zrecznosc + sumKey(allSources, 'initiative'),

@@ -96,7 +96,7 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     value: 90,
     weight: 1.6,
     armor: 2,
-    modifiers: { sieczna: 8, obuchowa: 8, hpMax: 6 },
+    modifiers: { sieczna: 8, drzewcowa: 8, hpMax: 6 },
     description: 'Okute mosiądzem rękawice saperskie z dawnej twierdzy granicznej.'
   },
   {
@@ -106,7 +106,7 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     slot: 'talizman',
     value: 85,
     weight: 0.3,
-    modifiers: { perswazja: 10, resist_strach: 15, defense: 2 },
+    modifiers: { wymowa: 10, resist_strach: 15, defense: 2 },
     description: 'Srebrna pieczęć pułkowa odnaleziona pod Wzgórzem Wisielców.'
   },
   {
@@ -117,7 +117,7 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     value: 100,
     weight: 1.0,
     armor: 1,
-    modifiers: { skradanie: 12, unik: 8, initiative: 3 },
+    modifiers: { skradanie: 12, defense: 8, initiative: 3 },
     description: 'Mistrzowsko uszyty pas z ukrytymi kieszeniami ze starych wodociągów Ulfgrodu.'
   },
   {
@@ -137,7 +137,7 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     slot: 'talizman',
     value: 115,
     weight: 0.5,
-    modifiers: { initiative: 4, unik: 10, strzelecka: 8 },
+    modifiers: { initiative: 4, defense: 10, strzelecka: 8 },
     description: 'Stara mosiężna busola, której igła drży zawsze w stronę najbliższego zagrożenia.'
   },
   {
@@ -148,7 +148,7 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     value: 120,
     weight: 2.0,
     armor: 2,
-    modifiers: { unik: 10, defense: 3, hpMax: 8 },
+    modifiers: { defense: 10, initiative: 2, hpMax: 8 },
     description: 'Podkute miedzianymi ćwiekami buty żeglarskie, które trzymają krok nawet na mokrych skałach.'
   },
   // Dodatkowe relikty Akt III–V (zagęszczenie do 4 skrytek/akt)
@@ -181,7 +181,7 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     value: 98,
     weight: 1.7,
     armor: 2,
-    modifiers: { skradanie: 10, unik: 8, strzelecka: 6 },
+    modifiers: { skradanie: 10, defense: 8, strzelecka: 6 },
     description: 'Ciemnozielony płaszcz maskujący wygrzebany z porzuconego schronu w Jarze Dezerterów.'
   },
   {
@@ -202,7 +202,7 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     value: 108,
     weight: 1.3,
     armor: 2,
-    modifiers: { sieczna: 10, drzewcowa: 8, unik: 6 },
+    modifiers: { sieczna: 10, drzewcowa: 8, defense: 6 },
     description: 'Grube rękawice ze skóry podszytej azbestowym płótnem — chronią przed ogniem i szkłem.'
   },
   {
@@ -212,7 +212,7 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     slot: 'talizman',
     value: 112,
     weight: 0.3,
-    modifiers: { perswazja: 12, handel: 14, initiative: 3 },
+    modifiers: { wymowa: 12, handel: 14, initiative: 3 },
     description: 'Złocona pieczęć miejska ukryta w cieniu zbiorowej mogiły Ulfgrodu.'
   },
   {
@@ -223,7 +223,7 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     value: 122,
     weight: 2.1,
     armor: 3,
-    modifiers: { sieczna: 10, obuchowa: 10, hpMax: 10 },
+    modifiers: { sieczna: 10, drzewcowa: 10, hpMax: 10 },
     description: 'Masywne karwasze i naramienniki kute ze stoczniowej stali odpornej na słoną wodę.'
   },
   {

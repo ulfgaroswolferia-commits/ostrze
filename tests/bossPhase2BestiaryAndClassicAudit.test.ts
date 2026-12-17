@@ -26,6 +26,8 @@ import {
   resolveEnemyTacticalTier
 } from '../src/game/rules/combatAi';
 import { createRng } from '../src/game/rules/dice';
+import { getStats } from '../src/game/rules/stats';
+import { RELIKTY_ITEMS } from '../src/game/data/secretCachesAndRelics';
 import { Chapter4bDirector } from '../src/game/scenes/Chapter4bDirector';
 
 function collectClassicScenes(): Array<{ act: string; scene: CustomSceneConfig }> {
@@ -373,5 +375,62 @@ describe('Act III–VI Boss Phase 2 Mechanics, Full Bestiary Coverage & Classic 
     dir.restoreFromSave('ulfgrod');
     expect(dir.patrolAlertLevel).toBe(2);
     expect(state.vars.ulfgrod_patrol_alert).toBe(2);
+  });
+
+  it('uses only valid stats.ts modifier keys on all secret-cache relics and applies hitChance & ostrze_ognia effects', () => {
+    const validKeys = new Set<string>([
+      ...ORIGIN_DATA.attributes.map((a) => a.id),
+      ...ORIGIN_DATA.skills.map((s) => s.id),
+      'hpMax',
+      'ap',
+      'carry',
+      'defense',
+      'rangedHitChance',
+      'meleeHitChance',
+      'critChance',
+      'fleeChance',
+      'initiative',
+      'armor',
+      'damage',
+      'resist_strach',
+      'resist_ogluszenie',
+      'resist_rozkojarzenie'
+    ]);
+
+    for (const relic of RELIKTY_ITEMS) {
+      for (const key of Object.keys(relic.modifiers ?? {})) {
+        expect(validKeys.has(key), `Relic ${relic.id} has unknown modifier "${key}"`).toBe(true);
+      }
+    }
+
+    const state = createEmptyOstrzeState(ORIGIN_DATA, 7070);
+    createCharacter(
+      state,
+      {
+        name: 'Relikwiarz',
+        classId: 'miecz',
+        attributes: { sila: 7, zrecznosc: 6, krzepa: 7, bystrosc: 6, rozum: 5, oglada: 5, fart: 5 },
+        tagged: ['sieczna', 'medycyna', 'handel']
+      },
+      ORIGIN_DATA
+    );
+    const base = getStats(state, ORIGIN_DATA);
+
+    state.inventory.equipped.talizman = 'relikt_sygnatura_chorazego';
+    state.inventory.equipped.pas = 'relikt_pas_przemytnika_stolica';
+    state.inventory.equipped.rece = 'relikt_karwasze_saperow';
+    const withRelics = getStats(state, ORIGIN_DATA);
+    expect(withRelics.skills.wymowa).toBe(base.skills.wymowa + 10);
+    expect(withRelics.skills.drzewcowa).toBe(base.skills.drzewcowa + 8);
+    expect(withRelics.derived.defense).toBe(base.derived.defense + 10);
+
+    state.character!.effects.push(
+      { id: 'strach', remainingHours: 2, stacks: 1 },
+      { id: 'ostrze_ognia', remainingHours: 3, stacks: 1 }
+    );
+    const withEffects = getStats(state, ORIGIN_DATA);
+    expect(withEffects.derived.meleeHitChance).toBe(withRelics.derived.meleeHitChance - 15);
+    expect(withEffects.derived.rangedHitChance).toBe(withRelics.derived.rangedHitChance - 15);
+    expect(withEffects.derived.bonusDamage).toBe(withRelics.derived.bonusDamage + 3);
   });
 });
