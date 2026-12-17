@@ -208,7 +208,9 @@ export function createUlfgrodScene(): CustomSceneConfig {
     makeProp('ulf_kruk_1', 'Kruk na studni', 'perched_crow', 23, 18, 0, { blocksMovement: false }),
     makeProp('ulf_kruk_2', 'Kruk przy bramie', 'perched_crow', 20, 29, 0, { blocksMovement: false }),
     makeProp('ulf_beczki', 'Beczki portowe', 'dungeon_barrel', 30, 23, 0),
-    makeProp('ulf_skrzynie', 'Skrzynie kupieckie', 'dungeon_crate', 31, 24, 0)
+    makeProp('ulf_skrzynie', 'Skrzynie kupieckie', 'dungeon_crate', 31, 24, 0),
+    makeProp('ulf_latarnia_1', 'Latarnia miejska', 'torch_sconce', 18, 13, 0, { heightZ: 2, isOpen: true }),
+    makeProp('ulf_latarnia_2', 'Latarnia miejska', 'torch_sconce', 26, 13, 0, { heightZ: 2, isOpen: true })
   ];
 
   const actors: ActorEntity[] = [
@@ -586,7 +588,8 @@ export function createPortRzecznyScene(opts?: { cleared?: boolean }): CustomScen
       makeProp('pr_crates', 'Skrzynie z kontrabandą', 'dungeon_crate', 21, 15, 0),
       makeProp('oil_barrel_port_1', 'Beczka ze smołą portową (Łatwopalna)', 'dungeon_barrel', 22, 16, 0, { variant: 1, interactive: false }),
       makeProp('pr_chest', 'Skrytka przemytników', 'chest', 27, 15, 0, { interactive: true }),
-      makeProp('pr_crow', 'Kruk portowy', 'perched_crow', 21, 14, 0, { blocksMovement: false })
+      makeProp('pr_crow', 'Kruk portowy', 'perched_crow', 21, 14, 0, { blocksMovement: false }),
+      makeProp('pr_pomost', 'Pomost portowy', 'fallen_log', 13, 18, 0, { sizeX: 2, sizeY: 1, blocksMovement: false })
     ],
     actors: [
       makeCapitalActor({ id: 'npc_przemyt_port', seed: 4551, name: 'Szyper z Nabrzeża', title: 'Port rzeczny', x: 16, y: 15, dialogueId: 'rozstrzygniecie_przemyt_z_portu' }),

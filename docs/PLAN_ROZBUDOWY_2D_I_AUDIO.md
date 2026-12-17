@@ -28,14 +28,18 @@
   - Rozszerzono `OstrzeMusicTheme` w `src/game/audio/ostrzeAudio.ts` o 5 wielogłosowych motywów regionalnych (`astral`, `war_front`, `capital`, `sea_harbor`, `vortex_finale`) z filtrowaną syntezą Web Audio oraz wzbogacono motyw `combat`.
   - Dodano dedykowane efekty SFX: `playMusketVolleySfx`, `playStarGlassShatterSfx`, `playVortexPulseSfx`, poprawiono mapowania `setAmbience` i podpięto motywy/SFX we wszystkich dyrektorach Aktów III–VI + testy w `tests/audioExpansionStage7.test.ts`.
 
+- [x] **Etap 3A — 10/16 dedykowanych propów 2.5D (komplet Akt IVb–c + początek Akt V):**
+  - Akt IVb–c (8/8): `kamienica_ulfgrod.webp`, `brama_palacowa.webp`, `zuraw_portowy.webp`, `krata_wodociagow.webp`, `cela_lochu.webp`, `oltarz_ciszy.webp`, `latarnia_miejska.webp`, `kram_stolica.webp`.
+  - Akt V (2/8): `kadlub_stocznia.webp`, `pomost_portowy.webp`.
+  - Wypalone do WebP i podpięte w `src/game/assets/painterlyProps.ts` pod ID z `chapter4bcMaps.ts` i `chapter5Maps.ts`.
+
 ---
 
 ## Kolejka na następną sesję (po resecie kwoty Nano Banana)
 
-- [ ] **Etap 3 — 16 dedykowanych propów 2.5D (Akt IVb–c: Stolica & Loch + Akt V–VI: Jarnowo & Wir):**
-  - Akt IVb–c (8): `kamienica_ulfgrod`, `brama_palacowa`, `zuraw_portowy`, `krata_wodociagow`, `cela_lochu`, `oltarz_ciszy`, `latarnia_miejska`, `kram_stolica`.
-  - Akt V–VI (8): `kadlub_stocznia`, `pomost_portowy`, `wrak_floty`, `kuznia_ragnara`, `namiot_hetmana`, `monolit_czarnego_szkla`, `kotwica_wrak`, `wir_obelisk`.
-  - Rejestracja w `src/game/assets/painterlyProps.ts` pod ID z `chapter4bcMaps.ts`, `chapter5Maps.ts`, `chapter6Maps.ts`.
+- [ ] **Etap 3B — Pozostałe 6 dedykowanych propów 2.5D (Akt V–VI: Jarnowo & Wir):**
+  - `wrak_floty`, `kuznia_ragnara`, `namiot_hetmana`, `monolit_czarnego_szkla`, `kotwica_wrak`, `wir_obelisk`.
+  - Rejestracja w `src/game/assets/painterlyProps.ts` pod ID z `chapter5Maps.ts` i `chapter6Maps.ts`.
 
 - [ ] **Etap 5 — Ilustracje fabularne (`StoryVistaBanner` Akt IV–VI) + ilustrowane Epilogi:**
   - [x] **Etap 5A (kod):** Dodano 5 nowych malarskich motywów `StoryVistaTheme` (`war_front`, `imperial_capital`, `palace_dungeon`, `sea_harbor`, `void_vortex`) w `src/game/ui/storyVistaBanner.ts` oraz auto-loader `src/game/assets/epilogueIllustrations.ts` podpięty w `src/game/ui/views/EpilogueSlidesView.ts` (z fallbackiem na `StoryVistaBanner`).

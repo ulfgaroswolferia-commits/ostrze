@@ -6,10 +6,12 @@ import barykadaPalisadaUrl from './props/barykada_palisada.webp';
 import beczkaDrewnianaUrl from './props/beczka_drewniana.webp';
 import beczkaWybuchowaUrl from './props/beczka_wybuchowa.webp';
 import belkaWspornikUrl from './props/belka_wspornik.webp';
+import bramaPalacowaUrl from './props/brama_palacowa.webp';
 import bramaSzlakuUrl from './props/brama_szlaku.webp';
 import brzezinaBramaUrl from './props/brzezina_brama.webp';
 import brzezinaDworUrl from './props/brzezina_dwor.webp';
 import brzezinaKuzniaUrl from './props/brzezina_kuznia.webp';
+import celaLochuUrl from './props/cela_lochu.webp';
 import chataLesnaUrl from './props/chata_lesna.webp';
 import drogowskazUrl from './props/drogowskaz.webp';
 import drzewoBrzozaUrl from './props/drzewo_brzoza.webp';
@@ -17,12 +19,17 @@ import drzewoMartweUrl from './props/drzewo_martwe.webp';
 import drzewoSosnaUrl from './props/drzewo_sosna.webp';
 import filarKamiennyUrl from './props/filar_kamienny.webp';
 import gwiezdneKowadloUrl from './props/gwiezdne_kowadlo.webp';
+import kadlubStoczniaUrl from './props/kadlub_stocznia.webp';
+import kamienicaUlfgrodUrl from './props/kamienica_ulfgrod.webp';
 import karczmaUrl from './props/karczma.webp';
 import konsoletaRdzeniaUrl from './props/konsoleta_rdzenia.webp';
 import koszaryDrewnianeUrl from './props/koszary_drewniane.webp';
+import kramStolicaUrl from './props/kram_stolica.webp';
+import krataWodociagowUrl from './props/krata_wodociagow.webp';
 import kraterMeteorytuUrl from './props/krater_meteorytu.webp';
 import krysztalRunicznyUrl from './props/krysztal_runiczny.webp';
 import krzakJagodUrl from './props/krzak_jagod.webp';
+import latarniaMiejskaUrl from './props/latarnia_miejska.webp';
 import manekinTreningowyUrl from './props/manekin_treningowy.webp';
 import menhirRunicznyUrl from './props/menhir_runiczny.webp';
 import namiotCesarskiUrl from './props/namiot_cesarski.webp';
@@ -30,11 +37,13 @@ import namiotJarnowianUrl from './props/namiot_jarnowian.webp';
 import namiotZwiadowcowUrl from './props/namiot_zwiadowcow.webp';
 import obserwatoriumKopulaUrl from './props/obserwatorium_kopula.webp';
 import ogniskoUrl from './props/ognisko.webp';
+import oltarzCiszyUrl from './props/oltarz_ciszy.webp';
 import oltarzRunicznyUrl from './props/oltarz_runiczny.webp';
 import pienDrzewaUrl from './props/pien_drzewa.webp';
 import plotCmentarnyUrl from './props/plot_cmentarny.webp';
 import plotPlecionyUrl from './props/plot_pleciony.webp';
 import pochodniaSlupUrl from './props/pochodnia_slup.webp';
+import pomostPortowyUrl from './props/pomost_portowy.webp';
 import ruinySpaloneUrl from './props/ruiny_spalone.webp';
 import sakwaLupUrl from './props/sakwa_lup.webp';
 import sarkofagUrl from './props/sarkofag.webp';
@@ -60,6 +69,7 @@ import wozKupieckiUrl from './props/woz_kupiecki.webp';
 import wrakKapsulyUrl from './props/wrak_kapsuly.webp';
 import zatrutaStudniaUrl from './props/zatruta_studnia.webp';
 import zerwanyMostFilarUrl from './props/zerwany_most_filar.webp';
+import zurawPortowyUrl from './props/zuraw_portowy.webp';
 import zwalonyPienUrl from './props/zwalony_pien.webp';
 
 /**
@@ -368,6 +378,113 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     keyOutWhiteBackground: false,
     allowMirrorX: true
   },
+
+  // === ACT IVb–c (Stolica Ulfgród & Loch pod Pałacem — Stage 3A) ===
+  ...['ulf_karczma', 'ulf_kancelaria', 'zs_warsztat'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: kamienicaUlfgrodUrl,
+      anchorX: 0.5,
+      anchorY: 0.86,
+      targetWidthPx: 265,
+      keyOutWhiteBackground: false
+    })
+  ),
+  ...['ulf_baszta_1', 'pal_tron'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: bramaPalacowaUrl,
+      anchorX: 0.5,
+      anchorY: 0.88,
+      targetWidthPx: 255,
+      keyOutWhiteBackground: false
+    })
+  ),
+  ...['pr_magazyn', 'jar_magazyn'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: zurawPortowyUrl,
+      anchorX: 0.5,
+      anchorY: 0.87,
+      targetWidthPx: 245,
+      keyOutWhiteBackground: false
+    })
+  ),
+  ...['sw_sup_1', 'sw_sup_2', 'ksl_p1', 'ksl_p2'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: krataWodociagowUrl,
+      anchorX: 0.5,
+      anchorY: 0.86,
+      targetWidthPx: 158,
+      keyOutWhiteBackground: false,
+      allowMirrorX: true
+    })
+  ),
+  ...['loch_p1', 'loch_p2', 'loch_p3', 'loch_p4'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: celaLochuUrl,
+      anchorX: 0.5,
+      anchorY: 0.86,
+      targetWidthPx: 176,
+      keyOutWhiteBackground: false,
+      allowMirrorX: true
+    })
+  ),
+  ...['dc_shrine', 'loch_tron_ciszy'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: oltarzCiszyUrl,
+      anchorX: 0.5,
+      anchorY: 0.86,
+      targetWidthPx: 162,
+      keyOutWhiteBackground: false
+    })
+  ),
+  ...['ulf_latarnia_1', 'ulf_latarnia_2'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: latarniaMiejskaUrl,
+      anchorX: 0.5,
+      anchorY: 0.9,
+      targetWidthPx: 92,
+      keyOutWhiteBackground: false
+    })
+  ),
+  ...['ulf_stragan_1', 'ulf_stragan_2', 'tpm_k1', 'tpm_k2'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: kramStolicaUrl,
+      anchorX: 0.5,
+      anchorY: 0.85,
+      targetWidthPx: 172,
+      keyOutWhiteBackground: false,
+      allowMirrorX: true
+    })
+  ),
+
+  // === ACT V (Jarnowo — Stage 3B partial) ===
+  ...['st_warsztat', 'cl_wrak'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: kadlubStoczniaUrl,
+      anchorX: 0.5,
+      anchorY: 0.84,
+      targetWidthPx: 270,
+      keyOutWhiteBackground: false
+    })
+  ),
+  ...['pr_pomost', 'jar_pomost'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: pomostPortowyUrl,
+      anchorX: 0.5,
+      anchorY: 0.83,
+      targetWidthPx: 185,
+      keyOutWhiteBackground: false
+    })
+  ),
 
   // === PROLOGUE (Brzezina + Trakt) ===
   {

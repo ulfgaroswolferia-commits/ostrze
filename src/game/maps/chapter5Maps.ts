@@ -198,7 +198,8 @@ export function createPrzystanJarnowoScene(): CustomSceneConfig {
     makeProp('jar_beczki', 'Beczki z prochem', 'dungeon_barrel', 30, 16, 0, { variant: 1 }),
     makeProp('jar_skrzynie', 'Skrzynie okrętowe', 'dungeon_crate', 31, 17, 0),
     makeProp('jar_kruk_1', 'Kruk portowy', 'perched_crow', 18, 19, 0, { blocksMovement: false }),
-    makeProp('jar_kruk_2', 'Kruk na beczkach', 'perched_crow', 30, 15, 0, { blocksMovement: false })
+    makeProp('jar_kruk_2', 'Kruk na beczkach', 'perched_crow', 30, 15, 0, { blocksMovement: false }),
+    makeProp('jar_pomost', 'Pomost przystani', 'fallen_log', 26, 28, 0, { sizeX: 2, sizeY: 1, blocksMovement: false })
   ];
 
   const actors: ActorEntity[] = [
