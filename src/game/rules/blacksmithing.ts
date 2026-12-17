@@ -72,7 +72,7 @@ export interface GearSalvageResult {
 }
 
 export function isSmithShop(shopId: string): boolean {
-  return /(kowal|zbych|szkarad|rusznikarz|kuznia|kuźnia|warsztat_brygidy|szklarz|sklep_stoczni)/i.test(
+  return /(kowal|zbych|szkarad|rusznikarz|kuznia|kuźnia|warsztat_brygidy|szklarz|sklep_stoczni|wedrowny_pogorze)/i.test(
     shopId
   );
 }
@@ -153,7 +153,17 @@ export function getGearUpgradeRequirement(
       goldCost,
       scrapQty: mode === 'camp' ? 2 : 1,
       acceptedTrophyIds:
-        mode === 'camp' && hasFieldSmith ? [] : ['skora_dzika', 'kly_wilcze', 'futro_lisa'],
+        mode === 'camp' && hasFieldSmith
+          ? []
+          : [
+              'skora_dzika',
+              'kly_wilcze',
+              'futro_lisa',
+              'stal_cesarska',
+              'odlamek_krateru',
+              'rdzen_szklany',
+              'odlamek_czarnego_szkla'
+            ],
       trophyQty: mode === 'camp' && hasFieldSmith ? 0 : 1
     };
   }
@@ -163,7 +173,14 @@ export function getGearUpgradeRequirement(
       tierLabel: GEAR_UPGRADE_TIER_LABELS[2],
       goldCost,
       scrapQty: 2,
-      acceptedTrophyIds: ['zolc_zmij', 'rog_utopca'],
+      acceptedTrophyIds: [
+        'zolc_zmij',
+        'rog_utopca',
+        'stal_cesarska',
+        'odlamek_krateru',
+        'rdzen_szklany',
+        'odlamek_czarnego_szkla'
+      ],
       trophyQty: 1
     };
   }

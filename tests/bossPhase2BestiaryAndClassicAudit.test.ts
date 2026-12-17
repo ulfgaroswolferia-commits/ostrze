@@ -17,7 +17,16 @@ import {
   getEnemyDamageMultiplier,
   resolveEnemyPixArtId
 } from '../src/game/rules/combatEnemyMeta';
-import { createEmptyOstrzeState } from '../src/game/rules/character';
+import { createCharacter, createEmptyOstrzeState } from '../src/game/rules/character';
+import { tryTriggerAmbientBark } from '../src/game/rules/ambientBarks';
+import { canUpgradeGear, isSmithShop, upgradeGearItem } from '../src/game/rules/blacksmithing';
+import {
+  isMoraleImmuneEnemy,
+  resolveEnemyArchetype,
+  resolveEnemyTacticalTier
+} from '../src/game/rules/combatAi';
+import { createRng } from '../src/game/rules/dice';
+import { Chapter4bDirector } from '../src/game/scenes/Chapter4bDirector';
 
 function collectClassicScenes(): Array<{ act: string; scene: CustomSceneConfig }> {
   const entries: Array<{ act: string; scene: CustomSceneConfig }> = [];
@@ -250,5 +259,119 @@ describe('Act III–VI Boss Phase 2 Mechanics, Full Bestiary Coverage & Classic 
     }
 
     expect(issues, `Classic maps reachability issues:\n${issues.join('\n')}`).toEqual([]);
+  });
+
+  it('merges ORIGIN_DATA.enemies without duplicate IDs while preserving AI, loot, and balanced resistances', () => {
+    const ids = ORIGIN_DATA.enemies.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    const sluga = ORIGIN_DATA.enemies.find((e) => e.id === 'sluga_wiru');
+    expect(sluga?.ai).toBe('ranged');
+    expect(sluga?.damageTaken?.gwiezdne).toBeGreaterThanOrEqual(1.25);
+
+    const strzelec = ORIGIN_DATA.enemies.find((e) => e.id === 'jarnowski_strzelec');
+    expect(strzelec?.ai).toBe('ranged');
+    expect(strzelec?.hp).toBe(42);
+  });
+
+  it('gives Act III–VI bosses boss AI/tier on normal difficulty and marks constructs morale-immune', () => {
+    for (const bossId of [
+      'pelnomocnik_rdzenia',
+      'setnik_hauk',
+      'niespiacy_straznik',
+      'straznik_czarnego_szkla',
+      'istota_wir'
+    ]) {
+      const def = ORIGIN_DATA.enemies.find((e) => e.id === bossId);
+      expect(resolveEnemyArchetype(bossId, def, 'normal')).toBe('boss');
+      expect(resolveEnemyTacticalTier('wir_lysa_skala', bossId, 'normal')).toBe('boss');
+    }
+
+    for (const rangedId of ['jarnowski_strzelec', 'cesarski_kusznik', 'sluga_wiru']) {
+      const def = ORIGIN_DATA.enemies.find((e) => e.id === rangedId);
+      expect(resolveEnemyArchetype(rangedId, def, 'normal')).toBe('ranged_kiter');
+    }
+
+    for (const constructId of ['straz_szklanna', 'szeptacz', 'kustosz_kabli', 'sluga_wiru', 'straznik_progu']) {
+      expect(isMoraleImmuneEnemy(constructId, constructId, false)).toBe(true);
+    }
+  });
+
+  it('allows upgrading newly acquired Act III–V gear from +0 to +3 using late-game forge materials and recognizes traveling smith', () => {
+    expect(isSmithShop('wedrowny_pogorze')).toBe(true);
+
+    const state = createEmptyOstrzeState(ORIGIN_DATA, 5050);
+    createCharacter(
+      state,
+      {
+        name: 'Kowal',
+        classId: 'miecz',
+        attributes: { sila: 7, zrecznosc: 6, krzepa: 7, bystrosc: 6, rozum: 5, oglada: 5, fart: 5 },
+        tagged: ['sieczna', 'medycyna', 'handel']
+      },
+      ORIGIN_DATA
+    );
+    state.character!.money = 2000;
+    state.inventory.items.push(
+      { id: 'miecz_mistrza', qty: 1 },
+      { id: 'zlom_stalowy', qty: 10 },
+      { id: 'stal_cesarska', qty: 3 }
+    );
+
+    expect(canUpgradeGear('miecz_mistrza', state, ORIGIN_DATA, 'smith').ok).toBe(true);
+    expect(upgradeGearItem('miecz_mistrza', state, ORIGIN_DATA, 'smith').newTier).toBe(1);
+    expect(upgradeGearItem('miecz_mistrza', state, ORIGIN_DATA, 'smith').newTier).toBe(2);
+    expect(upgradeGearItem('miecz_mistrza', state, ORIGIN_DATA, 'smith').newTier).toBe(3);
+  });
+
+  it('triggers Act IVa hub barks for npc_wartownik_butow and npc_furman_front and preserves Ulfgrod patrol alert on save-load', () => {
+    for (const npcId of ['npc_wartownik_butow', 'npc_furman_front']) {
+      const npc = {
+        id: npcId,
+        tileX: 5,
+        tileY: 5,
+        x: 5,
+        y: 5,
+        speechBubbleText: undefined as string | undefined,
+        speechBubbleTimer: 0
+      } as unknown as Parameters<typeof tryTriggerAmbientBark>[0]['npcs'][number];
+      const bark = tryTriggerAmbientBark({
+        sceneId: 'oboz_wronia',
+        playerX: 5,
+        playerY: 5,
+        npcs: [npc],
+        combatActive: false,
+        modalOpen: false,
+        randomFn: () => 0
+      });
+      expect(bark?.npcId).toBe(npcId);
+      expect(bark?.text.length).toBeGreaterThan(5);
+    }
+
+    const engine = new OstrzeEngineState();
+    const state = createEmptyOstrzeState(ORIGIN_DATA, 6060);
+    createCharacter(
+      state,
+      {
+        name: 'Cień',
+        classId: 'wlocznia',
+        attributes: { sila: 7, zrecznosc: 6, krzepa: 7, bystrosc: 6, rozum: 5, oglada: 5, fart: 5 },
+        tagged: ['drzewcowa', 'skradanie', 'medycyna']
+      },
+      ORIGIN_DATA
+    );
+    state.vars.ulfgrod_patrol_alert = 2;
+
+    const dir = new Chapter4bDirector({
+      engine,
+      state,
+      data: ORIGIN_DATA,
+      rng: createRng(6060)
+    });
+    dir.resetRuntimeState();
+    expect(state.vars.ulfgrod_patrol_alert).toBe(2);
+    dir.restoreFromSave('ulfgrod');
+    expect(dir.patrolAlertLevel).toBe(2);
+    expect(state.vars.ulfgrod_patrol_alert).toBe(2);
   });
 });

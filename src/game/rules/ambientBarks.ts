@@ -194,11 +194,11 @@ const NPC_BARKS: Readonly<Record<string, readonly string[]>> = {
     'Wyszczerbiona klinga w okopie to wyrok — dawaj, podkuję od ręki.',
     'Młot wali od świtu, a pikinierzy wciąż przynoszą pogięte napierśniki.'
   ],
-  npc_wartownik_buty: [
+  npc_wartownik_butow: [
     'Błoto na Wroniej Górze zżera podeszwy w trzy dni...',
     'Ktoś widział kuriera z nowymi butami dla naszej warty?'
   ],
-  npc_furman_wronia: [
+  npc_furman_front: [
     'Cztery beczki prochu na jednym wozie — jedna iskra i po obozie.',
     'Most na Szarej skrzypi pod każdym kołem.'
   ],

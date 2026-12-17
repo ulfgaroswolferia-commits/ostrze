@@ -2,6 +2,7 @@ import type { EnemyDef } from '../data/originTypes';
 import {
   BOSS_PROFILES,
   BOSS_TELEGRAPH_META,
+  resolveBossArchetypeId,
   type BossArchetypeId
 } from './bossEncounters';
 
@@ -124,7 +125,22 @@ export function isMoraleImmuneEnemy(
     low.includes('utopiec') ||
     low.includes('topielec') ||
     low.includes('istota') ||
-    low.includes('skrzat')
+    low.includes('skrzat') ||
+    low.includes('straz_szklanna') ||
+    low.includes('strażnik szklany') ||
+    low.includes('straznik_progu') ||
+    low.includes('strażnik progu') ||
+    low.includes('szeptacz') ||
+    low.includes('kustosz_kabli') ||
+    low.includes('kustosz kabli') ||
+    low.includes('sluga_wiru') ||
+    low.includes('sługa wiru') ||
+    low.includes('straznik_czarnego_szkla') ||
+    low.includes('czarnego szkła') ||
+    low.includes('niespiacy') ||
+    low.includes('nieśpiący') ||
+    low.includes('pelnomocnik') ||
+    low.includes('pełnomocnik')
   ) {
     return true;
   }
@@ -204,13 +220,17 @@ export function resolveEnemyArchetype(
   if (
     originId === 'herszt_zbojcow' ||
     originId === 'upior_nocy' ||
-    difficulty === 'very_hard'
+    difficulty === 'very_hard' ||
+    (originId !== null && resolveBossArchetypeId(originId, enemyDef?.name ?? '', originId) !== null)
   ) {
     return 'boss';
   }
   if (
     originId === 'rabus_lucznik' ||
     originId === 'klusownik' ||
+    originId === 'jarnowski_strzelec' ||
+    originId === 'cesarski_kusznik' ||
+    originId === 'sluga_wiru' ||
     enemyDef?.ai === 'ranged'
   ) {
     return 'ranged_kiter';
@@ -242,7 +262,8 @@ export function resolveEnemyTacticalTier(
   if (
     originId === 'herszt_zbojcow' ||
     originId === 'upior_nocy' ||
-    difficulty === 'very_hard'
+    difficulty === 'very_hard' ||
+    (originId !== null && resolveBossArchetypeId(originId, '', originId) !== null)
   ) {
     return 'boss';
   }

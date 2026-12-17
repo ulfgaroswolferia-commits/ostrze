@@ -251,7 +251,6 @@ export class Chapter4bDirector implements IChapterDirector {
     this.pendingTravel = null;
     this.chapter4bCompleted = false;
     this.patrolAlertLevel = 0;
-    this.state.vars.ulfgrod_patrol_alert = 0;
   }
 
   public restoreFromSave(sceneId: string): void {

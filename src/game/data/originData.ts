@@ -367,7 +367,7 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     initiative: 14,
     xp: 95,
     attacks: [{ name: 'Chłodny dotyk lochu', apCost: 4, hit: 74, damage: [11, 17], damageType: 'magia' }],
-    damageTaken: { gwiezdne: 1.35, ogien: 1.25, sieczne: 0.75, klute: 0.75 }
+    damageTaken: { gwiezdne: 1.35, ogien: 1.5, sieczne: 0.75, klute: 0.75 }
   },
   {
     id: 'niespiacy_straznik',
@@ -385,14 +385,14 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
   {
     id: 'sluga_wiru',
     name: 'Sługa Wiru',
-    hp: 56,
+    hp: 52,
     ap: 7,
-    defense: 26,
-    armor: 5,
+    defense: 20,
+    armor: 4,
     initiative: 15,
     xp: 110,
     attacks: [{ name: 'Pazur Wiru', apCost: 4, hit: 76, damage: [13, 19], damageType: 'magia' }],
-    damageTaken: { gwiezdne: 1.3, ogien: 1.2, klute: 0.85 }
+    damageTaken: { gwiezdne: 1.3, ogien: 1.2, obuchowe: 0.9 }
   },
   {
     id: 'straznik_czarnego_szkla',
@@ -485,6 +485,30 @@ function enrichShopsStock(rawShops: ShopDef[]): ShopDef[] {
   return enriched;
 }
 
+function mergeEnemies(base: EnemyDef[], overrides: EnemyDef[]): EnemyDef[] {
+  const byId = new Map<string, EnemyDef>();
+  const order: string[] = [];
+  for (const enemy of base) {
+    byId.set(enemy.id, enemy);
+    order.push(enemy.id);
+  }
+  for (const ov of overrides) {
+    const existing = byId.get(ov.id);
+    if (existing) {
+      byId.set(ov.id, {
+        ...existing,
+        ...ov,
+        damageTaken: ov.damageTaken ?? existing.damageTaken,
+        ai: ov.ai ?? existing.ai
+      });
+    } else {
+      byId.set(ov.id, ov);
+      order.push(ov.id);
+    }
+  }
+  return order.map((id) => byId.get(id)!);
+}
+
 export const ORIGIN_DATA: OriginGameData = {
   attributes: attributesJson as unknown as AttributeDef[],
   classes: classesJson as unknown as ClassDef[],
@@ -507,7 +531,7 @@ export const ORIGIN_DATA: OriginGameData = {
     ...RELIKTY_ITEMS,
     ...CRAFTING_AND_FORGE_ITEMS
   ],
-  enemies: [...(enemiesJson as unknown as EnemyDef[]), ...ACT3_TO_ACT6_ENEMIES],
+  enemies: mergeEnemies(enemiesJson as unknown as EnemyDef[], ACT3_TO_ACT6_ENEMIES),
   shops: enrichShopsStock(shopsJson as unknown as ShopDef[]),
   quests: (questsJson as unknown as QuestDef[]).map((q) => {
     if (q.id === 'wilcza_nora' && (!q.objectives || q.objectives.length === 0)) {
