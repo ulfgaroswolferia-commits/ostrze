@@ -2,6 +2,7 @@ import {
   registerCustomPropSprite,
   type CustomPropSpriteSpec
 } from '@ulf/renderer/isoSceneView';
+import barykadaPalisadaUrl from './props/barykada_palisada.webp';
 import beczkaDrewnianaUrl from './props/beczka_drewniana.webp';
 import beczkaWybuchowaUrl from './props/beczka_wybuchowa.webp';
 import belkaWspornikUrl from './props/belka_wspornik.webp';
@@ -15,12 +16,17 @@ import drzewoBrzozaUrl from './props/drzewo_brzoza.webp';
 import drzewoMartweUrl from './props/drzewo_martwe.webp';
 import drzewoSosnaUrl from './props/drzewo_sosna.webp';
 import filarKamiennyUrl from './props/filar_kamienny.webp';
+import gwiezdneKowadloUrl from './props/gwiezdne_kowadlo.webp';
 import karczmaUrl from './props/karczma.webp';
+import konsoletaRdzeniaUrl from './props/konsoleta_rdzenia.webp';
 import koszaryDrewnianeUrl from './props/koszary_drewniane.webp';
+import kraterMeteorytuUrl from './props/krater_meteorytu.webp';
 import krysztalRunicznyUrl from './props/krysztal_runiczny.webp';
 import krzakJagodUrl from './props/krzak_jagod.webp';
 import manekinTreningowyUrl from './props/manekin_treningowy.webp';
 import menhirRunicznyUrl from './props/menhir_runiczny.webp';
+import namiotCesarskiUrl from './props/namiot_cesarski.webp';
+import namiotJarnowianUrl from './props/namiot_jarnowian.webp';
 import namiotZwiadowcowUrl from './props/namiot_zwiadowcow.webp';
 import obserwatoriumKopulaUrl from './props/obserwatorium_kopula.webp';
 import ogniskoUrl from './props/ognisko.webp';
@@ -42,13 +48,18 @@ import straganKupieckiUrl from './props/stragan_kupiecki.webp';
 import studniaSlowianskaUrl from './props/studnia_slowianska.webp';
 import szczatkiKabliUrl from './props/szczatki_kabli.webp';
 import szklanaIglicaUrl from './props/szklana_iglica.webp';
+import szpitalPolowyUrl from './props/szpital_polowy.webp';
 import sztandarSzkolyUrl from './props/sztandar_szkoly.webp';
+import szubienicaUrl from './props/szubienica.webp';
 import traktKapliczkaUrl from './props/trakt_kapliczka.webp';
 import traktWozUrl from './props/trakt_woz.webp';
 import wejscieKopalniUrl from './props/wejscie_kopalni.webp';
 import wiezaStrazniczaUrl from './props/wieza_straznicza.webp';
+import wozAmunicyjnyUrl from './props/woz_amunicyjny.webp';
 import wozKupieckiUrl from './props/woz_kupiecki.webp';
 import wrakKapsulyUrl from './props/wrak_kapsuly.webp';
+import zatrutaStudniaUrl from './props/zatruta_studnia.webp';
+import zerwanyMostFilarUrl from './props/zerwany_most_filar.webp';
 import zwalonyPienUrl from './props/zwalony_pien.webp';
 
 /**
@@ -76,10 +87,34 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
   },
   {
     id: 'wrak_panel',
-    url: wrakKapsulyUrl,
+    url: konsoletaRdzeniaUrl,
     anchorX: 0.5,
-    anchorY: 0.82,
-    targetWidthPx: 215,
+    anchorY: 0.87,
+    targetWidthPx: 148,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'rs_rdzen',
+    url: konsoletaRdzeniaUrl,
+    anchorX: 0.5,
+    anchorY: 0.87,
+    targetWidthPx: 166,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'obs_altar_kuznia',
+    url: gwiezdneKowadloUrl,
+    anchorX: 0.5,
+    anchorY: 0.86,
+    targetWidthPx: 146,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'kg_rdzen',
+    url: kraterMeteorytuUrl,
+    anchorX: 0.5,
+    anchorY: 0.72,
+    targetWidthPx: 235,
     keyOutWhiteBackground: false
   },
   {
@@ -185,6 +220,143 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     anchorX: 0.5,
     anchorY: 0.88,
     targetWidthPx: 122,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+
+  // === ACT IVa (Front — Obóz na Wroniej Górze, Przeprawa, Pobojowisko, Skjeldowo, Fort, Okopy) ===
+  {
+    id: 'wr_namiot_kapitana',
+    url: namiotCesarskiUrl,
+    anchorX: 0.5,
+    anchorY: 0.83,
+    targetWidthPx: 235,
+    keyOutWhiteBackground: false
+  },
+  {
+    idPrefix: 'ocp_tent',
+    url: namiotCesarskiUrl,
+    anchorX: 0.5,
+    anchorY: 0.83,
+    targetWidthPx: 210,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    id: 'psza_tent',
+    url: namiotCesarskiUrl,
+    anchorX: 0.5,
+    anchorY: 0.83,
+    targetWidthPx: 205,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'ojp_tent_hauk',
+    url: namiotJarnowianUrl,
+    anchorX: 0.5,
+    anchorY: 0.83,
+    targetWidthPx: 225,
+    keyOutWhiteBackground: false
+  },
+  {
+    idPrefix: 'jd_tent',
+    url: namiotJarnowianUrl,
+    anchorX: 0.5,
+    anchorY: 0.83,
+    targetWidthPx: 205,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'wr_barykada',
+    url: barykadaPalisadaUrl,
+    anchorX: 0.5,
+    anchorY: 0.84,
+    targetWidthPx: 142,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'psza_barykada',
+    url: barykadaPalisadaUrl,
+    anchorX: 0.5,
+    anchorY: 0.84,
+    targetWidthPx: 142,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    id: 'ocp_barykada',
+    url: barykadaPalisadaUrl,
+    anchorX: 0.5,
+    anchorY: 0.84,
+    targetWidthPx: 146,
+    keyOutWhiteBackground: false
+  },
+  {
+    idPrefix: 'ojp_barykada',
+    url: barykadaPalisadaUrl,
+    anchorX: 0.5,
+    anchorY: 0.84,
+    targetWidthPx: 142,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    idPrefix: 'osap_b',
+    url: barykadaPalisadaUrl,
+    anchorX: 0.5,
+    anchorY: 0.84,
+    targetWidthPx: 142,
+    keyOutWhiteBackground: false,
+    allowMirrorX: true
+  },
+  {
+    id: 'pb_woz',
+    url: wozAmunicyjnyUrl,
+    anchorX: 0.5,
+    anchorY: 0.83,
+    targetWidthPx: 215,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'ww_dead_1',
+    url: szubienicaUrl,
+    anchorX: 0.5,
+    anchorY: 0.86,
+    targetWidthPx: 185,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'wr_szpital',
+    url: szpitalPolowyUrl,
+    anchorX: 0.5,
+    anchorY: 0.83,
+    targetWidthPx: 260,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'sk_studnia',
+    url: zatrutaStudniaUrl,
+    anchorX: 0.5,
+    anchorY: 0.86,
+    targetWidthPx: 138,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'osap_well',
+    url: zatrutaStudniaUrl,
+    anchorX: 0.5,
+    anchorY: 0.86,
+    targetWidthPx: 134,
+    keyOutWhiteBackground: false
+  },
+  {
+    idPrefix: 'rf_p',
+    url: zerwanyMostFilarUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 172,
     keyOutWhiteBackground: false,
     allowMirrorX: true
   },

@@ -13,6 +13,11 @@
   - `obserwatorium_kopula.webp`, `szklana_iglica.webp`, `wrak_kapsuly.webp`, `menhir_runiczny.webp`, `szczatki_kabli.webp` — wypalone i podpięte w `painterlyProps.ts`.
   - Commit: `ostrze` `93422b3`.
 
+- [x] **Etap 2B — Pozostałe 11 propów 2.5D (Akt III + Akt IVa: Front):**
+  - Akt III (3): `konsoleta_rdzenia.webp`, `gwiezdne_kowadlo.webp`, `krater_meteorytu.webp`.
+  - Akt IVa (8): `namiot_cesarski.webp`, `namiot_jarnowian.webp`, `barykada_palisada.webp`, `woz_amunicyjny.webp`, `szubienica.webp`, `szpital_polowy.webp`, `zatruta_studnia.webp`, `zerwany_most_filar.webp`.
+  - Wypalone do WebP i podpięte w `src/game/assets/painterlyProps.ts` pod ID z `chapter3Maps.ts` i `chapter4aMaps.ts`.
+
 - [x] **Etap 4 — Powiększenie i zagęszczenie map Aktu I i II (z zachowaniem hierarchii skali):**
   - Nowy moduł `src/game/maps/classicMapEnricher.ts` zastosowany we wszystkich 17 mapach Aktu I (8) i Aktu II (9):
     - Huby (`Wilczy Bród`, `Osada Głuszec`): `28×28` → **`34×30`** (mniejsze niż Akty III–V: `42×36 – 44×36`).
@@ -22,11 +27,6 @@
 ---
 
 ## Kolejka na następną sesję (po resecie kwoty Nano Banana)
-
-- [ ] **Etap 2B — Pozostałe 11 propów 2.5D (Akt III + Akt IVa: Front):**
-  - Akt III (3): `konsoleta_rdzenia`, `gwiezdne_kowadlo`, `krater_meteorytu`.
-  - Akt IVa (8): `namiot_cesarski`, `namiot_jarnowian`, `barykada_palisada`, `woz_amunicyjny`, `szubienica`, `szpital_polowy`, `zatruta_studnia`, `zerwany_most_filar`.
-  - Wypalenie WebP (1:1 `1024×1024` → `192–384px`, key-out tła), rejestracja w `src/game/assets/painterlyProps.ts` pod ID z `chapter3Maps.ts` i `chapter4aMaps.ts`.
 
 - [ ] **Etap 3 — 16 dedykowanych propów 2.5D (Akt IVb–c: Stolica & Loch + Akt V–VI: Jarnowo & Wir):**
   - Akt IVb–c (8): `kamienica_ulfgrod`, `brama_palacowa`, `zuraw_portowy`, `krata_wodociagow`, `cela_lochu`, `oltarz_ciszy`, `latarnia_miejska`, `kram_stolica`.
