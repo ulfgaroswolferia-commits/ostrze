@@ -242,6 +242,12 @@ export class OstrzeEngineState extends CrpgGameState {
     kind: 'blood' | 'ichor' | 'ash' | 'footprint' | 'scorch' | 'glass_crack',
     scale?: number
   ) => void;
+  public onCombatShockwave?: (
+    x: number,
+    y: number,
+    z: number,
+    kind: 'synergy' | 'guard_break' | 'execution'
+  ) => void;
   public onCombatFeedback?: (event: CombatFeedbackEvent) => void;
   public onPropReaction?: (propId: string, kind: 'rock' | 'pop') => void;
   public onBossPhase2Triggered?: (info: {
@@ -473,6 +479,7 @@ export class OstrzeEngineState extends CrpgGameState {
 
   private grantKillRushOnEnemyDefeat(killedEnemy: ActorEntity): void {
     ostrzeAudio.playExecutionKill();
+    this.onCombatShockwave?.(killedEnemy.x, killedEnemy.y, killedEnemy.z, 'execution');
     const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
     const pCombat = this.player.combat;
     if (remainingHostiles.length > 0 && pCombat && pCombat.isAlive) {
@@ -2451,6 +2458,7 @@ export class OstrzeEngineState extends CrpgGameState {
       if (guardBreak.triggered) {
         enemy.combat.ap = Math.max(0, enemy.combat.ap - guardBreak.apPenalty);
         ostrzeAudio.playGuardBreak();
+        this.onCombatShockwave?.(enemy.x, enemy.y, enemy.z, 'guard_break');
         this.sayHeroCombatBark('guard_break');
         this.addCombatLog(
           `💥 PRZEŁAMANIE GARDY na ${enemy.recipe.name}! (+25% obr., -${guardBreak.apPenalty} AP)`
@@ -2476,6 +2484,7 @@ export class OstrzeEngineState extends CrpgGameState {
 
       if (synergies.tags.length > 0) {
         ostrzeAudio.playSynergyProc();
+        this.onCombatShockwave?.(enemy.x, enemy.y, enemy.z, 'synergy');
       }
 
       if (synergies.bonusFireDamage > 0 && enemy.combat.isAlive) {
@@ -2957,6 +2966,7 @@ export class OstrzeEngineState extends CrpgGameState {
       target.combat.defending = false;
       target.combat.ap = Math.max(0, target.combat.ap - guardBreak.apPenalty);
       ostrzeAudio.playGuardBreak();
+      this.onCombatShockwave?.(target.x, target.y, target.z, 'guard_break');
     }
     const synergies = evaluateStatusSynergies({
       targetBleeding: this.getEnemyBleedTurns(target.id) > 0,
@@ -2968,6 +2978,7 @@ export class OstrzeEngineState extends CrpgGameState {
     });
     if (synergies.tags.length > 0) {
       ostrzeAudio.playSynergyProc();
+      this.onCombatShockwave?.(target.x, target.y, target.z, 'synergy');
     }
     const momentumBonus = evaluateMomentumBonus(this.combatMomentum);
     const executionBonus = evaluateExecutionBonus(target.combat.hp, target.combat.maxHp);

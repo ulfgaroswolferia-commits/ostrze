@@ -191,6 +191,7 @@ async function bootstrapOstrze(): Promise<void> {
   };
 
   sceneView.getTelegraphedIntent = (actorId) => engine.getTelegraphedIntent(actorId);
+  sceneView.doesTelegraphBreakGuard = (actorId) => engine.doesEnemyTelegraphBreakGuard(actorId);
   sceneView.getActorStatusIcons = (actorId) => {
     const icons: string[] = [];
     if (actorId === engine.player.id) {
@@ -313,6 +314,9 @@ async function bootstrapOstrze(): Promise<void> {
   };
   engine.onGroundDecal = (x, y, z, kind, scale) => {
     sceneView.spawnGroundDecal(x, y, z, kind, scale);
+  };
+  engine.onCombatShockwave = (x, y, z, kind) => {
+    sceneView.spawnCombatShockwave(x, y, z, kind);
   };
   engine.onCombatFeedback = (ev) => {
     if (ev.hitStopSec) {
