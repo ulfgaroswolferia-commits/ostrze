@@ -31,9 +31,21 @@ export interface SellExecutionResult {
   itemName: string;
 }
 
+export const WOLA_SHOP_DISCOUNT_PERCENT = 5;
+
+/**
+ * Returns true when the hero's high Wola (honor/willpower) earns a subtle -5% respect discount
+ * from merchants (without penalizing high Dług players).
+ */
+export function hasWolaShopDiscount(state: OstrzeGameState): boolean {
+  const wola = typeof state.vars.wola === 'number' ? state.vars.wola : 0;
+  const dlug = typeof state.vars.dlug === 'number' ? state.vars.dlug : 0;
+  return wola >= 3 && wola > dlug;
+}
+
 /**
  * Computes the buy price of an item in a specific shop,
- * honoring Handel skill and declarative shop priceModifiers.
+ * honoring Handel skill, high-Wola respect discount (-5%), and declarative shop priceModifiers.
  */
 export function getShopBuyPrice(
   baseValue: number,
@@ -47,6 +59,10 @@ export function getShopBuyPrice(
   const buyBase = shopRules?.buyBase ?? 1.5;
   const handelDiv = shopRules?.buyHandelDiv ?? shopRules?.handelBuyDivisor ?? 200;
   let mult = Math.max(0.5, buyBase - handel / handelDiv);
+
+  if (hasWolaShopDiscount(state)) {
+    mult *= 1 - WOLA_SHOP_DISCOUNT_PERCENT / 100;
+  }
 
   const mods = shop?.priceModifiers as
     | Array<{ if?: Record<string, unknown>; buyPercent?: number; sellPercent?: number }>

@@ -14,6 +14,14 @@ export interface PairedAmbientExchangeResult {
   replyDelayMs: number;
 }
 
+export interface HeroBarkContext {
+  wola?: number;
+  dlug?: number;
+  hpRatio?: number;
+  hasBestiaryMastery?: boolean;
+  ironWillIntact?: boolean;
+}
+
 export interface AmbientBarkParams {
   sceneId: string | null | undefined;
   playerX: number;
@@ -24,6 +32,7 @@ export interface AmbientBarkParams {
   timeOfDayId?: string | null;
   phenomenonId?: string | null;
   flags?: Readonly<Record<string, unknown>> | null;
+  heroContext?: HeroBarkContext | null;
   maxDistance?: number;
   durationSeconds?: number;
   lastNpcId?: string | null;
@@ -663,6 +672,40 @@ export function tryTriggerPairedAmbientExchange(params: {
   };
 }
 
+const HERO_STATE_BARKS = {
+  wounded: [
+    'Człowieku, ledwo stoisz na nogach! Opatrz rany, zanim wyjdziesz za bramę.',
+    'Krwawisz — usiądź przy ogniu i przełknij coś ciepłego, nim padniesz.',
+    'Z takimi ranami nie ruszaj na szlak. Zioła albo medyk, natychmiast.'
+  ],
+  highWola: [
+    'Ludzie tu szepczą, że dotrzymujesz słowa. Rzadka rzecz w tych czasach.',
+    'Dobrze widzieć kogoś, kto nie sprzedał honoru za garść miedziaków.',
+    'Przy tobie człowiek jakoś spokojniej śpi — wiesz, po której stoisz stronie.'
+  ],
+  highDlug: [
+    'Miej ręce na widoku, wędrowcze. Wiemy, jak załatwiasz sprawy na trakcie.',
+    'Lepiej nie wchodzić ci w drogę... ale tu pilnujemy porządku.',
+    'Z takim długiem na sumieniu nawet cień za tobą chodzi ostrożniej.'
+  ],
+  bestiaryMaster: [
+    'Słyszałem, że znasz słabości bestii lepiej niż starzy łowcy z pogórza.',
+    'Ponoć potwory z lasów i bagien same schodzą ci z drogi!',
+    'Jak na szlaku znowu zawyją bestie, wiemy, kogo wołać.'
+  ],
+  ironWill: [
+    'Mówią, że idziesz przez ten świat bez drugiego podejścia... masz nerwy ze stali.',
+    'Żelazna wola, mówisz? Oby cię nigdy nie zawiodła.'
+  ]
+} as const;
+
+const NOCTURNAL_HUB_BARKS: readonly string[] = [
+  'Przy ogniu w nocy zawsze łatwiej o prawdę niż w samo południe.',
+  'Kufel ciemnego grzeje kości, gdy za palisadą wyje nocny wiatr.',
+  'Po zmroku lepiej stąpać cicho — cienie na gościńcu mają długie uszy.',
+  'Strażnicy rozpalili pochodnie. Dopóki ogień trwa, osada jest bezpieczna.'
+];
+
 export function tryTriggerAmbientBark(params: AmbientBarkParams): AmbientBarkResult | null {
   const {
     sceneId,
@@ -674,6 +717,7 @@ export function tryTriggerAmbientBark(params: AmbientBarkParams): AmbientBarkRes
     timeOfDayId,
     phenomenonId,
     flags = null,
+    heroContext = null,
     maxDistance = 11,
     durationSeconds = 4.2,
     lastNpcId = null,
@@ -705,7 +749,39 @@ export function tryTriggerAmbientBark(params: AmbientBarkParams): AmbientBarkRes
   const pickPool = preferred.length > 0 ? preferred : candidates;
   const npc = pickPool[Math.floor(randomFn() * pickPool.length) % pickPool.length];
 
-  // Priority reactive pool (~45% chance) when major story/world flags are active in this hub
+  // Priority 1: Reactive hero-state pool (wounds, Wola/Dług reputation, Bestiary Mastery, Iron Will)
+  if (heroContext) {
+    const heroLines: string[] = [];
+    const wola = heroContext.wola ?? 0;
+    const dlug = heroContext.dlug ?? 0;
+    if (typeof heroContext.hpRatio === 'number' && heroContext.hpRatio > 0 && heroContext.hpRatio < 0.45) {
+      heroLines.push(...HERO_STATE_BARKS.wounded);
+    }
+    if (wola >= 3 && wola > dlug) {
+      heroLines.push(...HERO_STATE_BARKS.highWola);
+    } else if (dlug >= 3 && dlug > wola) {
+      heroLines.push(...HERO_STATE_BARKS.highDlug);
+    }
+    if (heroContext.hasBestiaryMastery) {
+      heroLines.push(...HERO_STATE_BARKS.bestiaryMaster);
+    }
+    if (heroContext.ironWillIntact) {
+      heroLines.push(...HERO_STATE_BARKS.ironWill);
+    }
+    if (heroLines.length > 0 && randomFn() < 0.42) {
+      const filteredHero =
+        heroLines.length > 1 && lastLine ? heroLines.filter((line) => line !== lastLine) : heroLines;
+      const text =
+        filteredHero[Math.floor(randomFn() * filteredHero.length) % filteredHero.length];
+      if (text) {
+        npc.speechBubbleText = text;
+        npc.speechBubbleTimer = durationSeconds;
+        return { npcId: npc.id, text, reactive: true };
+      }
+    }
+  }
+
+  // Priority 2: Reactive story pool (~45% chance) when major story/world flags are active in this hub
   if (flags) {
     const reactiveSpecs = REACTIVE_STORY_BARKS[sceneId] ?? [];
     const reactiveLines: string[] = [];
@@ -732,8 +808,9 @@ export function tryTriggerAmbientBark(params: AmbientBarkParams): AmbientBarkRes
   const lines = [...(NPC_BARKS[npc.id] ?? [])];
   if (phenomenonId && WEATHER_BARKS[phenomenonId]) {
     lines.push(...WEATHER_BARKS[phenomenonId]);
-  } else if (timeOfDayId === 'noc' && WEATHER_BARKS.night) {
-    lines.push(...WEATHER_BARKS.night);
+  } else if (timeOfDayId === 'noc') {
+    if (WEATHER_BARKS.night) lines.push(...WEATHER_BARKS.night);
+    lines.push(...NOCTURNAL_HUB_BARKS);
   }
 
   const filteredLines =

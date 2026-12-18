@@ -10,6 +10,7 @@ import { createModelShowcase3DScene, MODEL_SHOWCASE_SCENE_ID } from './game/maps
 import { ostrzeAudio, resolveAcousticSpaceProfile } from './game/audio/ostrzeAudio';
 import { ORIGIN_DATA } from './game/data/originData';
 import { tryOpenSecretCache } from './game/data/secretCachesAndRelics';
+import { tryInspectLoreTrace } from './game/data/worldLoreTraces';
 import { createEmptyOstrzeState, xpRequiredForLevel } from './game/rules/character';
 import { checkNewAchievementUnlocks } from './game/rules/achievements';
 import {
@@ -565,6 +566,18 @@ async function bootstrapOstrze(): Promise<void> {
       engine.addLog(cacheRes.message, cacheRes.opened ? 'important' : 'info');
       modalUi.showToast(cacheRes.message, cacheRes.opened ? 'gold' : 'info');
       if (cacheRes.opened) {
+        ostrzeAudio.playStoryStinger('secret_found');
+        engine.syncFromOstrzeState(prologue.state, prologue.data);
+        performSave(true);
+      }
+      refreshUi();
+      return true;
+    }
+    const loreRes = tryInspectLoreTrace(propId, prologue.state, prologue.data);
+    if (loreRes.handled) {
+      engine.addLog(loreRes.message, loreRes.discoveredNew ? 'important' : 'info');
+      modalUi.showToast(loreRes.message, loreRes.discoveredNew ? 'gold' : 'info');
+      if (loreRes.discoveredNew) {
         ostrzeAudio.playStoryStinger('secret_found');
         engine.syncFromOstrzeState(prologue.state, prologue.data);
         performSave(true);
@@ -1458,6 +1471,12 @@ async function bootstrapOstrze(): Promise<void> {
         return;
       }
       sceneView.spawnParrySparks(x, y, z + 0.85);
+    },
+    onExplorerSenseHint: (sense) => {
+      if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        sceneView.spawnParrySparks(sense.x, sense.y, sense.z + 0.65);
+      }
+      ostrzeAudio.playUiClick();
     }
   });
   ambientWorldLoop.start();

@@ -80,11 +80,11 @@ describe('originData & originRules (Etap 2)', () => {
     // ap = 5 + floor(7/2) = 8
     expect(dayStats.derived.ap).toBe(8);
 
-    // Advance from 06:00 to 21:00 (noc) -> skradanie gets +10 (timeOfDay) and -15 (bystrosc penalty) = -5 net
+    // Advance from 06:00 to 21:00 (noc) -> skradanie gets full +10 nocturnal stealth bonus (exempt from bystrosc night penalty)
     advanceMinutes(state, 15 * 60, ORIGIN_DATA);
     expect(timeOfDay(state.time.minutes, ORIGIN_DATA.rules)).toBe('noc');
     const nightStats = getStats(state, ORIGIN_DATA);
-    expect(nightStats.skills.skradanie).toBe(dayStats.skills.skradanie - 5);
+    expect(nightStats.skills.skradanie).toBe(dayStats.skills.skradanie + 10);
   });
 
   it('levels up on 160 XP sparring reward with skill points and perk pick', () => {

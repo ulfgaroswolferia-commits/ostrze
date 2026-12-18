@@ -1,5 +1,5 @@
 import { findPathAStar3D } from '@ulf/core/pathfinding';
-import type { WorldPropEntity } from '@ulf/core/worldMap';
+import type { PointLightSource, WorldPropEntity } from '@ulf/core/worldMap';
 import type { ActorEntity } from '@ulf/rpg/gameLoop';
 
 export type HubAmbientAccentKind = 'anvil' | 'tavern' | 'whetstone';
@@ -38,6 +38,75 @@ const SAFE_HUB_SCENES = new Set([
 export function createHubRoutineState(): HubRoutineState {
   return { homeTiles: new Map() };
 }
+
+const GUARD_TORCH_PREFIX = 'guard_torch_';
+const GUARD_ID_RE = /wartownik|straz|straż|wszebor|patrol|kapitan|gajow|setnik/i;
+
+/**
+ * Synchronizes warm dynamic torchlights carried by patrolling guards in safe hubs
+ * during dusk (`zmierzch`) and night (`noc`). Removes guard torches in daytime.
+ */
+export function syncNocturnalGuardTorches(params: {
+  sceneId: string | null | undefined;
+  timeOfDayId?: string | null;
+  npcs: readonly ActorEntity[];
+  lights: PointLightSource[];
+  maxTorches?: number;
+}): number {
+  const { sceneId, timeOfDayId, npcs, lights, maxTorches = 3 } = params;
+  const isDark = timeOfDayId === 'noc' || timeOfDayId === 'zmierzch';
+
+  if (!isDark || !isSafeHubScene(sceneId)) {
+    for (let i = lights.length - 1; i >= 0; i -= 1) {
+      if (lights[i].id.startsWith(GUARD_TORCH_PREFIX)) {
+        lights.splice(i, 1);
+      }
+    }
+    return 0;
+  }
+
+  const guards = npcs
+    .filter(
+      (n) =>
+        !n.combat?.isHostile &&
+        (!n.combat || n.combat.isAlive) &&
+        GUARD_ID_RE.test(`${n.id} ${n.recipe?.name ?? ''}`)
+    )
+    .slice(0, maxTorches);
+
+  const activeIds = new Set<string>();
+  for (const guard of guards) {
+    const lightId = `${GUARD_TORCH_PREFIX}${guard.id}`;
+    activeIds.add(lightId);
+    const existing = lights.find((l) => l.id === lightId);
+    if (existing) {
+      existing.x = guard.x;
+      existing.y = guard.y;
+      existing.enabled = true;
+    } else {
+      lights.push({
+        id: lightId,
+        x: guard.x,
+        y: guard.y,
+        z: guard.z + 1.2,
+        radius: 4.2,
+        color: { r: 255, g: 155, b: 66 },
+        intensity: timeOfDayId === 'noc' ? 0.82 : 0.56,
+        flickerSpeed: 4.5,
+        enabled: true
+      });
+    }
+  }
+
+  for (let i = lights.length - 1; i >= 0; i -= 1) {
+    if (lights[i].id.startsWith(GUARD_TORCH_PREFIX) && !activeIds.has(lights[i].id)) {
+      lights.splice(i, 1);
+    }
+  }
+
+  return guards.length;
+}
+
 
 export function isSafeHubScene(sceneId: string | null | undefined): boolean {
   return Boolean(sceneId && SAFE_HUB_SCENES.has(sceneId));

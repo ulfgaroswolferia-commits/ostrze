@@ -9,6 +9,7 @@ import { CHAPTER4BC_DIALOGUES } from '../src/game/data/chapter4bcData';
 import { CHAPTER5_DIALOGUES } from '../src/game/data/chapter5Data';
 import { ORIGIN_DATA } from '../src/game/data/originData';
 import { SECRET_CACHES } from '../src/game/data/secretCachesAndRelics';
+import { WORLD_LORE_TRACES } from '../src/game/data/worldLoreTraces';
 import * as ch3Maps from '../src/game/maps/chapter3Maps';
 import * as ch4aMaps from '../src/game/maps/chapter4aMaps';
 import * as ch4bcMaps from '../src/game/maps/chapter4bcMaps';
@@ -193,6 +194,7 @@ describe('Act III–VI Full Playability & Wiring Integrity Audit', () => {
       'wildflower_patch'
     ]);
     const secretCachePropIds = new Set(Object.values(SECRET_CACHES).map((c) => c.propId));
+    const loreTracePropIds = new Set(WORLD_LORE_TRACES.map((t) => t.propId));
 
     const deadProps: string[] = [];
     const deadNpcs: string[] = [];
@@ -207,6 +209,7 @@ describe('Act III–VI Full Playability & Wiring Integrity Audit', () => {
         if (!prop.interactive) continue;
         if (GLOBAL_FALLBACK_KINDS.has(prop.kind)) continue;
         if (secretCachePropIds.has(prop.id)) continue;
+        if (loreTracePropIds.has(prop.id)) continue;
         const prevLoc = state.world.location;
         const handled = engine.onPropInteract?.(prop.id) ?? false;
         if (!handled) {

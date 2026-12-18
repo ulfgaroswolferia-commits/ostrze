@@ -44,11 +44,13 @@ const clamp = (value: number, min: number, max: number): number =>
 function withBystroscPenalty(
   data: OriginGameData,
   modifiers: Record<string, number> | undefined,
-  penalty: number | undefined
+  penalty: number | undefined,
+  exemptSkillIds?: ReadonlySet<string>
 ): Record<string, number> {
   const out: Record<string, number> = { ...(modifiers ?? {}) };
   if (typeof penalty === 'number' && penalty !== 0) {
     for (const skill of data.skills) {
+      if (exemptSkillIds?.has(skill.id)) continue;
       if (skill.primary === 'bystrosc' || skill.secondary === 'bystrosc') {
         out[skill.id] = (out[skill.id] ?? 0) + penalty;
       }
@@ -78,10 +80,11 @@ function collectSources(state: OstrzeGameState, data: OriginGameData): ModifierS
   const todId = timeOfDay(state.time.minutes, data.rules);
   const todEntry = data.rules.timeOfDay.find((e) => e.id === todId);
   if (todEntry) {
+    const nightExempt = todId === 'noc' ? new Set<string>(['skradanie']) : undefined;
     sources.push({
       kind: 'timeOfDay',
       id: todId,
-      modifiers: withBystroscPenalty(data, todEntry.modifiers, todEntry.bystroscSkillPenalty),
+      modifiers: withBystroscPenalty(data, todEntry.modifiers, todEntry.bystroscSkillPenalty, nightExempt),
       permanent: false
     });
   }

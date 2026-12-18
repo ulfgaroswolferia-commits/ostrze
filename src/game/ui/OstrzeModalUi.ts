@@ -16,6 +16,7 @@ import {
 import {
   canSellItemToShop,
   getShopBuyPrice,
+  hasWolaShopDiscount,
   getShopMerchantPortraitId,
   sellAllTrophiesToShop,
   sellInventoryItemToShop,
@@ -1010,7 +1011,11 @@ export class OstrzeModalUi {
     const phenomPillHtml = atmo.phenomenonName
       ? `<span class="ostrze-atmo-pill is-phenom" title="${this.escape(atmo.phenomenonSummary ?? '')}">${this.escape(atmo.phenomenonName)}</span>`
       : '';
-    const hasAtmoPills = Boolean(phenomPillHtml || effectPillsHtml);
+    const nightStealthPillHtml =
+      atmo.timeOfDay === 'noc'
+        ? `<span class="ostrze-atmo-pill is-buff" title="Osłona nocy: +10% Skradanie na mapach zewnętrznych">🌙 +10% Skradanie</span>`
+        : '';
+    const hasAtmoPills = Boolean(phenomPillHtml || nightStealthPillHtml || effectPillsHtml);
 
     const timeIconId = TIME_OF_DAY_ICON[atmo.timeOfDay] ?? 'night';
     const toggleLabel = this.hubCollapsed ? 'Rozwiń tracker celu' : 'Zwiń tracker celu';
@@ -1035,7 +1040,7 @@ export class OstrzeModalUi {
           this.hubCollapsed
             ? ''
             : `
-              ${hasAtmoPills ? `<div class="ostrze-atmo-strip">${phenomPillHtml}${effectPillsHtml}</div>` : ''}
+              ${hasAtmoPills ? `<div class="ostrze-atmo-strip">${phenomPillHtml}${nightStealthPillHtml}${effectPillsHtml}</div>` : ''}
               <div class="ostrze-hub-meta">${this.escape(this.hubPanel.statusLine)}</div>
               ${
                 this.hubPanel.focusTargetId && this.onFocusObjectiveTarget
@@ -1383,6 +1388,11 @@ export class OstrzeModalUi {
               <div class="ostrze-shop-meta">
                 <span class="ostrze-purse-pill ostrze-ico-pill">${renderSlavicIcon('coin')}<span>Sakiewka:</span> <strong class="ostrze-num">${money} gr</strong></span>
                 <span class="ostrze-shop-tag">Handel: ${handel}%</span>
+                ${
+                  hasWolaShopDiscount(this.state)
+                    ? '<span class="ostrze-shop-tag" style="border-color:rgba(214,179,106,0.55);color:#f3d796;" title="Wysoka Wola budzi szacunek kupców: -5% od cen zakupu">⚖️ Szacunek Woli: -5%</span>'
+                    : ''
+                }
                 ${isForgeAvailable ? `<span class="ostrze-shop-tag">⚒️ Złom stalowy: ${steelScrapQty}</span>` : ''}
               </div>
             </div>

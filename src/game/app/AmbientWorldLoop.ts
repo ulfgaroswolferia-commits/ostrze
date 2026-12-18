@@ -2,11 +2,16 @@ import { isOutdoorMap } from '@ulf/renderer/isoSceneView';
 import { isWetFootstepPhenomenon, ostrzeAudio } from '../audio/ostrzeAudio';
 import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
 import { tryTriggerAmbientBark, tryTriggerPairedAmbientExchange } from '../rules/ambientBarks';
+import { evaluateBestiaryEntries } from '../rules/bestiary';
+import { isIronWillIntact } from '../rules/difficulty';
+import { evaluateExplorerSense, type ExplorerSenseTrigger } from '../rules/explorerSense';
 import {
   createHubRoutineState,
   pickHubSpatialAccent,
+  syncNocturnalGuardTorches,
   tickHubNpcRoutines
 } from '../rules/hubRoutines';
+import { getStats } from '../rules/stats';
 import { getWorldAtmosphere } from '../rules/worldCycle';
 import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
 
@@ -17,6 +22,7 @@ export interface AmbientWorldLoopDeps {
   isDevMode: boolean;
   hasOpenModal: () => boolean;
   onCraftSpark?: (x: number, y: number, z: number, kind: 'anvil' | 'whetstone') => void;
+  onExplorerSenseHint?: (trigger: ExplorerSenseTrigger) => void;
 }
 
 /**
@@ -35,6 +41,8 @@ export class AmbientWorldLoop {
   private lastFootstepMapId: string;
   private lastAmbientNpcId: string | null = null;
   private lastAmbientLine: string | null = null;
+  private explorerSenseSceneId: string | null = null;
+  private readonly explorerNotifiedPropIds = new Set<string>();
   private running = false;
 
   constructor(deps: AmbientWorldLoopDeps) {
@@ -123,6 +131,29 @@ export class AmbientWorldLoop {
             }
           }
         }
+
+        // Subtle Explorer Sense proximity hint for unopened secret caches & ready Slavic shrines
+        if (!isDevMode && state.character && !engine.combatState.active && !hasOpenModal()) {
+          const sceneKey = engine.activeCustomSceneId ?? engine.map.id;
+          if (sceneKey !== this.explorerSenseSceneId) {
+            this.explorerSenseSceneId = sceneKey;
+            this.explorerNotifiedPropIds.clear();
+          }
+          const sense = evaluateExplorerSense({
+            map: engine.map,
+            playerX: engine.player.x,
+            playerY: engine.player.y,
+            state,
+            data,
+            notifiedPropIds: this.explorerNotifiedPropIds,
+            combatActive: engine.combatState.active,
+            modalOpen: hasOpenModal()
+          });
+          if (sense) {
+            engine.sayPlayerBark(sense.thoughtText, 3.8);
+            this.deps.onExplorerSenseHint?.(sense);
+          }
+        }
       }, 1900)
     );
 
@@ -153,6 +184,12 @@ export class AmbientWorldLoop {
           timeOfDayId: atmosphere.timeOfDay,
           phenomenonId: atmosphere.phenomenonId,
           tickIndex: this.hubRoutineTickIndex
+        });
+        syncNocturnalGuardTorches({
+          sceneId: engine.activeCustomSceneId,
+          timeOfDayId: atmosphere.timeOfDay,
+          npcs: engine.npcs,
+          lights: engine.map.lights
         });
       }, 3400)
     );
@@ -210,6 +247,9 @@ export class AmbientWorldLoop {
         }
 
         const atmosphere = getWorldAtmosphere(state, data);
+        const ch = state.character;
+        const hpMax = ch ? Math.max(1, getStats(state, data).derived.hpMax) : 1;
+        const bestiaryMaster = evaluateBestiaryEntries(state, data).some((e) => e.masterTierActive);
         const triggered = tryTriggerAmbientBark({
           sceneId: currentSceneId,
           playerX: engine.player.tileX,
@@ -220,6 +260,15 @@ export class AmbientWorldLoop {
           timeOfDayId: atmosphere.timeOfDay,
           phenomenonId: atmosphere.phenomenonId,
           flags: state.flags,
+          heroContext: ch
+            ? {
+                wola: typeof state.vars.wola === 'number' ? state.vars.wola : 0,
+                dlug: typeof state.vars.dlug === 'number' ? state.vars.dlug : 0,
+                hpRatio: ch.hp / hpMax,
+                hasBestiaryMastery: bestiaryMaster,
+                ironWillIntact: isIronWillIntact(state)
+              }
+            : null,
           lastNpcId: this.lastAmbientNpcId,
           lastLine: this.lastAmbientLine
         });

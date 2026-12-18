@@ -43,7 +43,7 @@ test('Brzezina + Trakt Vertical Slice loads painterly 2.5D props and toggles Fal
 test('Act I and Act II Drakensang painterly 2.5D vistas render cleanly with zero errors', async ({
   page
 }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));

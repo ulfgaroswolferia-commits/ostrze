@@ -38,6 +38,7 @@ import {
   isWolfRecipe
 } from '../game/assets/beastSprites';
 import { getPropVisualTransform } from '../game/assets/buildingScaling';
+import { injectLoreTracesForScene } from '../game/data/worldLoreTraces';
 import {
   getHunterLoreBonusDamage,
   getHunterLoreCritBonusPct,
@@ -1444,8 +1445,6 @@ export class OstrzeEngineState extends CrpgGameState {
       lights: scene.map.lights.map((l) => ({ ...l }))
     };
     this.fov = new FovGridState(this.map.width, this.map.height);
-    this.rebuildPropGrid();
-    this.bumpMapRevision();
 
     if (typeof scene.ambientLightIntensity === 'number') {
       this.ambientLightIntensity = scene.ambientLightIntensity;
@@ -1496,6 +1495,10 @@ export class OstrzeEngineState extends CrpgGameState {
         this.player.tileY - npc.tileY
       );
     }
+
+    injectLoreTracesForScene(sceneId, this.map, clampedX, clampedY, this.npcs);
+    this.rebuildPropGrid();
+    this.bumpMapRevision();
 
     if (scene.introLog) {
       this.addLog(scene.introLog, scene.introSeverity ?? 'important');

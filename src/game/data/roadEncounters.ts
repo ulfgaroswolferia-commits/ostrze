@@ -724,6 +724,429 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
         options: [{ text: 'Ruszaj dalej.' }]
       }
     }
+  },
+
+  // === AKT III (GWIAZDY) — ROZBUDOWANE SPOTKANIA FABULARNE ===
+  road_gwiazdy_obelisk: {
+    id: 'road_gwiazdy_obelisk',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Rezonujący Obelisk ze Szkła',
+        text: 'Wśród szarego popiołu sterczy pęknięta kolumna z czarnego szkła, która cicho brzęczy jak struna. Na jej podstawie wyryto dawne ostrzeżenia astrologów z Obserwatorium, a u stóp leży nietknięty mieszek po poprzednim wędrowcu.',
+        options: [
+          {
+            id: 'study',
+            text: 'Zbadaj rytm drgań i odczytaj notatki astrologów',
+            check: { skill: 'wiedza_tajemna', difficulty: 40, retry: false },
+            success: 'studied',
+            failure: 'fail_study'
+          },
+          {
+            id: 'offer',
+            text: 'Zostaw 8 groszy w rysie kamienia, by uciszyć rezonans.',
+            requires: { money: 8 },
+            goto: 'calmed',
+            actions: [{ takeMoney: 8 }, { healFull: true }, { addVar: { wola: 1 } }]
+          },
+          {
+            id: 'leave',
+            text: 'Omiń obelisk, zanim szum wciągnie cię w zawroty głowy.'
+          }
+        ]
+      },
+      studied: {
+        speaker: 'Rezonujący Obelisk ze Szkła',
+        text: 'Rozpoznajesz częstotliwość gwiezdnego metalu! Dostrzegasz bezpieczny kąt podejścia, zgarniasz czysty pył rezonansowy i odzyskujesz jasność myśli.',
+        actions: [{ giveXp: 55 }, { giveMoney: 26 }, { giveItem: { id: 'flasza_oleju', qty: 1 } }],
+        options: [{ text: 'Ruszaj dalej w stronę wzgórz.' }]
+      },
+      fail_study: {
+        speaker: 'Rezonujący Obelisk ze Szkła',
+        text: 'Szkło zgrzyta ostro jak krzyk — wycofujesz się z dzwonieniem w uszach, ale zapamiętujesz kierunek najbezpieczniejszej ścieżki.',
+        actions: [{ giveXp: 20 }],
+        options: [{ text: 'Idź dalej.' }]
+      },
+      calmed: {
+        speaker: 'Rezonujący Obelisk ze Szkła',
+        text: 'Monety opadają w szczelinę, a drżenie słabnie. Chłodna fala spokoju zmywa zmęczenie i drobne rany (pełne HP).',
+        options: [{ text: 'Kontynuuj marsz.' }]
+      }
+    }
+  },
+
+  road_gwiazdy_zbieracz: {
+    id: 'road_gwiazdy_zbieracz',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Ranny Zbieracz Odłamków',
+        text: 'Za osmalonym głazem klęczy młody zbieracz z rozciętą dłonią i przewróconym koszem kryształów. „Szkło przecięło rękawicę do kości... jeśli zatamujesz krew, podzielę się urobkiem i powiem, gdzie nie słychać Szeptaczy.”',
+        options: [
+          {
+            id: 'heal',
+            text: 'Oczyść ranę z pyłu szklanego i załóż ciasny opatrunek',
+            check: { skill: 'medycyna', difficulty: 40, retry: false },
+            success: 'healed',
+            failure: 'fail_heal'
+          },
+          {
+            id: 'talk',
+            text: 'Wynegocjuj wskazówki o ścieżkach Szeptaczy w zamian za eskortę do traktu',
+            check: { skill: 'wymowa', difficulty: 38, retry: false },
+            success: 'talked',
+            failure: 'refuse'
+          },
+          {
+            id: 'take',
+            text: 'Zgarnij najlepsze odłamki z przewróconego kosza i odejdź.',
+            goto: 'robbed',
+            actions: [{ giveMoney: 34 }, { addVar: { dlug: 1 } }]
+          },
+          { id: 'leave', text: 'Zostaw go własnemu losowi.' }
+        ]
+      },
+      healed: {
+        speaker: 'Ranny Zbieracz Odłamków',
+        text: 'Zbieracz oddycha z ulgą. „Uratowałeś mi rękę, wędrowcze! Weź te monety i zapasowe zioła — trzymaj się z dala od wschodniej szczeliny po zmroku.”',
+        actions: [{ giveMoney: 28 }, { giveXp: 50 }, { giveItem: { id: 'ziola_lesne', qty: 2 } }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Ruszaj dalej.' }]
+      },
+      fail_heal: {
+        speaker: 'Ranny Zbieracz Odłamków',
+        text: 'Udaje ci się zatrzymać krwawienie, choć rana wciąż pali. Zbieracz dziękuje skinieniem głowy i wręcza garść miedziaków.',
+        actions: [{ giveMoney: 12 }, { giveXp: 22 }],
+        options: [{ text: 'Ruszaj dalej.' }]
+      },
+      talked: {
+        speaker: 'Ranny Zbieracz Odłamków',
+        text: 'Zbieracz docenia twoją rozwagę i szkicuje na skrawku płótna bezpieczne przejście między kraterami.',
+        actions: [{ giveXp: 42 }, { giveMoney: 18 }],
+        options: [{ text: 'Zapamiętaj trasę i idź dalej.' }]
+      },
+      robbed: {
+        speaker: 'Ranny Zbieracz Odłamków',
+        text: 'Zbieracz nie ma siły cię zatrzymać. Odchodzisz z pełniejszą sakiewką i gorzkim spojrzeniem na plecach.',
+        options: [{ text: 'Ruszaj w drogę.' }]
+      },
+      refuse: {
+        speaker: 'Ranny Zbieracz Odłamków',
+        text: '„Bez opatrunku i tak nigdzie nie dojdę...” — chłopak zaciska zęby i milknie.',
+        options: [{ text: 'Idź dalej.' }]
+      }
+    }
+  },
+
+  // === AKT IVa (FRONT) — ROZBUDOWANE SPOTKANIA FABULARNE ===
+  road_front_zwiadowca: {
+    id: 'road_front_zwiadowca',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Ranny Zwiadowca z Ziemi Niczyjej',
+        text: 'W okopie pełnym deszczówki leży ciężko ranny zwiadowca bez oznak na płaszczu. „Wszystko jedno, pod czyim sztandarem idziesz... mam w tubie list do rodziny i mapę minowanych brodów. Pomóż mi wstać, a oddam ci żołd.”',
+        options: [
+          {
+            id: 'heal',
+            text: 'Opatrz postrzał i pomóż mu dotrzeć do suchej skarpy',
+            check: { skill: 'medycyna', difficulty: 42, retry: false },
+            success: 'saved',
+            failure: 'fail_heal'
+          },
+          {
+            id: 'persuade',
+            text: 'Przekonaj go, by zdradził położenie bezpiecznego brodu bez walki',
+            check: { skill: 'wymowa', difficulty: 40, retry: false },
+            success: 'intel',
+            failure: 'refuse'
+          },
+          {
+            id: 'loot',
+            text: 'Zabierz sakiewkę z żołdem i nie oglądaj się za siebie.',
+            goto: 'looted',
+            actions: [{ giveMoney: 40 }, { addVar: { dlug: 1 } }]
+          },
+          { id: 'leave', text: 'Wycofaj się cicho w błoto.' }
+        ]
+      },
+      saved: {
+        speaker: 'Ranny Zwiadowca z Ziemi Niczyjej',
+        text: '„Niech ci niebo wynagrodzi...” — zwiadowca wręcza ci sakiewkę i wskazuje bezpieczne przejście z dala od cesarskich pik.',
+        actions: [{ giveMoney: 32 }, { giveXp: 58 }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Ruszaj dalej przez front.' }]
+      },
+      fail_heal: {
+        speaker: 'Ranny Zwiadowca z Ziemi Niczyjej',
+        text: 'Bandaż ledwo powstrzymuje krew, ale żołnierz odzyskuje oddech i dziękuje ci za człowieczeństwo.',
+        actions: [{ giveXp: 25 }, { giveMoney: 14 }],
+        options: [{ text: 'Ruszaj dalej.' }]
+      },
+      intel: {
+        speaker: 'Ranny Zwiadowca z Ziemi Niczyjej',
+        text: 'Zwiadowca kreśli w błocie układ posterunków i oddaje ci zapasowy opatrunek za obietnicę przekazania wieści.',
+        actions: [{ giveXp: 46 }, { giveItem: { id: 'opatrunek', qty: 2 } }],
+        options: [{ text: 'Idź dalej.' }]
+      },
+      looted: {
+        speaker: 'Ranny Zwiadowca z Ziemi Niczyjej',
+        text: 'Wojna nie zna litości — odchodzisz z cudzym żołdem w kieszeni.',
+        options: [{ text: 'Ruszaj w drogę.' }]
+      },
+      refuse: {
+        speaker: 'Ranny Zwiadowca z Ziemi Niczyjej',
+        text: 'Zwiadowca odwraca głowę w stronę mgły i przestaje odpowiadać.',
+        options: [{ text: 'Odejdź.' }]
+      }
+    }
+  },
+
+  road_front_woz_amunicyjny: {
+    id: 'road_front_woz_amunicyjny',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Porzucony Wóz Amunicyjny',
+        text: 'W koleinach spalonego traktu tkwi rozbity wóz taborowy. Na wzgórzu obok widać dym z ogniska maruderów, ale pod mokrą plandeką wozu wciąż błyszczą okute skrzynie z zapasami.',
+        options: [
+          {
+            id: 'sneak',
+            text: 'Podkradnij się bezszelestnie i wyciągnij najcenniejsze zapasy',
+            check: { skill: 'skradanie', difficulty: 40, retry: false },
+            success: 'snuck',
+            failure: 'spotted'
+          },
+          {
+            id: 'barter',
+            text: 'Zwołaj maruderów z dystansu i zaproponuj szybką wymianę za wolny przejazd',
+            check: { skill: 'handel', difficulty: 38, retry: false },
+            success: 'bartered',
+            failure: 'spotted'
+          },
+          { id: 'leave', text: 'Nie ryzykuj — omiń wóz łukiem.' }
+        ]
+      },
+      snuck: {
+        speaker: 'Porzucony Wóz Amunicyjny',
+        text: 'Zwinne dłonie nie wydają ani jednego zgrzytu. Zgarniasz Flaszę oleju, solidny bandaż i zapomniany mieszek kwatermistrza!',
+        actions: [
+          { giveItem: { id: 'flasza_oleju', qty: 1 } },
+          { giveItem: { id: 'opatrunek', qty: 1 } },
+          { giveMoney: 26 },
+          { giveXp: 54 }
+        ],
+        options: [{ text: 'Wróć na trakt.' }]
+      },
+      bartered: {
+        speaker: 'Porzucony Wóz Amunicyjny',
+        text: 'Maruderzy wolą pewny zysk bez rozlewu krwi — odstępują ci Flaszę oleju i bezpieczne przejście przez parów.',
+        actions: [{ giveItem: { id: 'flasza_oleju', qty: 1 } }, { giveXp: 44 }],
+        options: [{ text: 'Ruszaj dalej.' }]
+      },
+      spotted: {
+        speaker: 'Porzucony Wóz Amunicyjny',
+        text: 'Koło wozu trzeszczy pod ciężarem! Ze wzgórza padają krzyki — musisz szybko odskoczyć w zarośla z pustymi rękami.',
+        options: [{ text: 'Wycofaj się na trakt.' }]
+      }
+    }
+  },
+
+  // === AKT IVb–IVc (STOLICA ULFGRÓD) — ROZBUDOWANE SPOTKANIA FABULARNE ===
+  road_stolica_przemytnik: {
+    id: 'road_stolica_przemytnik',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Nocny Przemytnik w Zaułku',
+        text: 'W wąskim przejściu przy murach Ulfgrodu zakapturzony przemytnik otwiera skrzynkę z zagranicznym towarem. „Cicho! Patrol cesarski minął róg minutę temu. Chcesz dobić interesu, czy mam zniknąć w kanałach?”',
+        options: [
+          {
+            id: 'trade',
+            text: 'Wytarguj rzadki towar po cenie hurtowej',
+            check: { skill: 'handel', difficulty: 40, retry: false },
+            success: 'traded',
+            failure: 'gone'
+          },
+          {
+            id: 'pick',
+            text: 'Wykorzystaj zamieszanie i podejrzyj jego mapę przejść kanałowych',
+            check: { skill: 'skradanie', difficulty: 42, retry: false },
+            success: 'mapped',
+            failure: 'gone'
+          },
+          {
+            id: 'warn',
+            text: 'Ostrzeż go przed nadchodzącą zmianą warty bez żądania zapłaty.',
+            goto: 'warned',
+            actions: [{ giveXp: 40 }, { giveMoney: 16 }, { addVar: { wola: 1 } }]
+          },
+          { id: 'leave', text: 'Idź dalej swoją drogą.' }
+        ]
+      },
+      traded: {
+        speaker: 'Nocny Przemytnik w Zaułku',
+        text: 'Przemytnik gwiżdże z uznaniem. „Znasz wartość towaru.” Odkupujesz za bezcen odtrutkę i flaszę dobrego oleju.',
+        actions: [
+          { giveItem: { id: 'odtrutka', qty: 1 } },
+          { giveItem: { id: 'flasza_oleju', qty: 1 } },
+          { giveXp: 52 }
+        ],
+        options: [{ text: 'Zniknij w tłumie.' }]
+      },
+      mapped: {
+        speaker: 'Nocny Przemytnik w Zaułku',
+        text: 'Bez jednego słowa zapamiętujesz oznaczenia włazów w Ulfgrodzie i zgarniasz upuszczony mieszek z monetami.',
+        actions: [{ giveMoney: 30 }, { giveXp: 56 }],
+        options: [{ text: 'Wróć na główną ulicę.' }]
+      },
+      warned: {
+        speaker: 'Nocny Przemytnik w Zaułku',
+        text: '„Dług za dług, wędrowcze!” — przemytnik rzuca ci kilkanaście srebrników i znika w ciemnej bramie przed nadejściem straży.',
+        options: [{ text: 'Ruszaj dalej.' }]
+      },
+      gone: {
+        speaker: 'Nocny Przemytnik w Zaułku',
+        text: 'Przemytnik marszczy brwi, zatrzaskuje skrzynkę i w sekundę rozpływa się w bocznej alejce.',
+        options: [{ text: 'Idź dalej.' }]
+      }
+    }
+  },
+
+  road_stolica_celnicy: {
+    id: 'road_stolica_celnicy',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Cesarska Kontrola Celna',
+        text: 'Na skrzyżowaniu dwóch dzielnic cesarscy celnicy w asyście halabardników zatrzymują przechodniów. „Dokumenty przewozowe albo opłata za broń w murach stolicy — 15 groszy, bez dyskusji!”',
+        options: [
+          {
+            id: 'persuade',
+            text: 'Powołaj się na przywilej wędrowców na służbie i zgaś ich zapał argumentami',
+            check: { skill: 'wymowa', difficulty: 42, retry: false },
+            success: 'talked_out',
+            failure: 'must_pay'
+          },
+          {
+            id: 'bribe',
+            text: 'Wsuń pisarzowi 15 groszy w dłoń i przejdź bez zbędnych pytań.',
+            requires: { money: 15 },
+            goto: 'bribed',
+            actions: [{ takeMoney: 15 }, { giveXp: 25 }, { addVar: { dlug: 1 } }]
+          },
+          {
+            id: 'detour',
+            text: 'Wycofaj się spokojnie i nadrób drogi bocznymi zaułkami.'
+          }
+        ]
+      },
+      talked_out: {
+        speaker: 'Cesarska Kontrola Celna',
+        text: 'Pisarz poprawia okulary i niechętnie macha ręką. „Przepuścić! Nie mamy czasu na spory prawne.” Przechodzisz dumnie z pełną sakiewką.',
+        actions: [{ giveXp: 58 }, { addVar: { wola: 1 } }],
+        options: [{ text: 'Ruszaj dalej przez Ulfgród.' }]
+      },
+      must_pay: {
+        speaker: 'Cesarska Kontrola Celna',
+        text: 'Celnicy nie dają się zwieść — musisz okrążyć całą dzielnicę bocznymi zaułkami, tracąc trochę czasu, ale zachowując sakiewkę.',
+        actions: [{ giveXp: 15 }],
+        options: [{ text: 'Idź okrężną drogą.' }]
+      },
+      bribed: {
+        speaker: 'Cesarska Kontrola Celna',
+        text: 'Monety znikają w rękawie celnika szybciej niż mrugnięcie oka. „Szerokiej drogi, obywatelu.”',
+        options: [{ text: 'Przejdź dalej.' }]
+      }
+    }
+  },
+
+  // === AKT V (JARNOWO) — ROZBUDOWANE SPOTKANIA FABULARNE ===
+  road_jarnowo_rafa_skarb: {
+    id: 'road_jarnowo_rafa_skarb',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Wyrzucona Skrzynia z Rafy',
+        text: 'Odpływ odsłonił między czarnymi głazami okutą skrzynię z godłem jarnowskiej floty. Na skarpie powyżej kręcą się już szabrownicy z hakami — za chwilę zejdą na brzeg.',
+        options: [
+          {
+            id: 'sneak',
+            text: 'Zejdź cicho po śliskich skałach i otwórz skrzynię przed szabrownikami',
+            check: { skill: 'skradanie', difficulty: 42, retry: false },
+            success: 'snuck',
+            failure: 'too_late'
+          },
+          {
+            id: 'return',
+            text: 'Zabezpiecz skrzynię i przekaż jej położenie patrolowi z Przystani.',
+            goto: 'returned',
+            actions: [{ giveMoney: 30 }, { giveXp: 55 }, { addVar: { wola: 1 } }]
+          },
+          { id: 'leave', text: 'Zostaw rafę szabrownikom i trzymaj się suchego klifu.' }
+        ]
+      },
+      snuck: {
+        speaker: 'Wyrzucona Skrzynia z Rafy',
+        text: 'Wyciągasz ze skrzyni sakiewkę srebra i nietkniętą flaszę oleju, zanim szabrownicy zorientują się, że ktoś był tu pierwszy!',
+        actions: [{ giveMoney: 42 }, { giveItem: { id: 'flasza_oleju', qty: 1 } }, { giveXp: 60 }],
+        options: [{ text: 'Wróć na ścieżkę klifową.' }]
+      },
+      returned: {
+        speaker: 'Wyrzucona Skrzynia z Rafy',
+        text: 'Żeglarze z Przystani dziękują za uczciwość — odzyskali księgi pokładowe i wypłacają ci należne znaleźne.',
+        options: [{ text: 'Ruszaj dalej brzegiem.' }]
+      },
+      too_late: {
+        speaker: 'Wyrzucona Skrzynia z Rafy',
+        text: 'Kamień osuwa się pod butem — szabrownicy podnoszą alarm, więc wycofujesz się bezpiecznie na klif.',
+        actions: [{ giveXp: 18 }],
+        options: [{ text: 'Idź dalej.' }]
+      }
+    }
+  },
+
+  road_jarnowo_kapliczka_sztormu: {
+    id: 'road_jarnowo_kapliczka_sztormu',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Kapliczka Sztormu na Klifie',
+        text: 'Nad przepaścią stoi słup z drewna wrakowego, owinięty liną okrętową i kośćmi mew. Jarnowscy żeglarze proszą tu morze o spokojny powrót, zanim ruszą w stronę Łysej Skały.',
+        options: [
+          {
+            id: 'decipher',
+            text: 'Odczytaj stare znaki nawigacyjne i runy ochronne wyryte w dębinie',
+            check: { skill: 'wiedza_tajemna', difficulty: 44, retry: false },
+            success: 'deciphered',
+            failure: 'unclear'
+          },
+          {
+            id: 'offer',
+            text: 'Złóż 10 groszy w zagłębieniu słupa za bezpieczną przeprawę.',
+            requires: { money: 10 },
+            goto: 'blessed',
+            actions: [{ takeMoney: 10 }, { healFull: true }, { addVar: { wola: 1 } }]
+          },
+          { id: 'leave', text: 'Pochyl głowę przed wiatrem i ruszaj dalej.' }
+        ]
+      },
+      deciphered: {
+        speaker: 'Kapliczka Sztormu na Klifie',
+        text: 'Znaki ostrzegają przed pulsem Wiru i zdradzają ukrytą niszę z zapasową odtrutką oraz garścią starych monet.',
+        actions: [{ giveXp: 62 }, { giveMoney: 24 }, { giveItem: { id: 'odtrutka', qty: 1 } }],
+        options: [{ text: 'Ruszaj dalej klifem.' }]
+      },
+      unclear: {
+        speaker: 'Kapliczka Sztormu na Klifie',
+        text: 'Sól morska zatarła większość znaków, ale chwila ciszy nad falami uspokaja oddech.',
+        actions: [{ giveXp: 22 }],
+        options: [{ text: 'Ruszaj dalej.' }]
+      },
+      blessed: {
+        speaker: 'Kapliczka Sztormu na Klifie',
+        text: 'Wiatr na chwilę cichnie, a słona bryza przynosi dziwne ukojenie — rany przestają pulsować (pełne HP).',
+        options: [{ text: 'Kontynuuj podróż.' }]
+      }
+    }
   }
 };
 
@@ -1001,5 +1424,70 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
         text: 'Brzeg znów cichnie — zabierasz z wraku kilka przydatnych drobiazgów i ruszasz dalej.'
       }
     ]
+  },
+  // === 8 NOWYCH JEDNORAZOWYCH SPOTKAŃ FABULARNYCH AKTÓW III–V ===
+  {
+    id: 'ev_road_gwiazdy_obelisk',
+    kind: 'encounter',
+    weight: 15,
+    once: true,
+    if: { region: 'gwiazdy' },
+    scenes: [{ id: 'sc_road_gwiazdy_obelisk', type: 'dialogue', dialogue: 'road_gwiazdy_obelisk' }]
+  },
+  {
+    id: 'ev_road_gwiazdy_zbieracz',
+    kind: 'encounter',
+    weight: 15,
+    once: true,
+    if: { region: 'gwiazdy' },
+    scenes: [{ id: 'sc_road_gwiazdy_zbieracz', type: 'dialogue', dialogue: 'road_gwiazdy_zbieracz' }]
+  },
+  {
+    id: 'ev_road_front_zwiadowca',
+    kind: 'encounter',
+    weight: 15,
+    once: true,
+    if: { region: 'front' },
+    scenes: [{ id: 'sc_road_front_zwiadowca', type: 'dialogue', dialogue: 'road_front_zwiadowca' }]
+  },
+  {
+    id: 'ev_road_front_woz_amunicyjny',
+    kind: 'encounter',
+    weight: 15,
+    once: true,
+    if: { region: 'front' },
+    scenes: [{ id: 'sc_road_front_woz_amunicyjny', type: 'dialogue', dialogue: 'road_front_woz_amunicyjny' }]
+  },
+  {
+    id: 'ev_road_stolica_przemytnik',
+    kind: 'encounter',
+    weight: 15,
+    once: true,
+    if: { region: 'stolica' },
+    scenes: [{ id: 'sc_road_stolica_przemytnik', type: 'dialogue', dialogue: 'road_stolica_przemytnik' }]
+  },
+  {
+    id: 'ev_road_stolica_celnicy',
+    kind: 'encounter',
+    weight: 15,
+    once: true,
+    if: { region: 'stolica' },
+    scenes: [{ id: 'sc_road_stolica_celnicy', type: 'dialogue', dialogue: 'road_stolica_celnicy' }]
+  },
+  {
+    id: 'ev_road_jarnowo_rafa_skarb',
+    kind: 'encounter',
+    weight: 15,
+    once: true,
+    if: { region: 'jarnowo' },
+    scenes: [{ id: 'sc_road_jarnowo_rafa_skarb', type: 'dialogue', dialogue: 'road_jarnowo_rafa_skarb' }]
+  },
+  {
+    id: 'ev_road_jarnowo_kapliczka_sztormu',
+    kind: 'encounter',
+    weight: 15,
+    once: true,
+    if: { region: 'jarnowo' },
+    scenes: [{ id: 'sc_road_jarnowo_kapliczka_sztormu', type: 'dialogue', dialogue: 'road_jarnowo_kapliczka_sztormu' }]
   }
 ];
