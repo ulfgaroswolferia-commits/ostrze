@@ -194,7 +194,7 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 ---
 
 ### PARTIA 7 — Różnorodność Świata & Brakujący Portretowi NPC (Zero „klonów” w hubach i zasadzkach)
-*Szacowany koszt: ~350 kredytów (10 postaci + 2 bronie; po wypaleniu uzupełnione darmowym recolorowaniem w Blenderze dla wariantów kolorystycznych).*
+*Szacowany koszt: **410 kredytów** (10 postaci × 35 kr. = 350 kr. + 2 bronie × 30 kr. = 60 kr.; po wypaleniu uzupełnione darmowym recolorowaniem w Blenderze dla wariantów kolorystycznych).*
 
 | # | `modelId` | Rola / Pokrywa | Referencja portretu | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|
@@ -214,7 +214,7 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 ---
 
 ### PARTIA 8 — Akt III: Gwiazdy (5 nowych modeli wrogów i bossa Szklanego Wzgórza)
-*Szacowany koszt w Meshy: ~185 kredytów (4 przeciwników Tier A + 1 boss Tier S). Do czasu resetu kredytów Meshy wszystkie 5 ról korzysta z istniejących 8-kierunkowych modeli 3D AA z `painterlyActors.ts` (zero braków wizualnych w grze).*
+*Szacowany koszt w Meshy: **175 kredytów** (5 postaci × 35 kr.: 4 przeciwników Tier A + 1 boss Tier S). Do czasu doładowania/resetu kredytów Meshy wszystkie 5 ról korzysta z istniejących 8-kierunkowych modeli 3D AA z `painterlyActors.ts`.*
 
 | # | `modelId` | Rola / Pokrywa | Referencja portretu | Koncept 2D (`front` / `back`) | Model 3D |
 |---|---|---|---|---|---|
@@ -230,7 +230,7 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 ---
 
 ### PARTIA 9 — Akt IVa–IVc: Front, Stolica Ulfgród & Loch pod Pałacem
-*Szacowany koszt w Meshy: ~280 kredytów (5 frakcyjnych przeciwników Tier A + 2 bossowie Tier S). Do czasu resetu kredytów Meshy wszystkie role korzystają z dopasowanych 8-kierunkowych modeli 3D AA w `painterlyActors.ts`.*
+*Szacowany koszt w Meshy: **245 kredytów** (7 postaci × 35 kr.: 5 frakcyjnych przeciwników Tier A + 2 bossowie Tier S). Do czasu doładowania/resetu kredytów Meshy wszystkie role korzystają z dopasowanych 8-kierunkowych modeli 3D AA w `painterlyActors.ts`.*
 
 | # | `modelId` | Rola / Pokrywa | Referencja portretu (100% GOTOWE) | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|
@@ -248,7 +248,7 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 ---
 
 ### PARTIA 10 — Akt V–VI: Jarnowo & Wir na Łysej Skale (Finał Kampanii)
-*Szacowany koszt w Meshy: ~190 kredytów (3 przeciwników Tier A + 2 bossowie Tier S).*
+*Szacowany koszt w Meshy: **175 kredytów** (5 postaci × 35 kr.: 3 przeciwników Tier A + 2 bossowie Tier S).*
 
 | # | `modelId` | Rola / Pokrywa | Referencja portretu (100% GOTOWE) | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|
@@ -260,6 +260,53 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 
 **Portrety olejne 2D Aktu V–VI (100% GOTOWE w `src/game/assets/portraits/`):**
 - `portret_hetman.webp` (Hetman Skjeldomir), `portret_kowal_wyspy.webp` (Kowal Ragnar), `portret_kapitan_przystani.webp`, `portret_straznik_szkla.webp`.
+
+---
+
+### PARTIA 11 — Komplet Bez Półśrodków: Unikalni Portretowi NPC Aktów III–VI & Zbrojownia Frakcyjna
+*Szacowany koszt w Meshy: **475 kredytów** (11 postaci × 35 kr. = 385 kr. + 3 bronie 3D × 30 kr. = 90 kr.). Domyka 100% nazwanych postaci portretowych od Prologu do Epilogu (zero współdzielonych sylwetek dla kluczowych bohaterów fabularnych) oraz dedykowane uzbrojenie frakcyjne.*
+
+**11A. Unikalni Portretowi NPC Aktów III–VI (+ Tomasz z Aktu I–III) — 11 modeli (Tier B `Idle_Explore` + `Walk`; dowódcy opcjonalnie Tier A):**
+| # | `modelId` | Postać & Akt | Referencja portretu (100% GOTOWE) | Atrybut / Broń w Blenderze | Wys. (m) | `targetHeightPx` | Koncept 2D | Model 3D |
+|---|---|---|---|---|---|---|---|---|
+| 11.1 | `hieronim_aa` | **Hieronim** (Astrolog z Obserwatorium, Akt III) | `portret_hieronim.webp` | Długa szata uczonego, mosiężne astrolabium u pasa | 1.78 | 88 | [ ] | [ ] |
+| 11.2 | `brygida_aa` | **Brygida** (Rzemieślniczka, Akt III) | `portret_brygida.webp` | Skórzany fartuch rzemieślniczy, pas z narzędziami | 1.68 | 82 | [ ] | [ ] |
+| 11.3 | `stary_zolnierz_aa` | **Stary Żołnierz** (Ostatnia Strażnica, Akt III) | `portret_stary_zolnierz.webp` | Zniszczona brygantyna, siwa broda, `weapon_spear_aiel` | 1.80 | 88 | [ ] | [ ] |
+| 11.4 | `kapitan_bratoslaw_aa` | **Kapitan Bratosław** (Dowódca Frontu, Akt IVa) | `portret_kapitan_bratoslaw.webp` | Oficerska zbroja płytowo-kolcza, płaszcz frontowy, `weapon_sword_ostrze` | 1.86 | 92 | [ ] | [ ] |
+| 11.5 | `dobromila_aa` | **Medyczka Dobromiła** (Obóz polowy, Akt IVa) | `portret_dobromila.webp` | Lniany fartuch medyczny, torba z ziołami i bandażami | 1.68 | 82 | [ ] | [ ] |
+| 11.6 | `hjalmar_aa` | **Hjalmar** (Karczmarz w Ulfgrodzie, Akt IVb) | `portret_hjalmar.webp` | Barczysta sylwetka północniaka, skórzana kamizelka, fartuch | 1.84 | 90 | [ ] | [ ] |
+| 11.7 | `smyk_aa` | **Smyk** (Uliczny Informator, Akt IVb) | `portret_smyk.webp` | Szczupła sylwetka, kaptur, znoszona kurtka miejskiego łotrzyka | 1.64 | 80 | [ ] | [ ] |
+| 11.8 | `cesarz_ragnomir_aa` | **Cesarz Ragnomir** (Pałac w Ulfgrodzie, Akt IVb–IVc) | `portret_cesarz.webp` | Purpurowo-złote szaty cesarskie, futrzany płaszcz, diadem/korona | 1.84 | 92 | [ ] | [ ] |
+| 11.9 | `hetman_skjeldomir_aa` | **Hetman Skjeldomir** (Jarnowo, Akt V–VI) | `portret_hetman.webp` | Ciężki pancerz wyspiarski z futrem wilczym, `weapon_axe_slavic` | 1.90 | 94 | [ ] | [ ] |
+| 11.10 | `kapitan_wars_aa` | **Kapitan Wars** (Przystań w Jarnowie, Akt V–VI) | `portret_kapitan_przystani.webp` | Sztormowy płaszcz żeglarski, skórzane buty morskie, szabla/pas | 1.80 | 88 | [ ] | [ ] |
+| 11.11 | `tomasz_aa` | **Tomasz** (Wędrowiec ze Szklanego Wzgórza, Akt I–III) | `portret_tomasz.webp` | Podróżny płaszcz z kapturem, kostur/plecak, blizny od szkła | 1.76 | 86 | [ ] | [ ] |
+
+**11B. Zbrojownia Frakcyjna 3D (3 bronie sztywne `.glb`, `--skip-rigging`):**
+| # | `modelId` | Dla kogo w grze | Wys. / Dł. (m) | Koncept 2D | Model 3D |
+|---|---|---|---|---|---|
+| 11.12 | `weapon_bow_hunter` | `bandyta_lucznik_aa` (Partia 7) & kłusownicy | 1.35 | [x] *(gotowy)* | [ ] |
+| 11.13 | `weapon_arquebus_jarnowo` | `jarnowski_strzelec_aa` (Partia 9) — czarnoprochowa rusznica pod VFX wystrzału | 1.25 | [ ] | [ ] |
+| 11.14 | `weapon_pike_imperial` | `cesarski_pikinier_aa` (Partia 9) — długa cesarska pika/halabarda | 2.30 | [ ] | [ ] |
+
+---
+
+### Zbiorczy Budżet Kredytów Meshy (Komplet Produkcyjny: Partie 6–11)
+
+Stawki Meshy REST API v2: **35 kr.** / postać z riggingiem (`multi-image-to-3d` 20 kr. + tekstura PBR `meshy-7` 10 kr. + `rigging` 5 kr. + darmowe Mixamo 0 kr.), **30 kr.** / prop lub broń (`--skip-rigging`).
+
+| Partia | Modele | Koncepty 2D | Koszt czysty | Z buforem (+15%) | Priorytet wdrożenia |
+|---|---|---|---|---|---|
+| **6A** (Archetypy NPC — podmiana recolorów) | 6 postaci | 6/6 [x] | 210 kr. | ~245 kr. | **1** (widoczne w całej grze) |
+| **8** (Akt III: Boss + 4 wrogów) | 5 postaci | 5/5 [x] | 175 kr. | ~200 kr. | **2** (likwidacja placeholderów Aktu III) |
+| **9** (Akt IV: 2 Bossów + 5 wrogów) | 7 postaci | 7/7 [x] | 245 kr. | ~285 kr. | **3** (likwidacja placeholderów Aktu IV) |
+| **10** (Akt V–VI: 2 Bossów + 3 wrogów) | 5 postaci | 5/5 [x] | 175 kr. | ~200 kr. | **4** (finał kampanii i Epilog) |
+| **7** (Różnorodność Aktów I–II + 2 bronie) | 10 postaci + 2 bronie | 12/12 [x] | 410 kr. | ~470 kr. | **5** (zero klonów w hubach I–II) |
+| **6B** (4 Hero Props 3D) | 4 propy | 4/4 [x] | 120 kr. | ~140 kr. | **6** (efekt wow w kluczowych punktach) |
+| **11A + 11B** (Portretowi NPC III–VI + 3 bronie) | 11 postaci + 3 bronie | 1/14 [x] *(13 do wygen.)* | 475 kr. | ~545 kr. | **7** (komplet 100% bez półśrodków) |
+| **RAZEM (Partie 6–11)** | **53 modele** *(44 postacie + 9 propów/broni)* | **40/53 [x]** | **1 810 kr.** | **~2 085 kr.** | — |
+
+> **Saldo i zakupy:** Na koncie pozostało `16 kr.` → do domknięcia **100% produkcji bez półśrodków** potrzeba **1 794 kr. bazowo** lub **~2 070 kr. z realistycznym buforem ~15% na rerolle** (np. **2 pełne cykle Meshy Pro 2×1000 kr.** albo **jednorazowe doładowanie ~2000–2200 kr.**).
+> **Uwaga dot. Partii 11:** 13 brakujących par konceptów 2D (`front.png` + `back.png`) dla Partii 11 można wygenerować w dowolnym momencie po resecie kwoty generatora obrazów (niezależnie od Meshy), a realizację w Meshy warto zacząć od **Partii 6A → 8 → 9 → 10**, bo tam 100% konceptów już leży gotowe na dysku.
 
 ---
 
