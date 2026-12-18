@@ -1338,58 +1338,60 @@ class OstrzeAudioManager {
     if (this.isMuted() || typeof window === 'undefined') return;
 
     if (theme === 'town') {
-      // Prolog & Act I–II settlements: sparse breathing D-Dorian Slavic lyre/lute with rests
-      const lyreCycle = [293.66, 0, 349.23, 440.0, 0, 0, 392.0, 0, 329.63, 293.66, 0, 0];
+      // Prolog & Act I–II settlements: warm breathing D-Dorian Slavic lyre/lute with gentle fifth pad & rests
+      const lyreCycle = [293.66, 0, 349.23, 440.0, 0, 329.63, 392.0, 0, 329.63, 293.66, 0, 0];
       this.musicTimer = setInterval(() => {
         if (this.isMuted() || this.currentMusicTheme !== 'town') return;
         const step = this.musicStep++ % 12;
         if (step === 0 || step === 6) {
-          this.playFilteredTone(73.42, 3.8, 'sine', 0.011, 240, 0, 73.42, 'music', 0.55);
-          this.playFilteredTone(110.0, 3.2, 'triangle', 0.007, 320, 0.14, 110.0, 'music', 0.5);
+          this.playFilteredTone(73.42, 4.0, 'sine', 0.015, 260, 0, 73.42, 'music', 0.55);
+          this.playFilteredTone(110.0, 3.5, 'triangle', 0.01, 360, 0.14, 110.0, 'music', 0.5);
         }
         const note = lyreCycle[step];
         if (note > 0) {
-          this.playFilteredTone(note, 1.35, 'triangle', 0.011, 1150, 0.04, note * 0.996, 'music', 0.025);
-          if (step === 3 || step === 9) {
-            this.playFilteredTone(note * 1.5, 1.1, 'sine', 0.006, 1350, 0.18, note * 1.495, 'music', 0.03);
+          this.playFilteredTone(note, 1.45, 'triangle', 0.014, 1250, 0.04, note * 0.996, 'music', 0.025);
+          if (step === 3 || step === 6 || step === 9) {
+            this.playFilteredTone(note * 1.5, 1.2, 'sine', 0.008, 1450, 0.18, note * 1.495, 'music', 0.03);
           }
         }
-      }, 2100);
+      }, 1950);
       return;
     }
 
     if (theme === 'forest') {
-      // Prolog & Act I–II wilds: slow melancholic E-minor flute/strings with long quiet breaths
-      const fluteCycle = [329.63, 0, 0, 392.0, 369.99, 0, 0, 0, 293.66, 0, 329.63, 0];
+      // Prolog & Act I–II wilds: warm melancholic E-minor flute & soft string fifths with natural breaths
+      const fluteCycle = [329.63, 0, 293.66, 392.0, 369.99, 0, 0, 329.63, 293.66, 0, 329.63, 0];
       this.musicTimer = setInterval(() => {
         if (this.isMuted() || this.currentMusicTheme !== 'forest') return;
         const step = this.musicStep++ % 12;
-        if (step === 0) {
-          this.playFilteredTone(82.41, 4.6, 'sine', 0.011, 210, 0, 82.41, 'music', 0.7);
-          this.playFilteredTone(123.47, 4.2, 'triangle', 0.006, 280, 0.25, 123.47, 'music', 0.75);
+        if (step === 0 || step === 6) {
+          const root = step === 0 ? 82.41 : 73.42;
+          this.playFilteredTone(root, 4.6, 'sine', 0.015, 230, 0, root, 'music', 0.65);
+          this.playFilteredTone(root * 1.5, 4.2, 'triangle', 0.009, 320, 0.22, root * 1.5, 'music', 0.7);
         }
         const note = fluteCycle[step];
         if (note > 0) {
-          this.playFilteredTone(note, 2.2, 'sine', 0.009, 920, 0.12, note * 1.003, 'music', 0.34);
+          this.playFilteredTone(note, 2.25, 'sine', 0.013, 980, 0.1, note * 1.003, 'music', 0.3);
         }
-      }, 2500);
+      }, 2250);
       return;
     }
 
     if (theme === 'creepy') {
-      // Dark woods / ruins / dungeons: brooding low drone + sparse unsettling minor-second sighs
-      const eerieCycle = [146.83, 0, 0, 155.56, 0, 0, 138.59, 0, 0, 0];
+      // Dark woods / ruins / dungeons: resonant low drone + brooding minor-second sighs
+      const eerieCycle = [146.83, 0, 0, 155.56, 0, 130.81, 138.59, 0, 0, 0];
       this.musicTimer = setInterval(() => {
         if (this.isMuted() || this.currentMusicTheme !== 'creepy') return;
         const step = this.musicStep++ % 10;
         if (step === 0 || step === 5) {
-          this.playFilteredTone(65.41, 4.4, 'sawtooth', 0.009, 175, 0, 61.74, 'music', 0.65);
+          this.playFilteredTone(65.41, 4.4, 'sawtooth', 0.013, 195, 0, 61.74, 'music', 0.6);
+          this.playFilteredTone(98.0, 3.8, 'triangle', 0.008, 260, 0.18, 92.5, 'music', 0.65);
         }
         const note = eerieCycle[step];
         if (note > 0) {
-          this.playFilteredTone(note, 2.6, 'triangle', 0.009, 440, 0.16, note * 0.985, 'music', 0.45);
+          this.playFilteredTone(note, 2.6, 'triangle', 0.012, 480, 0.14, note * 0.985, 'music', 0.42);
         }
-      }, 2600);
+      }, 2400);
       return;
     }
 

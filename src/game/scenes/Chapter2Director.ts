@@ -615,7 +615,7 @@ export class Chapter2Director {
     markOstrzeLocationVisited(this.state, 'stara_kopalnia');
     this.engine.registerCustomScene(createStaraKopalniaScene({ withHunt }));
     this.engine.loadCustomScene('stara_kopalnia');
-    ostrzeAudio.setAmbience('creepy_forest');
+    ostrzeAudio.setAmbience('dungeon');
     this.syncHeroTo25D();
     this.refreshHubPanel();
     if (withHunt) {
@@ -1524,14 +1524,15 @@ export class Chapter2Director {
     ostrzeAudio.setAmbience(
       targetScene === 'gluszec'
         ? 'town'
-        : targetScene === 'kapliczka_rozstaje' || targetScene === 'wzgorze_wartownicze'
-          ? 'dawn'
-          : targetScene === 'kamieniolom' ||
-              targetScene === 'bagna_szarej_wody' ||
-              targetScene === 'spalona_osada' ||
-              targetScene === 'stara_kopalnia'
-            ? 'creepy_forest'
-            : 'forest'
+        : targetScene === 'stara_kopalnia'
+          ? 'dungeon'
+          : targetScene === 'kapliczka_rozstaje' || targetScene === 'wzgorze_wartownicze'
+            ? 'dawn'
+            : targetScene === 'kamieniolom' ||
+                targetScene === 'bagna_szarej_wody' ||
+                targetScene === 'spalona_osada'
+              ? 'creepy_forest'
+              : 'forest'
     );
     this.syncHeroTo25D();
     this.refreshHubPanel();
