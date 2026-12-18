@@ -310,6 +310,9 @@ async function bootstrapOstrze(): Promise<void> {
     sceneView.hitStopTimer = Math.max(sceneView.hitStopTimer, isBigImpact ? 0.055 : 0.03);
     sceneView.triggerScreenShake(isBigImpact ? 190 : 115, isBigImpact ? 4.6 : 2.7);
   };
+  engine.onGroundDecal = (x, y, z, kind, scale) => {
+    sceneView.spawnGroundDecal(x, y, z, kind, scale);
+  };
   engine.onCombatFeedback = (ev) => {
     if (ev.hitStopSec) {
       sceneView.hitStopTimer = Math.max(sceneView.hitStopTimer, ev.hitStopSec);

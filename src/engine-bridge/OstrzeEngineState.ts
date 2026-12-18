@@ -235,6 +235,13 @@ export class OstrzeEngineState extends CrpgGameState {
   public onFallbackPropInteract?: (propId: string) => boolean;
   public onSceneLoaded?: (sceneId: string) => void;
   public onJuicyImpact?: (isBigImpact: boolean) => void;
+  public onGroundDecal?: (
+    x: number,
+    y: number,
+    z: number,
+    kind: 'blood' | 'ichor' | 'ash' | 'footprint' | 'scorch' | 'glass_crack',
+    scale?: number
+  ) => void;
   public onCombatFeedback?: (event: CombatFeedbackEvent) => void;
   public onPropReaction?: (propId: string, kind: 'rock' | 'pop') => void;
   public onBossPhase2Triggered?: (info: {
@@ -3337,6 +3344,7 @@ export class OstrzeEngineState extends CrpgGameState {
     if (hitCount > 0) {
       this.adjustCombatMomentum(Math.min(2, hitCount));
     }
+    this.onGroundDecal?.(barrel.x + 0.5, barrel.y + 0.5, barrel.z ?? 0, 'scorch', 1.45);
     this.onJuicyImpact?.(true);
     this.onCombatFeedback?.({
       kind: 'explosion',
