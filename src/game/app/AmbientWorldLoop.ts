@@ -1,7 +1,7 @@
 import { isOutdoorMap } from '@ulf/renderer/isoSceneView';
 import { ostrzeAudio } from '../audio/ostrzeAudio';
 import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
-import { tryTriggerAmbientBark } from '../rules/ambientBarks';
+import { tryTriggerAmbientBark, tryTriggerPairedAmbientExchange } from '../rules/ambientBarks';
 import {
   createHubRoutineState,
   pickHubSpatialAccent,
@@ -16,6 +16,7 @@ export interface AmbientWorldLoopDeps {
   data: OriginGameData;
   isDevMode: boolean;
   hasOpenModal: () => boolean;
+  onCraftSpark?: (x: number, y: number, z: number, kind: 'anvil' | 'whetstone') => void;
 }
 
 /**
@@ -25,8 +26,10 @@ export interface AmbientWorldLoopDeps {
 export class AmbientWorldLoop {
   private readonly deps: AmbientWorldLoopDeps;
   private readonly timerIds: number[] = [];
+  private pendingPairReplyTimerId: number | null = null;
   private readonly hubRoutineState = createHubRoutineState();
   private hubRoutineTickIndex = 0;
+  private barkCycleIndex = 0;
   private lastFootstepTileX: number;
   private lastFootstepTileY: number;
   private lastFootstepMapId: string;
@@ -111,6 +114,9 @@ export class AmbientWorldLoop {
             });
             if (accent) {
               ostrzeAudio.playHubAmbientAccent(accent.kind, accent.proximity01);
+              if (accent.kind === 'anvil' || accent.kind === 'whetstone') {
+                this.deps.onCraftSpark?.(accent.npcX, accent.npcY, accent.npcZ, accent.kind);
+              }
             }
           }
         }
@@ -148,7 +154,7 @@ export class AmbientWorldLoop {
       }, 3400)
     );
 
-    // 4. Ambient hub barks (7800ms)
+    // 4. Ambient hub barks & paired 2-line exchanges (7800ms)
     this.timerIds.push(
       window.setInterval(() => {
         if (
@@ -158,9 +164,51 @@ export class AmbientWorldLoop {
         ) {
           return;
         }
+        this.barkCycleIndex += 1;
+        const currentSceneId = engine.activeCustomSceneId;
+
+        // Every 3rd cycle try a short 2-line paired exchange between nearby hub NPCs
+        if (this.barkCycleIndex % 3 === 0) {
+          const paired = tryTriggerPairedAmbientExchange({
+            sceneId: currentSceneId,
+            playerX: engine.player.tileX,
+            playerY: engine.player.tileY,
+            npcs: engine.npcs,
+            combatActive: engine.combatState.active,
+            modalOpen: hasOpenModal(),
+            lastLine: this.lastAmbientLine
+          });
+          if (paired) {
+            this.lastAmbientNpcId = paired.speakerBId;
+            this.lastAmbientLine = paired.lineA;
+            if (this.pendingPairReplyTimerId !== null) {
+              window.clearTimeout(this.pendingPairReplyTimerId);
+            }
+            this.pendingPairReplyTimerId = window.setTimeout(() => {
+              this.pendingPairReplyTimerId = null;
+              if (
+                !this.running ||
+                engine.combatState.active ||
+                hasOpenModal() ||
+                engine.activeCustomSceneId !== currentSceneId
+              ) {
+                return;
+              }
+              const speakerB = engine.npcs.find(
+                (n) => n.id === paired.speakerBId && (!n.combat || n.combat.isAlive)
+              );
+              if (speakerB && !speakerB.speechBubbleText) {
+                speakerB.speechBubbleText = paired.lineB;
+                speakerB.speechBubbleTimer = 3.8;
+              }
+            }, paired.replyDelayMs);
+            return;
+          }
+        }
+
         const atmosphere = getWorldAtmosphere(state, data);
         const triggered = tryTriggerAmbientBark({
-          sceneId: engine.activeCustomSceneId,
+          sceneId: currentSceneId,
           playerX: engine.player.tileX,
           playerY: engine.player.tileY,
           npcs: engine.npcs,
@@ -168,6 +216,7 @@ export class AmbientWorldLoop {
           modalOpen: hasOpenModal(),
           timeOfDayId: atmosphere.timeOfDay,
           phenomenonId: atmosphere.phenomenonId,
+          flags: state.flags,
           lastNpcId: this.lastAmbientNpcId,
           lastLine: this.lastAmbientLine
         });
@@ -182,6 +231,10 @@ export class AmbientWorldLoop {
   public stop(): void {
     if (!this.running) return;
     this.running = false;
+    if (this.pendingPairReplyTimerId !== null) {
+      window.clearTimeout(this.pendingPairReplyTimerId);
+      this.pendingPairReplyTimerId = null;
+    }
     while (this.timerIds.length > 0) {
       const id = this.timerIds.pop();
       if (id !== undefined) {

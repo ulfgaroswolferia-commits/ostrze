@@ -201,8 +201,18 @@ export function tickHubNpcRoutines(
   return { movedNpcIds, haltedNpcIds };
 }
 
+export interface HubSpatialAccentMatch {
+  kind: HubAmbientAccentKind;
+  proximity01: number;
+  npcId: string;
+  npcX: number;
+  npcY: number;
+  npcZ: number;
+}
+
 /**
- * Selects a distance-scaled spatial hub ambient accent based on nearby active craft/life NPCs.
+ * Selects a distance-scaled spatial hub ambient accent based on nearby active craft/life NPCs
+ * (including Kowal Ragnar's forge in Act V `kuznie`).
  */
 export function pickHubSpatialAccent(params: {
   sceneId: string | null | undefined;
@@ -210,8 +220,8 @@ export function pickHubSpatialAccent(params: {
   playerY: number;
   npcs: readonly ActorEntity[];
   timeOfDayId?: string | null;
-}): { kind: HubAmbientAccentKind; proximity01: number } | null {
-  if (!isSafeHubScene(params.sceneId)) return null;
+}): HubSpatialAccentMatch | null {
+  if (!isSafeHubScene(params.sceneId) && params.sceneId !== 'kuznie') return null;
   const isNight = params.timeOfDayId === 'noc';
 
   const candidates: Array<{ npcId: string; kind: HubAmbientAccentKind; allowAtNight: boolean }> = [
@@ -220,6 +230,7 @@ export function pickHubSpatialAccent(params: {
     { npcId: 'npc_brygida', kind: 'anvil', allowAtNight: false },
     { npcId: 'npc_kowal_polowy', kind: 'anvil', allowAtNight: false },
     { npcId: 'npc_brygida_wyspa', kind: 'anvil', allowAtNight: false },
+    { npcId: 'npc_kowal_wyspy', kind: 'anvil', allowAtNight: false },
     { npcId: 'npc_wrzosek', kind: 'tavern', allowAtNight: true },
     { npcId: 'npc_karczmarz_kogut', kind: 'tavern', allowAtNight: true },
     { npcId: 'npc_kantyna_gospodarz', kind: 'tavern', allowAtNight: true },
@@ -229,7 +240,7 @@ export function pickHubSpatialAccent(params: {
     { npcId: 'npc_kapitan_przystani', kind: 'whetstone', allowAtNight: false }
   ];
 
-  let best: { kind: HubAmbientAccentKind; proximity01: number } | null = null;
+  let best: HubSpatialAccentMatch | null = null;
   for (const c of candidates) {
     if (isNight && !c.allowAtNight) continue;
     const npc = params.npcs.find((n) => n.id === c.npcId && (!n.combat || n.combat.isAlive));
@@ -238,7 +249,14 @@ export function pickHubSpatialAccent(params: {
     if (dist > 6.5) continue;
     const proximity01 = Math.max(0.15, Math.min(1, 1 - dist / 6.5));
     if (!best || proximity01 > best.proximity01) {
-      best = { kind: c.kind, proximity01 };
+      best = {
+        kind: c.kind,
+        proximity01,
+        npcId: npc.id,
+        npcX: npc.x,
+        npcY: npc.y,
+        npcZ: npc.z ?? 0
+      };
     }
   }
   return best;

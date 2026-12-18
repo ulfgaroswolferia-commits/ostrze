@@ -1374,7 +1374,13 @@ async function bootstrapOstrze(): Promise<void> {
     state: prologue.state,
     data: prologue.data,
     isDevMode,
-    hasOpenModal: () => modalUi.hasOpenModal()
+    hasOpenModal: () => modalUi.hasOpenModal(),
+    onCraftSpark: (x, y, z) => {
+      if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        return;
+      }
+      sceneView.spawnParrySparks(x, y, z + 0.85);
+    }
   });
   ambientWorldLoop.start();
 
