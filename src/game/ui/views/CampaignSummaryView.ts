@@ -1,6 +1,12 @@
 import type { OriginGameData, OstrzeGameState } from '../../data/originTypes';
 import { evaluateAchievements, OSTRZE_ACHIEVEMENTS } from '../../rules/achievements';
-import { getDifficultyProfile, getOstrzeDifficulty } from '../../rules/difficulty';
+import { evaluateBestiaryEntries } from '../../rules/bestiary';
+import {
+  getDifficultyProfile,
+  getIronWillStatus,
+  getOstrzeDifficulty,
+  type IronWillStatus
+} from '../../rules/difficulty';
 import { getVisitedOstrzeLocations, OSTRZE_LOCATIONS } from '../../rules/travel';
 import { escapeHtml } from '../escapeHtml';
 import { mountModalCard } from '../mountModalCard';
@@ -26,6 +32,10 @@ export interface CampaignSummaryData {
   xp: number;
   money: number;
   difficultyLabel: string;
+  ironWillStatus: IronWillStatus;
+  bestiaryUnlocked: number;
+  bestiaryMastered: number;
+  relicsOwned: number;
   completedQuests: number;
   visitedCount: number;
   totalLocations: number;
@@ -71,6 +81,16 @@ export function buildCampaignSummaryData(
   const completedQuests = Object.values(state.quests).filter((s) => s === 'completed').length;
   const visitedCount = getVisitedOstrzeLocations(state).length;
   const unlockedAchievements = evaluateAchievements(state, data).filter((a) => a.unlocked).length;
+  const bestiaryEntries = evaluateBestiaryEntries(state, data);
+  const bestiaryUnlocked = bestiaryEntries.filter((e) => e.unlocked).length;
+  const bestiaryMastered = bestiaryEntries.filter((e) => e.masterTierActive).length;
+  const ownedRelics = new Set<string>();
+  for (const item of state.inventory.items) {
+    if (item.qty > 0 && item.id.startsWith('relikt_')) ownedRelics.add(item.id);
+  }
+  for (const eqId of Object.values(state.inventory.equipped)) {
+    if (eqId && eqId.startsWith('relikt_')) ownedRelics.add(eqId);
+  }
   const keepsakeIds = ['pamiatka_skarimira', 'pamiatka_wojmira', 'pamiatka_ragnoslawy'];
   const keepsakes = state.inventory.items
     .filter((i) => keepsakeIds.includes(i.id) && i.qty > 0)
@@ -87,6 +107,10 @@ export function buildCampaignSummaryData(
     xp: ch?.xp ?? 0,
     money: ch?.money ?? 0,
     difficultyLabel: diff.label,
+    ironWillStatus: getIronWillStatus(state),
+    bestiaryUnlocked,
+    bestiaryMastered,
+    relicsOwned: ownedRelics.size,
     completedQuests,
     visitedCount,
     totalLocations: OSTRZE_LOCATIONS.length,
@@ -112,7 +136,7 @@ export function renderCampaignSummaryView(params: {
     root,
     'ostrze-card ostrze-summary-card',
     `
-        <div class="ostrze-summary-badge ostrze-ico-pill">${renderSlavicIcon('trophy')}<span>${escapeHtml(s.moralPathTitle)} · Trudność: ${escapeHtml(s.difficultyLabel)}</span></div>
+        <div class="ostrze-summary-badge ostrze-ico-pill">${renderSlavicIcon('trophy')}<span>${escapeHtml(s.moralPathTitle)} · Trudność: ${escapeHtml(s.difficultyLabel)}${s.ironWillStatus === 'intact' ? ' · 🛡️ Żelazna Wola' : s.ironWillStatus === 'broken' ? ' · 💔 Pieczęć Złamana' : ''}</span></div>
         <h2 class="ostrze-title" style="margin-bottom:4px;">${escapeHtml(s.title)}</h2>
         <p class="ostrze-subtitle ostrze-lore-copy" style="margin-bottom:14px;font-style:italic;">${escapeHtml(s.subtitle)}</p>
         <div class="ostrze-prose ostrze-narrative-prose" style="margin-bottom:14px;">${formatDialogueProseHtml(s.epilogueText)}</div>
@@ -130,6 +154,8 @@ export function renderCampaignSummaryView(params: {
             <div class="ostrze-row"><span>Ukończone zadania</span><strong class="ostrze-num">${s.completedQuests}</strong></div>
             <div class="ostrze-row"><span>Poznane lokacje</span><strong class="ostrze-num">${s.visitedCount} / ${s.totalLocations}</strong></div>
             <div class="ostrze-row"><span>Dokonania</span><strong class="ostrze-num">${s.unlockedAchievements} / ${s.totalAchievements}</strong></div>
+            <div class="ostrze-row"><span>Bestiariusz</span><strong class="ostrze-num">${s.bestiaryUnlocked} wpisów (${s.bestiaryMastered} mistrz.)</strong></div>
+            <div class="ostrze-row"><span>Relikty ze skrytek</span><strong class="ostrze-num">${s.relicsOwned}</strong></div>
             <div class="ostrze-row"><span>Pamiątki z Brzeziny</span><strong>${s.keepsakes.length > 0 ? escapeHtml(s.keepsakes.join(', ')) : 'Brak'}</strong></div>
           </div>
         </div>

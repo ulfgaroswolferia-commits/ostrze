@@ -53,6 +53,7 @@ import {
   isItemUpgradeForState,
   renderItemStatPillsHtml
 } from '../../rules/itemComparison';
+import { getIronWillStatus } from '../../rules/difficulty';
 import { getStats } from '../../rules/stats';
 import { getOstrzeLocationMeta } from '../../rules/travel';
 import { escapeHtml } from '../escapeHtml';
@@ -1143,7 +1144,13 @@ export function renderCharacterSheetView(params: {
               <img class="ostrze-cs-portrait" src="${escapeHtml(heroPortraitUrl)}" alt="${escapeHtml(ch.name)}" />
             </div>
             <div class="ostrze-cs-identity">
-              <h2 class="ostrze-title ostrze-cs-hero-name">${escapeHtml(ch.name)} <span class="ostrze-cs-level-pill">Poz. ${ch.level}</span></h2>
+              <h2 class="ostrze-title ostrze-cs-hero-name">${escapeHtml(ch.name)} <span class="ostrze-cs-level-pill">Poz. ${ch.level}</span>${
+              getIronWillStatus(state) === 'intact'
+                ? ' <span class="ostrze-ironwill-pill" title="Tryb Honorowy — Pieczęć Nienaruszona">🛡️ Żelazna Wola</span>'
+                : getIronWillStatus(state) === 'broken'
+                  ? ' <span class="ostrze-ironwill-pill is-broken" title="Pieczęć Żelaznej Woli złamana w walce">💔 Pieczęć Złamana</span>'
+                  : ''
+            }</h2>
               <div class="ostrze-shop-meta">
                 <span class="ostrze-shop-tag">${escapeHtml(cls?.name ?? ch.classId)}</span>
                 <span class="ostrze-shop-tag ostrze-num">AP: ${stats.derived.ap}</span>

@@ -15,7 +15,10 @@ import { checkNewAchievementUnlocks } from './game/rules/achievements';
 import {
   cycleOstrzeDifficulty,
   getDifficultyProfile,
+  getIronWillStatus,
   getOstrzeDifficulty,
+  isDifficultyChangeBlockedByIronWill,
+  isIronWillIntact,
   setOstrzeDifficulty
 } from './game/rules/difficulty';
 import {
@@ -1111,8 +1114,18 @@ async function bootstrapOstrze(): Promise<void> {
       devMode: isDevMode,
       isMuted: CombatAudioEngine.getInstance().getMuted(),
       difficultyLabel: getDifficultyProfile(getOstrzeDifficulty(prologue.state)).label,
+      ironWillStatus: getIronWillStatus(prologue.state),
       onCycleDifficulty: () => {
-        const next = cycleOstrzeDifficulty(getOstrzeDifficulty(prologue.state));
+        const current = getOstrzeDifficulty(prologue.state);
+        const next = cycleOstrzeDifficulty(current);
+        if (isDifficultyChangeBlockedByIronWill(prologue.state, current, next)) {
+          const curProfile = getDifficultyProfile(current);
+          modalUi.showToast(
+            '🛡️ Żelazna Wola: nie można obniżyć poziomu trudności przy nienaruszonej pieczęci!',
+            'info'
+          );
+          return curProfile.label;
+        }
         setOstrzeDifficulty(prologue.state, next);
         engine.applyDifficultyScalingToLoadedEnemies();
         performSave(true);
@@ -1145,7 +1158,16 @@ async function bootstrapOstrze(): Promise<void> {
         return label;
       },
       onSave: () => performSave(false),
-      onLoad: performLoad,
+      onLoad: () => {
+        if (isIronWillIntact(prologue.state)) {
+          modalUi.showToast(
+            '🛡️ Żelazna Wola: ręczne wczytywanie zapisu jest zablokowane w Trybie Honorowym.',
+            'info'
+          );
+          return;
+        }
+        performLoad();
+      },
       onOpenKey: () => openSaveKeyModal(),
       onOpenHelp: () => modalUi.showHelpModal('controls', () => refreshUi()),
       onOpenCredits: () => modalUi.showCreditsModal('credits', () => refreshUi()),

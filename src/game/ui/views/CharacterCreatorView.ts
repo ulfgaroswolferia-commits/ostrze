@@ -10,6 +10,7 @@ import { createCharacter } from '../../rules/character';
 import {
   DIFFICULTY_ORDER,
   DIFFICULTY_PROFILES,
+  enableIronWillMode,
   getOstrzeDifficulty,
   setOstrzeDifficulty,
   type OstrzeDifficultyId
@@ -25,6 +26,7 @@ export interface CharacterCreatorDraftState {
   attrs: Record<AttributeId, number>;
   tagged: SkillId[];
   difficulty?: OstrzeDifficultyId;
+  ironWill?: boolean;
   error: string | null;
 }
 
@@ -338,6 +340,15 @@ export function renderCharacterCreatorView(params: {
         <div class="ostrze-creator-diff-bar">
           <span class="ostrze-creator-diff-label">Poziom trudności:</span>
           <div class="ostrze-creator-diff-options">${difficultyButtons}</div>
+          <button
+            type="button"
+            class="ostrze-ironwill-toggle ${draft.ironWill ? 'is-active' : ''}"
+            data-creator-ironwill="true"
+            aria-pressed="${Boolean(draft.ironWill)}"
+            title="Tryb Honorowy: blokuje obniżanie trudności i ręczny import zapisu. Porażka w walce łamie Pieczęć Żelaznej Woli, ale pozwala dokończyć fabułę."
+          >
+            <span>🛡️ Żelazna Wola (Tryb Honorowy): <strong>${draft.ironWill ? 'WŁĄCZONA' : 'Wyłączona'}</strong></span>
+          </button>
         </div>
         <div class="ostrze-creator-footer">
           <div class="ostrze-creator-status ${initialStatus.canSubmit ? 'ready' : ''}" id="ostrze-creator-status" aria-live="polite">
@@ -451,9 +462,15 @@ export function renderCharacterCreatorView(params: {
     });
   });
 
+  root.querySelector<HTMLElement>('[data-creator-ironwill]')?.addEventListener('click', () => {
+    draft.ironWill = !draft.ironWill;
+    rerenderKeepingFocus('[data-creator-ironwill]');
+  });
+
   const submitCreator = (): void => {
     try {
       setOstrzeDifficulty(state, activeDifficulty);
+      enableIronWillMode(state, Boolean(draft.ironWill));
       createCharacter(
         state,
         {

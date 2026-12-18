@@ -67,3 +67,51 @@ export function cycleOstrzeDifficulty(current: OstrzeDifficultyId): OstrzeDiffic
   const idx = DIFFICULTY_ORDER.indexOf(current);
   return DIFFICULTY_ORDER[(idx + 1) % DIFFICULTY_ORDER.length];
 }
+
+export type IronWillStatus = 'off' | 'intact' | 'broken';
+
+export function isIronWillEnabled(state: OstrzeGameState | null | undefined): boolean {
+  return Boolean(state?.flags?.iron_will_mode);
+}
+
+export function isIronWillBroken(state: OstrzeGameState | null | undefined): boolean {
+  return Boolean(state?.flags?.iron_will_mode && state?.flags?.iron_will_broken);
+}
+
+export function isIronWillIntact(state: OstrzeGameState | null | undefined): boolean {
+  return Boolean(state?.flags?.iron_will_mode && !state?.flags?.iron_will_broken);
+}
+
+export function getIronWillStatus(state: OstrzeGameState | null | undefined): IronWillStatus {
+  if (!isIronWillEnabled(state)) return 'off';
+  return isIronWillBroken(state) ? 'broken' : 'intact';
+}
+
+export function enableIronWillMode(state: OstrzeGameState, enabled: boolean): void {
+  state.flags.iron_will_mode = enabled;
+  if (enabled) {
+    state.flags.iron_will_broken = false;
+  }
+}
+
+/**
+ * Breaks the Iron Will honor seal upon combat defeat, letting the player finish the story
+ * without deleting their save, while permanently revoking the honor seal & achievement.
+ */
+export function breakIronWillSeal(state: OstrzeGameState): boolean {
+  if (!isIronWillIntact(state)) return false;
+  state.flags.iron_will_broken = true;
+  return true;
+}
+
+/**
+ * Returns true if changing from `current` to `next` would lower difficulty while Iron Will is intact.
+ */
+export function isDifficultyChangeBlockedByIronWill(
+  state: OstrzeGameState | null | undefined,
+  current: OstrzeDifficultyId,
+  next: OstrzeDifficultyId
+): boolean {
+  if (!isIronWillIntact(state)) return false;
+  return DIFFICULTY_PROFILES[next].code < DIFFICULTY_PROFILES[current].code;
+}

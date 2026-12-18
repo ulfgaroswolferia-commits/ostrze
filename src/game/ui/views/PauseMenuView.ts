@@ -1,4 +1,5 @@
 import { type AudioVolumeChannel, ostrzeAudio } from '../../audio/ostrzeAudio';
+import type { IronWillStatus } from '../../rules/difficulty';
 import { escapeHtml } from '../escapeHtml';
 import { mountModalCard } from '../mountModalCard';
 import { renderSlavicIcon } from '../slavicIcons';
@@ -8,6 +9,7 @@ export interface PauseMenuOptions {
   hasSave: boolean;
   isMuted: boolean;
   difficultyLabel?: string;
+  ironWillStatus?: IronWillStatus;
   onCycleDifficulty?: () => string;
   timedStrikeEnabled?: boolean;
   onToggleTimedStrike?: () => boolean;
@@ -77,6 +79,13 @@ export function renderPauseMenuView(params: {
           </div>
           <button type="button" class="ostrze-modal-close-x" data-pm-close-top="true" aria-label="Zamknij" title="Zamknij [ESC]">×</button>
         </div>
+        ${
+          pm.ironWillStatus === 'intact'
+            ? '<div class="ostrze-ironwill-seal" style="margin-bottom:10px;">🛡️ Żelazna Wola — Pieczęć Nienaruszona (brak obniżania trudności i importu zapisu)</div>'
+            : pm.ironWillStatus === 'broken'
+              ? '<div class="ostrze-ironwill-seal is-broken" style="margin-bottom:10px;">💔 Żelazna Wola — Pieczęć Złamana w walce</div>'
+              : ''
+        }
         ${pm.devMode ? `<p class="ostrze-subtitle" style="margin-bottom:10px;text-align:left;color:#f0c674;font-size:0.8rem;"><strong>DEV:</strong> Reset testu nie kasuje zapisu.${pm.hasSave ? ' „Wczytaj” przywróci zapisaną postać i ostatnią lokację.' : ' Brak zapisu — użyj „Zapisz”, aby zachować postać i lokację przed resetem.'}</p>` : ''}
         <div class="ostrze-pause-stack">
           <button type="button" class="ostrze-btn ostrze-pause-btn" id="ostrze-pm-resume">

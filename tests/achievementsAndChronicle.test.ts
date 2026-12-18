@@ -34,9 +34,9 @@ function makeHero() {
 }
 
 describe('Achievements & Campaign Chronicle tab', () => {
-  it('evaluates all 18 achievements (Prologue through Act VI) and fires each unlock exactly once', () => {
+  it('evaluates all 22 achievements (Prologue through Act VI + Meta) and fires each unlock exactly once', () => {
     const state = makeHero();
-    expect(OSTRZE_ACHIEVEMENTS.length).toBe(18);
+    expect(OSTRZE_ACHIEVEMENTS.length).toBe(22);
 
     // Fresh character has 0 unlocked
     const initial = evaluateAchievements(state, ORIGIN_DATA);

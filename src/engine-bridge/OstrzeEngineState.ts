@@ -45,6 +45,7 @@ import {
   recordBestiaryKill
 } from '../game/rules/bestiary';
 import {
+  breakIronWillSeal,
   getDifficultyProfile,
   getOstrzeDifficulty
 } from '../game/rules/difficulty';
@@ -1254,6 +1255,12 @@ export class OstrzeEngineState extends CrpgGameState {
           : (reportOutcome || 'victory');
       this.wasCombatActive = false;
       this.resetCombatTacticalSessions();
+      if (outcome === 'defeat' && this.activeOstrzeState && breakIronWillSeal(this.activeOstrzeState)) {
+        this.addLog(
+          '💔 PIECZĘĆ ŻELAZNEJ WOLI ZŁAMANA! Poległeś w walce — możesz dokończyć fabułę, lecz utracono pieczęć Trybu Honorowego.',
+          'important'
+        );
+      }
       this.onCombatEnded?.(outcome);
       return;
     }

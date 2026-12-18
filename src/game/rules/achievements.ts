@@ -1,4 +1,6 @@
 import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
+import { evaluateBestiaryEntries } from './bestiary';
+import { getOstrzeDifficulty, isIronWillIntact } from './difficulty';
 import { getVisitedOstrzeLocations, OSTRZE_LOCATIONS } from './travel';
 import { getWorldAtmosphere } from './worldCycle';
 
@@ -196,6 +198,50 @@ export const OSTRZE_ACHIEVEMENTS: readonly AchievementDef[] = [
     title: 'Kartograf Całego Szlaku',
     description: 'Odkryj co najmniej 30 lokacji od Brzeziny aż po Łysą Skałę.',
     isUnlocked: (s) => getVisitedOstrzeLocations(s).length >= 30
+  },
+  {
+    id: 'mistrz_bestiariusza',
+    icon: '📖',
+    title: 'Mistrz Bestiariusza',
+    description: 'Osiągnij Mistrzostwo Łowcy (6/6) na 3 gatunkach lub odblokuj 15 wpisów w Bestiariuszu.',
+    isUnlocked: (s, data) => {
+      const entries = evaluateBestiaryEntries(s, data);
+      const unlockedCount = entries.filter((e) => e.unlocked).length;
+      const masteredCount = entries.filter((e) => e.masterTierActive).length;
+      return masteredCount >= 3 || unlockedCount >= 15;
+    }
+  },
+  {
+    id: 'poszukiwacz_reliktow',
+    icon: '💎',
+    title: 'Poszukiwacz Reliktów',
+    description: 'Zdobądź co najmniej 5 unikalnych reliktów ze skrytek na szlaku.',
+    isUnlocked: (s) => {
+      const ownedRelics = new Set<string>();
+      for (const item of s.inventory.items) {
+        if (item.qty > 0 && item.id.startsWith('relikt_')) ownedRelics.add(item.id);
+      }
+      for (const eqId of Object.values(s.inventory.equipped)) {
+        if (eqId && eqId.startsWith('relikt_')) ownedRelics.add(eqId);
+      }
+      return ownedRelics.size >= 5;
+    }
+  },
+  {
+    id: 'hart_wyzwania',
+    icon: '🔥',
+    title: 'Hart Wyzwania',
+    description: 'Ukończ Akt II lub finał kampanii na poziomie trudności Wyzwanie.',
+    isUnlocked: (s) =>
+      getOstrzeDifficulty(s) === 'challenge' &&
+      Boolean(s.flags.akt2_koniec || s.flags.akt6_koniec)
+  },
+  {
+    id: 'zelazna_wola',
+    icon: '🛡️',
+    title: 'Żelazna Wola',
+    description: 'Ukończ finał kampanii w Trybie Honorowym bez złamania Pieczęci Żelaznej Woli.',
+    isUnlocked: (s) => isIronWillIntact(s) && Boolean(s.flags.akt6_koniec)
   }
 ];
 
