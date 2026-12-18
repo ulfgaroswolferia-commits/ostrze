@@ -1,6 +1,15 @@
 import type { ItemDef, OriginGameData, OstrzeGameState } from '../data/originTypes';
+import { computeItemPowerScore, isItemUpgradeForState } from './itemComparison';
 
 export type InventoryCategoryFilter = 'all' | 'weapon' | 'armor' | 'consumable' | 'other';
+export type InventorySortMode = 'name' | 'upgrades' | 'value' | 'power';
+
+export const INVENTORY_SORT_META: ReadonlyArray<{ id: InventorySortMode; label: string }> = [
+  { id: 'name', label: 'A–Z' },
+  { id: 'upgrades', label: 'Ulepszenia ▲' },
+  { id: 'value', label: 'Wartość ↓' },
+  { id: 'power', label: 'Moc ↓' }
+];
 
 export interface InventoryEntry {
   id: string;
@@ -61,13 +70,15 @@ export function isInventoryEntryEquipped(
 
 /**
  * Filters backpack entries by category and pins equipped items at the top,
- * followed by Polish alphabetical order.
+ * followed by the selected sort mode (Polish alphabetical by default).
  */
 export function filterAndSortInventoryEntries(
   items: readonly InventoryEntry[],
   equipped: OstrzeGameState['inventory']['equipped'],
   data: OriginGameData,
-  category: InventoryCategoryFilter
+  category: InventoryCategoryFilter,
+  sortMode: InventorySortMode = 'name',
+  state?: OstrzeGameState | null
 ): InventoryEntry[] {
   const filtered = items.filter((entry) => {
     if (category === 'all') return true;
@@ -81,6 +92,21 @@ export function filterAndSortInventoryEntries(
     const eqA = isInventoryEntryEquipped(a.id, equipped, defA) ? 1 : 0;
     const eqB = isInventoryEntryEquipped(b.id, equipped, defB) ? 1 : 0;
     if (eqA !== eqB) return eqB - eqA;
+
+    if (sortMode === 'upgrades' && state) {
+      const upA = isItemUpgradeForState(defA, state, data) ? 1 : 0;
+      const upB = isItemUpgradeForState(defB, state, data) ? 1 : 0;
+      if (upA !== upB) return upB - upA;
+      const powDiff = computeItemPowerScore(defB, state) - computeItemPowerScore(defA, state);
+      if (powDiff !== 0) return powDiff;
+    } else if (sortMode === 'value') {
+      const valDiff = (defB?.value ?? 0) - (defA?.value ?? 0);
+      if (valDiff !== 0) return valDiff;
+    } else if (sortMode === 'power') {
+      const powDiff = computeItemPowerScore(defB, state) - computeItemPowerScore(defA, state);
+      if (powDiff !== 0) return powDiff;
+    }
+
     const nameA = defA?.name ?? a.id;
     const nameB = defB?.name ?? b.id;
     return nameA.localeCompare(nameB, 'pl');

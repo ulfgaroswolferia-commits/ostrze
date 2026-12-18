@@ -2,7 +2,12 @@ import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
 import { evaluateCondition } from './conditions';
 import { classifyInventoryItem } from './inventoryFilter';
 import { isForgeMaterialItem, STEEL_SCRAP_ITEM_ID } from './blacksmithing';
+import { CAMP_RECIPES } from './campCrafting';
 import { findEquipmentSetForItem } from './equipmentSets';
+
+const CAMP_INGREDIENT_ITEM_IDS = new Set<string>(
+  CAMP_RECIPES.flatMap((r) => r.ingredients.map((ing) => ing.itemId))
+);
 import { getStats } from './stats';
 
 interface ShopRulesConfig {
@@ -199,6 +204,7 @@ export function summarizeSellableTrophies(
   for (const entry of state.inventory.items) {
     if (entry.qty <= 0 || entry.id === STEEL_SCRAP_ITEM_ID) continue;
     if (isForgeMaterialItem(entry.id)) continue;
+    if (CAMP_INGREDIENT_ITEM_IDS.has(entry.id)) continue;
     if (entry.id.startsWith('relikt_')) continue;
     if (quickBeltSet.has(entry.id)) continue;
     if (findEquipmentSetForItem(entry.id) !== null) continue;

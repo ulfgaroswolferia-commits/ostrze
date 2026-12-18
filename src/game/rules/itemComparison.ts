@@ -1,4 +1,5 @@
 import type { ItemDef, OriginGameData, OstrzeGameState } from '../data/originTypes';
+import { getGearUpgradeTier } from './blacksmithing';
 import { escapeHtml } from '../ui/escapeHtml';
 
 export interface ItemComparisonBadge {
@@ -126,6 +127,82 @@ export function describeItemStatsAndComparison(
   }
 
   return { equipSlot, statBadges, diffBadges };
+}
+
+export function isItemUpgradeForState(
+  item: ItemDef | undefined,
+  state: OstrzeGameState | null | undefined,
+  data: OriginGameData
+): boolean {
+  if (!item || !state) return false;
+  const { equipSlot, diffBadges } = describeItemStatsAndComparison(item, state, data);
+  if (!equipSlot) return false;
+  if (state.inventory.equipped[equipSlot] === item.id) return false;
+  const hasUp = diffBadges.some((b) => b.kind === 'up');
+  const hasDown = diffBadges.some((b) => b.kind === 'down');
+  if (hasUp && !hasDown) return true;
+  // Empty slot with any non-trivial gear stats is also an upgrade
+  if (!state.inventory.equipped[equipSlot] && (item.type === 'weapon' || item.type === 'armor')) {
+    return true;
+  }
+  return false;
+}
+
+export function computeItemPowerScore(
+  item: ItemDef | undefined,
+  state: OstrzeGameState | null | undefined
+): number {
+  if (!item) return 0;
+  const level = state ? getGearUpgradeTier(state, item.id) : 0;
+  const mods = item.modifiers ?? {};
+  const modBonus =
+    (typeof mods.damage === 'number' ? mods.damage : 0) +
+    (typeof mods.armor === 'number' ? mods.armor * 2 : 0) +
+    (typeof mods.hpMax === 'number' ? mods.hpMax * 0.25 : 0) +
+    (typeof mods.critChance === 'number' ? mods.critChance * 0.25 : 0);
+
+  if (item.type === 'weapon' || item.slot === 'bron') {
+    const baseDmg = Array.isArray(item.damage) && item.damage.length >= 2
+      ? (item.damage[0] + item.damage[1]) / 2
+      : 0;
+    return Number((baseDmg + level * 1.5 + modBonus).toFixed(2));
+  }
+  if (
+    item.type === 'armor' ||
+    item.slot === 'tulow' ||
+    item.slot === 'glowa' ||
+    item.slot === 'pancerz' ||
+    item.slot === 'tarcza' ||
+    item.slot === 'helm' ||
+    item.slot === 'talizman'
+  ) {
+    const armor = (typeof item.armor === 'number' ? item.armor : 0) + level;
+    return Number((armor * 2 + modBonus).toFixed(2));
+  }
+  if (Array.isArray(item.heal) && item.heal.length >= 2) {
+    return (item.heal[0] + item.heal[1]) / 2;
+  }
+  if (typeof item.healHp === 'number') {
+    return item.healHp;
+  }
+  return Number(modBonus.toFixed(2));
+}
+
+export function countBackpackUpgrades(
+  entries: ReadonlyArray<{ id: string; qty: number }>,
+  state: OstrzeGameState | null | undefined,
+  data: OriginGameData
+): number {
+  if (!state) return 0;
+  let count = 0;
+  for (const entry of entries) {
+    if (entry.qty <= 0) continue;
+    const item = data.items.find((i) => i.id === entry.id);
+    if (isItemUpgradeForState(item, state, data)) {
+      count += 1;
+    }
+  }
+  return count;
 }
 
 export function renderItemStatPillsHtml(

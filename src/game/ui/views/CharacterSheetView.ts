@@ -44,9 +44,15 @@ import {
   classifyInventoryItem,
   countInventoryByCategory,
   filterAndSortInventoryEntries,
-  type InventoryCategoryFilter
+  INVENTORY_SORT_META,
+  type InventoryCategoryFilter,
+  type InventorySortMode
 } from '../../rules/inventoryFilter';
-import { renderItemStatPillsHtml } from '../../rules/itemComparison';
+import {
+  countBackpackUpgrades,
+  isItemUpgradeForState,
+  renderItemStatPillsHtml
+} from '../../rules/itemComparison';
 import { getStats } from '../../rules/stats';
 import { getOstrzeLocationMeta } from '../../rules/travel';
 import { escapeHtml } from '../escapeHtml';
@@ -61,6 +67,7 @@ import {
 export type CharacterSheetTab = 'stats' | 'gear' | 'journal' | 'bestiary' | 'chronicle';
 
 let activeGearCategoryFilter: InventoryCategoryFilter = 'all';
+let activeGearSortMode: InventorySortMode = 'name';
 let selectedQuickBeltSlot: number | null = null;
 
 /**
@@ -383,8 +390,11 @@ export function renderCharacterSheetView(params: {
     state.inventory.items,
     state.inventory.equipped,
     data,
-    activeGearCategoryFilter
+    activeGearCategoryFilter,
+    activeGearSortMode,
+    state
   );
+  const backpackUpgradeCount = countBackpackUpgrades(state.inventory.items, state, data);
   const gearFiltersHtml = `
     <div class="ostrze-gear-filters" role="tablist" aria-label="Filtr kategorii ekwipunku">
       ${INVENTORY_FILTER_META
@@ -403,6 +413,23 @@ export function renderCharacterSheetView(params: {
         `
         )
         .join('')}
+    </div>
+    <div class="ostrze-sort-bar" aria-label="Sortowanie ekwipunku">
+      <span class="ostrze-sort-label">Sortuj:</span>
+      ${INVENTORY_SORT_META.map(
+        (s) => `
+        <button
+          type="button"
+          class="ostrze-sort-btn ${activeGearSortMode === s.id ? 'is-active' : ''}"
+          data-cs-gear-sort="${s.id}"
+        >${s.label}</button>
+      `
+      ).join('')}
+      ${
+        backpackUpgradeCount > 0
+          ? `<button type="button" class="ostrze-upgrade-banner" data-cs-gear-sort="upgrades" title="Pokaż najlepsze ulepszenia na górze">▲ Ulepszenia w plecaku: <strong>${backpackUpgradeCount}</strong></button>`
+          : ''
+      }
     </div>
   `;
 
@@ -500,6 +527,7 @@ export function renderCharacterSheetView(params: {
                 : `<button type="button" class="ostrze-hub-btn ostrze-belt-pin-btn" data-cs-belt-quickpin="${escapeHtml(entry.id)}" title="Przypnij do slotu pasa [${targetBeltSlot + 4}]">+ Pas [${targetBeltSlot + 4}]</button>`
               : '';
             const statPillsHtml = renderItemStatPillsHtml(item, state, data);
+            const isUpgrade = !isEquipped && isItemUpgradeForState(item, state, data);
             const upgradeTier = getGearUpgradeTier(state, entry.id);
             const displayName = formatUpgradedItemName(item?.name ?? entry.id, upgradeTier);
             const itemSet = findEquipmentSetForItem(entry.id);
@@ -513,12 +541,13 @@ export function renderCharacterSheetView(params: {
               !entry.id.startsWith('relikt_') &&
               Boolean(item && item.type !== 'quest' && classifyInventoryItem(item) === 'other');
             return `
-              <div class="ostrze-row ostrze-gear-row">
+              <div class="ostrze-row ostrze-gear-row${isUpgrade ? ' is-upgrade' : ''}">
                 <div style="flex:1;min-width:0;">
                   <div class="ostrze-gear-item-line">
                     <strong>${escapeHtml(displayName)}</strong>
                     <span class="ostrze-shop-qty ostrze-num">×${entry.qty}</span>
                     ${isEquipped ? '<span class="ostrze-gear-equipped-tag">Założono</span>' : ''}
+                    ${isUpgrade ? '<span class="ostrze-upgrade-tag">▲ Ulepszenie</span>' : ''}
                     ${pinnedSlotIdx >= 0 ? `<span class="ostrze-gear-belt-tag">Pas ${pinnedSlotIdx + 4}</span>` : ''}
                     ${itemSet ? `<span class="ostrze-gear-set-tag" title="Element zestawu: ${escapeHtml(itemSet.name)}">🛡️ ${escapeHtml(itemSet.name)}</span>` : ''}
                     ${isForgeMat ? `<span class="ostrze-gear-forge-tag" title="Surowiec do Kuźni — chroniony przed masową sprzedażą">⚒️ Kuźnia${forgeHint ? ` (${escapeHtml(forgeHint)})` : ''}</span>` : ''}
@@ -1190,6 +1219,17 @@ export function renderCharacterSheetView(params: {
       if (nextFilter && nextFilter !== activeGearCategoryFilter) {
         ostrzeAudio.playUiClick();
         activeGearCategoryFilter = nextFilter;
+        onRerender();
+      }
+    });
+  });
+
+  root.querySelectorAll<HTMLElement>('[data-cs-gear-sort]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextSort = btn.dataset.csGearSort as InventorySortMode | undefined;
+      if (nextSort && nextSort !== activeGearSortMode) {
+        ostrzeAudio.playUiClick();
+        activeGearSortMode = nextSort;
         onRerender();
       }
     });

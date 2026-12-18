@@ -34,9 +34,12 @@ import {
 } from '../rules/blacksmithing';
 import {
   classifyInventoryItem,
-  type InventoryCategoryFilter
+  filterAndSortInventoryEntries,
+  INVENTORY_SORT_META,
+  type InventoryCategoryFilter,
+  type InventorySortMode
 } from '../rules/inventoryFilter';
-import { renderItemStatPillsHtml } from '../rules/itemComparison';
+import { isItemUpgradeForState, renderItemStatPillsHtml } from '../rules/itemComparison';
 import { getStats } from '../rules/stats';
 import {
   ALL_SHRINE_EFFECT_IDS,
@@ -189,6 +192,7 @@ export class OstrzeModalUi {
   private activeDialogue: ActiveOstrzeDialogue | null = null;
   private activeShop: { shopId: string; onClosed?: () => void } | null = null;
   private activeShopCategoryFilter: InventoryCategoryFilter = 'all';
+  private activeShopSortMode: InventorySortMode = 'name';
   private activeShopTab: 'trade' | 'forge' = 'trade';
   private activeCharacterSheet: { onUpdated?: () => void } | null = null;
   private activeCharacterTab: CharacterSheetTab = 'stats';
@@ -1121,12 +1125,6 @@ export class OstrzeModalUi {
       this.activeShopCategoryFilter = 'all';
     }
 
-    const matchesShopFilter = (itemId: string): boolean => {
-      if (this.activeShopCategoryFilter === 'all') return true;
-      const item = this.data.items.find((i) => i.id === itemId);
-      return classifyInventoryItem(item) === this.activeShopCategoryFilter;
-    };
-
     const shopFiltersHtml = `
       <div class="ostrze-gear-filters ostrze-shop-filters" role="tablist" aria-label="Filtr kategorii w kramie" data-shop-filters="true">
         ${INVENTORY_FILTER_META
@@ -1144,26 +1142,47 @@ export class OstrzeModalUi {
           )
           .join('')}
       </div>
+      <div class="ostrze-sort-bar" aria-label="Sortowanie w kramie">
+        <span class="ostrze-sort-label">Sortuj:</span>
+        ${INVENTORY_SORT_META.map(
+          (s) => `
+          <button
+            type="button"
+            class="ostrze-sort-btn ${this.activeShopSortMode === s.id ? 'is-active' : ''}"
+            data-shop-sort="${s.id}"
+          >${s.label}</button>
+        `
+        ).join('')}
+      </div>
     `;
 
-    const buyRows = stockEntries
-      .filter((entry) => matchesShopFilter(entry.id))
+    const sortedStockEntries = filterAndSortInventoryEntries(
+      stockEntries,
+      {},
+      this.data,
+      this.activeShopCategoryFilter,
+      this.activeShopSortMode,
+      this.state
+    );
+    const buyRows = sortedStockEntries
       .map((entry) => {
         const item = this.data.items.find((i) => i.id === entry.id);
         const boughtKey = `${shopId}:${entry.id}`;
         const remainingQty = Math.max(0, entry.qty - (this.shopBoughtCounts.get(boughtKey) ?? 0));
         const price = this.getShopPrice(item?.value ?? 10, shopId);
         const canBuy = money >= price && remainingQty > 0;
+        const isUpgrade = isItemUpgradeForState(item, this.state, this.data);
         const desc = item?.description
           ? `<div class="ostrze-shop-desc">${this.escape(item.description)}</div>`
           : '';
         const statPills = renderItemStatPillsHtml(item, this.state, this.data);
         return `
-          <div class="ostrze-row ostrze-shop-row">
+          <div class="ostrze-row ostrze-shop-row${isUpgrade ? ' is-upgrade' : ''}">
             <div style="flex:1;min-width:0;">
               <div class="ostrze-gear-item-line">
                 <strong>${this.escape(item?.name ?? entry.id)}</strong>
                 <span class="ostrze-shop-qty ostrze-num">(szt: ${remainingQty})</span>
+                ${isUpgrade ? '<span class="ostrze-upgrade-tag">▲ Ulepszenie</span>' : ''}
               </div>
               ${statPills}
               ${desc}
@@ -1177,8 +1196,15 @@ export class OstrzeModalUi {
       .join('');
 
     const equippedValues = new Set(Object.values(this.state.inventory.equipped));
-    const sellRows = invEntries
-      .filter((entry) => matchesShopFilter(entry.id))
+    const sortedInvEntries = filterAndSortInventoryEntries(
+      invEntries,
+      this.state.inventory.equipped,
+      this.data,
+      this.activeShopCategoryFilter,
+      this.activeShopSortMode,
+      this.state
+    );
+    const sellRows = sortedInvEntries
       .map((entry) => {
         const item = this.data.items.find((i) => i.id === entry.id);
         const check = canSellItemToShop(entry.id, shopId, this.state, this.data);
@@ -1233,7 +1259,7 @@ export class OstrzeModalUi {
     const trophySummary = summarizeSellableTrophies(shopId, this.state, this.data);
     const sellAllTrophiesHtml =
       trophySummary.totalQty > 0
-        ? `<button type="button" class="ostrze-hub-btn" data-sell-all-trophies="true" title="Sprzedaje wyłącznie czyste łupy — chroni materiały Kuźni (+1/+2/+3), relikty, zestawy i pas bojowy" style="font-size:0.76rem;padding:4px 9px;">🪙 Sprzedaj łupy (${trophySummary.totalQty} szt. · +${trophySummary.totalGold} gr)</button>`
+        ? `<button type="button" class="ostrze-hub-btn" data-sell-all-trophies="true" title="Sprzedaje wyłącznie czyste łupy — chroni materiały Kuźni, składniki obozowe, relikty, zestawy i pas bojowy" style="font-size:0.76rem;padding:4px 9px;">🪙 Sprzedaj łupy (${trophySummary.totalQty} szt. · +${trophySummary.totalGold} gr)</button>`
         : '';
 
     const closeShop = (): void => {
@@ -1439,6 +1465,17 @@ export class OstrzeModalUi {
         if (nextFilter && nextFilter !== this.activeShopCategoryFilter) {
           ostrzeAudio.playUiClick();
           this.activeShopCategoryFilter = nextFilter;
+          this.render();
+        }
+      });
+    });
+
+    this.root.querySelectorAll<HTMLElement>('[data-shop-sort]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextSort = btn.dataset.shopSort as InventorySortMode | undefined;
+        if (nextSort && nextSort !== this.activeShopSortMode) {
+          ostrzeAudio.playUiClick();
+          this.activeShopSortMode = nextSort;
           this.render();
         }
       });
