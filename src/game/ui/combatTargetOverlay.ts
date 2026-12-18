@@ -4,7 +4,7 @@ import { getPixArtMeta, onPixArtLoaded } from '../assets/pixArt';
 import { ostrzeAudio } from '../audio/ostrzeAudio';
 import type { OriginGameData } from '../data/originTypes';
 import { resolveEnemyArchetype } from '../rules/combatAi';
-import { BOSS_TELEGRAPH_META } from '../rules/bossEncounters';
+import { BOSS_TELEGRAPH_META, resolveBossArchetypeId } from '../rules/bossEncounters';
 import { resolveQuickBeltSlots } from '../rules/combatConsumables';
 import { getStatusEffectAliases } from '../rules/combatStatuses';
 import {
@@ -47,6 +47,7 @@ export class CombatTargetOverlay {
   private selectedEnemyId: string | null = null;
   private hoveredEnemyId: string | null = null;
   private wasCombatActive = false;
+  private wasBossCombat = false;
   private lastSeenLogHead: string | null = null;
   private critFlashUntil = 0;
   private lastRenderedKey: string | null = null;
@@ -208,8 +209,20 @@ export class CombatTargetOverlay {
 
     // Combat start / end audio transitions
     if (isActive && !this.wasCombatActive) {
-      ostrzeAudio.playCombatSfx('start');
-      ostrzeAudio.setMusicTheme('combat');
+      const hasBossEnemy = this.engine.npcs.some((n) => {
+        if (!n.combat?.isHostile || !n.combat.isAlive) return false;
+        const originId = resolveEnemyOriginId(n.id, n.recipe?.name ?? '');
+        return resolveBossArchetypeId(n.id, n.recipe?.name ?? '', originId) !== null;
+      });
+      this.wasBossCombat = hasBossEnemy;
+      if (hasBossEnemy) {
+        ostrzeAudio.setBossCombatPhase(1);
+        ostrzeAudio.playStoryStinger('boss_intro');
+        ostrzeAudio.setMusicTheme('boss_combat');
+      } else {
+        ostrzeAudio.playCombatSfx('start');
+        ostrzeAudio.setMusicTheme('combat');
+      }
       this.lastSeenLogHead = this.engine.logs[0] ?? null;
     } else if (!isActive && this.wasCombatActive) {
       const playerAlive = (this.engine.player.combat?.hp ?? 1) > 0;
@@ -217,8 +230,13 @@ export class CombatTargetOverlay {
       if (!playerAlive) {
         ostrzeAudio.playCombatSfx('defeat');
       } else if (!anyLivingEnemy) {
-        ostrzeAudio.playCombatSfx('victory');
+        if (this.wasBossCombat) {
+          ostrzeAudio.playStoryStinger('boss_defeat');
+        } else {
+          ostrzeAudio.playCombatSfx('victory');
+        }
       }
+      this.wasBossCombat = false;
       ostrzeAudio.restoreExplorationMusic();
       this.selectedEnemyId = null;
       this.hoveredEnemyId = null;

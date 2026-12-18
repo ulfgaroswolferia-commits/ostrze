@@ -1,5 +1,5 @@
 import { isOutdoorMap } from '@ulf/renderer/isoSceneView';
-import { ostrzeAudio } from '../audio/ostrzeAudio';
+import { isWetFootstepPhenomenon, ostrzeAudio } from '../audio/ostrzeAudio';
 import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
 import { tryTriggerAmbientBark, tryTriggerPairedAmbientExchange } from '../rules/ambientBarks';
 import {
@@ -72,7 +72,10 @@ export class AmbientWorldLoop {
           this.lastFootstepTileY = engine.player.tileY;
           const tile = engine.map.tiles[engine.player.tileY]?.[engine.player.tileX];
           if (tile) {
-            ostrzeAudio.playFootstep(tile.terrain, engine.isStealthActive);
+            const wet =
+              isOutdoorMap(engine.map) &&
+              isWetFootstepPhenomenon(getWorldAtmosphere(state, data).phenomenonId);
+            ostrzeAudio.playFootstep(tile.terrain, engine.isStealthActive, wet);
           }
         }
       }, 240)

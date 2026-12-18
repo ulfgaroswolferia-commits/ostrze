@@ -7,7 +7,7 @@ import { classifyCombatImpact } from '@ulf/renderer/sceneMotion';
 import { HudOverlay } from '@ulf/ui/hudOverlay';
 import { OstrzeEngineState } from './engine-bridge/OstrzeEngineState';
 import { createModelShowcase3DScene, MODEL_SHOWCASE_SCENE_ID } from './game/maps/modelShowcaseMap';
-import { ostrzeAudio } from './game/audio/ostrzeAudio';
+import { ostrzeAudio, resolveAcousticSpaceProfile } from './game/audio/ostrzeAudio';
 import { ORIGIN_DATA } from './game/data/originData';
 import { tryOpenSecretCache } from './game/data/secretCachesAndRelics';
 import { createEmptyOstrzeState, xpRequiredForLevel } from './game/rules/character';
@@ -273,6 +273,7 @@ async function bootstrapOstrze(): Promise<void> {
   });
   engine.onPropReaction = (propId, kind) => sceneView.triggerPropReaction(propId, kind);
   engine.onBossPhase2Triggered = (info) => {
+    ostrzeAudio.setBossCombatPhase(2);
     ostrzeAudio.playCombatSfx('start');
     combatFeelOverlay.triggerFlash('fire');
     combatFeelOverlay.showCallout(
@@ -397,6 +398,19 @@ async function bootstrapOstrze(): Promise<void> {
     onUiRefresh: refreshUi
   });
   let devPhenomenonSelect: HTMLSelectElement | null = null;
+  const ACT_COMPLETE_FLAGS = [
+    'prolog_koniec',
+    'akt1_ukonczony',
+    'akt2_koniec',
+    'akt3b_koniec',
+    'akt4a_koniec',
+    'akt4b_koniec',
+    'akt5_koniec',
+    'wir_ukonczony'
+  ] as const;
+  let audioDiscoveryInitialized = false;
+  const seenDiscoveryScenes = new Set<string>();
+  const seenCompletedActFlags = new Set<string>();
   syncPhenomenonUi = () => {
     const atmosphere = getWorldAtmosphere(prologue.state, prologue.data);
     const sceneKey = engine.activeCustomSceneId ?? engine.map?.id;
@@ -410,13 +424,51 @@ async function bootstrapOstrze(): Promise<void> {
     viewportContainer.dataset.phenomenonActive = effectiveAtmosphere.phenomenonId ? 'true' : 'false';
     phenomenonOverlay.sync(effectiveAtmosphere);
     ostrzeAudio.setPhenomenonAudio(effectiveAtmosphere.phenomenonId);
+    ostrzeAudio.setAcousticProfile(
+      resolveAcousticSpaceProfile(sceneKey, ostrzeAudio.getActiveAmbience(), outdoor)
+    );
+    if (!isDevMode && prologue.state.character) {
+      if (!audioDiscoveryInitialized) {
+        audioDiscoveryInitialized = true;
+        if (sceneKey) seenDiscoveryScenes.add(sceneKey);
+        for (const p of prologue.state.world.knownPlaces) {
+          seenDiscoveryScenes.add(p);
+        }
+        for (const flag of ACT_COMPLETE_FLAGS) {
+          if (prologue.state.flags[flag]) seenCompletedActFlags.add(flag);
+        }
+      } else {
+        let playedActComplete = false;
+        for (const flag of ACT_COMPLETE_FLAGS) {
+          if (prologue.state.flags[flag] && !seenCompletedActFlags.has(flag)) {
+            seenCompletedActFlags.add(flag);
+            if (!playedActComplete) {
+              playedActComplete = true;
+              ostrzeAudio.playStoryStinger('act_complete');
+            }
+          }
+        }
+        if (
+          !playedActComplete &&
+          sceneKey &&
+          !seenDiscoveryScenes.has(sceneKey) &&
+          !engine.combatState.active
+        ) {
+          seenDiscoveryScenes.add(sceneKey);
+          ostrzeAudio.playStoryStinger('area_discovery');
+        }
+      }
+    }
     if (devPhenomenonSelect) {
       devPhenomenonSelect.value = atmosphere.phenomenonId ?? '';
     }
   };
   const modalUi = new OstrzeModalUi(prologue.data, prologue.state, prologue.rng);
   modalUi.setCombatChecker(() => engine.combatState.active);
-  modalUi.setDialogueFocusHandler((speakerOrId) => sceneView.setDialogueCameraFocus(speakerOrId));
+  modalUi.setDialogueFocusHandler((speakerOrId) => {
+    sceneView.setDialogueCameraFocus(speakerOrId);
+    ostrzeAudio.setDialogueDucking(Boolean(speakerOrId));
+  });
   prologue.attachUi(modalUi);
 
   engine.getCombatQuickBeltSlots = () => {
@@ -506,7 +558,7 @@ async function bootstrapOstrze(): Promise<void> {
       engine.addLog(cacheRes.message, cacheRes.opened ? 'important' : 'info');
       modalUi.showToast(cacheRes.message, cacheRes.opened ? 'gold' : 'info');
       if (cacheRes.opened) {
-        ostrzeAudio.playQuestEvent('complete');
+        ostrzeAudio.playStoryStinger('secret_found');
         engine.syncFromOstrzeState(prologue.state, prologue.data);
         performSave(true);
       }

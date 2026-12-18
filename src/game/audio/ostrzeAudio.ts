@@ -23,12 +23,28 @@ export type OstrzeMusicTheme =
   | 'forest'
   | 'creepy'
   | 'combat'
+  | 'boss_combat'
   | 'astral'
   | 'war_front'
   | 'capital'
   | 'sea_harbor'
   | 'vortex_finale';
-export type FootstepSurfaceKind = 'grass' | 'dirt' | 'stone' | 'water';
+export type AcousticSpaceProfile = 'outdoor' | 'stone_hall' | 'dungeon' | 'astral_void';
+export type StoryStingerKind =
+  | 'boss_intro'
+  | 'boss_defeat'
+  | 'area_discovery'
+  | 'act_complete'
+  | 'secret_found';
+export type FootstepSurfaceKind =
+  | 'grass'
+  | 'dirt'
+  | 'mud'
+  | 'sand'
+  | 'glass_ash'
+  | 'wood'
+  | 'stone'
+  | 'water';
 export type AudioVolumeChannel = 'music' | 'ambient' | 'sfx';
 
 const AUDIO_VOLUMES_KEY = 'ulf_crpg_audio_volumes';
@@ -39,18 +55,75 @@ const DEFAULT_AUDIO_VOLUMES: Record<AudioVolumeChannel, number> = {
 };
 
 export function classifyFootstepSurface(terrain: string): FootstepSurfaceKind {
-  if (terrain === 'forest_grass' || terrain === 'forest_soil') return 'grass';
-  if (
-    terrain === 'dirt_path' ||
-    terrain === 'war_mud' ||
-    terrain === 'scorched_earth' ||
-    terrain === 'coastal_sand' ||
-    terrain === 'ash_glass'
-  ) {
-    return 'dirt';
-  }
   if (terrain === 'abyss_water' || terrain === 'sewer_water') return 'water';
+  if (terrain === 'war_mud') return 'mud';
+  if (terrain === 'coastal_sand') return 'sand';
+  if (terrain === 'ash_glass') return 'glass_ash';
+  if (
+    terrain === 'wood_planks' ||
+    terrain === 'bridge_wood' ||
+    terrain === 'dock_wood' ||
+    terrain === 'tavern_floor' ||
+    terrain.includes('wood') ||
+    terrain.includes('plank') ||
+    terrain.includes('bridge')
+  ) {
+    return 'wood';
+  }
+  if (terrain === 'forest_grass' || terrain === 'forest_soil') return 'grass';
+  if (terrain === 'dirt_path' || terrain === 'scorched_earth') return 'dirt';
   return 'stone';
+}
+
+export function isWetFootstepPhenomenon(phenomenonId: string | null | undefined): boolean {
+  return phenomenonId === 'ulewa' || phenomenonId === 'grad';
+}
+
+export function resolveAcousticSpaceProfile(
+  sceneOrMapId: string | null | undefined,
+  mood: OstrzeAmbienceMood = 'none',
+  isOutdoor = true
+): AcousticSpaceProfile {
+  const id = (sceneOrMapId ?? '').toLowerCase();
+  if (
+    mood === 'void_vortex' ||
+    id.includes('obserwatorium') ||
+    id.includes('wieza_gwiazd') ||
+    id.includes('rdzen') ||
+    id.includes('wir_') ||
+    id.includes('lysa_skala') ||
+    id.includes('astral') ||
+    id.includes('czarne_szklo')
+  ) {
+    return 'astral_void';
+  }
+  if (
+    mood === 'dungeon' ||
+    id.includes('loch') ||
+    id.includes('krypta') ||
+    id.includes('kopalnia') ||
+    id.includes('piwnic') ||
+    id.includes('kanal') ||
+    id.includes('podziem') ||
+    id.includes('jaskini')
+  ) {
+    return 'dungeon';
+  }
+  if (
+    !isOutdoor ||
+    id.includes('karczma') ||
+    id.includes('palac') ||
+    id.includes('zamek') ||
+    id.includes('twierdz') ||
+    id.includes('kuznia') ||
+    id.includes('swiatynia') ||
+    id.includes('sala') ||
+    id.includes('ulfgrod') ||
+    id.includes('cytadel')
+  ) {
+    return 'stone_hall';
+  }
+  return 'outdoor';
 }
 
 export type OstrzeCreatureSoundKind =
@@ -92,6 +165,23 @@ const ORIGIN_ENEMY_VOICE_MAP: Record<string, OstrzeCreatureSoundKind> = {
 
 class OstrzeAudioManager {
   private ctx: AudioContext | null = null;
+  private masterCompressor: DynamicsCompressorNode | null = null;
+  private musicBus: GainNode | null = null;
+  private ambientBus: GainNode | null = null;
+  private sfxBus: GainNode | null = null;
+  private reverbSend: GainNode | null = null;
+  private reverbWet: GainNode | null = null;
+  private reverbConvolver: ConvolverNode | null = null;
+  private reverbDelay: DelayNode | null = null;
+  private reverbDelayFeedback: GainNode | null = null;
+  private reverbDelayFilter: BiquadFilterNode | null = null;
+  private acousticProfile: AcousticSpaceProfile = 'outdoor';
+  private mobileLowPowerAudio = false;
+  private dialogueDucked = false;
+  private stingerDuckActive = false;
+  private stingerDuckTimer: ReturnType<typeof setTimeout> | null = null;
+  private bossCombatPhase: 1 | 2 = 1;
+
   private ambienceGain: GainNode | null = null;
   private ambienceSource: AudioBufferSourceNode | null = null;
   private ambienceAccentTimer: ReturnType<typeof setInterval> | null = null;
@@ -194,6 +284,212 @@ class OstrzeAudioManager {
     }
   }
 
+  private detectMobileLowPower(): boolean {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+    return (navigator.maxTouchPoints ?? 0) > 0 && window.innerWidth <= 960;
+  }
+
+  public setMobileAudioProfile(isMobile: boolean): void {
+    this.mobileLowPowerAudio = isMobile;
+  }
+
+  public getAcousticProfile(): AcousticSpaceProfile {
+    return this.acousticProfile;
+  }
+
+  public isDialogueDucked(): boolean {
+    return this.dialogueDucked;
+  }
+
+  public getBossCombatPhase(): 1 | 2 {
+    return this.bossCombatPhase;
+  }
+
+  public setBossCombatPhase(phase: 1 | 2): void {
+    this.bossCombatPhase = phase;
+  }
+
+  private getChannelDestination(ctx: AudioContext, channel: AudioVolumeChannel): AudioNode {
+    if (channel === 'music' && this.musicBus) return this.musicBus;
+    if (channel === 'ambient' && this.ambientBus) return this.ambientBus;
+    if (channel === 'sfx' && this.sfxBus) return this.sfxBus;
+    return this.masterCompressor ?? ctx.destination;
+  }
+
+  private createProceduralImpulseResponse(
+    ctx: AudioContext,
+    durationSec: number,
+    decay: number,
+    highCutAlpha: number
+  ): AudioBuffer {
+    const sampleRate = ctx.sampleRate || 44100;
+    const length = Math.max(512, Math.floor(sampleRate * durationSec));
+    const buffer = ctx.createBuffer(2, length, sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buffer.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < length; i++) {
+        const t = i / length;
+        const env = Math.pow(1 - t, decay);
+        const white = Math.random() * 2 - 1;
+        lp = lp + highCutAlpha * (white - lp);
+        data[i] = lp * env;
+      }
+    }
+    return buffer;
+  }
+
+  private initAudioGraph(ctx: AudioContext): void {
+    if (this.musicBus && this.ambientBus && this.sfxBus) return;
+    this.mobileLowPowerAudio = this.detectMobileLowPower();
+
+    const masterOut: AudioNode =
+      typeof ctx.createDynamicsCompressor === 'function'
+        ? (() => {
+            const comp = ctx.createDynamicsCompressor();
+            comp.threshold.setValueAtTime(-14, ctx.currentTime);
+            comp.knee.setValueAtTime(18, ctx.currentTime);
+            comp.ratio.setValueAtTime(4, ctx.currentTime);
+            comp.attack.setValueAtTime(0.006, ctx.currentTime);
+            comp.release.setValueAtTime(0.18, ctx.currentTime);
+            comp.connect(ctx.destination);
+            this.masterCompressor = comp;
+            return comp;
+          })()
+        : ctx.destination;
+
+    this.musicBus = ctx.createGain();
+    this.ambientBus = ctx.createGain();
+    this.sfxBus = ctx.createGain();
+    this.musicBus.connect(masterOut);
+    this.ambientBus.connect(masterOut);
+    this.sfxBus.connect(masterOut);
+
+    // Spatial reverb send (desktop: procedural ConvolverNode; mobile: lightweight filtered DelayNode)
+    try {
+      this.reverbSend = ctx.createGain();
+      this.reverbWet = ctx.createGain();
+      this.reverbWet.gain.setValueAtTime(0.0001, ctx.currentTime);
+      this.reverbWet.connect(masterOut);
+
+      if (!this.mobileLowPowerAudio && typeof ctx.createConvolver === 'function') {
+        this.reverbConvolver = ctx.createConvolver();
+        this.reverbSend.connect(this.reverbConvolver);
+        this.reverbConvolver.connect(this.reverbWet);
+      } else if (typeof ctx.createDelay === 'function') {
+        this.reverbDelay = ctx.createDelay(0.5);
+        this.reverbDelayFilter = ctx.createBiquadFilter();
+        this.reverbDelayFilter.type = 'lowpass';
+        this.reverbDelayFilter.frequency.setValueAtTime(1800, ctx.currentTime);
+        this.reverbDelayFeedback = ctx.createGain();
+        this.reverbDelayFeedback.gain.setValueAtTime(0.22, ctx.currentTime);
+
+        this.reverbSend.connect(this.reverbDelay);
+        this.reverbDelay.connect(this.reverbDelayFilter);
+        this.reverbDelayFilter.connect(this.reverbWet);
+        this.reverbDelayFilter.connect(this.reverbDelayFeedback);
+        this.reverbDelayFeedback.connect(this.reverbDelay);
+      }
+
+      // Route SFX fully and music subtly into spatial reverb send
+      this.sfxBus.connect(this.reverbSend);
+      const musicRevSend = ctx.createGain();
+      musicRevSend.gain.setValueAtTime(0.22, ctx.currentTime);
+      this.musicBus.connect(musicRevSend);
+      musicRevSend.connect(this.reverbSend);
+    } catch {
+      // Graceful fallback to dry output in minimal AudioContext mocks
+      this.reverbSend = null;
+      this.reverbWet = null;
+    }
+
+    this.applyAcousticProfileNodes();
+    this.updateBusDucking(0.05);
+  }
+
+  private applyAcousticProfileNodes(): void {
+    if (!this.ctx || !this.reverbWet) return;
+    const now = this.ctx.currentTime;
+    const profile = this.acousticProfile;
+    const wetTarget =
+      profile === 'outdoor'
+        ? 0.0001
+        : profile === 'stone_hall'
+          ? 0.2
+          : profile === 'dungeon'
+            ? 0.34
+            : 0.4;
+    this.reverbWet.gain.setTargetAtTime(wetTarget, now, 0.14);
+
+    if (this.reverbConvolver && profile !== 'outdoor') {
+      const cfg =
+        profile === 'stone_hall'
+          ? { dur: 0.95, decay: 2.8, alpha: 0.32 }
+          : profile === 'dungeon'
+            ? { dur: 1.55, decay: 2.3, alpha: 0.22 }
+            : { dur: 1.85, decay: 2.0, alpha: 0.52 };
+      try {
+        this.reverbConvolver.buffer = this.createProceduralImpulseResponse(
+          this.ctx,
+          cfg.dur,
+          cfg.decay,
+          cfg.alpha
+        );
+      } catch {
+        // ignore if mock convolver rejects buffer
+      }
+    } else if (this.reverbDelay && this.reverbDelayFeedback && this.reverbDelayFilter && profile !== 'outdoor') {
+      const cfg =
+        profile === 'stone_hall'
+          ? { delay: 0.11, fb: 0.24, lp: 1900 }
+          : profile === 'dungeon'
+            ? { delay: 0.175, fb: 0.36, lp: 1350 }
+            : { delay: 0.21, fb: 0.42, lp: 2800 };
+      this.reverbDelay.delayTime.setTargetAtTime(cfg.delay, now, 0.12);
+      this.reverbDelayFeedback.gain.setTargetAtTime(cfg.fb, now, 0.12);
+      this.reverbDelayFilter.frequency.setTargetAtTime(cfg.lp, now, 0.12);
+    }
+  }
+
+  public setAcousticProfile(profile: AcousticSpaceProfile): void {
+    if (this.acousticProfile === profile) return;
+    this.acousticProfile = profile;
+    this.applyAcousticProfileNodes();
+  }
+
+  private updateBusDucking(rampSec = 0.35): void {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const tc = Math.max(0.02, rampSec * 0.35);
+    const musicMult = this.stingerDuckActive ? 0.28 : this.dialogueDucked ? 0.55 : 1.0;
+    const ambientMult = this.stingerDuckActive ? 0.65 : this.dialogueDucked ? 0.75 : 1.0;
+    if (this.musicBus) {
+      this.musicBus.gain.setTargetAtTime(musicMult, now, tc);
+    }
+    if (this.ambientBus) {
+      this.ambientBus.gain.setTargetAtTime(ambientMult, now, tc);
+    }
+  }
+
+  public setDialogueDucking(active: boolean): void {
+    if (this.dialogueDucked === active) return;
+    this.dialogueDucked = active;
+    this.updateBusDucking(0.32);
+  }
+
+  private triggerStingerDuck(durationMs: number): void {
+    this.stingerDuckActive = true;
+    this.updateBusDucking(0.14);
+    if (this.stingerDuckTimer !== null) {
+      clearTimeout(this.stingerDuckTimer);
+    }
+    this.stingerDuckTimer = setTimeout(() => {
+      this.stingerDuckTimer = null;
+      this.stingerDuckActive = false;
+      this.updateBusDucking(0.55);
+    }, durationMs);
+  }
+
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined' || this.isMuted()) return null;
     try {
@@ -203,6 +499,7 @@ class OstrzeAudioManager {
           (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (!Ctx) return null;
         this.ctx = new Ctx();
+        this.initAudioGraph(this.ctx);
       }
       if ((this.ctx.state as string) !== 'running') {
         this.ctx.resume().catch(() => undefined);
@@ -248,7 +545,7 @@ class OstrzeAudioManager {
 
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getChannelDestination(ctx, channel));
     osc.start(now);
     osc.stop(now + durationSec + 0.04);
   }
@@ -278,7 +575,7 @@ class OstrzeAudioManager {
     gain.gain.linearRampToValueAtTime(scaledPeak, now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getChannelDestination(ctx, channel));
     osc.start(now);
     osc.stop(now + durationSec + 0.02);
   }
@@ -319,7 +616,7 @@ class OstrzeAudioManager {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getChannelDestination(ctx, channel));
     src.start(now);
     src.stop(now + durationSec + 0.02);
   }
@@ -581,40 +878,86 @@ class OstrzeAudioManager {
     this.playTone(493.88, 0.18, 'sine', 0.042, 0.06, 587.33);
   }
 
-  private clearAmbienceNodes(): void {
+  private clearAmbienceNodes(fadeOutSec = 0): void {
     if (this.ambienceAccentTimer !== null) {
       clearInterval(this.ambienceAccentTimer);
       this.ambienceAccentTimer = null;
     }
+    const oldSrc = this.ambienceSource;
+    const oldGain = this.ambienceGain;
+    this.ambienceSource = null;
+    this.ambienceGain = null;
+
+    if (fadeOutSec > 0 && this.ctx && oldGain && oldSrc) {
+      try {
+        const now = this.ctx.currentTime;
+        oldGain.gain.cancelScheduledValues?.(now);
+        oldGain.gain.setTargetAtTime(0.0001, now, fadeOutSec * 0.28);
+        oldSrc.stop(now + fadeOutSec + 0.05);
+        setTimeout(() => {
+          try {
+            oldGain.disconnect();
+          } catch {
+            // ignore
+          }
+        }, Math.round((fadeOutSec + 0.12) * 1000));
+        return;
+      } catch {
+        // fall through to immediate stop
+      }
+    }
+
     try {
-      this.ambienceSource?.stop();
+      oldSrc?.stop();
     } catch {
       // ignore if already stopped
     }
-    this.ambienceSource = null;
-    this.ambienceGain?.disconnect();
-    this.ambienceGain = null;
+    oldGain?.disconnect();
   }
 
-  private clearPhenomenonNodes(): void {
+  private clearPhenomenonNodes(fadeOutSec = 0): void {
     if (this.phenomenonAccentTimer !== null) {
       clearInterval(this.phenomenonAccentTimer);
       this.phenomenonAccentTimer = null;
     }
-    try {
-      this.phenomenonSource?.stop();
-    } catch {
-      // ignore if already stopped
-    }
-    try {
-      this.phenomenonOsc?.stop();
-    } catch {
-      // ignore if already stopped
-    }
+    const oldSrc = this.phenomenonSource;
+    const oldOsc = this.phenomenonOsc;
+    const oldGain = this.phenomenonGain;
     this.phenomenonSource = null;
     this.phenomenonOsc = null;
-    this.phenomenonGain?.disconnect();
     this.phenomenonGain = null;
+
+    if (fadeOutSec > 0 && this.ctx && oldGain && (oldSrc || oldOsc)) {
+      try {
+        const now = this.ctx.currentTime;
+        oldGain.gain.cancelScheduledValues?.(now);
+        oldGain.gain.setTargetAtTime(0.0001, now, fadeOutSec * 0.28);
+        oldSrc?.stop(now + fadeOutSec + 0.05);
+        oldOsc?.stop(now + fadeOutSec + 0.05);
+        setTimeout(() => {
+          try {
+            oldGain.disconnect();
+          } catch {
+            // ignore
+          }
+        }, Math.round((fadeOutSec + 0.12) * 1000));
+        return;
+      } catch {
+        // fall through to immediate stop
+      }
+    }
+
+    try {
+      oldSrc?.stop();
+    } catch {
+      // ignore if already stopped
+    }
+    try {
+      oldOsc?.stop();
+    } catch {
+      // ignore if already stopped
+    }
+    oldGain?.disconnect();
   }
 
   public setAmbience(mood: OstrzeAmbienceMood): void {
@@ -632,7 +975,7 @@ class OstrzeAudioManager {
                 : mood === 'creepy_forest' || mood === 'night_storm' || mood === 'dungeon'
                   ? 'creepy'
                   : 'forest';
-    if (this.currentMusicTheme !== 'combat') {
+    if (this.currentMusicTheme !== 'combat' && this.currentMusicTheme !== 'boss_combat') {
       this.setMusicTheme(mappedMusic);
     } else {
       this.explorationMusicTheme = mappedMusic;
@@ -641,18 +984,18 @@ class OstrzeAudioManager {
     if (this.currentMood === mood && (mood === 'none' || this.ambienceSource)) return;
     this.currentMood = mood;
     if (mood === 'none') {
-      this.clearAmbienceNodes();
+      this.clearAmbienceNodes(0.45);
       return;
     }
     if (this.isMuted()) {
-      this.clearAmbienceNodes();
+      this.clearAmbienceNodes(0);
       return;
     }
 
     const ctx = this.ensureContext();
     if (!ctx) return;
 
-    this.clearAmbienceNodes();
+    this.clearAmbienceNodes(0.55);
 
     const buffer = this.createFilteredNoiseBuffer(ctx, 3, 0.045, 1.9);
     const src = ctx.createBufferSource();
@@ -703,7 +1046,7 @@ class OstrzeAudioManager {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getChannelDestination(ctx, 'ambient'));
     src.start();
 
     this.ambienceSource = src;
@@ -828,19 +1171,19 @@ class OstrzeAudioManager {
     }
     this.currentPhenomenonId = phenomenonId;
     if (!phenomenonId || this.isMuted()) {
-      this.clearPhenomenonNodes();
+      this.clearPhenomenonNodes(this.isMuted() ? 0 : 0.45);
       return;
     }
 
     const ctx = this.ensureContext();
     if (!ctx) return;
 
-    this.clearPhenomenonNodes();
+    this.clearPhenomenonNodes(0.5);
 
     const now = ctx.currentTime;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.connect(ctx.destination);
+    gain.connect(this.getChannelDestination(ctx, 'ambient'));
     this.phenomenonGain = gain;
 
     const startNoiseBed = (
@@ -977,20 +1320,118 @@ class OstrzeAudioManager {
 
   /**
    * Procedural multi-voice Web Audio music layer.
-   * - Classic early-game exploration (`town`, `forest`, `creepy`) keeps organic world ambience in front.
+   * - Early-game exploration (`town`, `forest`, `creepy`) uses sparse, breathing Slavic folk/ambient
+   *   phrases with generous silences so organic world ambience stays front-and-center.
    * - Act III–VI regional themes (`astral`, `war_front`, `capital`, `sea_harbor`, `vortex_finale`)
    *   weave subtle, low-pass filtered multi-voice modal harmonies on the `'music'` channel.
-   * - Active `combat` layers a Slavic frame-drum heartbeat pulse with a low war-drone foundation.
+   * - Active `combat` and two-phase `boss_combat` layer frame-drum pulses and war-drone foundations.
    */
   public setMusicTheme(theme: OstrzeMusicTheme): void {
-    if (theme !== 'combat') {
+    if (theme !== 'combat' && theme !== 'boss_combat') {
       this.explorationMusicTheme = theme;
+      this.bossCombatPhase = 1;
     }
     this.clearMusicNodes();
     this.currentMusicTheme = theme;
     this.musicStep = 0;
 
     if (this.isMuted() || typeof window === 'undefined') return;
+
+    if (theme === 'town') {
+      // Prolog & Act I–II settlements: sparse breathing D-Dorian Slavic lyre/lute with rests
+      const lyreCycle = [293.66, 0, 349.23, 440.0, 0, 0, 392.0, 0, 329.63, 293.66, 0, 0];
+      this.musicTimer = setInterval(() => {
+        if (this.isMuted() || this.currentMusicTheme !== 'town') return;
+        const step = this.musicStep++ % 12;
+        if (step === 0 || step === 6) {
+          this.playFilteredTone(73.42, 3.8, 'sine', 0.011, 240, 0, 73.42, 'music', 0.55);
+          this.playFilteredTone(110.0, 3.2, 'triangle', 0.007, 320, 0.14, 110.0, 'music', 0.5);
+        }
+        const note = lyreCycle[step];
+        if (note > 0) {
+          this.playFilteredTone(note, 1.35, 'triangle', 0.011, 1150, 0.04, note * 0.996, 'music', 0.025);
+          if (step === 3 || step === 9) {
+            this.playFilteredTone(note * 1.5, 1.1, 'sine', 0.006, 1350, 0.18, note * 1.495, 'music', 0.03);
+          }
+        }
+      }, 2100);
+      return;
+    }
+
+    if (theme === 'forest') {
+      // Prolog & Act I–II wilds: slow melancholic E-minor flute/strings with long quiet breaths
+      const fluteCycle = [329.63, 0, 0, 392.0, 369.99, 0, 0, 0, 293.66, 0, 329.63, 0];
+      this.musicTimer = setInterval(() => {
+        if (this.isMuted() || this.currentMusicTheme !== 'forest') return;
+        const step = this.musicStep++ % 12;
+        if (step === 0) {
+          this.playFilteredTone(82.41, 4.6, 'sine', 0.011, 210, 0, 82.41, 'music', 0.7);
+          this.playFilteredTone(123.47, 4.2, 'triangle', 0.006, 280, 0.25, 123.47, 'music', 0.75);
+        }
+        const note = fluteCycle[step];
+        if (note > 0) {
+          this.playFilteredTone(note, 2.2, 'sine', 0.009, 920, 0.12, note * 1.003, 'music', 0.34);
+        }
+      }, 2500);
+      return;
+    }
+
+    if (theme === 'creepy') {
+      // Dark woods / ruins / dungeons: brooding low drone + sparse unsettling minor-second sighs
+      const eerieCycle = [146.83, 0, 0, 155.56, 0, 0, 138.59, 0, 0, 0];
+      this.musicTimer = setInterval(() => {
+        if (this.isMuted() || this.currentMusicTheme !== 'creepy') return;
+        const step = this.musicStep++ % 10;
+        if (step === 0 || step === 5) {
+          this.playFilteredTone(65.41, 4.4, 'sawtooth', 0.009, 175, 0, 61.74, 'music', 0.65);
+        }
+        const note = eerieCycle[step];
+        if (note > 0) {
+          this.playFilteredTone(note, 2.6, 'triangle', 0.009, 440, 0.16, note * 0.985, 'music', 0.45);
+        }
+      }, 2600);
+      return;
+    }
+
+    if (theme === 'boss_combat') {
+      // Two-phase boss battle theme: heavy D-Phrygian war-drums + brass drone; Phase 2 escalates rhythm & tension
+      const phrygianBass = [73.42, 73.42, 77.78, 73.42, 65.41, 73.42, 82.41, 77.78];
+      this.musicTimer = setInterval(() => {
+        if (this.isMuted() || this.currentMusicTheme !== 'boss_combat') return;
+        const step = this.musicStep++ % 8;
+        const barStep = step % 4;
+        const phase2 = this.bossCombatPhase === 2;
+        const root = phrygianBass[step];
+
+        if (step === 0 || step === 4) {
+          this.playFilteredTone(root, 2.1, 'sawtooth', phase2 ? 0.024 : 0.019, phase2 ? 320 : 250, 0, root, 'music', 0.12);
+          this.playFilteredTone(root * 1.5, 1.8, 'triangle', phase2 ? 0.016 : 0.012, 420, 0.04, root * 1.5, 'music', 0.12);
+        }
+        if (barStep === 0) {
+          // Heavy war-kettle downbeat
+          this.playTone(68, 0.22, 'sine', phase2 ? 0.046 : 0.04, 0, 36, 'music');
+          this.playNoiseBurst(0.065, 'lowpass', 260, 1.0, 0.02, 0, 'music');
+        } else if (barStep === 2) {
+          // Syncopated double war-drum pulse
+          this.playTone(76, 0.15, 'sine', 0.032, 0, 44, 'music');
+          this.playTone(62, 0.18, 'sine', 0.028, 0.14, 38, 'music');
+        } else if (barStep === 3) {
+          this.playNoiseBurst(0.035, 'bandpass', 1250, 2.0, phase2 ? 0.016 : 0.011, 0, 'music');
+        }
+
+        if (phase2) {
+          // Phase 2 escalation: urgent off-beat percussion + high tension minor-second string swell
+          if (barStep === 1 || barStep === 3) {
+            this.playTone(94, 0.1, 'sine', 0.024, 0.12, 54, 'music');
+          }
+          if (step === 2 || step === 6) {
+            const tensionNote = step === 2 ? 311.13 : 293.66;
+            this.playFilteredTone(tensionNote, 1.25, 'sawtooth', 0.013, 880, 0.05, tensionNote * 0.99, 'music', 0.16);
+          }
+        }
+      }, 540);
+      return;
+    }
 
     if (theme === 'combat') {
       this.musicTimer = setInterval(() => {
@@ -1129,13 +1570,72 @@ class OstrzeAudioManager {
   }
 
   public restoreExplorationMusic(): void {
+    this.bossCombatPhase = 1;
     this.setMusicTheme(this.explorationMusicTheme);
   }
 
   public stopMusic(): void {
     this.currentMusicTheme = 'none';
     this.explorationMusicTheme = 'none';
+    this.bossCombatPhase = 1;
     this.clearMusicNodes();
+  }
+
+  /**
+   * Narrative musical stingers with automatic brief ducking of background music & ambience.
+   */
+  public playStoryStinger(kind: StoryStingerKind): void {
+    if (this.isMuted()) return;
+    if (this.getVolume('music') <= 0.001 && this.getVolume('sfx') <= 0.001) return;
+
+    if (kind === 'boss_intro') {
+      this.triggerStingerDuck(2200);
+      // Low war-horn swell + kettle-drum slam + steel chime
+      this.playTone(64, 0.42, 'sine', 0.1, 0, 34, 'sfx');
+      this.playNoiseBurst(0.18, 'lowpass', 320, 1.0, 0.055, 0, 'sfx');
+      this.playFilteredTone(73.42, 1.85, 'sawtooth', 0.048, 360, 0.04, 73.42, 'sfx', 0.16);
+      this.playFilteredTone(110.0, 1.7, 'triangle', 0.036, 480, 0.12, 103.83, 'sfx', 0.2);
+      this.playTone(440, 0.75, 'triangle', 0.028, 0.18, 415.3, 'sfx');
+      return;
+    }
+
+    if (kind === 'boss_defeat') {
+      this.triggerStingerDuck(2400);
+      // Solemn Slavic resolution: D-minor -> D-major fifth with resonant bronze bell
+      this.playFilteredTone(146.83, 2.0, 'triangle', 0.045, 520, 0, 146.83, 'sfx', 0.12);
+      this.playTone(293.66, 0.48, 'triangle', 0.055, 0.04, 293.66, 'sfx');
+      this.playTone(349.23, 0.44, 'triangle', 0.048, 0.24, 369.99, 'sfx');
+      this.playTone(440.0, 0.85, 'sine', 0.052, 0.48, 440.0, 'sfx');
+      this.playTone(587.33, 1.35, 'sine', 0.058, 0.72, 585.0, 'sfx');
+      return;
+    }
+
+    if (kind === 'area_discovery') {
+      this.triggerStingerDuck(1500);
+      // Airy open fifth + ninth discovery motif (D4 -> A4 -> E5)
+      this.playFilteredTone(293.66, 0.95, 'sine', 0.036, 1200, 0, 293.66, 'sfx', 0.06);
+      this.playFilteredTone(440.0, 1.05, 'triangle', 0.034, 1500, 0.18, 440.0, 'sfx', 0.06);
+      this.playFilteredTone(659.25, 1.25, 'sine', 0.032, 1800, 0.36, 656.0, 'sfx', 0.08);
+      return;
+    }
+
+    if (kind === 'act_complete') {
+      this.triggerStingerDuck(2800);
+      // Ceremonial 5-note chapter cadence with deep bass foundation
+      this.playFilteredTone(73.42, 2.5, 'sine', 0.05, 280, 0, 73.42, 'sfx', 0.22);
+      this.playTone(293.66, 0.38, 'triangle', 0.05, 0.04, 293.66, 'sfx');
+      this.playTone(329.63, 0.38, 'triangle', 0.05, 0.26, 329.63, 'sfx');
+      this.playTone(440.0, 0.46, 'triangle', 0.055, 0.5, 440.0, 'sfx');
+      this.playTone(587.33, 0.9, 'sine', 0.06, 0.78, 587.33, 'sfx');
+      this.playTone(880.0, 1.5, 'sine', 0.042, 1.05, 876.0, 'sfx');
+      return;
+    }
+
+    // secret_found
+    this.triggerStingerDuck(1100);
+    this.playTone(523.25, 0.22, 'triangle', 0.045, 0, 587.33, 'sfx');
+    this.playTone(659.25, 0.28, 'sine', 0.048, 0.11, 783.99, 'sfx');
+    this.playTone(1046.5, 0.52, 'sine', 0.04, 0.22, 1040.0, 'sfx');
   }
 
   public playWeaponAttackSfx(
@@ -1227,7 +1727,7 @@ class OstrzeAudioManager {
     this.playNoiseBurst(0.1, 'bandpass', 2100, 2.0, 0.03, 0.03);
   }
 
-  public playFootstep(terrain: string, isStealth = false): void {
+  public playFootstep(terrain: string, isStealth = false, isWet = false): void {
     if (this.isMuted()) return;
     const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (nowMs - this.lastFootstepMs < 290) return;
@@ -1243,12 +1743,36 @@ class OstrzeAudioManager {
     } else if (surface === 'dirt') {
       this.playNoiseBurst(0.05, 'bandpass', 1750 * jitter, 1.8, 0.026 * vol, 0);
       this.playTone(112 * jitter, 0.042, 'triangle', 0.015 * vol, 0, 70);
+    } else if (surface === 'mud') {
+      // Soft squelchy mud step
+      this.playNoiseBurst(0.075, 'bandpass', 440 * jitter, 2.1, 0.03 * vol, 0);
+      this.playNoiseBurst(0.055, 'bandpass', 1050 * jitter, 2.8, 0.018 * vol, 0.025);
+      this.playTone(86 * jitter, 0.05, 'sine', 0.016 * vol, 0, 52);
+    } else if (surface === 'sand') {
+      // Soft grainy coastal sand shuffle
+      this.playNoiseBurst(0.085, 'bandpass', 2350 * jitter, 1.3, 0.022 * vol, 0);
+      this.playTone(88 * jitter, 0.036, 'sine', 0.01 * vol, 0, 58);
+    } else if (surface === 'glass_ash') {
+      // Ash crunch + crisp black-glass micro-shard tinkle
+      this.playNoiseBurst(0.065, 'bandpass', 1900 * jitter, 1.6, 0.024 * vol, 0);
+      this.playNoiseBurst(0.038, 'highpass', 3500 * jitter, 2.4, 0.018 * vol, 0.012);
+      this.playTone(2480 * jitter, 0.045, 'sine', 0.008 * vol, 0.015, 2150 * jitter);
+    } else if (surface === 'wood') {
+      // Hollow resonant plank thump
+      this.playTone(168 * jitter, 0.06, 'triangle', 0.026 * vol, 0, 92 * jitter);
+      this.playNoiseBurst(0.04, 'bandpass', 720 * jitter, 1.8, 0.02 * vol, 0);
     } else if (surface === 'water') {
       this.playNoiseBurst(0.085, 'bandpass', 680 * jitter, 2.2, 0.028 * vol, 0);
+      this.playNoiseBurst(0.065, 'highpass', 1850 * jitter, 1.6, 0.014 * vol, 0.02);
     } else {
       // stone / cobble / marble / dungeon
       this.playNoiseBurst(0.032, 'highpass', 1900 * jitter, 1.2, 0.026 * vol, 0);
       this.playTone(155 * jitter, 0.048, 'triangle', 0.02 * vol, 0, 76);
+    }
+
+    if (isWet && surface !== 'water' && surface !== 'wood') {
+      // Rain-slick splash overlay during ulewa / grad
+      this.playNoiseBurst(0.065, 'bandpass', 1350 * jitter, 2.0, 0.016 * vol, 0.015);
     }
   }
 

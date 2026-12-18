@@ -67,10 +67,10 @@ describe('Etap 1 — 8 nowych bezszwowych tekstur terenu (Akty III–VI)', () =>
       expect(transBuf.width).toBeGreaterThan(0);
     }
 
-    expect(classifyFootstepSurface('ash_glass')).toBe('dirt');
-    expect(classifyFootstepSurface('war_mud')).toBe('dirt');
+    expect(classifyFootstepSurface('ash_glass')).toBe('glass_ash');
+    expect(classifyFootstepSurface('war_mud')).toBe('mud');
     expect(classifyFootstepSurface('scorched_earth')).toBe('dirt');
-    expect(classifyFootstepSurface('coastal_sand')).toBe('dirt');
+    expect(classifyFootstepSurface('coastal_sand')).toBe('sand');
     expect(classifyFootstepSurface('sewer_water')).toBe('water');
     expect(classifyFootstepSurface('crater_metal')).toBe('stone');
     expect(classifyFootstepSurface('capital_cobble')).toBe('stone');
