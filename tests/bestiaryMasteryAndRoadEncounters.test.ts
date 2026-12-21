@@ -62,8 +62,8 @@ describe('Bestiary Tier II Mastery, Habitats, Loot & Progress', () => {
 });
 
 describe('Expanded Slavic Road Encounters', () => {
-  it('registers all 30 road encounters with valid linked dialogue definitions and skill checks', () => {
-    expect(ROAD_ENCOUNTER_TRAVEL_EVENTS.length).toBe(30);
+  it('registers all 33 road encounters with valid linked dialogue definitions and skill checks', () => {
+    expect(ROAD_ENCOUNTER_TRAVEL_EVENTS.length).toBe(33);
     const newIds = [
       'road_wedrowny_guslarz',
       'road_zawalony_most',

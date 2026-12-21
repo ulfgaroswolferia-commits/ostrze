@@ -203,6 +203,11 @@ export function runRoadTravelEncounter(
     }
 
     if (sc.type === 'shop' && sc.shop) {
+      if (state.flags.road_shop_declined) {
+        state.flags.road_shop_declined = false;
+        runStep(idx + 1);
+        return;
+      }
       if (!ui) {
         runStep(idx + 1);
         return;
@@ -220,6 +225,7 @@ export function runRoadTravelEncounter(
         runStep(idx + 1);
         return;
       }
+      state.flags.road_shop_declined = false;
       const session = startOstrzeDialogue(sc.dialogue, state, data);
       ui.showDialogue(session, {
         onClosed: () => {

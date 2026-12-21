@@ -237,6 +237,7 @@ export class Chapter6Director implements IChapterDirector {
   public releaseEntityPeacefully(): void {
     this.activeCombatStage = 'none';
     this.state.flags.istota_zginela = false;
+    this.state.flags.istota_uciekla = true;
     this.state.flags.akt6_koniec = true;
     this.state.quests.watek_wir = 'completed';
     this.chapter6Completed = true;
@@ -298,6 +299,7 @@ export class Chapter6Director implements IChapterDirector {
 
     if (actor.id === 'boss_istota_wir' && actor.combat?.isAlive && this.ui && !this.state.flags.dlg_akt6_istota_seen) {
       this.state.flags.dlg_akt6_istota_seen = true;
+      this.state.flags.istota_rozmowa_odbyta = true;
       this.openFinalConfrontationDialogue();
       return true;
     }
@@ -340,6 +342,7 @@ export class Chapter6Director implements IChapterDirector {
         return true;
       }
       this.state.flags.wir_prog_lustra = true;
+      this.state.flags.wir_galeria_lustr_pokonany = true;
       ostrzeAudio.playStarGlassShatterSfx(1.1);
       this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
       const xp = grantXp(this.state, 80, this.data);
@@ -365,6 +368,7 @@ export class Chapter6Director implements IChapterDirector {
         return true;
       }
       this.state.flags.wir_prog_cewki = true;
+      this.state.flags.wir_hala_cewek_pokonany = true;
       this.state.flags.ch6_vortex_coil_boost_ready = true;
       ostrzeAudio.playVortexPulseSfx(0.95);
       this.vortexCoilBoostActive = true;
@@ -383,6 +387,7 @@ export class Chapter6Director implements IChapterDirector {
         return true;
       }
       this.state.flags.wir_prog_pomost = true;
+      this.state.flags.wir_pomost_wiru_pokonany = true;
       ostrzeAudio.playVortexPulseSfx(1.05);
       this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
       const ch = this.state.character;

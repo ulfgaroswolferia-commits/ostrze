@@ -338,7 +338,39 @@ export class OstrzeModalUi {
           }
         }
 
-        if (!isTyping && this.activeNarrative && (e.key === 'Enter' || e.key === ' ')) {
+        // Trap Tab/Shift+Tab focus inside open modal overlays so keyboard focus never escapes to background HUD
+        if (e.key === 'Tab' && this.hasOpenModal()) {
+          const overlay = this.root.querySelector<HTMLElement>('.ostrze-overlay');
+          if (overlay) {
+            const focusables = Array.from(
+              overlay.querySelectorAll<HTMLElement>(
+                'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+              )
+            ).filter((el) => el.offsetParent !== null);
+            if (focusables.length > 0) {
+              const first = focusables[0];
+              const last = focusables[focusables.length - 1];
+              const active = document.activeElement as HTMLElement | null;
+              if (e.shiftKey && (!active || active === first || !overlay.contains(active))) {
+                e.preventDefault();
+                last.focus();
+                return;
+              }
+              if (!e.shiftKey && (!active || active === last || !overlay.contains(active))) {
+                e.preventDefault();
+                first.focus();
+                return;
+              }
+            }
+          }
+        }
+
+        if (
+          !isTyping &&
+          this.activeNarrative &&
+          (e.key === 'Enter' || e.key === ' ') &&
+          !target?.closest('button, a, [role="button"]')
+        ) {
           const nextBtn = this.root.querySelector<HTMLButtonElement>('[data-action="narrative-next"]');
           if (nextBtn) {
             e.preventDefault();
@@ -358,6 +390,7 @@ export class OstrzeModalUi {
           return;
         }
         if (this.activeLoginGate) {
+          e.stopImmediatePropagation();
           return;
         }
         if (this.activeHelp) {
@@ -369,11 +402,11 @@ export class OstrzeModalUi {
           cb?.();
           return;
         }
-        if (this.activeEpilogueSlides) {
+        if (this.activeEpilogueSlides || this.activeCampaignSummary) {
           e.stopImmediatePropagation();
           return;
         }
-    if (this.activePointOfNoReturn) {
+        if (this.activePointOfNoReturn) {
           e.stopImmediatePropagation();
           const cb = this.activePointOfNoReturn.onCancel;
           this.activePointOfNoReturn = null;
@@ -391,24 +424,6 @@ export class OstrzeModalUi {
           cb?.();
           return;
         }
-        if (this.activeCampfire) {
-          e.stopImmediatePropagation();
-          const cb = this.activeCampfire.onClosed;
-          this.activeCampfire = null;
-          this.lastEscapeClosedAt = performance.now();
-          this.render();
-          cb?.();
-          return;
-        }
-        if (this.activeShrine) {
-          e.stopImmediatePropagation();
-          const cb = this.activeShrine.onClosed;
-          this.activeShrine = null;
-          this.lastEscapeClosedAt = performance.now();
-          this.render();
-          cb?.();
-          return;
-        }
         if (this.activeSaveKey) {
           e.stopImmediatePropagation();
           const cb = this.activeSaveKey.onClosed;
@@ -416,7 +431,13 @@ export class OstrzeModalUi {
           this.lastEscapeClosedAt = performance.now();
           this.render();
           cb?.();
-        } else if (this.activeCharacterSheet) {
+          return;
+        }
+        if (this.activeWelcome || this.activeNarrative || this.creatorOpen || this.activeDialogue) {
+          e.stopImmediatePropagation();
+          return;
+        }
+        if (this.activeCharacterSheet) {
           e.stopImmediatePropagation();
           this.lastEscapeClosedAt = performance.now();
           this.attemptCloseCharacterSheet();
@@ -424,6 +445,20 @@ export class OstrzeModalUi {
           e.stopImmediatePropagation();
           const cb = this.activeNoticeBoard.onClosed;
           this.activeNoticeBoard = null;
+          this.lastEscapeClosedAt = performance.now();
+          this.render();
+          cb?.();
+        } else if (this.activeCampfire) {
+          e.stopImmediatePropagation();
+          const cb = this.activeCampfire.onClosed;
+          this.activeCampfire = null;
+          this.lastEscapeClosedAt = performance.now();
+          this.render();
+          cb?.();
+        } else if (this.activeShrine) {
+          e.stopImmediatePropagation();
+          const cb = this.activeShrine.onClosed;
+          this.activeShrine = null;
           this.lastEscapeClosedAt = performance.now();
           this.render();
           cb?.();

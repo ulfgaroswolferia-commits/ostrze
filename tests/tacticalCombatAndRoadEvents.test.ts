@@ -118,7 +118,7 @@ describe('Tactical Combat (Weapon Maneuvers, Oil Barrels, Cover) & Road Encounte
   });
 
   it('wires all one-time and repeatable regional road encounters into ORIGIN_DATA', () => {
-    expect(ROAD_ENCOUNTER_TRAVEL_EVENTS.length).toBe(30);
+    expect(ROAD_ENCOUNTER_TRAVEL_EVENTS.length).toBe(33);
     const oneTimeEvents = ROAD_ENCOUNTER_TRAVEL_EVENTS.filter((ev) => ev.once);
     expect(oneTimeEvents.length).toBe(20);
     for (const ev of ROAD_ENCOUNTER_TRAVEL_EVENTS) {

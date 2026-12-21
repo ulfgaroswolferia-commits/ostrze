@@ -269,6 +269,20 @@ export class FloatingControlsController {
       { signal }
     );
 
+    if (typeof window !== 'undefined') {
+      window.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key === 'Escape' && this.isMobileDrawerOpen) {
+            e.stopImmediatePropagation();
+            this.setMobileDrawerOpen(false);
+            this.deps.onRefreshUi();
+          }
+        },
+        { signal }
+      );
+    }
+
     this.mobileDrawerBackdrop
       .querySelectorAll<HTMLButtonElement>('[data-mobile-drawer-action]')
       .forEach((btn) => {

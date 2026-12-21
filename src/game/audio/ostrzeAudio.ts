@@ -192,6 +192,7 @@ class OstrzeAudioManager {
   private phenomenonOsc: OscillatorNode | null = null;
   private phenomenonAccentTimer: ReturnType<typeof setInterval> | null = null;
   private currentPhenomenonId: string | null = null;
+  private backgroundSuspended = false;
 
   private musicTimer: ReturnType<typeof setInterval> | null = null;
   private currentMusicTheme: OstrzeMusicTheme = 'none';
@@ -253,12 +254,14 @@ class OstrzeAudioManager {
   }
 
   public suspendForBackground(): void {
+    this.backgroundSuspended = true;
     if (this.ctx && this.ctx.state === 'running') {
       this.ctx.suspend().catch(() => undefined);
     }
   }
 
   public resumeFromBackground(): void {
+    this.backgroundSuspended = false;
     if (this.isMuted()) return;
     if (this.ctx && (this.ctx.state as string) !== 'running') {
       this.ctx.resume().catch(() => undefined);
@@ -491,7 +494,14 @@ class OstrzeAudioManager {
   }
 
   private ensureContext(): AudioContext | null {
-    if (typeof window === 'undefined' || this.isMuted()) return null;
+    if (
+      typeof window === 'undefined' ||
+      this.isMuted() ||
+      this.backgroundSuspended ||
+      (typeof document !== 'undefined' && document.hidden)
+    ) {
+      return null;
+    }
     try {
       if (!this.ctx) {
         const Ctx =
@@ -522,16 +532,24 @@ class OstrzeAudioManager {
     attackSec = 0.08
   ): void {
     const scaledPeak = gainPeak * this.volumes[channel];
-    if (scaledPeak <= 0.0002) return;
+    if (
+      scaledPeak <= 0.0002 ||
+      !Number.isFinite(freq) ||
+      freq <= 0 ||
+      !Number.isFinite(durationSec) ||
+      durationSec <= 0
+    ) {
+      return;
+    }
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime + delaySec;
     const osc = ctx.createOscillator();
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
-    if (typeof endFreq === 'number') {
+    if (typeof endFreq === 'number' && Number.isFinite(endFreq)) {
       osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + durationSec);
     }
     filter.type = 'lowpass';
@@ -560,19 +578,28 @@ class OstrzeAudioManager {
     channel: AudioVolumeChannel = 'sfx'
   ): void {
     const scaledPeak = gainPeak * this.volumes[channel];
-    if (scaledPeak <= 0.0002) return;
+    if (
+      scaledPeak <= 0.0002 ||
+      !Number.isFinite(freq) ||
+      freq <= 0 ||
+      !Number.isFinite(durationSec) ||
+      durationSec <= 0
+    ) {
+      return;
+    }
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime + delaySec;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
-    if (typeof endFreq === 'number') {
+    if (typeof endFreq === 'number' && Number.isFinite(endFreq)) {
       osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + durationSec);
     }
+    const safeAttack = Math.min(0.015, durationSec * 0.4);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(scaledPeak, now + 0.015);
+    gain.gain.linearRampToValueAtTime(scaledPeak, now + safeAttack);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
     osc.connect(gain);
     gain.connect(this.getChannelDestination(ctx, channel));
@@ -659,7 +686,7 @@ class OstrzeAudioManager {
     if (this.currentMood !== 'none' && !this.ambienceSource) {
       const mood = this.currentMood;
       this.currentMood = 'none';
-      this.setAmbience(mood);
+      this.setAmbience(mood, { preserveMusicTheme: true });
     }
     if (this.currentPhenomenonId && !this.phenomenonSource && !this.phenomenonOsc) {
       const ph = this.currentPhenomenonId;
@@ -960,28 +987,35 @@ class OstrzeAudioManager {
     oldGain?.disconnect();
   }
 
-  public setAmbience(mood: OstrzeAmbienceMood): void {
-    const mappedMusic: OstrzeMusicTheme =
-      mood === 'none'
-        ? 'none'
-        : mood === 'town'
-          ? 'town'
-          : mood === 'war_camp'
-            ? 'war_front'
-            : mood === 'sea_coast'
-              ? 'sea_harbor'
-              : mood === 'void_vortex'
-                ? 'vortex_finale'
-                : mood === 'creepy_forest' || mood === 'night_storm' || mood === 'dungeon'
-                  ? 'creepy'
-                  : 'forest';
-    if (this.currentMusicTheme !== 'combat' && this.currentMusicTheme !== 'boss_combat') {
-      this.setMusicTheme(mappedMusic);
-    } else {
-      this.explorationMusicTheme = mappedMusic;
+  public setAmbience(
+    mood: OstrzeAmbienceMood,
+    opts?: { preserveMusicTheme?: boolean }
+  ): void {
+    const isSameActiveMood =
+      this.currentMood === mood && (mood === 'none' || Boolean(this.ambienceSource));
+    if (!opts?.preserveMusicTheme && !isSameActiveMood) {
+      const mappedMusic: OstrzeMusicTheme =
+        mood === 'none'
+          ? 'none'
+          : mood === 'town'
+            ? 'town'
+            : mood === 'war_camp'
+              ? 'war_front'
+              : mood === 'sea_coast'
+                ? 'sea_harbor'
+                : mood === 'void_vortex'
+                  ? 'vortex_finale'
+                  : mood === 'creepy_forest' || mood === 'night_storm' || mood === 'dungeon'
+                    ? 'creepy'
+                    : 'forest';
+      if (this.currentMusicTheme !== 'combat' && this.currentMusicTheme !== 'boss_combat') {
+        this.setMusicTheme(mappedMusic);
+      } else {
+        this.explorationMusicTheme = mappedMusic;
+      }
     }
 
-    if (this.currentMood === mood && (mood === 'none' || this.ambienceSource)) return;
+    if (isSameActiveMood) return;
     this.currentMood = mood;
     if (mood === 'none') {
       this.clearAmbienceNodes(0.45);
@@ -1292,7 +1326,7 @@ class OstrzeAudioManager {
       if (this.currentMood !== 'none') {
         const mood = this.currentMood;
         this.currentMood = 'none';
-        this.setAmbience(mood);
+        this.setAmbience(mood, { preserveMusicTheme: true });
       }
       if (this.currentPhenomenonId) {
         const ph = this.currentPhenomenonId;
@@ -1330,6 +1364,9 @@ class OstrzeAudioManager {
     if (theme !== 'combat' && theme !== 'boss_combat') {
       this.explorationMusicTheme = theme;
       this.bossCombatPhase = 1;
+    }
+    if (this.currentMusicTheme === theme && (theme === 'none' || this.musicTimer !== null)) {
+      return;
     }
     this.clearMusicNodes();
     this.currentMusicTheme = theme;

@@ -197,6 +197,14 @@ export function evaluateCondition(
         if (typeof spec.lte === 'number') return stacks <= spec.lte;
         return false;
       }
+      case 'search': {
+        const current = state.vars.search ?? 0;
+        if (typeof value === 'number') return current >= value;
+        const spec = value as { gte?: number; lte?: number };
+        if (typeof spec.gte === 'number' && current < spec.gte) return false;
+        if (typeof spec.lte === 'number' && current > spec.lte) return false;
+        return typeof spec.gte === 'number' || typeof spec.lte === 'number';
+      }
       default:
         return false;
     }

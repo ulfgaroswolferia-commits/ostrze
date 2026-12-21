@@ -72,17 +72,26 @@ async function bootstrapOstrze(): Promise<void> {
     });
   }
 
-  window.addEventListener('contextmenu', (e) => {
-    e.preventDefault();
-  });
+  const lifecycleAbort = new AbortController();
 
+  window.addEventListener(
+    'contextmenu',
+    (e) => {
+      e.preventDefault();
+    },
+    { signal: lifecycleAbort.signal }
+  );
+
+  const audioUnlockAbort = new AbortController();
   const unlockAudioOnGesture = (): void => {
     ostrzeAudio.unlock();
     CombatAudioEngine.getInstance().ensureContextRunning();
+    audioUnlockAbort.abort();
   };
-  window.addEventListener('pointerdown', unlockAudioOnGesture, { passive: true });
-  window.addEventListener('touchstart', unlockAudioOnGesture, { passive: true });
-  window.addEventListener('keydown', unlockAudioOnGesture, { passive: true });
+  lifecycleAbort.signal.addEventListener('abort', () => audioUnlockAbort.abort(), { once: true });
+  window.addEventListener('pointerdown', unlockAudioOnGesture, { passive: true, signal: audioUnlockAbort.signal });
+  window.addEventListener('touchstart', unlockAudioOnGesture, { passive: true, signal: audioUnlockAbort.signal });
+  window.addEventListener('keydown', unlockAudioOnGesture, { passive: true, signal: audioUnlockAbort.signal });
 
   const viewportContainer = document.getElementById('viewport-container');
   const hudRoot = document.getElementById('hud-root');
@@ -130,16 +139,29 @@ async function bootstrapOstrze(): Promise<void> {
   const combatFeelOverlay = new CombatFeelOverlay();
   const phenomenonOverlay = new PhenomenonOverlay();
   const onboarding = new OnboardingController(hudRoot);
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Alt') {
-      onboarding.completeTip('yard_controls');
-    } else if (e.code === 'KeyK') {
-      onboarding.completeTip('first_loot');
-      onboarding.completeTip('first_levelup');
-    } else if (e.code === 'Space' && engine.combatState.active) {
-      onboarding.completeTip('first_combat');
-    }
-  });
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        Boolean(target) &&
+        (target!.tagName === 'INPUT' ||
+          target!.tagName === 'TEXTAREA' ||
+          target!.tagName === 'SELECT' ||
+          target!.isContentEditable);
+      if (isTyping) return;
+      if (e.key === 'Alt') {
+        onboarding.completeTip('yard_controls');
+      } else if (e.code === 'KeyK') {
+        if (document.querySelector('.ostrze-overlay')) return;
+        onboarding.completeTip('first_loot');
+        onboarding.completeTip('first_levelup');
+      } else if (e.code === 'Space' && engine.combatState.active) {
+        onboarding.completeTip('first_combat');
+      }
+    },
+    { signal: lifecycleAbort.signal }
+  );
 
   const hoverActionPill = document.createElement('div');
   hoverActionPill.className = 'ostrze-hover-pill';
@@ -392,12 +414,16 @@ async function bootstrapOstrze(): Promise<void> {
     '[data-ui-block-pan]'
   ].join(', ');
 
-  window.addEventListener('mousemove', (e) => {
-    const target = e.target as HTMLElement | null;
-    if (target?.closest(uiPanBlockSelector)) {
-      sceneView.updateEdgePanPointerState(e.clientX, e.clientY, true, true);
-    }
-  });
+  window.addEventListener(
+    'mousemove',
+    (e) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest(uiPanBlockSelector)) {
+        sceneView.updateEdgePanPointerState(e.clientX, e.clientY, true, true);
+      }
+    },
+    { signal: lifecycleAbort.signal }
+  );
 
   if (isDevMode) {
     const { InspectorPanel } = await import('@ulf/ui/inspectorPanel');
@@ -1138,7 +1164,7 @@ async function bootstrapOstrze(): Promise<void> {
   };
 
   const openPauseMenu = (): void => {
-    if (modalUi.hasOpenModal() || modalUi.wasEscapeJustConsumed()) return;
+    if (modalUi.hasOpenModal() || modalUi.wasEscapeJustConsumed() || floatingControls.isDrawerOpen()) return;
     modalUi.showPauseMenu({
       hasSave: hasAvailableSave(),
       devMode: isDevMode,
@@ -1257,7 +1283,7 @@ async function bootstrapOstrze(): Promise<void> {
       ostrzeAudio.setMuted(muted);
     },
     onEscapeNoModal: openPauseMenu,
-    isExternalModalOpen: () => modalUi.hasOpenModal(),
+    isExternalModalOpen: () => modalUi.hasOpenModal() || floatingControls.isDrawerOpen(),
     disableMuteHotkey: true,
     disableCharacterSheetHotkeys: true
   });
@@ -1498,7 +1524,6 @@ async function bootstrapOstrze(): Promise<void> {
   });
   ambientWorldLoop.start();
 
-  const lifecycleAbort = new AbortController();
   const tryBackgroundAutosave = (): void => {
     if (isDevMode || !prologue.state.character || engine.combatState.active) return;
     performSave(true);
@@ -1540,6 +1565,11 @@ async function bootstrapOstrze(): Promise<void> {
     floatingControls.dispose();
     keyboardShortcuts.dispose();
     devShowcaseController.dispose();
+    chronicleUx.dispose();
+    phenomenonOverlay.destroy();
+    combatFeelOverlay.destroy();
+    modalUi.destroy();
+    hud?.destroy();
   });
 
   refreshUi();

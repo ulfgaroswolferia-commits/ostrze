@@ -337,6 +337,9 @@ export class Chapter4cDirector implements IChapterDirector {
       removeHostileNpcs(this.engine);
       this.state.flags.niespiacy_pokonany = true;
       this.state.flags.loch_niespiacy_pokonany = true;
+      this.state.flags.loch_straznik_progu_pokonany = true;
+      this.state.flags.loch_szeptacz_pokonany = true;
+      this.state.flags.loch_kustosz_kabli_pokonany = true;
       this.engine.addLog('🏆 Nieśpiący pokonany! Podejdź do Komory Ciszy, aby rozstrzygnąć los cesarza.', 'important');
       this.ui?.showToast('Nieśpiący pokonany! Zdecyduj o losie cesarza.', 'gold');
     } else if (outcome === 'fled') {

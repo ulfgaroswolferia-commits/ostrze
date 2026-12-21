@@ -547,7 +547,11 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
         ],
         options: [
           { id: 'accept', text: 'Przyjmij wdzięczność i obejrzyj jego towary.' },
-          { id: 'leave', text: '„Ruszaj bezpiecznie, kupcze.”' }
+          {
+            id: 'leave',
+            text: '„Ruszaj bezpiecznie, kupcze.”',
+            actions: [{ setFlag: 'road_shop_declined' }]
+          }
         ]
       }
     }
@@ -567,7 +571,11 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
             text: 'Wypytaj o plotki z okolicznych traktów.',
             goto: 'rumor'
           },
-          { id: 'leave', text: 'Nie tym razem, bywaj zdrów.' }
+          {
+            id: 'leave',
+            text: 'Nie tym razem, bywaj zdrów.',
+            actions: [{ setFlag: 'road_shop_declined' }]
+          }
         ]
       },
       rumor: {
@@ -575,6 +583,63 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
         text: '„Gadają, że w dziczy coraz więcej wilków i żmij, a zbójcy czają się na pojedyncze wozy. Kto nosi porządny kompletny rynsztunek i parę opatrunków w pasie, ten wraca z traktu z pełną sakiewką.”',
         actions: [{ giveXp: 15 }],
         options: [{ text: 'Podziękuj za wieści i zajrzyj do kramu.' }]
+      }
+    }
+  },
+
+  road_handlarz_wedrowny: {
+    id: 'road_handlarz_wedrowny',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Wędrowny Handlarz z Pogórza',
+        text: 'Przy rozstajach siedzi domokrążca z ciężkim tobołem pachnącym suszonymi ziołami i wędzonką. „Opatrunki, napary i strzały prosto z gościńca! Zatrzymasz się na chwilę handlu?”',
+        options: [
+          { id: 'trade', text: 'Pokaż, co niesiesz w tobole.' },
+          {
+            id: 'leave',
+            text: 'Nie teraz, śpieszno mi.',
+            actions: [{ setFlag: 'road_shop_declined' }]
+          }
+        ]
+      }
+    }
+  },
+
+  road_kowal_wedrowny: {
+    id: 'road_kowal_wedrowny',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Wędrowny Kowal z Wozem',
+        text: 'Spod płóciennej budy bucha ciepło małego paleniska, a obok stoją stojaki z żołnierskim orężem i skórzniami. „Ostrze tępione na wilkach i zbójach? Mam porządne klingi i dobrą skórę — zajrzyj na wóz!”',
+        options: [
+          { id: 'trade', text: 'Obejrzyj oręż i pancerze na wozie.' },
+          {
+            id: 'leave',
+            text: 'Mój rynsztunek jeszcze wytrzyma. Bywaj!',
+            actions: [{ setFlag: 'road_shop_declined' }]
+          }
+        ]
+      }
+    }
+  },
+
+  road_handlarz_glusz: {
+    id: 'road_handlarz_glusz',
+    start: 'intro',
+    nodes: {
+      intro: {
+        speaker: 'Handlarz ze Szlaku Głuszu',
+        text: 'Z mgły między olszynami wyłania się obładowany jukami handlarz w ciężkim płaszczu. „W Głuszu bez odtrutki, żelaznego hełmu i ostrej włóczni ani rusz. Chcesz uzupełnić zapasy przed bagnami?”',
+        options: [
+          { id: 'trade', text: 'Pokaż torby ze szlaku.' },
+          {
+            id: 'leave',
+            text: 'Poradzę sobie bez zakupów. Ruszaj z bogami.',
+            actions: [{ setFlag: 'road_shop_declined' }]
+          }
+        ]
       }
     }
   },
@@ -595,7 +660,11 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
             failure: 'trade_only'
           },
           { id: 'trade', text: 'Pokaż towary z namiotu.' },
-          { id: 'leave', text: 'Idź dalej w stronę wzgórz.' }
+          {
+            id: 'leave',
+            text: 'Idź dalej w stronę wzgórz.',
+            actions: [{ setFlag: 'road_shop_declined' }]
+          }
         ]
       },
       studied: {
@@ -629,7 +698,11 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
             failure: 'helped_minor'
           },
           { id: 'trade', text: 'Pokaż, co masz na wozie.' },
-          { id: 'leave', text: 'Ruszaj dalej.' }
+          {
+            id: 'leave',
+            text: 'Ruszaj dalej.',
+            actions: [{ setFlag: 'road_shop_declined' }]
+          }
         ]
       },
       helped: {
@@ -1302,11 +1375,41 @@ export const ROAD_ENCOUNTER_TRAVEL_EVENTS: OriginTravelEventDef[] = [
   {
     id: 'ev_road_kupiec_wedrowny',
     kind: 'encounter',
-    weight: 18,
+    weight: 12,
     if: EARLY_REGIONS_ONLY,
     scenes: [
       { id: 'sc_road_kupiec_dlg', type: 'dialogue', dialogue: 'road_kupiec_wedrowny' },
       { id: 'sc_road_kupiec_shop', type: 'shop', shop: 'kupiec_drogi' }
+    ]
+  },
+  {
+    id: 'ev_road_handlarz_wedrowny',
+    kind: 'encounter',
+    weight: 12,
+    if: { region: 'pogorze' },
+    scenes: [
+      { id: 'sc_road_handlarz_wedrowny_dlg', type: 'dialogue', dialogue: 'road_handlarz_wedrowny' },
+      { id: 'sc_road_handlarz_wedrowny_shop', type: 'shop', shop: 'handlarz_wedrowny' }
+    ]
+  },
+  {
+    id: 'ev_road_kowal_wedrowny',
+    kind: 'encounter',
+    weight: 12,
+    if: EARLY_REGIONS_ONLY,
+    scenes: [
+      { id: 'sc_road_kowal_wedrowny_dlg', type: 'dialogue', dialogue: 'road_kowal_wedrowny' },
+      { id: 'sc_road_kowal_wedrowny_shop', type: 'shop', shop: 'wedrowny_pogorze' }
+    ]
+  },
+  {
+    id: 'ev_road_handlarz_glusz',
+    kind: 'encounter',
+    weight: 12,
+    if: { region: 'glusz' },
+    scenes: [
+      { id: 'sc_road_handlarz_glusz_dlg', type: 'dialogue', dialogue: 'road_handlarz_glusz' },
+      { id: 'sc_road_handlarz_glusz_shop', type: 'shop', shop: 'wedrowny_glusz' }
     ]
   },
   // === REGIONALNE SPOTKANIA AKTÓW III–V ===

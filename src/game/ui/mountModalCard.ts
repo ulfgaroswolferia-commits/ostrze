@@ -26,7 +26,7 @@ export function mountModalCard(
           .map(([k, v]) => ` data-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}="${v}"`)
           .join('')
       : '';
-    root.innerHTML = `<div class="${baseOverlayClass}"><div class="${cardClassName}"${styleAttr}${dataAttrs}>${innerHtml}</div></div>`;
+    root.innerHTML = `<div class="${baseOverlayClass}"><div class="${cardClassName}" role="dialog" aria-modal="true"${styleAttr}${dataAttrs}>${innerHtml}</div></div>`;
     return root.querySelector<HTMLElement>('.ostrze-card');
   }
 
@@ -74,6 +74,8 @@ export function mountModalCard(
   }
 
   card.className = isFreshOverlay ? `${cardClassName} is-entering` : cardClassName;
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-modal', 'true');
   card.style.cssText = opts?.styleText ?? '';
   if (opts?.dataset) {
     for (const [k, v] of Object.entries(opts.dataset)) {

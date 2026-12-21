@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { OSTRZE_LOCATIONS } from '../../src/game/rules/travel';
 
+test.describe.configure({ mode: 'parallel' });
+
 const SCREENSHOT_LOCATIONS = new Set([
   'brzezina_dziedziniec',
   'wilczy_brod',

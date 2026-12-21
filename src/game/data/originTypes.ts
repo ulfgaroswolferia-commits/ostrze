@@ -198,10 +198,7 @@ export interface QuestObjectiveDef {
   text: string;
   at?: string;
   locationHint?: string;
-  done?: {
-    flag?: string;
-    item?: string;
-  };
+  done?: ConditionSpec;
 }
 
 export interface QuestDef {

@@ -8463,7 +8463,10 @@ button,
   .ostrze-btn-primary,
   .ostrze-btn-secondary,
   .ostrze-cs-tab,
-  .ostrze-dialogue-opt,
+  .ostrze-dialogue-opt {
+    min-height: 46px;
+  }
+
   .ostrze-modal-close-x {
     width: 46px;
     height: 46px;

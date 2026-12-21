@@ -4,11 +4,13 @@ import { getPixArtMeta } from '../../assets/pixArt';
 import { resolveHeroPortraitUrl } from '../../assets/painterlyPortraits';
 import type {
   AttributeId,
+  ConditionSpec,
   OriginGameData,
   OstrzeGameState,
   PerkDef,
   SkillId
 } from '../../data/originTypes';
+import { evaluateCondition } from '../../rules/conditions';
 import {
   evaluateAchievements,
   evaluateCampaignProgress
@@ -694,17 +696,9 @@ export function renderCharacterSheetView(params: {
     return `${locName} · ${spotId.replace(/_/g, ' ')}`;
   };
 
-  const isObjectiveDone = (done?: { flag?: string; item?: string }): boolean => {
+  const isObjectiveDone = (done?: ConditionSpec): boolean => {
     if (!done) return false;
-    if (done.flag && state.flags[done.flag]) return true;
-    if (
-      done.item &&
-      (state.inventory.items.some((i) => i.id === done.item && i.qty > 0) ||
-        Object.values(state.inventory.equipped).includes(done.item))
-    ) {
-      return true;
-    }
-    return false;
+    return evaluateCondition(done, state, data);
   };
 
   const renderQuestList = (list: Array<[string, string]>, emptyMsg: string): string => {
