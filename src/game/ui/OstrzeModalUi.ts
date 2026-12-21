@@ -68,7 +68,8 @@ import {
 import {
   type CharacterSheetTab,
   hasUnspentPickablePerk,
-  renderCharacterSheetView
+  renderCharacterSheetView,
+  resetCharacterSheetUiState
 } from './views/CharacterSheetView';
 import {
   formatDialogueProseHtml,
@@ -206,6 +207,7 @@ export class OstrzeModalUi {
     readOnly?: boolean;
     currentLocationId?: string;
     onPreviewTravelEncounter?: (destId: string) => WorldMapEncounterPreview | null;
+    cancelAnimation?: () => void;
   } | null = null;
   private hubPanel: HubPanelData | null = null;
   private hubCollapsed = false;
@@ -369,17 +371,9 @@ export class OstrzeModalUi {
           return;
         }
         if (this.activeEpilogueSlides) {
-      const opts = this.activeEpilogueSlides;
-      renderEpilogueSlidesView({
-        root: this.root,
-        options: opts,
-        onClose: () => {
-          this.activeEpilogueSlides = null;
-          this.render();
+          e.stopImmediatePropagation();
+          return;
         }
-      });
-      return;
-    }
     if (this.activePointOfNoReturn) {
           e.stopImmediatePropagation();
           const cb = this.activePointOfNoReturn.onCancel;
@@ -436,6 +430,7 @@ export class OstrzeModalUi {
           cb?.();
         } else if (this.activeTravel) {
           e.stopImmediatePropagation();
+          this.activeTravel.cancelAnimation?.();
           const cb = this.activeTravel.onClosed;
           this.activeTravel = null;
           this.lastEscapeClosedAt = performance.now();
@@ -562,6 +557,7 @@ export class OstrzeModalUi {
   }
 
   public showShop(shopId: string, onClosed?: () => void): void {
+    this.activeShopTab = 'trade';
     this.activeShopCategoryFilter = 'all';
     this.activeShop = { shopId, onClosed };
     this.render();
@@ -601,6 +597,7 @@ export class OstrzeModalUi {
     const cb = this.activeCharacterSheet.onUpdated;
     this.characterSheetCloseGuard = false;
     this.activeCharacterSheet = null;
+    resetCharacterSheetUiState();
     this.render();
     cb?.();
   }
@@ -712,6 +709,7 @@ export class OstrzeModalUi {
 
   public closeTravelModal(): void {
     if (!this.activeTravel) return;
+    this.activeTravel.cancelAnimation?.();
     const cb = this.activeTravel.onClosed;
     this.activeTravel = null;
     this.render();
@@ -756,7 +754,9 @@ export class OstrzeModalUi {
     }
     this.activeShop = null;
     this.activeCharacterSheet = null;
+    resetCharacterSheetUiState();
     this.activeNoticeBoard = null;
+    this.activeTravel?.cancelAnimation?.();
     this.activeTravel = null;
     this.activeCampfire = null;
     this.activeShrine = null;
@@ -1665,6 +1665,7 @@ export class OstrzeModalUi {
       rng: this.rng,
       activeTab: this.activeCharacterTab,
       closeGuardActive: this.characterSheetCloseGuard,
+      isCombatActive: Boolean(this.isCombatActiveFn?.()),
       onSelectTab: (tab) => {
         this.activeCharacterTab = tab;
         this.render();
@@ -1713,6 +1714,7 @@ export class OstrzeModalUi {
     const closeNoticeBoard = (): void => {
       const cb = board.onClosed;
       this.activeNoticeBoard = null;
+      this.activeTravel?.cancelAnimation?.();
       this.activeTravel = null;
       this.render();
       cb?.();
@@ -1957,7 +1959,7 @@ export class OstrzeModalUi {
       return;
     }
 
-    cachedWorldMapView.renderWorldMapView({
+    modal.cancelAnimation = cachedWorldMapView.renderWorldMapView({
       root: this.root,
       state: this.state,
       data: this.data,
@@ -1967,12 +1969,14 @@ export class OstrzeModalUi {
       onPreviewTravelEncounter: modal.onPreviewTravelEncounter,
       onSelectDestination: (destId) => {
         ostrzeAudio.playUiClick();
+        modal.cancelAnimation = undefined;
         this.activeTravel = null;
         this.render();
         modal.onSelect(destId);
       },
       onClose: () => {
         ostrzeAudio.playUiClick();
+        modal.cancelAnimation?.();
         const cb = modal.onClosed;
         this.activeTravel = null;
         this.render();
@@ -2018,30 +2022,39 @@ export class OstrzeModalUi {
       ? `<p class="ostrze-sub" style="margin:0 0 12px;">Płomień w zniczu zadrżał na wietrze. Wybierz bóstwo, któremu powierzysz swą ścieżkę na najbliższe 12 godzin (raz na dobę):</p>`
       : `<p class="ostrze-sub" style="margin:0 0 12px;color:#fbbf24;">Znicz wciąż tli się po dzisiejszej modlitwie${avail.activeBlessing ? ` (${this.escape(avail.activeBlessing.name)})` : ''}. Kolejne błogosławieństwo będzie dostępne za ok. ${avail.remainingHours} godz.</p>`;
 
-    this.root.innerHTML = `
-      <div class="ostrze-overlay" role="dialog" aria-modal="true" aria-label="${this.escape(shrine.shrineName)}">
-        <div class="ostrze-card" style="max-width:560px;width:92vw;">
-          <div class="ostrze-modal-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <div>
-              <div class="ostrze-eyebrow">Święty Gaj · Kapliczka Słowiańska</div>
-              <h2 class="ostrze-title" style="margin:2px 0 0;">${this.escape(shrine.shrineName)}</h2>
-            </div>
-            <button type="button" class="ostrze-btn" data-shrine-close="true">Odejdź</button>
-          </div>
-          ${statusBanner}
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            ${deityCards}
-          </div>
-        </div>
-      </div>
-    `;
-
-    this.root.querySelector<HTMLElement>('[data-shrine-close]')?.addEventListener('click', () => {
+    const closeShrine = (): void => {
       ostrzeAudio.playUiClick();
       const cb = shrine.onClosed;
       this.activeShrine = null;
       this.render();
       cb?.();
+    };
+
+    mountModalCard(
+      this.root,
+      'ostrze-card ostrze-shrine-card',
+      `
+          <div class="ostrze-modal-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div>
+              <div class="ostrze-eyebrow">Święty Gaj · Kapliczka Słowiańska</div>
+              <h2 class="ostrze-title" style="margin:2px 0 0;">${this.escape(shrine.shrineName)}</h2>
+            </div>
+            <button type="button" class="ostrze-modal-close-x" data-shrine-close="true" aria-label="Zamknij" title="Zamknij [ESC]">×</button>
+          </div>
+          ${statusBanner}
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${deityCards}
+          </div>
+          <div class="ostrze-modal-footer" style="margin-top:12px;">
+            <span class="ostrze-modal-footer-hint">Kliknij poza oknem lub naciśnij <kbd class="ostrze-kbd">ESC</kbd>, aby odejść.</span>
+            <button type="button" class="ostrze-btn ostrze-modal-close-btn" data-shrine-close="true">Odejdź <kbd class="ostrze-kbd">ESC</kbd></button>
+          </div>
+      `,
+      { onOverlayBackdropClick: closeShrine }
+    );
+
+    this.root.querySelectorAll<HTMLElement>('[data-shrine-close]').forEach((btn) => {
+      btn.addEventListener('click', closeShrine);
     });
 
     this.root.querySelectorAll<HTMLElement>('[data-shrine-deity]').forEach((btn) => {

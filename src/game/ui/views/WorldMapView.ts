@@ -11,7 +11,7 @@ import {
   type WorldMapRegionId
 } from '../../data/worldMapData';
 import { clockOf, timeOfDay } from '../../rules/time';
-import { getOstrzeLocationMeta } from '../../rules/travel';
+import { getEffectiveTravelMinutes, getOstrzeLocationMeta } from '../../rules/travel';
 import { getWorldAtmosphere } from '../../rules/worldCycle';
 import { isRegionChronicleOnly } from '../../scenes/chapterRegistry';
 import { escapeHtml } from '../escapeHtml';
@@ -134,7 +134,7 @@ export function computeTravelForecast(
 
 function renderDangerStars(danger: number): string {
   const clamped = Math.max(1, Math.min(5, Math.round(danger)));
-  return '★'.repeat(clamped) + '☆'.repeat(Math.max(0, 4 - clamped));
+  return '★'.repeat(clamped) + '☆'.repeat(Math.max(0, 5 - clamped));
 }
 
 function renderMountainPath(x: number, y: number, scale = 1): string {
@@ -147,7 +147,7 @@ function renderMountainPath(x: number, y: number, scale = 1): string {
  * Interactive parchment SVG world map & travel modal with region tabs (Pogórze / Głusz),
  * quest markers (`❗`), active phenomenon travel banner, and destination detail panel.
  */
-export function renderWorldMapView(params: WorldMapViewParams): void {
+export function renderWorldMapView(params: WorldMapViewParams): () => void {
   const {
     root,
     state,
@@ -300,8 +300,7 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
 
     const baseMinutes =
       selectedDests[0]?.travelMinutes ?? selectedMeta?.travelMinutes ?? 75;
-    const adjustedMinutes =
-      travelEffect === 'slow' ? Math.round(baseMinutes * 1.3) : baseMinutes;
+    const adjustedMinutes = getEffectiveTravelMinutes(baseMinutes, state, data);
     const forecast = !isSelectedCurrent
       ? computeTravelForecast(state, data, adjustedMinutes)
       : null;
@@ -566,12 +565,17 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
 
       const startTs = performance.now();
       const finish = (): void => {
+        const stillConnected = pawnGroup.isConnected;
         cancelTravelAnimation();
+        if (!stillConnected) return;
         onSelectDestination(destId);
       };
 
       const step = (now: number): void => {
-        if (!travelAnimationInFlight) return;
+        if (!travelAnimationInFlight || !pawnGroup.isConnected) {
+          cancelTravelAnimation();
+          return;
+        }
         const rawProgress = Math.min(1, (now - startTs) / durationMs);
         const eased = 1 - Math.pow(1 - rawProgress, 2);
         const t = eased * stopT;
@@ -655,4 +659,5 @@ export function renderWorldMapView(params: WorldMapViewParams): void {
   };
 
   draw();
+  return cancelTravelAnimation;
 }

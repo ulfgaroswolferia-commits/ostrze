@@ -132,13 +132,13 @@ export class Chapter5Director implements IChapterDirector {
 
   private registerScenes(): void {
     this.engine.registerCustomScene(createPrzystanJarnowoScene());
-    this.engine.registerCustomScene(createStoczniaScene());
+    this.engine.registerCustomScene(createStoczniaScene({ cleared: Boolean(this.state.flags.stocznia_oczyszczona) }));
     this.engine.registerCustomScene(createKuznieScene());
     this.engine.registerCustomScene(createCmentarzLodziScene({ cleared: Boolean(this.state.flags.cmentarz_lodzi_oczyszczony) }));
     this.engine.registerCustomScene(createObozHetmanaScene());
     this.engine.registerCustomScene(createDomCzarnegoSzklaScene({ bossDefeated: Boolean(this.state.flags.straznik_szkla_pokonany) }));
     this.engine.registerCustomScene(createWrakiFlotyScene({ cleared: Boolean(this.state.flags.wraki_floty_oczyszczone) }));
-    this.engine.registerCustomScene(createLysaSkalaScene());
+    this.engine.registerCustomScene(createLysaSkalaScene({ cleared: Boolean(this.state.flags.lysa_skala_oczyszczona) }));
     this.engine.registerCustomScene(createJaskiniaSzypraScene({ cleared: Boolean(this.state.flags.jaskinia_szypra_oczyszczona) }));
     this.engine.registerCustomScene(createRafyWrakowScene({ cleared: Boolean(this.state.flags.rafy_wrakow_oczyszczone) }));
   }
@@ -169,6 +169,7 @@ export class Chapter5Director implements IChapterDirector {
     this.engine.registerCustomScene(createPrzystanJarnowoScene());
     this.engine.loadCustomScene('przystan_jarnowo');
     ostrzeAudio.setAmbience('sea_coast');
+    ostrzeAudio.setMusicTheme('sea_harbor');
     this.syncHeroTo25D();
     this.refreshUiPanel();
 
@@ -432,24 +433,7 @@ export class Chapter5Director implements IChapterDirector {
     }
 
     if (propId === 'ls_brama') {
-      if (this.engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive)) {
-        this.ui?.showToast('Najpierw pokonaj sługi Wiru strzegące Bramy na Łysej Skale!', 'info');
-        return true;
-      }
-      if (
-        this.ui &&
-        this.data.prologueDialogues.brama_z_wiru &&
-        !this.state.flags.dlg_brama_z_wiru_seen
-      ) {
-        this.state.flags.dlg_brama_z_wiru_seen = true;
-        const session = startOstrzeDialogue('brama_z_wiru', this.state, this.data);
-        this.ui.showDialogue(session, {
-          onClosed: () => this.requestEnterWir()
-        });
-        return true;
-      }
-      ostrzeAudio.playVortexPulseSfx(0.9);
-      this.requestEnterWir();
+      this.tryEnterWirFromLysaSkala();
       return true;
     }
 
@@ -547,9 +531,9 @@ export class Chapter5Director implements IChapterDirector {
       }
       this.state.flags[flagKey] = true;
       if (this.state.character) this.state.character.money += 45;
-      this.addItem('bandaz', 1);
+      this.addItem('opatrunek', 1);
       grantXp(this.state, 50, this.data);
-      this.ui?.showToast('Przeszukano skrzynię wyspiarską (+45 gr, Bandaż, +50 XP)', 'success');
+      this.ui?.showToast('Przeszukano skrzynię wyspiarską (+45 gr, Opatrunek, +50 XP)', 'success');
       this.syncHeroTo25D();
       this.onAutoSave?.();
       return true;
@@ -837,13 +821,20 @@ export class Chapter5Director implements IChapterDirector {
     const tod = timeOfDay(this.state.time.minutes, this.data.rules);
     const clockText = `Dzień ${c.day}, ${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')} (${tod})`;
 
+    const activeQuests = this.data.quests
+      .filter((q) => this.state.quests[q.id] === 'active')
+      .map((q) => q.name)
+      .slice(0, 3);
+
     this.ui.setHubPanel({
       title: CHAPTER5_SCENE_TITLES[loc] ?? 'Jarnowo (Akt V)',
       statusLine: ch
         ? `${ch.name} · Poz. ${ch.level} · HP ${ch.hp}/${hpMax} · ${ch.money} gr · ${clockText}`
         : clockText,
       questsLine:
-        'Rozstrzygnij sprawy wyspy w Stoczni, Kuźniach i Obozie Hetmana, pokonaj Strażnika Czarnego Szkła i wejdź na Łysą Skałę.',
+        activeQuests.length > 0
+          ? `Aktywne zadania: ${activeQuests.join(', ')}`
+          : 'Rozstrzygnij sprawy wyspy w Stoczni, Kuźniach i Obozie Hetmana, pokonaj Strażnika Czarnego Szkła i wejdź na Łysą Skałę.',
       actions: [
         {
           id: 'ch5_travel',
@@ -869,11 +860,40 @@ export class Chapter5Director implements IChapterDirector {
               {
                 id: 'ch5_enter_wir',
                 label: '🌀 Wejdź w Wir (Akt VI — Finał)',
-                onClick: () => this.requestEnterWir()
+                onClick: () => this.tryEnterWirFromLysaSkala()
               }
             ]
           : [])
       ]
     });
+  }
+
+  public tryEnterWirFromLysaSkala(): boolean {
+    if (!this.state.flags.straznik_szkla_pokonany) {
+      this.ui?.showToast(
+        'Brama Wiru nie przepuszcza: najpierw pokonaj Strażnika Czarnego Szkła w Domu z Czarnego Szkła!',
+        'info'
+      );
+      return false;
+    }
+    if (this.engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive)) {
+      this.ui?.showToast('Najpierw pokonaj sługi Wiru strzegące Bramy na Łysej Skale!', 'info');
+      return false;
+    }
+    if (
+      this.ui &&
+      this.data.prologueDialogues.brama_z_wiru &&
+      !this.state.flags.dlg_brama_z_wiru_seen
+    ) {
+      this.state.flags.dlg_brama_z_wiru_seen = true;
+      const session = startOstrzeDialogue('brama_z_wiru', this.state, this.data);
+      this.ui.showDialogue(session, {
+        onClosed: () => this.requestEnterWir()
+      });
+      return true;
+    }
+    ostrzeAudio.playVortexPulseSfx(0.9);
+    this.requestEnterWir();
+    return true;
   }
 }

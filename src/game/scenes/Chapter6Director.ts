@@ -150,6 +150,7 @@ export class Chapter6Director implements IChapterDirector {
     );
     this.engine.loadCustomScene('wir_lysa_skala');
     ostrzeAudio.setAmbience('void_vortex');
+    ostrzeAudio.setMusicTheme('vortex_finale');
     this.syncHeroTo25D();
     this.refreshUiPanel();
 
@@ -202,6 +203,7 @@ export class Chapter6Director implements IChapterDirector {
 
   public restoreFromSave(sceneId: string): void {
     this.chapter6Completed = Boolean(this.state.flags.akt6_koniec);
+    this.vortexCoilBoostActive = Boolean(this.state.flags.ch6_vortex_coil_boost_ready);
     this.enterLocation(CHAPTER6_SCENES.has(sceneId) ? sceneId : 'wir_lysa_skala', true);
   }
 
@@ -220,6 +222,7 @@ export class Chapter6Director implements IChapterDirector {
     this.engine.startCombatWithEnemy(boss.id);
     if (this.vortexCoilBoostActive && this.engine.player.combat) {
       this.vortexCoilBoostActive = false;
+      this.state.flags.ch6_vortex_coil_boost_ready = false;
       this.engine.player.combat.ap = Math.min(
         this.engine.player.combat.maxAp + 2,
         this.engine.player.combat.ap + 2
@@ -362,6 +365,7 @@ export class Chapter6Director implements IChapterDirector {
         return true;
       }
       this.state.flags.wir_prog_cewki = true;
+      this.state.flags.ch6_vortex_coil_boost_ready = true;
       ostrzeAudio.playVortexPulseSfx(0.95);
       this.vortexCoilBoostActive = true;
       const xp = grantXp(this.state, 90, this.data);

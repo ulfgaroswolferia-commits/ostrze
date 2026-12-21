@@ -208,11 +208,29 @@ export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
   if (!Array.isArray(st.inventory.quickBelt) || st.inventory.quickBelt.length < 4) {
     const existing = Array.isArray(st.inventory.quickBelt) ? st.inventory.quickBelt : [];
     st.inventory.quickBelt = [
-      existing[0] ?? null,
-      existing[1] ?? null,
-      existing[2] ?? null,
-      existing[3] ?? null
+      typeof existing[0] === 'string' && existing[0] ? existing[0] : null,
+      typeof existing[1] === 'string' && existing[1] ? existing[1] : null,
+      typeof existing[2] === 'string' && existing[2] ? existing[2] : null,
+      typeof existing[3] === 'string' && existing[3] ? existing[3] : null
     ];
+  } else {
+    st.inventory.quickBelt = st.inventory.quickBelt.slice(0, 4).map((slot) =>
+      typeof slot === 'string' && slot ? slot : null
+    );
+  }
+
+  // Migrate legacy phantom 'bandaz' item entries from older Act III-V saves to canonical 'opatrunek'
+  if (Array.isArray(st.inventory.items)) {
+    const legacyBandaz = st.inventory.items.find((i) => i.id === 'bandaz');
+    if (legacyBandaz && legacyBandaz.qty > 0) {
+      const existingOpatrunek = st.inventory.items.find((i) => i.id === 'opatrunek');
+      if (existingOpatrunek) {
+        existingOpatrunek.qty += legacyBandaz.qty;
+      } else {
+        st.inventory.items.push({ id: 'opatrunek', qty: legacyBandaz.qty });
+      }
+      st.inventory.items = st.inventory.items.filter((i) => i.id !== 'bandaz');
+    }
   }
 
   st.world = st.world && typeof st.world === 'object' && !Array.isArray(st.world)
@@ -227,10 +245,35 @@ export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
   if (!Array.isArray(st.world.knownPlaces)) st.world.knownPlaces = ['brzezina'];
   if (!Array.isArray(st.world.failedChecks)) st.world.failedChecks = [];
   if (!Array.isArray(st.world.eventsSeen)) st.world.eventsSeen = [];
+  if (st.world.passes !== undefined) {
+    if (st.world.passes && typeof st.world.passes === 'object' && !Array.isArray(st.world.passes)) {
+      const cleanPasses: Record<string, number> = {};
+      for (const [passId, exp] of Object.entries(st.world.passes)) {
+        if (passId && isFiniteNumber(exp)) {
+          cleanPasses[passId] = exp;
+        }
+      }
+      st.world.passes = cleanPasses;
+    } else {
+      st.world.passes = {};
+    }
+  }
   if (typeof st.world.location !== 'string' || !st.world.location) st.world.location = 'brzezina';
   if (st.world.activePhenomenon === undefined) st.world.activePhenomenon = null;
 
-  if (!Array.isArray(ch.effects)) ch.effects = [];
+  if (!Array.isArray(ch.effects)) {
+    ch.effects = [];
+  } else {
+    ch.effects = ch.effects
+      .filter((e): e is typeof ch.effects[number] => Boolean(e && typeof e === 'object' && typeof e.id === 'string' && e.id.length > 0))
+      .map((e) => ({
+        ...e,
+        stacks: isFiniteNumber(e.stacks) && e.stacks > 0 ? Math.floor(e.stacks) : 1,
+        ...(e.remainingHours !== undefined
+          ? { remainingHours: isFiniteNumber(e.remainingHours) && e.remainingHours >= 0 ? e.remainingHours : 0 }
+          : {})
+      }));
+  }
   if (!Array.isArray(ch.perks)) ch.perks = [];
   if (!Array.isArray(ch.tagged)) ch.tagged = [];
 

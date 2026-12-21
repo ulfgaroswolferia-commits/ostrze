@@ -107,7 +107,7 @@ export const WORLD_LORE_TRACES: readonly WorldLoreTraceDef[] = [
   {
     id: 'wisielce_kamien',
     propId: 'lore_trace_wisielce_kamien',
-    sceneId: 'wzg_wisielcow',
+    sceneId: 'wzgorze_wisielcow',
     title: 'Napis na Kamieniu Rozstajnym',
     propKind: 'pillar',
     xpReward: 15,

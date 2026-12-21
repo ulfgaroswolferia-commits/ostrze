@@ -26,12 +26,13 @@ export function computeStealthEvadeChance(
   const tod = timeOfDay(state.time.minutes, data.rules);
   const timeBonus = tod === 'noc' ? 18 : tod === 'zmierzch' || tod === 'swit' ? 8 : 0;
 
+  // Note: phenomena with `modifiers.skradanie` (e.g. `mgla_ciszy` +20) are already
+  // included in `stats.skills.skradanie` via `getStats(state, data)`. Only add extra
+  // stealth bonus for phenomena that lack an explicit `skradanie` modifier.
   let phenomenonBonus = 0;
-  if (state.world.activePhenomenon) {
+  if (state.world.activePhenomenon === 'mgla_poranna') {
     const ph = data.phenomena.find((p) => p.id === state.world.activePhenomenon);
-    if (ph?.modifiers?.skradanie) {
-      phenomenonBonus += ph.modifiers.skradanie;
-    } else if (state.world.activePhenomenon === 'mgla_poranna') {
+    if (!ph?.modifiers?.skradanie) {
       phenomenonBonus += 12;
     }
   }

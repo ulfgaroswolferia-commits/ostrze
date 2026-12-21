@@ -146,7 +146,9 @@ export class Chapter3Director implements IChapterDirector {
     this.engine.registerCustomScene(createMenhiryScene());
     this.engine.registerCustomScene(createWrakMaszynyScene({ cleared: Boolean(this.state.flags.wrak_oczyszczony) }));
     this.engine.registerCustomScene(createZapadliskoCiszyScene({ cleared: Boolean(this.state.flags.zapadlisko_oczyszczone) }));
-    this.engine.registerCustomScene(createOstatniaStraznicaScene());
+    this.engine.registerCustomScene(
+      createOstatniaStraznicaScene({ cleared: Boolean(this.state.flags.ostatnia_strazica_oczyszczona) })
+    );
     this.engine.registerCustomScene(createRozbitaLodzScene({ cleared: Boolean(this.state.flags.lodz_oczyszczona) }));
     this.engine.registerCustomScene(createRuinyStacjiScene({ bossDefeated: Boolean(this.state.flags.akt3b_koniec) }));
     this.engine.registerCustomScene(createSzczelinaOdlamkowScene({ cleared: Boolean(this.state.flags.szczelina_odlamkow_oczyszczona) }));
@@ -259,10 +261,12 @@ export class Chapter3Director implements IChapterDirector {
     this.activeCombatStage = 'none';
     this.pendingTravel = null;
     this.chapter3Completed = false;
+    this.glassResonanceActive = false;
   }
 
   public restoreFromSave(sceneId: string): void {
     this.chapter3Completed = Boolean(this.state.flags.akt3b_koniec);
+    this.glassResonanceActive = Boolean(this.state.flags.ch3_glass_resonance_ready);
     this.enterLocation(CHAPTER3_SCENES.has(sceneId) ? sceneId : 'obserwatorium', true);
   }
 
@@ -327,6 +331,7 @@ export class Chapter3Director implements IChapterDirector {
     this.engine.startCombatWithEnemy(enemyId);
     if (this.glassResonanceActive && this.engine.player.combat) {
       this.glassResonanceActive = false;
+      this.state.flags.ch3_glass_resonance_ready = false;
       this.engine.player.combat.ap = Math.min(
         this.engine.player.combat.maxAp + 2,
         this.engine.player.combat.ap + 2
@@ -345,6 +350,7 @@ export class Chapter3Director implements IChapterDirector {
       return;
     }
     this.state.flags[sceneFlag] = true;
+    this.state.flags.ch3_glass_resonance_ready = true;
     this.glassResonanceActive = true;
     ostrzeAudio.playStarGlassShatterSfx(1.0);
     if (this.engine.player.combat) {
@@ -640,9 +646,9 @@ export class Chapter3Director implements IChapterDirector {
       }
       this.state.flags[flagKey] = true;
       if (this.state.character) this.state.character.money += 28;
-      this.addItem('bandaz', 1);
+      this.addItem('opatrunek', 1);
       grantXp(this.state, 35, this.data);
-      this.ui?.showToast('Przeszukano skrytkę (+28 gr, Bandaż, +35 XP)', 'success');
+      this.ui?.showToast('Przeszukano skrytkę (+28 gr, Opatrunek, +35 XP)', 'success');
       this.syncHeroTo25D();
       this.onAutoSave?.();
       return true;
@@ -1100,6 +1106,15 @@ export class Chapter3Director implements IChapterDirector {
                 id: 'ch3_upgrades',
                 label: '🔧 Ulepszenia (Brygida)',
                 onClick: () => this.openBrygidaUpgrades()
+              }
+            ]
+          : []),
+        ...(this.state.flags.akt3b_koniec && this.onChapter3Completed
+          ? [
+              {
+                id: 'ch3_enter_4a',
+                label: '⚔️ Wymarsz na Front (Akt IVa)',
+                onClick: () => this.requestEnterChapter4a()
               }
             ]
           : [])

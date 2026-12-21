@@ -30,7 +30,7 @@ describe('Living Hubs 2.0 — Reactive World Barks, Paired Exchanges & Craft Spa
       { sceneId: 'gluszec', npcId: 'npc_kowal_bogdan', flag: 'bogdan_gwiezdne_ostrze', keyword: /gwiezdnego żelaza|ostrze/i },
       { sceneId: 'obserwatorium', npcId: 'npc_hieronim', flag: 'akt3b_koniec', keyword: /Pełnomocnik|Ruin Stacji|Hieronim/i },
       { sceneId: 'oboz_wronia', npcId: 'npc_kapitan_front', flag: 'akt4a_koniec', keyword: /Hauk|Dobromiła/i },
-      { sceneId: 'ulfgrod', npcId: 'npc_hjalmar', flag: 'niespiacy_pokonany', keyword: /Nieśpiącego|podziemiach|lochów/i },
+      { sceneId: 'ulfgrod', npcId: 'npc_hjalmar', flag: 'wodociagi_oczyszczone', keyword: /Wodociągów|podziemiach|podziemi/i },
       { sceneId: 'przystan_jarnowo', npcId: 'npc_kapitan_przystani', flag: 'straznik_szkla_pokonany', keyword: /Czarnego Szkła|Domu Szkła|Wirem/i }
     ];
 

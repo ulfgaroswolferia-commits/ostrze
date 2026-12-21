@@ -82,6 +82,7 @@ export class Chapter4cDirector implements IChapterDirector {
     );
     this.engine.loadCustomScene('loch_pod_palacem');
     ostrzeAudio.setAmbience('dungeon');
+    ostrzeAudio.setMusicTheme('creepy');
     this.syncHeroTo25D();
     this.refreshUiPanel();
 
@@ -123,17 +124,20 @@ export class Chapter4cDirector implements IChapterDirector {
    * (`akt6_epilog_cesarz_bunt` / `zamach` / `pekniecie`).
    */
   public resolveEmperorFate(choice: EmperorFateChoice): void {
-    this.state.flags.cesarz_bunt = choice === 'bunt';
-    this.state.flags.cesarz_zamach = choice === 'zamach';
-    this.state.flags.cesarz_pekniecie = choice === 'pekniecie';
-    this.state.flags.akt4c_koniec = true;
-    this.chapter4cCompleted = true;
-    const xp = grantXp(this.state, 260, this.data);
-    this.engine.addLog(
-      `👑 Rozstrzygnięto los cesarza (${choice})! Droga ku przeprawie na Jarnowo otwarta (+260 XP, Poz. ${xp.newLevel}).`,
-      'important'
-    );
-    this.onAutoSave?.();
+    const alreadyResolved = Boolean(this.state.flags.akt4c_koniec);
+    if (!alreadyResolved) {
+      this.state.flags.cesarz_bunt = choice === 'bunt';
+      this.state.flags.cesarz_zamach = choice === 'zamach';
+      this.state.flags.cesarz_pekniecie = choice === 'pekniecie';
+      this.state.flags.akt4c_koniec = true;
+      this.chapter4cCompleted = true;
+      const xp = grantXp(this.state, 260, this.data);
+      this.engine.addLog(
+        `👑 Rozstrzygnięto los cesarza (${choice})! Droga ku przeprawie na Jarnowo otwarta (+260 XP, Poz. ${xp.newLevel}).`,
+        'important'
+      );
+      this.onAutoSave?.();
+    }
     this.refreshUiPanel();
   }
 
@@ -172,7 +176,11 @@ export class Chapter4cDirector implements IChapterDirector {
         this.ui?.showToast('Najpierw pokonaj Nieśpiącego strzegącego Komory Ciszy!', 'info');
         return true;
       }
-      this.openEmperorFateChoice();
+      if (this.state.flags.akt4c_koniec) {
+        this.requestSailToJarnowo();
+      } else {
+        this.openEmperorFateChoice();
+      }
       return true;
     }
     if (propId === 'loch_sarc') {
@@ -359,19 +367,29 @@ export class Chapter4cDirector implements IChapterDirector {
       statusLine: ch
         ? `${ch.name} · Poz. ${ch.level} · HP ${ch.hp}/${hpMax} · ${ch.money} gr · ${clockText}`
         : clockText,
-      questsLine: this.state.flags.niespiacy_pokonany
-        ? 'Nieśpiący pokonany — rozstrzygnij los cesarza w Komorze Ciszy.'
-        : 'Pokonaj Nieśpiącego strzegącego Komory Ciszy pod Pałacem.',
+      questsLine: this.state.flags.akt4c_koniec
+        ? 'Los cesarza rozstrzygnięty — wyrusz na przeprawę ku Jarnowu (Akt V).'
+        : this.state.flags.niespiacy_pokonany
+          ? 'Nieśpiący pokonany — rozstrzygnij los cesarza w Komorze Ciszy.'
+          : 'Pokonaj Nieśpiącego strzegącego Komory Ciszy pod Pałacem.',
       actions: [
-        ...(this.state.flags.niespiacy_pokonany
+        ...(this.state.flags.akt4c_koniec && this.onChapter4cCompleted
           ? [
               {
-                id: 'ch4c_fate',
-                label: '👑 Rozstrzygnij los cesarza',
-                onClick: () => this.openEmperorFateChoice()
+                id: 'ch4c_sail_jarnowo',
+                label: '⛵ Wypłyń na Jarnowo (Akt V)',
+                onClick: () => this.requestSailToJarnowo()
               }
             ]
-          : [])
+          : this.state.flags.niespiacy_pokonany
+            ? [
+                {
+                  id: 'ch4c_fate',
+                  label: '👑 Rozstrzygnij los cesarza',
+                  onClick: () => this.openEmperorFateChoice()
+                }
+              ]
+            : [])
       ]
     });
   }

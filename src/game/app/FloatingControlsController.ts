@@ -303,12 +303,18 @@ export class FloatingControlsController {
               this.deps.onRefreshUi();
             } else if (act === 'map') {
               this.setMobileDrawerOpen(false);
-              this.deps.onOpenWorldMap();
+              if (!this.deps.engine.combatState.active) {
+                this.deps.onOpenWorldMap();
+              }
             } else if (act === 'camp') {
               this.setMobileDrawerOpen(false);
-              this.deps.onOpenCampfire();
+              if (!this.deps.engine.combatState.active) {
+                this.deps.onOpenCampfire();
+              }
             } else if (act === 'stealth') {
-              this.deps.engine.isStealthActive = !this.deps.engine.isStealthActive;
+              if (!this.deps.engine.combatState.active) {
+                this.deps.engine.isStealthActive = !this.deps.engine.isStealthActive;
+              }
               this.setMobileDrawerOpen(false);
               this.deps.onRefreshUi();
             } else if (act === 'chronicle') {
@@ -395,7 +401,7 @@ export class FloatingControlsController {
     this.attackFab.classList.toggle('is-active', sceneView.explorationAttackMode);
     document.body.classList.toggle('ostrze-attack-cursor', sceneView.explorationAttackMode);
 
-    if (modalUi.hasOpenModal() && this.isMobileDrawerOpen) {
+    if ((modalUi.hasOpenModal() || engine.combatState.active) && this.isMobileDrawerOpen) {
       this.setMobileDrawerOpen(false);
     }
     this.mobileShell.classList.toggle('is-hidden', hideFab);

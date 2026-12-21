@@ -146,12 +146,12 @@ export class Chapter4aDirector implements IChapterDirector {
     this.engine.registerCustomScene(createObozWroniaScene());
     this.engine.registerCustomScene(createPrzeprawaSzarejScene({ cleared: Boolean(this.state.flags.przeprawa_oczyszczona) }));
     this.engine.registerCustomScene(createPoleBitwyScene({ cleared: Boolean(this.state.flags.pole_bitwy_oczyszczone) }));
-    this.engine.registerCustomScene(createSpalonaWiesScene());
+    this.engine.registerCustomScene(createSpalonaWiesScene({ cleared: Boolean(this.state.flags.spalona_wies_oczyszczona) }));
     this.engine.registerCustomScene(createRuinyFortuScene({ cleared: Boolean(this.state.flags.ruiny_fortu_oczyszczone) }));
     this.engine.registerCustomScene(createObozCesarskiPrzedniScene({ cleared: Boolean(this.state.flags.oboz_cesarski_oczyszczony) }));
     this.engine.registerCustomScene(createObozJarnowianPrzedniScene({ bossDefeated: Boolean(this.state.flags.akt4a_koniec) }));
     this.engine.registerCustomScene(createWzgorzeWisielcowScene({ cleared: Boolean(this.state.flags.wzgorze_wisielcow_oczyszczone) }));
-    this.engine.registerCustomScene(createJarDezerterowScene());
+    this.engine.registerCustomScene(createJarDezerterowScene({ cleared: Boolean(this.state.flags.jar_dezerterow_oczyszczony) }));
     this.engine.registerCustomScene(createOkopySaperowScene({ cleared: Boolean(this.state.flags.okopy_saperow_oczyszczone) }));
     this.engine.registerCustomScene(createKurhanChorazegoScene({ cleared: Boolean(this.state.flags.kurhan_chorazego_oczyszczony) }));
   }
@@ -182,6 +182,7 @@ export class Chapter4aDirector implements IChapterDirector {
     this.engine.registerCustomScene(createObozWroniaScene());
     this.engine.loadCustomScene('oboz_wronia');
     ostrzeAudio.setAmbience('war_camp');
+    ostrzeAudio.setMusicTheme('war_front');
     this.syncHeroTo25D();
     this.refreshUiPanel();
 
@@ -251,6 +252,7 @@ export class Chapter4aDirector implements IChapterDirector {
     this.pendingTravel = null;
     this.chapter4aCompleted = false;
     this.powderSmokeActive = false;
+    this.powderSmokeTurns = 0;
   }
 
   public restoreFromSave(sceneId: string): void {
@@ -501,9 +503,9 @@ export class Chapter4aDirector implements IChapterDirector {
       }
       this.state.flags[flagKey] = true;
       if (this.state.character) this.state.character.money += 35;
-      this.addItem('bandaz', 1);
+      this.addItem('opatrunek', 1);
       grantXp(this.state, 40, this.data);
-      this.ui?.showToast('Przeszukano zapasy frontowe (+35 gr, Bandaż, +40 XP)', 'success');
+      this.ui?.showToast('Przeszukano zapasy frontowe (+35 gr, Opatrunek, +40 XP)', 'success');
       this.syncHeroTo25D();
       this.onAutoSave?.();
       return true;
@@ -854,6 +856,15 @@ export class Chapter4aDirector implements IChapterDirector {
                 id: 'ch4a_board',
                 label: '📋 Zlecenia frontowe',
                 onClick: () => this.openSideQuestBoard()
+              }
+            ]
+          : []),
+        ...(this.state.flags.akt4a_koniec && this.onChapter4aCompleted
+          ? [
+              {
+                id: 'ch4a_enter_4b',
+                label: '🏰 Wkrocz do Ulfgrodu (Akt IVb)',
+                onClick: () => this.requestEnterChapter4b()
               }
             ]
           : [])

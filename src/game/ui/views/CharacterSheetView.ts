@@ -25,7 +25,7 @@ import {
   getGearUpgradeTier,
   isForgeMaterialItem
 } from '../../rules/blacksmithing';
-import { findEquipmentSetForItem, getActiveEquipmentSets } from '../../rules/equipmentSets';
+import { findEquipmentSetsForItem, getActiveEquipmentSets } from '../../rules/equipmentSets';
 import {
   canPickPerk,
   getAvailablePerks,
@@ -70,6 +70,10 @@ export type CharacterSheetTab = 'stats' | 'gear' | 'journal' | 'bestiary' | 'chr
 let activeGearCategoryFilter: InventoryCategoryFilter = 'all';
 let activeGearSortMode: InventorySortMode = 'name';
 let selectedQuickBeltSlot: number | null = null;
+
+export function resetCharacterSheetUiState(): void {
+  selectedQuickBeltSlot = null;
+}
 
 /**
  * Returns true if the hero has at least one unspent perk pick AND at least one eligible perk.
@@ -212,6 +216,7 @@ export function renderCharacterSheetView(params: {
   rng: SeededRng;
   activeTab: CharacterSheetTab;
   closeGuardActive?: boolean;
+  isCombatActive?: boolean;
   onSelectTab: (tab: CharacterSheetTab) => void;
   onUpdated: () => void;
   onShowToast: (text: string, tone: 'info' | 'gold' | 'success') => void;
@@ -227,6 +232,7 @@ export function renderCharacterSheetView(params: {
     rng,
     activeTab,
     closeGuardActive = false,
+    isCombatActive = false,
     onSelectTab,
     onUpdated,
     onShowToast,
@@ -531,16 +537,22 @@ export function renderCharacterSheetView(params: {
             const isUpgrade = !isEquipped && isItemUpgradeForState(item, state, data);
             const upgradeTier = getGearUpgradeTier(state, entry.id);
             const displayName = formatUpgradedItemName(item?.name ?? entry.id, upgradeTier);
-            const itemSet = findEquipmentSetForItem(entry.id);
+            const itemSets = findEquipmentSetsForItem(entry.id);
             const forgeHint = getForgeMaterialTierHint(entry.id);
             const isForgeMat = isForgeMaterialItem(entry.id);
             const isPureSellable =
               !isForgeMat &&
-              !itemSet &&
+              itemSets.length === 0 &&
               !isEquipped &&
               pinnedSlotIdx < 0 &&
               !entry.id.startsWith('relikt_') &&
               Boolean(item && item.type !== 'quest' && classifyInventoryItem(item) === 'other');
+            const itemSetBadgesHtml = itemSets
+              .map(
+                (setDef) =>
+                  `<span class="ostrze-gear-set-tag" title="Element zestawu: ${escapeHtml(setDef.name)}">🛡️ ${escapeHtml(setDef.name)}</span>`
+              )
+              .join('');
             return `
               <div class="ostrze-row ostrze-gear-row${isUpgrade ? ' is-upgrade' : ''}">
                 <div style="flex:1;min-width:0;">
@@ -550,7 +562,7 @@ export function renderCharacterSheetView(params: {
                     ${isEquipped ? '<span class="ostrze-gear-equipped-tag">Założono</span>' : ''}
                     ${isUpgrade ? '<span class="ostrze-upgrade-tag">▲ Ulepszenie</span>' : ''}
                     ${pinnedSlotIdx >= 0 ? `<span class="ostrze-gear-belt-tag">Pas ${pinnedSlotIdx + 4}</span>` : ''}
-                    ${itemSet ? `<span class="ostrze-gear-set-tag" title="Element zestawu: ${escapeHtml(itemSet.name)}">🛡️ ${escapeHtml(itemSet.name)}</span>` : ''}
+                    ${itemSetBadgesHtml}
                     ${isForgeMat ? `<span class="ostrze-gear-forge-tag" title="Surowiec do Kuźni — chroniony przed masową sprzedażą">⚒️ Kuźnia${forgeHint ? ` (${escapeHtml(forgeHint)})` : ''}</span>` : ''}
                     ${isPureSellable ? '<span class="ostrze-shop-tag" title="Łup wyłącznie na sprzedaż — bezpiecznie sprzedasz jednym kliknięciem u kupca">🪙 Na sprzedaż</span>' : ''}
                   </div>
@@ -558,9 +570,9 @@ export function renderCharacterSheetView(params: {
                 </div>
                 <span class="ostrze-stepper">
                   ${beltPinHtml}
-                  ${canEquip ? `<button type="button" class="ostrze-hub-btn" data-cs-equip="${escapeHtml(entry.id)}">Załóż</button>` : ''}
-                  ${isEquipped && equipSlot ? `<button type="button" class="ostrze-hub-btn" data-cs-unequip="${escapeHtml(equipSlot)}">Zdejmij</button>` : ''}
-                  ${canUse ? `<button type="button" class="ostrze-hub-btn" data-cs-use="${escapeHtml(entry.id)}">${useLabel}</button>` : ''}
+                  ${canEquip ? `<button type="button" class="ostrze-hub-btn" data-cs-equip="${escapeHtml(entry.id)}" ${isCombatActive ? 'disabled title="Nie można zmieniać ekwipunku w trakcie walki"' : ''}>Załóż</button>` : ''}
+                  ${isEquipped && equipSlot ? `<button type="button" class="ostrze-hub-btn" data-cs-unequip="${escapeHtml(equipSlot)}" ${isCombatActive ? 'disabled title="Nie można zmieniać ekwipunku w trakcie walki"' : ''}>Zdejmij</button>` : ''}
+                  ${canUse ? `<button type="button" class="ostrze-hub-btn" data-cs-use="${escapeHtml(entry.id)}" ${isCombatActive ? 'disabled title="W walce używaj Pasa [4–7]"' : ''}>${useLabel}</button>` : ''}
                 </span>
               </div>
             `;
@@ -628,14 +640,14 @@ export function renderCharacterSheetView(params: {
           const item = hasItem ? data.items.find((i) => i.id === itemId) : undefined;
           const upgradeTier = hasItem ? getGearUpgradeTier(state, itemId) : 0;
           const equipDisplayName = hasItem ? formatUpgradedItemName(item?.name ?? itemId, upgradeTier) : '';
-          const pills = hasItem ? renderItemStatPillsHtml(item, null, data) : '';
+          const pills = hasItem ? renderItemStatPillsHtml(item, state, data, false) : '';
           return `
             <div class="ostrze-equip-slot-card ${hasItem ? 'is-filled' : 'is-empty'}" data-equip-slot="${escapeHtml(slot)}">
               <div class="ostrze-equip-slot-top">
                 <span class="ostrze-equip-slot-badge">${renderSlavicIcon(icon)}<span>${escapeHtml(label)}</span></span>
                 ${
                   hasItem
-                    ? `<button type="button" class="ostrze-equip-unequip-btn" data-cs-unequip="${escapeHtml(slot)}" aria-label="Zdejmij ${escapeHtml(equipDisplayName)}" title="Zdejmij ${escapeHtml(equipDisplayName)}">Zdejmij</button>`
+                    ? `<button type="button" class="ostrze-equip-unequip-btn" data-cs-unequip="${escapeHtml(slot)}" ${isCombatActive ? 'disabled title="Nie można zmieniać ekwipunku w trakcie walki"' : `aria-label="Zdejmij ${escapeHtml(equipDisplayName)}" title="Zdejmij ${escapeHtml(equipDisplayName)}"`}>Zdejmij</button>`
                     : ''
                 }
               </div>
@@ -1281,6 +1293,10 @@ export function renderCharacterSheetView(params: {
 
   root.querySelectorAll<HTMLElement>('[data-cs-equip]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (isCombatActive) {
+        onShowToast('W trakcie walki nie możesz zmieniać ekwipunku!', 'info');
+        return;
+      }
       const itemId = btn.dataset.csEquip ?? '';
       const item = data.items.find((i) => i.id === itemId);
       const equipSlot = item?.slot ?? (item?.type === 'weapon' ? 'bron' : undefined);
@@ -1299,6 +1315,10 @@ export function renderCharacterSheetView(params: {
 
   root.querySelectorAll<HTMLElement>('[data-cs-unequip]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (isCombatActive) {
+        onShowToast('W trakcie walki nie możesz zmieniać ekwipunku!', 'info');
+        return;
+      }
       const slot = btn.dataset.csUnequip ?? '';
       const prevId = state.inventory.equipped[slot];
       if (slot && prevId) {
@@ -1317,6 +1337,10 @@ export function renderCharacterSheetView(params: {
 
   root.querySelectorAll<HTMLElement>('[data-cs-use]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (isCombatActive) {
+        onShowToast('W walce używaj przedmiotów z Pasa Szybkiego Użycia [4–7]!', 'info');
+        return;
+      }
       const itemId = btn.dataset.csUse ?? '';
       const item = data.items.find((i) => i.id === itemId);
       const invEntry = state.inventory.items.find((i) => i.id === itemId);

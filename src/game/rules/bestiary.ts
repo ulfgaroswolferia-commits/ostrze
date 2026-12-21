@@ -232,6 +232,17 @@ export const BESTIARY_META: readonly BestiaryMetaDef[] = [
     tacticalTip: 'Szybki i groźny w zasadzce — trzymaj Odtrutkę na pasie i nie pozwól mu zajść się od pleców.'
   },
   {
+    id: 'kieszonkowiec',
+    displayName: 'Kieszonkowiec z Ulfgrodu',
+    defaultHp: 32,
+    defaultAp: 8,
+    defaultDefense: 13,
+    habitat: 'Ulfgród · Targ pod Murem · Zaułek Szklarzy',
+    lootDrops: ['Sakiewka monet', 'Sztylet uliczny', 'Grosze'],
+    loreText: 'Zwinny uliczny złodziej z dolnych dzielnic Ulfgrodu, polujący na nieuwagę przyjezdnych w tłumie.',
+    tacticalTip: 'Ma mało zdrowia, ale jest szybki — przytrzymaj go z bliska i nie daj mu wycofać się za zaułek.'
+  },
+  {
     id: 'rzezimieszek_port',
     displayName: 'Rzezimieszek Portowy',
     defaultHp: 44,

@@ -148,8 +148,11 @@ export function canSellItemToShop(
     return { ok: false, price: 0, reason: 'Założone' };
   }
 
-  if (shop?.buys && shop.buys.length > 0 && !shop.buys.includes(item.type)) {
-    return { ok: false, price: 0, reason: 'Kupiec nie skupuje' };
+  if (shop?.buys && shop.buys.length > 0) {
+    const acceptsMiscViaMaterial = item.type === 'misc' && shop.buys.includes('material');
+    if (!shop.buys.includes(item.type) && !acceptsMiscViaMaterial) {
+      return { ok: false, price: 0, reason: 'Kupiec nie skupuje' };
+    }
   }
 
   const basePrice = getShopSellPrice(item.value ?? 1, shopId, state, data);

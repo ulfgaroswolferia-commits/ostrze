@@ -436,11 +436,11 @@ const REACTIVE_STORY_BARKS: Readonly<Record<string, readonly ReactiveStoryBarkEn
   ],
   ulfgrod: [
     {
-      flag: 'niespiacy_pokonany',
+      flag: 'wodociagi_oczyszczone',
       lines: [
-        'Słyszałeś plotki spod pałacu? Ktoś zszedł do Lochu i uciszył samego Nieśpiącego...',
-        'Strażnicy pod bramą bladzi jak ściana — mówią, że w podziemiach runął stary porządek.',
-        'Smyk twierdzi, że pół stolicy szepcze już o kimś, kto wyszedł cało z lochów cesarza.'
+        'Słyszałeś wieści spod kanałów? Ktoś zszedł do Starych Wodociągów i rozbił tamtejszą plagę...',
+        'Strażnicy pod bramą szepczą, że w podziemiach Ulfgrodu wreszcie ucichły nocne szmery.',
+        'Smyk twierdzi, że pół stolicy mówi już o kimś, kto nie boi się nawet cesarskich podziemi.'
       ]
     }
   ],

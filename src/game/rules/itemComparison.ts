@@ -1,5 +1,5 @@
 import type { ItemDef, OriginGameData, OstrzeGameState } from '../data/originTypes';
-import { getGearUpgradeTier } from './blacksmithing';
+import { getGearUpgradeModifiers, getGearUpgradeTier } from './blacksmithing';
 import { escapeHtml } from '../ui/escapeHtml';
 
 export interface ItemComparisonBadge {
@@ -70,12 +70,21 @@ export function describeItemStatsAndComparison(
 
   const equipSlot = resolveItemEquipSlot(item);
   const statBadges: string[] = [];
+  const itemUpgradeTier = state ? getGearUpgradeTier(state, item.id) : 0;
+  const itemUpgradeMods = getGearUpgradeModifiers(item, itemUpgradeTier);
+  const itemUpgradeDmg = itemUpgradeMods.damage ?? 0;
+  const itemUpgradeArmor = itemUpgradeMods.armor ?? 0;
 
   if (Array.isArray(item.damage) && item.damage.length >= 2) {
-    statBadges.push(`⚔️ ${item.damage[0]}–${item.damage[1]} obr.`);
+    statBadges.push(
+      `⚔️ ${item.damage[0] + itemUpgradeDmg}–${item.damage[1] + itemUpgradeDmg} obr.`
+    );
   }
-  if (typeof item.armor === 'number' && item.armor > 0) {
-    statBadges.push(`🛡️ Pancerz ${item.armor}`);
+  if ((typeof item.armor === 'number' && item.armor > 0) || itemUpgradeArmor > 0) {
+    statBadges.push(`🛡️ Pancerz ${(item.armor ?? 0) + itemUpgradeArmor}`);
+  }
+  if (itemUpgradeMods.critChance) {
+    statBadges.push(`+${itemUpgradeMods.critChance}% Krytyk (Kuźnia)`);
   }
   if (Array.isArray(item.heal) && item.heal.length >= 2) {
     statBadges.push(
@@ -100,11 +109,15 @@ export function describeItemStatsAndComparison(
     const equippedId = state.inventory.equipped[equipSlot];
     if (equippedId && equippedId !== item.id) {
       const equippedItem = data.items.find((i) => i.id === equippedId);
+      const eqUpgradeTier = getGearUpgradeTier(state, equippedId);
+      const eqUpgradeMods = equippedItem ? getGearUpgradeModifiers(equippedItem, eqUpgradeTier) : {};
+      const eqUpgradeDmg = eqUpgradeMods.damage ?? 0;
+      const eqUpgradeArmor = eqUpgradeMods.armor ?? 0;
       if (Array.isArray(item.damage) && item.damage.length >= 2) {
-        const curAvg = (item.damage[0] + item.damage[1]) / 2;
+        const curAvg = (item.damage[0] + item.damage[1]) / 2 + itemUpgradeDmg;
         const eqAvg =
           equippedItem && Array.isArray(equippedItem.damage)
-            ? (equippedItem.damage[0] + equippedItem.damage[1]) / 2
+            ? (equippedItem.damage[0] + equippedItem.damage[1]) / 2 + eqUpgradeDmg
             : 0;
         const delta = Math.round((curAvg - eqAvg) * 10) / 10;
         if (delta > 0) {
@@ -113,9 +126,14 @@ export function describeItemStatsAndComparison(
           diffBadges.push({ text: `▼ ${delta} śr. obr.`, kind: 'down' });
         }
       }
-      if (typeof item.armor === 'number' || typeof equippedItem?.armor === 'number') {
-        const curArmor = item.armor ?? 0;
-        const eqArmor = equippedItem?.armor ?? 0;
+      if (
+        typeof item.armor === 'number' ||
+        typeof equippedItem?.armor === 'number' ||
+        itemUpgradeArmor > 0 ||
+        eqUpgradeArmor > 0
+      ) {
+        const curArmor = (item.armor ?? 0) + itemUpgradeArmor;
+        const eqArmor = (equippedItem?.armor ?? 0) + eqUpgradeArmor;
         const delta = curArmor - eqArmor;
         if (delta > 0) {
           diffBadges.push({ text: `▲ +${delta} Pancerz`, kind: 'up' });
@@ -165,7 +183,7 @@ export function computeItemPowerScore(
     const baseDmg = Array.isArray(item.damage) && item.damage.length >= 2
       ? (item.damage[0] + item.damage[1]) / 2
       : 0;
-    return Number((baseDmg + level * 1.5 + modBonus).toFixed(2));
+    return Number((baseDmg + level * 2 + modBonus).toFixed(2));
   }
   if (
     item.type === 'armor' ||
@@ -208,15 +226,17 @@ export function countBackpackUpgrades(
 export function renderItemStatPillsHtml(
   item: ItemDef | undefined,
   state: OstrzeGameState | null | undefined,
-  data: OriginGameData
+  data: OriginGameData,
+  showDiff = true
 ): string {
   const { statBadges, diffBadges } = describeItemStatsAndComparison(item, state, data);
-  if (statBadges.length === 0 && diffBadges.length === 0) return '';
+  const visibleDiffs = showDiff ? diffBadges : [];
+  if (statBadges.length === 0 && visibleDiffs.length === 0) return '';
 
   const statHtml = statBadges
     .map((b) => `<span class="ostrze-item-pill">${escapeHtml(b)}</span>`)
     .join('');
-  const diffHtml = diffBadges
+  const diffHtml = visibleDiffs
     .map(
       (d) =>
         `<span class="ostrze-item-pill ${d.kind === 'up' ? 'is-up' : 'is-down'}">${escapeHtml(d.text)}</span>`

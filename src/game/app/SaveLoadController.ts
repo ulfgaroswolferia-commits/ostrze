@@ -113,6 +113,8 @@ export class SaveLoadController {
           Object.assign(prologue.state, clonedState);
           prologue.rng.setState(clonedState.rngState);
           this.deps.engine.isStealthActive = false;
+          this.deps.engine.isSequentialEnemyTurnActive = false;
+          this.deps.engine.isEnemyTurnFastForwardHeld = false;
           if (this.deps.engine.combatState) {
             this.deps.engine.combatState.active = false;
           }
@@ -163,17 +165,17 @@ export class SaveLoadController {
       (rawKey) => {
         const parsed = importSaveKey(rawKey);
         if (!parsed) return false;
-        saveOstrzeGame(
-          {
-            chapter: parsed.chapter,
-            sceneId: parsed.sceneId,
-            prologueStep: parsed.prologueStep,
-            state: parsed.state
-          },
-          this.activeSaveKey
-        );
         void this.applyLoadedPayload(parsed).then((ok) => {
           if (ok) {
+            saveOstrzeGame(
+              {
+                chapter: parsed.chapter,
+                sceneId: parsed.sceneId,
+                prologueStep: parsed.prologueStep,
+                state: parsed.state
+              },
+              this.activeSaveKey
+            );
             this.deps.modalUi.showToast('Wczytano grę z klucza rozgrywki.', 'success');
           }
         });

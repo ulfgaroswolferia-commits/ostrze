@@ -149,12 +149,12 @@ export class Chapter4bDirector implements IChapterDirector {
 
   private registerScenes(): void {
     this.engine.registerCustomScene(createUlfgrodScene());
-    this.engine.registerCustomScene(createTargPodMuremScene());
+    this.engine.registerCustomScene(createTargPodMuremScene({ cleared: Boolean(this.state.flags.targ_oczyszczony) }));
     this.engine.registerCustomScene(createZaulekSzklarzyScene({ cleared: Boolean(this.state.flags.zaulek_oczyszczony) }));
     this.engine.registerCustomScene(createDomCiszyScene());
     this.engine.registerCustomScene(createPortRzecznyScene({ cleared: Boolean(this.state.flags.port_oczyszczony) }));
     this.engine.registerCustomScene(createKoszaryScene({ cleared: Boolean(this.state.flags.koszary_oczyszczone) }));
-    this.engine.registerCustomScene(createCmentarzZbiorowyScene());
+    this.engine.registerCustomScene(createCmentarzZbiorowyScene({ cleared: Boolean(this.state.flags.cmentarz_oczyszczony) }));
     this.engine.registerCustomScene(createPalacScene());
     this.engine.registerCustomScene(createStareWodociagiScene({ cleared: Boolean(this.state.flags.wodociagi_oczyszczone) }));
     this.engine.registerCustomScene(createOpuszczonyKlasztorScene({ cleared: Boolean(this.state.flags.klasztor_oczyszczony) }));
@@ -482,9 +482,9 @@ export class Chapter4bDirector implements IChapterDirector {
       }
       this.state.flags[flagKey] = true;
       if (this.state.character) this.state.character.money += 40;
-      this.addItem('bandaz', 1);
+      this.addItem('opatrunek', 1);
       grantXp(this.state, 45, this.data);
-      this.ui?.showToast('Przeszukano skrytkę (+40 gr, Bandaż, +45 XP)', 'success');
+      this.ui?.showToast('Przeszukano skrytkę (+40 gr, Opatrunek, +45 XP)', 'success');
       this.syncHeroTo25D();
       this.onAutoSave?.();
       return true;
@@ -770,13 +770,20 @@ export class Chapter4bDirector implements IChapterDirector {
     const clockText = `Dzień ${c.day}, ${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')} (${tod})`;
     const alertTag = this.patrolAlertLevel > 0 ? ` · 🚨 Alarm ${this.patrolAlertLevel}/3` : '';
 
+    const activeQuests = this.data.quests
+      .filter((q) => this.state.quests[q.id] === 'active')
+      .map((q) => q.name)
+      .slice(0, 3);
+
     this.ui.setHubPanel({
       title: CHAPTER4B_SCENE_TITLES[loc] ?? 'Ulfgród (Akt IVb)',
       statusLine: ch
         ? `${ch.name} · Poz. ${ch.level} · HP ${ch.hp}/${hpMax} · ${ch.money} gr · ${clockText}${alertTag}`
         : clockText,
       questsLine:
-        'Zbadaj dzielnice Ulfgrodu, porozmawiaj z Cesarzem w Pałacu i zejdź do Lochu pod Pałacem (Akt IVc).',
+        activeQuests.length > 0
+          ? `Aktywne zadania: ${activeQuests.join(', ')}`
+          : 'Zbadaj dzielnice Ulfgrodu, porozmawiaj z Cesarzem w Pałacu i zejdź do Lochu pod Pałacem (Akt IVc).',
       actions: [
         {
           id: 'ch4b_travel',

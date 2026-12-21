@@ -89,30 +89,30 @@ export class AmbientWorldLoop {
       }, 240)
     );
 
-    // 2. Proximity campfire crackle, nocturnal outdoor accents & spatial hub craft/life audio (1900ms)
+    // 2. Proximity campfire crackle, nocturnal outdoor accents, spatial hub craft/life audio & Explorer Sense (1900ms)
     this.timerIds.push(
       window.setInterval(() => {
-        if (
-          (typeof document !== 'undefined' && document.hidden) ||
-          hasOpenModal() ||
-          ostrzeAudio.getMuted()
-        ) {
+        if ((typeof document !== 'undefined' && document.hidden) || hasOpenModal()) {
           return;
         }
-        let bestCampfireDist = Infinity;
-        for (const p of engine.map.props) {
-          if (p.kind === 'campfire' && p.isOpen) {
-            const d = Math.hypot(engine.player.x - (p.x + 0.5), engine.player.y - (p.y + 0.5));
-            if (d < bestCampfireDist) bestCampfireDist = d;
+        const isMuted = ostrzeAudio.getMuted();
+
+        if (!isMuted) {
+          let bestCampfireDist = Infinity;
+          for (const p of engine.map.props) {
+            if (p.kind === 'campfire' && p.isOpen) {
+              const d = Math.hypot(engine.player.x - (p.x + 0.5), engine.player.y - (p.y + 0.5));
+              if (d < bestCampfireDist) bestCampfireDist = d;
+            }
           }
-        }
-        if (bestCampfireDist <= 4.5) {
-          ostrzeAudio.playCampfireCrackle(1 - bestCampfireDist / 4.8);
+          if (bestCampfireDist <= 4.5) {
+            ostrzeAudio.playCampfireCrackle(1 - bestCampfireDist / 4.8);
+          }
         }
 
         if (!engine.combatState.active && isOutdoorMap(engine.map)) {
           const tod = getWorldAtmosphere(state, data).timeOfDay;
-          if ((tod === 'noc' || tod === 'zmierzch') && Math.random() < 0.16) {
+          if (!isMuted && (tod === 'noc' || tod === 'zmierzch') && Math.random() < 0.16) {
             ostrzeAudio.playNocturnalAccent(Math.random() < 0.35 ? 'owl' : 'crickets');
           }
           if (Math.random() < 0.28) {
@@ -124,7 +124,9 @@ export class AmbientWorldLoop {
               timeOfDayId: tod
             });
             if (accent) {
-              ostrzeAudio.playHubAmbientAccent(accent.kind, accent.proximity01);
+              if (!isMuted) {
+                ostrzeAudio.playHubAmbientAccent(accent.kind, accent.proximity01);
+              }
               if (accent.kind === 'anvil' || accent.kind === 'whetstone') {
                 this.deps.onCraftSpark?.(accent.npcX, accent.npcY, accent.npcZ, accent.kind);
               }

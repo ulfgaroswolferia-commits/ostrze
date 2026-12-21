@@ -231,6 +231,7 @@ export class KeyboardShortcutsController {
       'keydown',
       (e) => {
         if (e.ctrlKey || e.altKey || e.metaKey) return;
+        if (combatFeelOverlay.isTimedStrikeActive()) return;
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
         if (e.key === '2' && engine.combatState.active && !modalUi.hasOpenModal()) {
@@ -282,6 +283,8 @@ export class KeyboardShortcutsController {
             return;
           }
         }
+
+        if (combatFeelOverlay.isTimedStrikeActive()) return;
 
         if (e.key === 'F1' || e.key === '?') {
           e.preventDefault();

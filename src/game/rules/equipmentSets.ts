@@ -237,6 +237,11 @@ export function findEquipmentSetForItem(itemId: string): EquipmentSetDef | null 
   return EQUIPMENT_SETS.find((s) => s.memberBaseIds.includes(baseId)) ?? null;
 }
 
+export function findEquipmentSetsForItem(itemId: string): EquipmentSetDef[] {
+  const baseId = normalizeBaseItemId(itemId);
+  return EQUIPMENT_SETS.filter((s) => s.memberBaseIds.includes(baseId));
+}
+
 export function getActiveEquipmentSets(
   state: OstrzeGameState,
   _data?: OriginGameData
