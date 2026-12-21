@@ -269,10 +269,10 @@ Wdrażamy **partiami** — po każdej partii: weryfikacja w `/demo/`, kalibracja
 **11A. Unikalni Portretowi NPC Aktów III–VI (+ Tomasz z Aktu I–III) — 11 modeli (Tier B `Idle_Explore` + `Walk`; dowódcy opcjonalnie Tier A):**
 | # | `modelId` | Postać & Akt | Referencja portretu (100% GOTOWE) | Atrybut / Broń w Blenderze | Wys. (m) | `targetHeightPx` | Koncept 2D | Model 3D |
 |---|---|---|---|---|---|---|---|---|
-| 11.1 | `hieronim_aa` | **Hieronim** (Astrolog z Obserwatorium, Akt III) | `portret_hieronim.webp` | Długa szata uczonego, mosiężne astrolabium u pasa | 1.78 | 88 | [ ] | [ ] |
-| 11.2 | `brygida_aa` | **Brygida** (Rzemieślniczka, Akt III) | `portret_brygida.webp` | Skórzany fartuch rzemieślniczy, pas z narzędziami | 1.68 | 82 | [ ] | [ ] |
-| 11.3 | `stary_zolnierz_aa` | **Stary Żołnierz** (Ostatnia Strażnica, Akt III) | `portret_stary_zolnierz.webp` | Zniszczona brygantyna, siwa broda, `weapon_spear_aiel` | 1.80 | 88 | [ ] | [ ] |
-| 11.4 | `kapitan_bratoslaw_aa` | **Kapitan Bratosław** (Dowódca Frontu, Akt IVa) | `portret_kapitan_bratoslaw.webp` | Oficerska zbroja płytowo-kolcza, płaszcz frontowy, `weapon_sword_ostrze` | 1.86 | 92 | [ ] | [ ] |
+| 11.1 | `hieronim_aa` | **Hieronim** (Astrolog z Obserwatorium, Akt III) | `portret_hieronim.webp` | Długa szata uczonego, mosiężne astrolabium u pasa | 1.78 | 88 | [x] `front.png` + `back.png` | [ ] |
+| 11.2 | `brygida_aa` | **Brygida** (Rzemieślniczka, Akt III) | `portret_brygida.webp` | Skórzany fartuch rzemieślniczy, pas z narzędziami | 1.68 | 82 | [x] `front.png` + `back.png` | [ ] |
+| 11.3 | `stary_zolnierz_aa` | **Stary Żołnierz** (Ostatnia Strażnica, Akt III) | `portret_stary_zolnierz.webp` | Zniszczona brygantyna, siwa broda, `weapon_spear_aiel` | 1.80 | 88 | [x] `front.png` + `back.png` | [ ] |
+| 11.4 | `kapitan_bratoslaw_aa` | **Kapitan Bratosław** (Dowódca Frontu, Akt IVa) | `portret_kapitan_bratoslaw.webp` | Oficerska zbroja płytowo-kolcza, płaszcz frontowy, `weapon_sword_ostrze` | 1.86 | 92 | [~] `front.png` *(brak `back.png`)* | [ ] |
 | 11.5 | `dobromila_aa` | **Medyczka Dobromiła** (Obóz polowy, Akt IVa) | `portret_dobromila.webp` | Lniany fartuch medyczny, torba z ziołami i bandażami | 1.68 | 82 | [ ] | [ ] |
 | 11.6 | `hjalmar_aa` | **Hjalmar** (Karczmarz w Ulfgrodzie, Akt IVb) | `portret_hjalmar.webp` | Barczysta sylwetka północniaka, skórzana kamizelka, fartuch | 1.84 | 90 | [ ] | [ ] |
 | 11.7 | `smyk_aa` | **Smyk** (Uliczny Informator, Akt IVb) | `portret_smyk.webp` | Szczupła sylwetka, kaptur, znoszona kurtka miejskiego łotrzyka | 1.64 | 80 | [ ] | [ ] |
@@ -302,8 +302,8 @@ Stawki Meshy REST API v2: **35 kr.** / postać z riggingiem (`multi-image-to-3d`
 | **10** (Akt V–VI: 2 Bossów + 3 wrogów) | 5 postaci | 5/5 [x] | 175 kr. | ~200 kr. | **4** (finał kampanii i Epilog) |
 | **7** (Różnorodność Aktów I–II + 2 bronie) | 10 postaci + 2 bronie | 12/12 [x] | 410 kr. | ~470 kr. | **5** (zero klonów w hubach I–II) |
 | **6B** (4 Hero Props 3D) | 4 propy | 4/4 [x] | 120 kr. | ~140 kr. | **6** (efekt wow w kluczowych punktach) |
-| **11A + 11B** (Portretowi NPC III–VI + 3 bronie) | 11 postaci + 3 bronie | 1/14 [x] *(13 do wygen.)* | 475 kr. | ~545 kr. | **7** (komplet 100% bez półśrodków) |
-| **RAZEM (Partie 6–11)** | **53 modele** *(44 postacie + 9 propów/broni)* | **40/53 [x]** | **1 810 kr.** | **~2 085 kr.** | — |
+| **11A + 11B** (Portretowi NPC III–VI + 3 bronie) | 11 postaci + 3 bronie | 4/14 [x] + 1 [~] *(9 + 1 back do wygen.)* | 475 kr. | ~545 kr. | **7** (komplet 100% bez półśrodków) |
+| **RAZEM (Partie 6–11)** | **53 modele** *(44 postacie + 9 propów/broni)* | **43/53 [x] + 1 [~]** | **1 810 kr.** | **~2 085 kr.** | — |
 
 > **Saldo i zakupy:** Na koncie pozostało `16 kr.` → do domknięcia **100% produkcji bez półśrodków** potrzeba **1 794 kr. bazowo** lub **~2 070 kr. z realistycznym buforem ~15% na rerolle** (np. **2 pełne cykle Meshy Pro 2×1000 kr.** albo **jednorazowe doładowanie ~2000–2200 kr.**).
 > **Uwaga dot. Partii 11:** 13 brakujących par konceptów 2D (`front.png` + `back.png`) dla Partii 11 można wygenerować w dowolnym momencie po resecie kwoty generatora obrazów (niezależnie od Meshy), a realizację w Meshy warto zacząć od **Partii 6A → 8 → 9 → 10**, bo tam 100% konceptów już leży gotowe na dysku.

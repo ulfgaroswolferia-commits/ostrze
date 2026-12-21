@@ -45,7 +45,6 @@
 
 ## Kolejka na następną sesję (po resecie kwoty Nano Banana)
 
-- [ ] **Etap 6 — Uzupełnienie portretów olejnych NPC pobocznych (Akty II–V):**
+- [x] **Etap 6 — Uzupełnienie portretów olejnych NPC pobocznych (Akty II–V):**
   - [x] **Etap 6A (audyt + fallbacki):** Audyt wszystkich dialogów Aktów I–VI i dodanie `ARCHETYPE_PORTRAIT_FALLBACKS` w `src/game/assets/painterlyPortraits.ts` (zero fallbacków na 48×48 `.pix` u pobocznych NPC).
-  - [x] **Etap 6B (część 1 — 2/8 gotowe):** Wygenerowano, wypalono (`384×384` WebP, `--no-keyout`) i podpięto w `painterlyPortraits.ts`: `portret_tomasz.webp`, `portret_kapitan_bratoslaw.webp`.
-  - [ ] **Etap 6B (pozostałe 6/8 po resecie kwoty):** Wygenerować i wypalić `384×384` WebP (`--no-keyout`) dla: `portret_pisarz`, `portret_szyper`, `portret_siostra_ciszy`, `portret_soltys`, `portret_grabarz`, `portret_szuler` (i dodać ich wzorce do `REQUIRED_PAINTERLY_PORTRAITS` w `src/game/assets/painterlyPortraits.ts`).
+  - [x] **Etap 6B (komplet 8/8 GOTOWE):** Wygenerowano, wypalono (`384×384` WebP, `--no-keyout`) i podpięto w `REQUIRED_PAINTERLY_PORTRAITS` w `src/game/assets/painterlyPortraits.ts`: `portret_tomasz.webp`, `portret_kapitan_bratoslaw.webp`, `portret_pisarz.webp`, `portret_szyper.webp`, `portret_siostra_ciszy.webp`, `portret_soltys.webp`, `portret_grabarz.webp`, `portret_szuler.webp`.

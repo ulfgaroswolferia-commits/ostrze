@@ -61,7 +61,15 @@ export const REQUIRED_PAINTERLY_PORTRAITS: readonly PainterlyPortraitSpec[] = [
   { id: 'portret_hetman', label: 'Hetman Skjeldomir', pattern: /hetman|skjeldomir/i },
   { id: 'portret_kowal_wyspy', label: 'Kowal Ragnar (Jarnowo)', pattern: /ragnar|kowal.*wysp/i },
   { id: 'portret_kapitan_przystani', label: 'Kapitan Wars (Przystań)', pattern: /kapitan.*wars|kapitan.*przystan/i },
-  { id: 'portret_straznik_szkla', label: 'Strażnik Czarnego Szkła', pattern: /strażnik.*szkł|straznik.*szkl/i }
+  { id: 'portret_straznik_szkla', label: 'Strażnik Czarnego Szkła', pattern: /strażnik.*szkł|straznik.*szkl/i },
+
+  // Stage 6B — Secondary NPC portraits (Acts I–V)
+  { id: 'portret_pisarz', label: 'Pisarz / Skarbnik / Kustosz', pattern: /pisarz|skarbnik|kustosz|astronom|uczony|alchemik/i },
+  { id: 'portret_szyper', label: 'Szyper / Bosman / Przewoźnik', pattern: /szyper|bosman|marynarz|rybak|przewoźnik|przewoznik/i },
+  { id: 'portret_siostra_ciszy', label: 'Siostra Ciszy / Zielarka', pattern: /siostra|zielark|znachork/i },
+  { id: 'portret_soltys', label: 'Sołtys (Starosta Osady Głuszec)', pattern: /sołtys|soltys/i },
+  { id: 'portret_grabarz', label: 'Grabarz / Guślarz / Dozorca', pattern: /grabarz|guślarz|guslarz|dozorca/i },
+  { id: 'portret_szuler', label: 'Szuler / Kieszonkowiec / Rzezimieszek', pattern: /szuler|kieszonkowiec|rzezimieszek|szpieg|dłużnik|dluznik/i }
 ];
 
 // Auto-discover any baked WebP portraits placed in src/game/assets/portraits/*.webp
