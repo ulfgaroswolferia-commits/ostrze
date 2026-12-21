@@ -151,7 +151,7 @@ export const CHAPTER4BC_BONUS_ITEMS: readonly ItemDef[] = [
     id: 'rekawice_szklarza',
     name: 'Rękawice Mistrza Szklarzy',
     type: 'armor',
-    slot: 'rekawice',
+    slot: 'rece',
     weight: 0.9,
     value: 115,
     armor: 2,

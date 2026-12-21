@@ -134,6 +134,7 @@ import {
   getDamageTypeLabel,
   getEnemyDamageMultiplier,
   resolveEnemyOriginId,
+  rollEnemyCombatLoot,
   resolvePlayerWeaponDamageType
 } from '../game/rules/combatEnemyMeta';
 import {
@@ -1347,16 +1348,16 @@ export class OstrzeEngineState extends CrpgGameState {
             ? s.derived.rangedHitChance
             : s.derived.meleeHitChance;
         this.player.combat.proficiencies.blades = clampProf(
-          55 + bladesSkill * 0.45 + bladesHitBonus * 0.2
+          55 + bladesSkill * 0.45 + bladesHitBonus
         );
         this.player.combat.proficiencies.runic_staffs = clampProf(
-          55 + s.skills.drzewcowa * 0.45 + s.derived.meleeHitChance * 0.2
+          55 + s.skills.drzewcowa * 0.45 + s.derived.meleeHitChance
         );
         this.player.combat.proficiencies.axes_blunt = clampProf(
-          55 + Math.max(s.skills.sieczna, s.skills.drzewcowa) * 0.45 + s.derived.meleeHitChance * 0.2
+          55 + Math.max(s.skills.sieczna, s.skills.drzewcowa) * 0.45 + s.derived.meleeHitChance
         );
         this.player.combat.proficiencies.unarmed_shield = clampProf(
-          55 + s.skills.wrecz * 0.45 + s.derived.meleeHitChance * 0.2
+          55 + s.skills.wrecz * 0.45 + s.derived.meleeHitChance
         );
       }
     }
@@ -1455,8 +1456,10 @@ export class OstrzeEngineState extends CrpgGameState {
     this.persistentMarkers.clear();
     this.wasCombatActive = false;
     this.activeCustomSceneId = sceneId;
+    this.sceneLoadNonce += 1;
     this.map = {
       ...scene.map,
+      tiles: scene.map.tiles.map((row) => row.map((cell) => ({ ...cell }))),
       props: scene.map.props.map((p) => ({
         ...p,
         lootItems: p.lootItems ? [...p.lootItems] : undefined
@@ -1634,6 +1637,7 @@ export class OstrzeEngineState extends CrpgGameState {
         ...base,
         derived: {
           ...base.derived,
+          sequence: ostrzeStats ? ostrzeStats.derived.initiative : base.derived.sequence,
           minDamage: scaledMin,
           maxDamage: scaledMax,
           critChancePct: nextCrit,
@@ -1736,6 +1740,7 @@ export class OstrzeEngineState extends CrpgGameState {
       perception: 10,
       derived: {
         ...base.derived,
+        sequence: enemyDef?.initiative ?? base.derived.sequence,
         maxAp,
         evasionPct,
         damageThreshold,
@@ -3459,10 +3464,7 @@ export class OstrzeEngineState extends CrpgGameState {
   }
 
   private completeCombatVictory(victoryLog?: string): void {
-    this.isSequentialEnemyTurnActive = false;
-    this.combatState.active = false;
-    this.combatState.activeTurnActorId = null;
-    this.combatState.selectedTargetId = null;
+    this.clearCombatRuntimeOnVictory();
     this.wasCombatActive = false;
     this.resetCombatTacticalSessions();
     if (this.activeCombatReportId && this.combatReports[this.activeCombatReportId]) {
@@ -3485,6 +3487,18 @@ export class OstrzeEngineState extends CrpgGameState {
       );
     }
 
+    // Roll enemyDef.loot (gold, meat, beast trophies & regional loot tables)
+    const enemyDef = originId ? ORIGIN_DATA.enemies.find((e) => e.id === originId) : undefined;
+    const lootRoll = rollEnemyCombatLoot(enemyDef, this.activeOstrzeState, ORIGIN_DATA);
+    if (lootRoll.money > 0 || lootRoll.items.length > 0) {
+      const parts: string[] = [];
+      if (lootRoll.money > 0) parts.push(`+${lootRoll.money} gr`);
+      for (const it of lootRoll.items) {
+        parts.push(it.qty > 1 ? `${it.name} ×${it.qty}` : it.name);
+      }
+      this.addCombatLog(`💰 Łup z ${enemy.recipe.name}: ${parts.join(', ')}.`);
+    }
+
     // Morale break: killing a boss/leader panics living non-immune retinue for 2 rounds
     if (resolveBossArchetypeId(enemy.id, enemy.recipe.name, originId) !== null) {
       let panickedCount = 0;
@@ -3503,6 +3517,22 @@ export class OstrzeEngineState extends CrpgGameState {
           `😱 Śmierć ${enemy.recipe.name} łamie morale obstawy (${panickedCount})! „Herszt padł! Ratuj się kto może!”`
         );
       }
+    }
+  }
+
+  public override fleeCombat(): void {
+    const wasActive = this.combatState.active;
+    super.fleeCombat();
+    if (!wasActive || this.combatState.active || !this.activeOstrzeState?.character) return;
+    const fleeBonus = getStats(this.activeOstrzeState, ORIGIN_DATA).derived.fleeChance;
+    if (fleeBonus > 0) {
+      const extraCooldown = Math.round((fleeBonus / 15) * 2.5 * 10) / 10;
+      for (const npc of this.npcs) {
+        npc.aggroCooldownTimer = Math.max(npc.aggroCooldownTimer ?? 4.0, 4.0 + extraCooldown);
+      }
+      this.addCombatLog(
+        `💨 Zwinny odwrót (+${fleeBonus}% ucieczki): wrogowie dłużej tracą trop (+${extraCooldown.toFixed(1)} s).`
+      );
     }
   }
 

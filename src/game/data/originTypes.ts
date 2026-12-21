@@ -138,6 +138,12 @@ export interface EnemyDef {
   damage?: [number, number];
   attacks?: EnemyAttackDef[];
   damageTaken?: Record<string, number>;
+  loot?: Array<{
+    chance: number;
+    giveMoney?: number;
+    giveItem?: string;
+    giveRandom?: string;
+  }>;
 }
 
 export interface ShopDef {
@@ -399,6 +405,8 @@ export interface OstrzeGameState {
     knownPlaces: string[];
     passes?: Record<string, number>;
     eventsSeen?: string[];
+    /** Persisted count of items purchased per `${shopId}:${itemId}` key. */
+    shopBoughtCounts?: Record<string, number>;
   };
   rngState: number;
 }

@@ -224,7 +224,6 @@ export class OstrzeModalUi {
   public onOpenCampfire?: () => void;
   public onOpenLevelUp?: () => void;
   public onFocusObjectiveTarget?: (targetId: string) => void;
-  private readonly shopBoughtCounts = new Map<string, number>();
   private onDialogueClosed: (() => void) | null = null;
   private onDialogueFocusChange: ((speakerOrId: string | null) => void) | null = null;
   private onOpenShop: ((shopId: string) => void) | null = null;
@@ -518,8 +517,20 @@ export class OstrzeModalUi {
     this.onDialogueFocusChange = fn;
   }
 
+  private getShopBoughtCount(boughtKey: string): number {
+    return this.state.world.shopBoughtCounts?.[boughtKey] ?? 0;
+  }
+
+  private incrementShopBoughtCount(boughtKey: string): void {
+    if (!this.state.world.shopBoughtCounts) {
+      this.state.world.shopBoughtCounts = {};
+    }
+    this.state.world.shopBoughtCounts[boughtKey] =
+      (this.state.world.shopBoughtCounts[boughtKey] ?? 0) + 1;
+  }
+
   public resetShopStock(): void {
-    this.shopBoughtCounts.clear();
+    this.state.world.shopBoughtCounts = {};
   }
 
   public setDraftName(name: string): void {
@@ -1173,7 +1184,7 @@ export class OstrzeModalUi {
       .map((entry) => {
         const item = this.data.items.find((i) => i.id === entry.id);
         const boughtKey = `${shopId}:${entry.id}`;
-        const remainingQty = Math.max(0, entry.qty - (this.shopBoughtCounts.get(boughtKey) ?? 0));
+        const remainingQty = Math.max(0, entry.qty - this.getShopBoughtCount(boughtKey));
         const price = this.getShopPrice(item?.value ?? 10, shopId);
         const canBuy = money >= price && remainingQty > 0;
         const isUpgrade = isItemUpgradeForState(item, this.state, this.data);
@@ -1499,11 +1510,11 @@ export class OstrzeModalUi {
         const stockEntry = shop?.stock.find((s) => s.id === itemId);
         const item = this.data.items.find((i) => i.id === itemId);
         const boughtKey = `${shopId}:${itemId}`;
-        const remainingQty = stockEntry ? Math.max(0, stockEntry.qty - (this.shopBoughtCounts.get(boughtKey) ?? 0)) : 0;
+        const remainingQty = stockEntry ? Math.max(0, stockEntry.qty - this.getShopBoughtCount(boughtKey)) : 0;
         const price = this.getShopPrice(item?.value ?? 10, shopId);
         if (stockEntry && remainingQty > 0 && this.state.character && this.state.character.money >= price) {
           this.state.character.money -= price;
-          this.shopBoughtCounts.set(boughtKey, (this.shopBoughtCounts.get(boughtKey) ?? 0) + 1);
+          this.incrementShopBoughtCount(boughtKey);
           const invEntry = this.state.inventory.items.find((i) => i.id === itemId);
           if (invEntry) invEntry.qty += 1;
           else this.state.inventory.items.push({ id: itemId, qty: 1 });

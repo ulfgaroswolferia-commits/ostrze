@@ -144,7 +144,7 @@ export const RELIKTY_ITEMS: readonly ItemDef[] = [
     id: 'relikt_buty_sztormowe',
     name: 'Buty Sztormowe Floty',
     type: 'armor',
-    slot: 'buty',
+    slot: 'nogi',
     value: 120,
     weight: 2.0,
     armor: 2,

@@ -156,7 +156,11 @@ export default defineConfig({
           if (normalizedId.includes('/src/game/assets/')) {
             return 'ostrze-assets-manifest';
           }
-          if (normalizedId.includes('/src/game/rules/')) {
+          if (
+            normalizedId.includes('/src/game/rules/') ||
+            normalizedId.includes('/src/game/data/secretCachesAndRelics') ||
+            normalizedId.includes('/src/game/ui/escapeHtml')
+          ) {
             return 'ostrze-rules-engine';
           }
           if (normalizedId.includes('/src/game/scenes/PrologueDirector')) {

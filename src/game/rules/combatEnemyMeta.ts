@@ -1,5 +1,6 @@
+import lootTablesJson from '../../../origin/data/loot.json';
 import { hasPixArt } from '../assets/pixArt';
-import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
+import type { EnemyDef, OriginGameData, OstrzeGameState } from '../data/originTypes';
 
 export interface EnemyResistanceTag {
   damageType: string;
@@ -116,13 +117,31 @@ export function resolveEnemyOriginId(actorId: string, actorName: string): string
   if (key.includes('kusznik') || key.includes('strzelec')) return 'jarnowski_strzelec';
   if (key.includes('jarnowski kowal') || key.includes('hauk_kowal') || key.includes('okopy_3') || key.includes('wf_2')) return 'jarnowski_kowal';
   if (key.includes('weszyciel') || key.includes('węszyciel')) return 'cesarski_weszyciel';
-  if (key.includes('rzezimieszek') || key.includes('włamywacz') || key.includes('wlamywacz') || key.includes('enemy_cmentarz')) {
+  if (
+    key.includes('rzezimieszek') ||
+    key.includes('włamywacz') ||
+    key.includes('wlamywacz') ||
+    key.includes('enemy_cmentarz') ||
+    key.includes('enemy_targ_2') ||
+    key.includes('enemy_port_2')
+  ) {
     return 'rzezimieszek_port';
   }
   if (key.includes('upior_schodow') || key.includes('upiór schodów')) return 'upior_schodow';
   if (key.includes('sluga_wiru') || key.includes('sługa wiru') || key.includes('straznik_wiru') || key.includes('strażnik wiru')) return 'sluga_wiru';
-  if (key.includes('szabrownik') || key.includes('korsarz_wrakow') || key.includes('bosman wrak')) {
+  if (
+    key.includes('szabrownik') ||
+    key.includes('korsarz_wrakow') ||
+    key.includes('bosman wrak') ||
+    key.includes('enemy_maruder_os_') ||
+    key.includes('enemy_skjeldowo_1') ||
+    key.includes('enemy_wisielce_2') ||
+    key.includes('enemy_kurhan_2')
+  ) {
     return 'szabrownik_wrakow';
+  }
+  if (key.includes('oblawa_zwiadowca') || key.includes('strażnik obławy') || key.includes('straznik oblawy')) {
+    return 'zwiadowca_cesarski';
   }
   // Prolog & Akt I–II
   if (key.includes('upior') || key.includes('upiór') || key.includes('zmora')) return 'upior_nocy';
@@ -251,4 +270,83 @@ export function classifyCombatLogEvent(line: string): 'crit' | 'hit' | 'miss' | 
     return 'hit';
   }
   return null;
+}
+
+export interface EnemyLootRollResult {
+  money: number;
+  items: Array<{ id: string; name: string; qty: number }>;
+}
+
+/**
+ * Rolls enemyDef.loot (giveMoney, giveItem, giveRandom via origin/data/loot.json) on enemy kill,
+ * grants the resulting gold/items directly to OstrzeGameState, and returns a summary for combat log.
+ */
+export function rollEnemyCombatLoot(
+  enemyDef: EnemyDef | undefined,
+  state: OstrzeGameState | null,
+  data: OriginGameData,
+  rng: () => number = Math.random
+): EnemyLootRollResult {
+  const result: EnemyLootRollResult = { money: 0, items: [] };
+  if (!enemyDef?.loot || enemyDef.loot.length === 0 || !state?.character) {
+    return result;
+  }
+
+  const hasTrophyHunter = state.character.perks.includes('lowca_trofeow');
+  const tables = (lootTablesJson as {
+    tables?: Array<{ id: string; entries: Array<{ item: string; qty: number | [number, number]; weight: number }> }>;
+  }).tables ?? [];
+
+  const grantItem = (itemId: string, qty: number): void => {
+    if (!itemId || qty <= 0) return;
+    const itemDef = data.items.find((i) => i.id === itemId);
+    if (!itemDef) return;
+    const inv = state.inventory.items.find((i) => i.id === itemId);
+    if (inv) inv.qty += qty;
+    else state.inventory.items.push({ id: itemId, qty });
+    const existing = result.items.find((i) => i.id === itemId);
+    if (existing) existing.qty += qty;
+    else result.items.push({ id: itemId, name: itemDef.name, qty });
+  };
+
+  for (const entry of enemyDef.loot) {
+    const baseChance = Math.max(0, Math.min(100, entry.chance ?? 100));
+    const effectiveChance =
+      hasTrophyHunter && (entry.giveItem || entry.giveRandom === 'lupy_bestie' || entry.giveRandom === 'lupy_bagno')
+        ? Math.min(100, baseChance + 15)
+        : baseChance;
+    if (rng() * 100 >= effectiveChance) continue;
+
+    if (typeof entry.giveMoney === 'number' && entry.giveMoney > 0) {
+      const gold = Math.floor(entry.giveMoney);
+      state.character.money += gold;
+      result.money += gold;
+    }
+
+    if (typeof entry.giveItem === 'string' && entry.giveItem) {
+      grantItem(entry.giveItem, 1);
+    }
+
+    if (typeof entry.giveRandom === 'string' && entry.giveRandom) {
+      const table = tables.find((t) => t.id === entry.giveRandom);
+      if (table && table.entries.length > 0) {
+        const totalWeight = table.entries.reduce((sum, e) => sum + Math.max(1, e.weight ?? 1), 0);
+        let roll = rng() * totalWeight;
+        let picked = table.entries[0];
+        for (const te of table.entries) {
+          roll -= Math.max(1, te.weight ?? 1);
+          if (roll <= 0) {
+            picked = te;
+            break;
+          }
+        }
+        const qty = Array.isArray(picked.qty)
+          ? Math.max(1, picked.qty[0] + Math.floor(rng() * (picked.qty[1] - picked.qty[0] + 1)))
+          : Math.max(1, picked.qty ?? 1);
+        grantItem(picked.item, qty);
+      }
+    }
+  }
+
+  return result;
 }

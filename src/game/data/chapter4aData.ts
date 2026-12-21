@@ -150,7 +150,7 @@ export const CHAPTER4A_BONUS_ITEMS: readonly ItemDef[] = [
     id: 'napiersnik_chorazego',
     name: 'Napierśnik Chorążego',
     type: 'armor',
-    slot: 'zbroja',
+    slot: 'tulow',
     weight: 6.5,
     value: 160,
     armor: 4,

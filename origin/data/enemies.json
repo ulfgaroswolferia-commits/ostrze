@@ -256,6 +256,10 @@
       {
         "chance": 60,
         "giveItem": "mieso"
+      },
+      {
+        "chance": 45,
+        "giveItem": "kly_wilcze"
       }
     ]
   },

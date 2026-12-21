@@ -189,6 +189,24 @@ export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
   );
   if (!isRecord(st.inventory.equipped)) {
     st.inventory.equipped = {};
+  } else {
+    // Migrate legacy invalid slot names ('zbroja'/'rekawice'/'buty') to canonical slots
+    const legacySlotMap: Record<string, string> = {
+      zbroja: 'tulow',
+      rekawice: 'rece',
+      buty: 'nogi'
+    };
+    for (const [legacyKey, canonicalKey] of Object.entries(legacySlotMap)) {
+      const legacyItemId = st.inventory.equipped[legacyKey];
+      if (typeof legacyItemId === 'string' && legacyItemId) {
+        if (!st.inventory.equipped[canonicalKey]) {
+          st.inventory.equipped[canonicalKey] = legacyItemId;
+        }
+        delete st.inventory.equipped[legacyKey];
+      } else if (legacyKey in st.inventory.equipped) {
+        delete st.inventory.equipped[legacyKey];
+      }
+    }
   }
   if (st.inventory.gearUpgrades !== undefined) {
     if (!isRecord(st.inventory.gearUpgrades)) {
@@ -256,6 +274,19 @@ export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
       st.world.passes = cleanPasses;
     } else {
       st.world.passes = {};
+    }
+  }
+  if (st.world.shopBoughtCounts !== undefined) {
+    if (isRecord(st.world.shopBoughtCounts)) {
+      const cleanCounts: Record<string, number> = {};
+      for (const [key, rawCount] of Object.entries(st.world.shopBoughtCounts)) {
+        if (key && isFiniteNumber(rawCount) && rawCount > 0) {
+          cleanCounts[key] = Math.floor(rawCount);
+        }
+      }
+      st.world.shopBoughtCounts = cleanCounts;
+    } else {
+      st.world.shopBoughtCounts = {};
     }
   }
   if (typeof st.world.location !== 'string' || !st.world.location) st.world.location = 'brzezina';

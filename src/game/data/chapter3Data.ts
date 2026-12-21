@@ -270,7 +270,7 @@ export const CHAPTER3_BONUS_ITEMS: readonly ItemDef[] = [
     id: 'rekawice_szklane',
     name: 'Rękawice ze Szklanego Splatu',
     type: 'armor',
-    slot: 'rekawice',
+    slot: 'rece',
     weight: 1.0,
     value: 85,
     armor: 1,

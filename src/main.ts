@@ -658,6 +658,7 @@ async function bootstrapOstrze(): Promise<void> {
     const isMapChange = lastLoadedSceneId !== null && lastLoadedSceneId !== sceneId;
     lastLoadedSceneId = sceneId;
     baseOnSceneLoaded?.(sceneId);
+    sceneView.prepareForMapTransition();
     syncWorldLighting(prologue.state, prologue.data, engine);
     const mySeq = ++scenePreloadSeq;
     if (isMapChange && !isDevMode && !isDevTeleportInFlight && !loadingCurtain.isVisible()) {

@@ -275,8 +275,7 @@ export function spendSkillPoint(
   const permStats = getStats(state, data, { permanentOnly: true });
   const currentPerm = permStats.skills[skillId] ?? 0;
   const skRules = data.rules.skills;
-  const step = ch.tagged.includes(skillId) ? skRules.taggedPointValue : 1;
-  if (currentPerm + step > skRules.max) return false;
+  if (currentPerm >= skRules.max) return false;
 
   ch.skillPoints[skillId] = (ch.skillPoints[skillId] ?? 0) + 1;
   ch.freeSkillPoints -= 1;

@@ -109,6 +109,10 @@
         "qty": 6
       },
       {
+        "id": "mieso",
+        "qty": 4
+      },
+      {
         "id": "opatrunek",
         "qty": 4
       },
@@ -180,6 +184,10 @@
       {
         "id": "prowiant",
         "qty": 6
+      },
+      {
+        "id": "mieso",
+        "qty": 4
       },
       {
         "id": "opatrunek",

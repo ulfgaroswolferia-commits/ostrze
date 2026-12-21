@@ -155,7 +155,9 @@ export function canSellItemToShop(
     }
   }
 
-  const upgradeTier = getGearUpgradeTier(state, itemId);
+  // Apply upgrade value only when selling the sole unequipped copy so duplicate un-upgraded copies
+  // cannot be farmed at +3 prices while keeping the +3 upgrade on an equipped/duplicate item.
+  const upgradeTier = !isEquipped && invEntry.qty <= 1 ? getGearUpgradeTier(state, itemId) : 0;
   const upgradeValMult = 1 + upgradeTier * 0.25;
   const effectiveValue = Math.round((item.value ?? 1) * upgradeValMult);
   const basePrice = getShopSellPrice(effectiveValue, shopId, state, data);

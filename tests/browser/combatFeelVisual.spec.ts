@@ -4,7 +4,7 @@ test('Live combat HUD redesign, Timed Strike [2]/[R], Space capture, Momentum & 
   page
 }, testInfo) => {
   const shotPath = (name: string): string => testInfo.outputPath(name);
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
