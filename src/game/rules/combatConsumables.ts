@@ -476,6 +476,9 @@ export function useCombatBeltItem(params: {
     engine.applyEnemyBurn(target.id, 2);
     statusNote += ' + PODPALENIE (2 t.)';
   }
+  if (target.combat.hp > 0) {
+    engine.checkAndTriggerBossPhase2(target);
+  }
 
   ostrzeAudio.playBeltItemSfx(item.id === 'flasza_oleju' ? 'fire' : 'throw');
   engine.pushFloatingCombatText(

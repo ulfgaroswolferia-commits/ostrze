@@ -325,9 +325,10 @@ export function canSalvageGearItem(
   }
 
   const baseVal = item.value ?? 15;
+  const upgradeTier = getGearUpgradeTier(state, itemId);
   const baseYield = baseVal >= 90 ? 3 : baseVal >= 40 ? 2 : 1;
   const perkBonus = state.character?.perks.includes('lowca_trofeow') ? 1 : 0;
-  return { ok: true, scrapYield: baseYield + perkBonus };
+  return { ok: true, scrapYield: baseYield + upgradeTier + perkBonus };
 }
 
 export function salvageGearItem(
@@ -347,6 +348,11 @@ export function salvageGearItem(
   }
 
   consumeInvQty(state, itemId, 1);
+  const remainingQty = getInvQty(state, itemId);
+  const stillEquipped = Object.values(state.inventory.equipped).includes(itemId);
+  if (remainingQty <= 0 && !stillEquipped && state.inventory.gearUpgrades?.[itemId]) {
+    delete state.inventory.gearUpgrades[itemId];
+  }
   addInvQty(state, STEEL_SCRAP_ITEM_ID, check.scrapYield);
 
   return {

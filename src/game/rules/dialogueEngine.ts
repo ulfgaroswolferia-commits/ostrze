@@ -408,14 +408,23 @@ export function chooseOstrzeDialogueOption(
     }
   }
 
-  const optResult = executeDialogueActions(opt.actions, state, data);
+  const shouldRunOptActions = !opt.check || outcome === 'success';
+  const optResult = shouldRunOptActions
+    ? executeDialogueActions(opt.actions, state, data)
+    : {};
 
   if (nextNodeId === 'end') {
+    if (optResult.pendingShopId) {
+      session.pendingShopId = optResult.pendingShopId;
+    }
     return null;
   }
 
   const targetNode = def.nodes[nextNodeId];
   if (!targetNode) {
+    if (optResult.pendingShopId) {
+      session.pendingShopId = optResult.pendingShopId;
+    }
     return null;
   }
 

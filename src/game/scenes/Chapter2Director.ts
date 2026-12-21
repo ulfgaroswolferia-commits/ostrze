@@ -374,6 +374,7 @@ export class Chapter2Director {
 
   public resetRuntimeState(): void {
     this.activeCombatStage = 'none';
+    this.pendingTravel = null;
     this.chapter2Completed = false;
   }
 
@@ -664,6 +665,7 @@ export class Chapter2Director {
       data: this.data,
       ui: this.ui,
       onConfirmed: () => {
+        this.chapter2Completed = true;
         this.onAutoSave?.();
         this.onChapter2Completed?.();
       },
@@ -693,6 +695,7 @@ export class Chapter2Director {
     if (propId === 'gluszec_kapliczka_cmentarz') {
       if (!this.state.flags.cmentarz_echo_ragnoslawa) {
         this.state.flags.cmentarz_echo_ragnoslawa = true;
+        this.state.flags.echo_slyszal = true;
         if (!this.state.quests.co_widziala_ragnoslawa) {
           this.state.quests.co_widziala_ragnoslawa = 'active';
         }
@@ -948,7 +951,11 @@ export class Chapter2Director {
       return true;
     }
     if (npcId === 'npc_pustelnik_rozstaje') {
-      this.runDialogue('pisarz');
+      this.engine.addLog(
+        'Pustelnik z Rozstajów: „Rozstaje pamiętają dawne wędrowne szlaki. Siostra Halina słyszała szept z północy — z tego samego kierunku, gdzie niebo pękło nad Szklanym Wzgórzem.”',
+        'info'
+      );
+      this.ui?.showToast('Pustelnik wskazuje na Kapliczkę Siostry Haliny i północny szlak.', 'info');
       return true;
     }
     if (npcId === 'npc_dozorca_wincenty') {
@@ -964,7 +971,11 @@ export class Chapter2Director {
       return true;
     }
     if (npcId === 'npc_pasterz_wzgorze') {
-      this.runDialogue('kontrola');
+      this.engine.addLog(
+        'Stary Pasterz: „Ze wzgórza widać każdy wóz jadący z Ulfgrodu. Jeśli nie masz czystych papierów, cesarska obława od razu wypatrzy cię na trakcie.”',
+        'info'
+      );
+      this.ui?.showToast('Pasterz ostrzega przed cesarskimi patrolami na przełęczy.', 'info');
       return true;
     }
     if (npcId === 'npc_pogorzelec_chwalislaw') {
@@ -1033,8 +1044,12 @@ export class Chapter2Director {
 
   public openNoticeBoard(): void {
     if (!this.ui) return;
-    const borDone = Boolean(this.state.flags.bor_maruderzy_pokonani);
-    const traktDone = Boolean(this.state.flags.stary_trakt_wilki_pokonane);
+    const borDone = Boolean(
+      this.state.flags.bor_maruderzy_pokonani || this.state.quests.klusownik_i_gajowy === 'completed'
+    );
+    const traktDone = Boolean(
+      this.state.flags.stary_trakt_wilki_pokonane || this.state.quests.zaginiona_karawana === 'completed'
+    );
 
     this.ui.showNoticeBoard(
       [
@@ -1044,11 +1059,13 @@ export class Chapter2Director {
           author: 'Gajowy — Osada Głuszec',
           reward: '45 gr + 95 XP',
           body: 'Kłusownicy i herszt maruderów rozbili obóz na leśnej polanie. Oczyść bór lub dogadaj się ze Stachem.',
-          actionLabel: borDone ? '✓ Oczyszczono' : 'Idź do Boru Kłusowników',
+          actionLabel: borDone ? '✓ Ukończono' : 'Idź do Boru Kłusowników',
           actionDisabled: borDone,
           onAction: () => {
             this.ui?.closeAll();
-            this.state.quests.klusownik_i_gajowy = 'active';
+            if (!this.state.quests.klusownik_i_gajowy) {
+              this.state.quests.klusownik_i_gajowy = 'active';
+            }
             this.enterBorKlusownikow(false);
           }
         },
@@ -1058,11 +1075,13 @@ export class Chapter2Director {
           author: 'Sołtys — Osada Głuszec',
           reward: '35 gr + 75 XP',
           body: 'Na Starym Trakcie rozbito wóz kupiecki, a w koleinach kręci się wataha z wielkim Basiorem. Sprawdź co zostało i porozmawiaj z furmanem.',
-          actionLabel: traktDone ? '✓ Oczyszczono' : 'Idź na Stary Trakt',
+          actionLabel: traktDone ? '✓ Ukończono' : 'Idź na Stary Trakt',
           actionDisabled: traktDone,
           onAction: () => {
             this.ui?.closeAll();
-            this.state.quests.zaginiona_karawana = 'active';
+            if (!this.state.quests.zaginiona_karawana) {
+              this.state.quests.zaginiona_karawana = 'active';
+            }
             this.enterStaryTrakt(false);
           }
         }
@@ -1139,9 +1158,24 @@ export class Chapter2Director {
           subtitle: 'Zalana sztolnia i żyła gwiezdnego żelaza.',
           travelMinutes: 150,
           isCurrent: currentLoc === 'stara_kopalnia'
-        }
+        },
+        ...(this.state.flags.akt3a_koniec && this.onChapter2Completed
+          ? [
+              {
+                id: 'expedition:enter_ch3',
+                name: '✨ Szklane Wzgórze (Akt III — Gwiazdy)',
+                subtitle: 'Wyrusz na północny szlak ku Obserwatorium Hieronima i rozpocznij Akt III.',
+                travelMinutes: 90,
+                isCurrent: false
+              }
+            ]
+          : [])
       ],
       (destId) => {
+        if (destId === 'expedition:enter_ch3') {
+          this.requestEnterChapter3();
+          return;
+        }
         const hasPreRoll = preRolledEncounters.has(destId);
         const preRolled = hasPreRoll ? preRolledEncounters.get(destId) ?? null : null;
         if (preRolled) {
@@ -1202,6 +1236,7 @@ export class Chapter2Director {
     const { encounterId, scene: sc, destId, afterVictoryText, afterFleeText, onContinueSteps } =
       launch;
     const spawned = launchRoadEncounterCombatArena(this.engine, this.data, encounterId, sc);
+    ostrzeAudio.setAmbience('forest');
     this.syncHeroTo25D();
     this.activeCombatStage = 'travel_encounter';
     this.pendingTravel = { destId, afterVictoryText, afterFleeText, onContinueSteps };
@@ -1210,6 +1245,7 @@ export class Chapter2Director {
     if (spawned[0]) {
       this.engine.startCombatWithEnemy(spawned[0].id);
     }
+    this.onUiRefresh?.();
   }
 
   public handleCombatEnded(outcome: 'victory' | 'defeat' | 'fled'): void {
@@ -1219,6 +1255,7 @@ export class Chapter2Director {
 
     if (outcome === 'defeat') {
       this.activeCombatStage = 'none';
+      this.pendingTravel = null;
       if (this.ui && this.onDefeatToPrologue) {
         this.ui.showNarrative({
           title: 'Poległeś w okolicach Głuszca',

@@ -1,7 +1,7 @@
 import type { OriginGameData, OstrzeGameState } from '../data/originTypes';
 import { evaluateCondition } from './conditions';
 import { classifyInventoryItem } from './inventoryFilter';
-import { isForgeMaterialItem, STEEL_SCRAP_ITEM_ID } from './blacksmithing';
+import { getGearUpgradeTier, isForgeMaterialItem, STEEL_SCRAP_ITEM_ID } from './blacksmithing';
 import { CAMP_RECIPES } from './campCrafting';
 import { findEquipmentSetForItem } from './equipmentSets';
 
@@ -155,10 +155,13 @@ export function canSellItemToShop(
     }
   }
 
-  const basePrice = getShopSellPrice(item.value ?? 1, shopId, state, data);
+  const upgradeTier = getGearUpgradeTier(state, itemId);
+  const upgradeValMult = 1 + upgradeTier * 0.25;
+  const effectiveValue = Math.round((item.value ?? 1) * upgradeValMult);
+  const basePrice = getShopSellPrice(effectiveValue, shopId, state, data);
   const trophyBonus =
     item.type === 'material' && state.character?.perks.includes('lowca_trofeow') ? 1.15 : 1;
-  const buyPrice = getShopBuyPrice(item.value ?? 1, shopId, state, data);
+  const buyPrice = getShopBuyPrice(effectiveValue, shopId, state, data);
   const boosted = Math.max(1, Math.round(basePrice * trophyBonus));
   const price = buyPrice <= 1 ? 1 : Math.min(buyPrice - 1, boosted);
   return { ok: true, price };
@@ -187,6 +190,10 @@ export function sellInventoryItemToShop(
   invEntry.qty -= 1;
   if (invEntry.qty <= 0) {
     state.inventory.items = state.inventory.items.filter((i) => i.id !== itemId);
+    const stillEquipped = Object.values(state.inventory.equipped).includes(itemId);
+    if (!stillEquipped && state.inventory.gearUpgrades?.[itemId]) {
+      delete state.inventory.gearUpgrades[itemId];
+    }
   }
   state.character.money += check.price;
 

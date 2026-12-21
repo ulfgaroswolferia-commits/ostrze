@@ -169,6 +169,7 @@ export function markPlayerStatusCured(
 export interface PlayerStatusTickSummary {
   totalDamage: number;
   apPenalty: number;
+  expiredTurnHitPenaltyPct: number;
   logs: string[];
   floatingTexts: Array<{ text: string; colorHex: number }>;
   expiredStatuses: SupportedCombatStatusId[];
@@ -188,6 +189,7 @@ export function tickPlayerCombatStatuses(params: {
   const summary: PlayerStatusTickSummary = {
     totalDamage: 0,
     apPenalty: 0,
+    expiredTurnHitPenaltyPct: 0,
     logs: [],
     floatingTexts: [],
     expiredStatuses: []
@@ -230,6 +232,9 @@ export function tickPlayerCombatStatuses(params: {
       delete session.activeTurns[statusId];
       session.immuneUntilRound[statusId] = currentRound + ANTI_STUNLOCK_IMMUNITY_TURNS;
       summary.expiredStatuses.push(statusId);
+      if (statusId === 'zamroczenie' || statusId === 'zatrucie') {
+        summary.expiredTurnHitPenaltyPct += 10;
+      }
       if (state?.character) {
         const aliasesToRemove = getStatusEffectAliases(statusId);
         state.character.effects = state.character.effects.filter((e) => !aliasesToRemove.includes(e.id));

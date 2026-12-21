@@ -31,8 +31,13 @@ import { applyShrineBlessing } from './game/rules/slavicShrines';
 import { getStats } from './game/rules/stats';
 import { resolveQuickBeltSlots, useCombatBeltItem } from './game/rules/combatConsumables';
 import { rollStealthCheck } from './game/rules/stealth';
-import { waitUntilHour } from './game/rules/time';
-import { getWorldAtmosphere, isUndergroundMapId, syncWorldLighting } from './game/rules/worldCycle';
+import { clockOf } from './game/rules/time';
+import {
+  advanceWorldTimeAndPhenomena,
+  getWorldAtmosphere,
+  isUndergroundMapId,
+  syncWorldLighting
+} from './game/rules/worldCycle';
 import { OSTRZE_LOCATIONS } from './game/rules/travel';
 import {
   getChapterDescriptor,
@@ -534,7 +539,18 @@ async function bootstrapOstrze(): Promise<void> {
         return res;
       },
       onWaitHour: (hour) => {
-        waitUntilHour(prologue.state, hour, prologue.data);
+        const cur = clockOf(prologue.state.time.minutes);
+        const curDayMin = cur.hour * 60 + cur.minute;
+        const targetDayMin = hour * 60;
+        const deltaMinutes =
+          targetDayMin > curDayMin ? targetDayMin - curDayMin : 1440 - curDayMin + targetDayMin;
+        advanceWorldTimeAndPhenomena({
+          state: prologue.state,
+          data: prologue.data,
+          rng: prologue.rng,
+          deltaMinutes,
+          engine
+        });
         syncWorldLighting(prologue.state, prologue.data, engine);
         if (activeChapter === 'chapter1' && prologue.state.world.location === 'stary_mlyn') {
           (directorCache.chapter1 as Chapter1DirectorType | undefined)?.enterStaryMlyn();

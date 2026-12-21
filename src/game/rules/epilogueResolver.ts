@@ -34,17 +34,17 @@ export interface CampaignFinaleSummary {
   };
 }
 
-const CAMPAIGN_BOSS_FLAGS: readonly string[] = [
-  'basior_pokonany',
-  'herszt_pokonany',
-  'bagna_utopce_pokonane',
-  'wzgorze_oblawa_pokonana',
-  'stara_kopalnia_oczyszczona',
-  'akt3b_koniec',
-  'akt4a_koniec',
-  'niespiacy_pokonany',
-  'straznik_szkla_pokonany',
-  'istota_zginela'
+const CAMPAIGN_BOSS_FLAG_GROUPS: readonly (readonly string[])[] = [
+  ['basior_pokonany', 'stary_trakt_wilki_pokonane', 'nora_wykonana'],
+  ['herszt_pokonany', 'bor_maruderzy_pokonani'],
+  ['bagna_utopce_pokonane'],
+  ['wzgorze_oblawa_pokonana', 'oblawa_pokonana'],
+  ['stara_kopalnia_oczyszczona'],
+  ['akt3b_koniec'],
+  ['akt4a_koniec'],
+  ['niespiacy_pokonany'],
+  ['straznik_szkla_pokonany'],
+  ['istota_zginela']
 ];
 
 function getStoryText(data: OriginGameData, id: string, fallback: string): string {
@@ -162,11 +162,7 @@ export function resolveCampaignEpilogue(
       )
     );
   }
-  if (
-    state.flags.wojna_studnia_czysta ||
-    state.flags.studnia_oczyszczona ||
-    state.flags.gluszec_studnia
-  ) {
+  if (state.flags.wojna_studnia_czysta || state.flags.studnia_oczyszczona) {
     emperorParagraphs.push(
       getStoryText(
         data,
@@ -312,7 +308,9 @@ export function resolveCampaignEpilogue(
   const { day } = clockOf(state.time.minutes);
   const achievements = evaluateAchievements(state, data);
   const unlockedAchievements = achievements.filter((a) => a.unlocked).length;
-  const defeatedBosses = CAMPAIGN_BOSS_FLAGS.filter((flag) => Boolean(state.flags[flag])).length;
+  const defeatedBosses = CAMPAIGN_BOSS_FLAG_GROUPS.filter((group) =>
+    group.some((flag) => Boolean(state.flags[flag]))
+  ).length;
 
   return {
     endingKind,
@@ -329,7 +327,7 @@ export function resolveCampaignEpilogue(
       dlug,
       visitedLocations: state.world.knownPlaces.length,
       defeatedBosses,
-      totalBosses: CAMPAIGN_BOSS_FLAGS.length,
+      totalBosses: CAMPAIGN_BOSS_FLAG_GROUPS.length,
       unlockedAchievements,
       totalAchievements: achievements.length
     }

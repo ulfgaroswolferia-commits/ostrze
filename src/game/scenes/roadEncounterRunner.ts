@@ -143,7 +143,17 @@ export function runRoadTravelEncounter(
   destId: string,
   deps: RoadEncounterRunnerDeps
 ): void {
-  const { state, data, ui, onSyncHero, onArrive, onStartCombat } = deps;
+  const { engine, state, data, ui, onSyncHero, onArrive, onStartCombat } = deps;
+  if (ev.kind === 'weather' && typeof ev.phenomenon === 'string' && ev.phenomenon.length > 0) {
+    state.world.activePhenomenon = ev.phenomenon;
+    const phDef = data.phenomena.find((p) => p.id === ev.phenomenon);
+    const phLabel = phDef?.name ?? ev.phenomenon;
+    engine.addLog(`🌦️ Zmiana pogody w trakcie marszu: ${phLabel}.`, 'important');
+    ui?.showToast(`🌦️ Nadciąga zjawisko: ${phLabel}`, 'info');
+    onSyncHero();
+    onArrive(destId);
+    return;
+  }
   const scenes = ev.scenes ?? [];
   if (scenes.length === 0) {
     onArrive(destId);

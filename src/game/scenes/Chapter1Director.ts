@@ -1301,6 +1301,19 @@ export class Chapter1Director {
     ) {
       const stage = this.activeCombatStage;
       this.activeCombatStage = 'none';
+      if (outcome === 'defeat') {
+        if (this.ui && this.onDefeatToPrologue) {
+          this.ui.showNarrative({
+            title: 'Poległeś na szlaku',
+            text: 'Przeciwnicy okazali się zbyt silni. Twoja wyprawa w okolicach Wilczego Brodu kończy się klęską — wracasz na początek Prologu.',
+            buttonLabel: 'Wróć na początek Prologu',
+            onContinue: () => this.onDefeatToPrologue?.()
+          });
+        } else {
+          this.onDefeatToPrologue?.();
+        }
+        return;
+      }
       for (let i = this.engine.npcs.length - 1; i >= 0; i--) {
         if (this.engine.npcs[i].combat?.isHostile) {
           this.engine.npcs.splice(i, 1);
@@ -1643,7 +1656,20 @@ export class Chapter1Director {
     }
 
     // Satellite locations unlocked by quests, discovery, or exploration
-    const candidateIds = new Set<string>(getVisitedOstrzeLocations(this.state).map((l) => l.id));
+    // Filter visited locations strictly to navigable Act I scenes (exclude dead Prologue & combat-arena maps)
+    const navigableAct1Scenes = new Set<string>([
+      'wilczy_brod',
+      'wilczy_las',
+      'stary_mlyn',
+      'trakt_kupiecki',
+      'lesniczowka',
+      'ruiny_straznicy'
+    ]);
+    const candidateIds = new Set<string>(
+      getVisitedOstrzeLocations(this.state)
+        .map((l) => l.id)
+        .filter((id) => navigableAct1Scenes.has(id))
+    );
     if (
       this.isPlaceKnown('wilczy_las') ||
       this.state.quests.lek_dla_wrzoska === 'active' ||
@@ -1706,16 +1732,6 @@ export class Chapter1Director {
           this.startOstromirEscort();
         } else if (destId === 'expedition:finish_ch1') {
           this.requestFinishChapter1();
-        } else if (destId === 'wilczy_las') {
-          this.enterWilczyLas();
-        } else if (destId === 'stary_mlyn') {
-          this.enterStaryMlyn();
-        } else if (destId === 'trakt_kupiecki') {
-          this.enterTraktKupiecki();
-        } else if (destId === 'lesniczowka') {
-          this.enterLesniczowka();
-        } else if (destId === 'ruiny_straznicy') {
-          this.enterRuinyStraznicy();
         } else {
           const hasPreRoll = preRolledEncounters.has(destId);
           this.startTravelTo(
@@ -1805,6 +1821,26 @@ export class Chapter1Director {
   }
 
   private arriveAtLocation(destId: string): void {
+    if (destId === 'wilczy_las') {
+      this.enterWilczyLas();
+      return;
+    }
+    if (destId === 'stary_mlyn') {
+      this.enterStaryMlyn();
+      return;
+    }
+    if (destId === 'trakt_kupiecki') {
+      this.enterTraktKupiecki();
+      return;
+    }
+    if (destId === 'lesniczowka') {
+      this.enterLesniczowka();
+      return;
+    }
+    if (destId === 'ruiny_straznicy') {
+      this.enterRuinyStraznicy();
+      return;
+    }
     const dest = getOstrzeLocationMeta(destId);
     if (!dest) return;
     this.state.world.location = destId;

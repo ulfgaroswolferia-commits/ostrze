@@ -454,8 +454,10 @@ export function renderDialogueView(params: {
       } else {
         ostrzeAudio.playUiClick();
       }
-      if (next?.pendingShopId && onOpenShop) {
-        onOpenShop(next.pendingShopId);
+      const shopToOpen = next?.pendingShopId ?? session.pendingShopId;
+      if (shopToOpen && onOpenShop) {
+        session.pendingShopId = undefined;
+        onOpenShop(shopToOpen);
       }
 
       onAdvance(next);

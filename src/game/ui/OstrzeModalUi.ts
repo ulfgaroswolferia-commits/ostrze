@@ -1214,12 +1214,14 @@ export class OstrzeModalUi {
         const item = this.data.items.find((i) => i.id === entry.id);
         const check = canSellItemToShop(entry.id, shopId, this.state, this.data);
         const isEquipped = equippedValues.has(entry.id);
+        const upgradeTier = getGearUpgradeTier(this.state, entry.id);
+        const sellDisplayName = formatUpgradedItemName(item?.name ?? entry.id, upgradeTier);
         const statPills = renderItemStatPillsHtml(item, this.state, this.data);
         return `
           <div class="ostrze-row ostrze-shop-row">
             <div style="flex:1;min-width:0;">
               <div class="ostrze-gear-item-line">
-                <strong>${this.escape(item?.name ?? entry.id)}</strong>
+                <strong>${this.escape(sellDisplayName)}</strong>
                 <span class="ostrze-shop-qty ostrze-num">×${entry.qty}</span>
                 ${isEquipped ? '<span class="ostrze-gear-equipped-tag">Założono</span>' : ''}
               </div>

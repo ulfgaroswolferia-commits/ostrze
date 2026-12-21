@@ -543,14 +543,14 @@ export const ORIGIN_DATA: OriginGameData = {
             text: 'Wytrop i pokonaj Basiora w Wilczej Norze',
             at: 'wilcza_nora',
             locationHint: 'Wilcza Nora · Legowisko Basiora',
-            done: { flag: 'basior_pokonany' }
+            done: { flag: 'nora_wykonana' }
           },
           {
             id: 'wilcza_nora_powrot',
             text: 'Wróć do Wilczego Brodu po nagrodę i dalszy trop',
             at: 'wilczy_brod',
             locationHint: 'Wilczy Bród · Plac przy karczmie',
-            done: { flag: 'basior_nagroda_odebrana' }
+            done: { flag: 'nora_rozliczona' }
           }
         ]
       };
@@ -564,14 +564,14 @@ export const ORIGIN_DATA: OriginGameData = {
             text: 'Przeprowadź wóz Ostromira przez Kamienną Przełęcz i pokonaj zbójców',
             at: 'kamienna_przelecz',
             locationHint: 'Kamienna Przełęcz · Zasadzka zbójców',
-            done: { flag: 'herszt_pokonany' }
+            done: { flag: 'akt2_koniec' }
           },
           {
             id: 'eskorta_ostromira_odbior',
             text: 'Odbierz zapłatę od kupca Ostromira w Wilczym Brodzie',
             at: 'wilczy_brod',
             locationHint: 'Wilczy Bród · Brama przy wozie',
-            done: { flag: 'ostromir_zaplacil' }
+            done: { flag: 'akt2_koniec' }
           }
         ]
       };

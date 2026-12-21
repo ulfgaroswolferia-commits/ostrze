@@ -624,7 +624,7 @@ export const ROAD_ENCOUNTER_DIALOGUES: Record<string, DialogueFileDef> = {
           {
             id: 'push',
             text: 'Pomóż wypchnąć wóz z błota (Siła)',
-            check: { attribute: 'sila', difficulty: 6, retry: false },
+            check: { attribute: 'sila', difficulty: 50, retry: false },
             success: 'helped',
             failure: 'helped_minor'
           },

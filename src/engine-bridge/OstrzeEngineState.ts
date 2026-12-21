@@ -267,6 +267,7 @@ export class OstrzeEngineState extends CrpgGameState {
   private readonly enemyBleedTurns = new Map<string, number>();
   private pendingPlayerAttackMultiplier = 1;
   private pendingPlayerGuardBreakApPenalty = 0;
+  private turnExpiredStatusHitPenaltyPct = 0;
   private pendingPlayerHitBonusPct = 0;
   private pendingPlayerCritBonusPct = 0;
   private pendingPlayerFeintActive = false;
@@ -361,6 +362,9 @@ export class OstrzeEngineState extends CrpgGameState {
         } else if (event.outcome.hit) {
           this.handleEnemyHitStatusEffects(event.attacker);
           if (event.outcome.damageDealt > 0) {
+            if (this.activeOstrzeState?.character && this.player.combat) {
+              this.activeOstrzeState.character.hp = Math.max(0, this.player.combat.hp);
+            }
             ostrzeAudio.playPlayerHurt();
             this.onCombatFeedback?.({
               kind: 'player_hurt',
@@ -850,6 +854,9 @@ export class OstrzeEngineState extends CrpgGameState {
         },
         combat: {
           ...boss.combat!,
+          proficiencies: { ...boss.combat!.proficiencies },
+          customArmorBonus: 0,
+          customDamageBonus: 0,
           isHostile: true,
           isAlive: true,
           hp: maxHp,
@@ -895,6 +902,8 @@ export class OstrzeEngineState extends CrpgGameState {
     this.pendingPlayerFeintActive = false;
     this.pendingPlayerHitBonusPct = 0;
     this.pendingPlayerCritBonusPct = 0;
+    this.pendingPlayerGuardBreakApPenalty = 0;
+    this.turnExpiredStatusHitPenaltyPct = 0;
   }
 
   public applyEnemyBurn(enemyId: string, turns = 2): void {
@@ -991,6 +1000,8 @@ export class OstrzeEngineState extends CrpgGameState {
       } else if (this.combatState.selectedTargetId === enemy.id) {
         this.combatState.selectedTargetId = remainingHostiles[0].id;
       }
+    } else {
+      this.checkAndTriggerBossPhase2(enemy);
     }
     return dmg;
   }
@@ -1030,6 +1041,8 @@ export class OstrzeEngineState extends CrpgGameState {
       } else if (this.combatState.selectedTargetId === enemy.id) {
         this.combatState.selectedTargetId = remainingHostiles[0].id;
       }
+    } else {
+      this.checkAndTriggerBossPhase2(enemy);
     }
     return dmg;
   }
@@ -1137,6 +1150,8 @@ export class OstrzeEngineState extends CrpgGameState {
       } else if (this.combatState.selectedTargetId === attacker.id) {
         this.combatState.selectedTargetId = remainingHostiles[0].id;
       }
+    } else {
+      this.checkAndTriggerBossPhase2(attacker);
     }
   }
 
@@ -1302,7 +1317,11 @@ export class OstrzeEngineState extends CrpgGameState {
     };
     if (this.player.combat) {
       this.player.combat.maxHp = opts.hpMax;
-      this.player.combat.hp = Math.max(1, Math.min(opts.hpMax, opts.hp));
+      if (this.combatState.active) {
+        this.player.combat.hp = Math.max(1, Math.min(opts.hpMax, this.player.combat.hp));
+      } else {
+        this.player.combat.hp = Math.max(1, Math.min(opts.hpMax, opts.hp));
+      }
       this.player.combat.isAlive = true;
       this.player.combat.maxAp = opts.ap;
       if (!this.combatState.active) {
@@ -1539,10 +1558,9 @@ export class OstrzeEngineState extends CrpgGameState {
 
     if (actor.id === this.player.id) {
       const diffProfile = getDifficultyProfile(getOstrzeDifficulty(this.activeOstrzeState));
-      const hitPenalty = getPlayerStatusHitPenaltyPct(
-        this.activeOstrzeState,
-        this.combatStatusSession
-      );
+      const hitPenalty =
+        getPlayerStatusHitPenaltyPct(this.activeOstrzeState, this.combatStatusSession) +
+        this.turnExpiredStatusHitPenaltyPct;
       const mult = this.pendingPlayerAttackMultiplier;
       const feintBonus = this.pendingPlayerFeintActive ? 15 : 0;
       const synergyHitBonus = this.pendingPlayerHitBonusPct;
@@ -2036,6 +2054,9 @@ export class OstrzeEngineState extends CrpgGameState {
             if (this.player.combat) {
               this.player.combat.hp = Math.max(1, this.player.combat.hp - rawDmg);
               this.player.combat.crippledLegsTurns = Math.max(this.player.combat.crippledLegsTurns, 1);
+              if (this.activeOstrzeState?.character) {
+                this.activeOstrzeState.character.hp = this.player.combat.hp;
+              }
             }
             this.pushFloatingCombatText(this.player.x, this.player.y, this.player.z + 2.1, `-${rawDmg} ☠️`, 0x4ade80);
             const res = tryApplyPlayerCombatStatus({
@@ -2262,6 +2283,7 @@ export class OstrzeEngineState extends CrpgGameState {
       session: this.combatStatusSession,
       currentRound: this.combatState.round
     });
+    this.turnExpiredStatusHitPenaltyPct = summary.expiredTurnHitPenaltyPct;
 
     for (const log of summary.logs) {
       this.addCombatLog(log);
@@ -2545,6 +2567,9 @@ export class OstrzeEngineState extends CrpgGameState {
         }
       } else {
         this.checkAndRecordEnemyKill(enemy, originId);
+        if (enemy.combat.isAlive && enemy.combat.hp > 0) {
+          this.checkAndTriggerBossPhase2(enemy);
+        }
       }
     }
 
@@ -2874,10 +2899,14 @@ export class OstrzeEngineState extends CrpgGameState {
       });
       const weaponId = this.activeOstrzeState?.inventory?.equipped?.bron;
       const weapon = weaponId ? ORIGIN_DATA.items.find((it) => it.id === weaponId) : undefined;
-      const minEst = Math.max(1, Math.round((weapon?.damage?.[0] ?? 4) * st.maneuver.damageMultiplier));
+      const bonusDmg = this.player.combat?.customDamageBonus ?? 0;
+      const minEst = Math.max(
+        1,
+        Math.round(((weapon?.damage?.[0] ?? 4) + bonusDmg) * st.maneuver.damageMultiplier)
+      );
       const maxEst = Math.max(
         minEst,
-        Math.round((weapon?.damage?.[1] ?? 7) * st.maneuver.damageMultiplier)
+        Math.round(((weapon?.damage?.[1] ?? 7) + bonusDmg) * st.maneuver.damageMultiplier)
       );
       const badgeText = st.canUse
         ? `${st.maneuver.icon} ${st.maneuver.shortLabel} · ${minEst}–${maxEst} obr. · ${st.maneuver.apCost} AP`
@@ -2956,8 +2985,9 @@ export class OstrzeEngineState extends CrpgGameState {
 
     const weaponId = this.activeOstrzeState?.inventory?.equipped?.bron;
     const weapon = weaponId ? ORIGIN_DATA.items.find((it) => it.id === weaponId) : undefined;
-    const baseMin = weapon?.damage?.[0] ?? 4;
-    const baseMax = weapon?.damage?.[1] ?? 7;
+    const customDamageBonus = pCombat.customDamageBonus ?? 0;
+    const baseMin = (weapon?.damage?.[0] ?? 4) + customDamageBonus;
+    const baseMax = (weapon?.damage?.[1] ?? 7) + customDamageBonus;
     const rawRoll = baseMin + Math.floor(rng() * Math.max(1, baseMax - baseMin + 1));
     const damageType = resolvePlayerWeaponDamageType(this.activeOstrzeState, ORIGIN_DATA);
     const originId = resolveEnemyOriginId(target.id, target.recipe.name);
@@ -3001,6 +3031,7 @@ export class OstrzeEngineState extends CrpgGameState {
     const maneuverCritChancePct = Math.min(
       85,
       playerCritBase +
+        hunterCritBonus +
         momentumBonus.critBonusPct +
         executionBonus.critBonusPct +
         timedBonus.critBonusPct +
@@ -3134,6 +3165,8 @@ export class OstrzeEngineState extends CrpgGameState {
           const secOrigin = resolveEnemyOriginId(secondary.id, secondary.recipe.name);
           this.checkAndRecordEnemyKill(secondary, secOrigin);
           secondaryKilled = secondary;
+        } else {
+          this.checkAndTriggerBossPhase2(secondary);
         }
         this.pushFloatingCombatText(
           secondary.x,
@@ -3311,8 +3344,18 @@ export class OstrzeEngineState extends CrpgGameState {
     if (this.player.combat.ap < OIL_BARREL_AP_COST) {
       return { ok: false, hitCount: 0, totalDamage: 0, message: `Wymaga ${OIL_BARREL_AP_COST} AP.` };
     }
+    const weaponId = this.activeOstrzeState?.inventory?.equipped?.bron;
+    const weapon = weaponId ? ORIGIN_DATA.items.find((it) => it.id === weaponId) : undefined;
+    const isRanged = weapon?.skill === 'strzelecka' || weapon?.skill === 'proch';
+    const maxBarrelRange = isRanged ? 5.0 : 2.8;
     const barrel = barrelId
-      ? this.map.props.find((p) => p.id === barrelId && !this.detonatedOilBarrelIds.has(p.id))
+      ? this.map.props.find(
+          (p) =>
+            p.id === barrelId &&
+            isOilBarrelProp(p) &&
+            !this.detonatedOilBarrelIds.has(p.id) &&
+            Math.hypot(p.x - this.player.tileX, p.y - this.player.tileY) <= maxBarrelRange
+        )
       : this.findNearbyOilBarrel();
     if (!barrel) {
       return { ok: false, hitCount: 0, totalDamage: 0, message: 'Brak beczki ze smołą w zasięgu.' };
@@ -3349,6 +3392,7 @@ export class OstrzeEngineState extends CrpgGameState {
         if (!firstKilled) firstKilled = enemy;
       } else {
         this.applyEnemyBurn(enemy.id, 2);
+        this.checkAndTriggerBossPhase2(enemy);
       }
       this.checkAndRecordEnemyKill(enemy, originId);
       hitCount += 1;
@@ -3415,9 +3459,15 @@ export class OstrzeEngineState extends CrpgGameState {
   }
 
   private completeCombatVictory(victoryLog?: string): void {
+    this.isSequentialEnemyTurnActive = false;
     this.combatState.active = false;
+    this.combatState.activeTurnActorId = null;
+    this.combatState.selectedTargetId = null;
     this.wasCombatActive = false;
     this.resetCombatTacticalSessions();
+    if (this.activeCombatReportId && this.combatReports[this.activeCombatReportId]) {
+      this.combatReports[this.activeCombatReportId].outcome = 'victory';
+    }
     if (victoryLog) {
       this.addLog(victoryLog, 'important');
     }

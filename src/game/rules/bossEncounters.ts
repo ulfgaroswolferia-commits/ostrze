@@ -336,7 +336,7 @@ export function computeTopielecPhase2Heal(maxHp: number, isBurning: boolean): nu
 }
 
 export function getReinforcementSpawnCount(difficulty: string): number {
-  return difficulty === 'hard' ? 2 : 1;
+  return difficulty === 'challenge' || difficulty === 'hard' ? 2 : 1;
 }
 
 /**

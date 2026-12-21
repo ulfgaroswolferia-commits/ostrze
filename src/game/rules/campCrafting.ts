@@ -300,7 +300,9 @@ export function performCampRecipe(params: {
     const gained = ch.hp - prevHp;
     message = `Ciepły posiłek przy ognisku: status Najedzony (+1 Siła/Krzepa)${gained > 0 ? `, +${gained} HP` : ''}.`;
   } else if (recipe.category === 'sleep') {
-    const isHungry = ch.effects.some((e) => e.id === 'glod' || e.id === 'glod_konanie');
+    const isHungry = ch.effects.some(
+      (e) => e.id === 'glod_lekki' || e.id === 'glod' || e.id === 'glod_konanie'
+    );
     const maxHp = getStats(state, data).derived.hpMax;
     const missing = Math.max(0, maxHp - ch.hp);
     const healRatio = isHungry ? 0.5 : 1.0;
