@@ -1,4 +1,5 @@
 import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
+import { isIronWillIntact } from '../rules/difficulty';
 import type { ChapterPreloader } from '../scenes/chapterPreloader';
 import { getChapterDescriptor, type IChapterDirector } from '../scenes/chapterRegistry';
 import type { PrologueDirector, ProloguePhase } from '../scenes/PrologueDirector';
@@ -148,6 +149,10 @@ export class SaveLoadController {
   }
 
   public performLoad(): void {
+    if (!this.deps.isDevMode && isIronWillIntact(this.deps.prologue.state)) {
+      this.deps.modalUi.showToast('Żelazna Wola: ręczne wczytywanie zapisu jest zablokowane.', 'info');
+      return;
+    }
     const loaded = this.deps.isDevMode
       ? loadOstrzeGame(OSTRZE_DEV_SAVE_KEY) ?? loadOstrzeGame()
       : loadOstrzeGame();
@@ -167,6 +172,10 @@ export class SaveLoadController {
     this.deps.modalUi.showSaveKeyModal(
       currentKey,
       (rawKey) => {
+        if (!this.deps.isDevMode && isIronWillIntact(this.deps.prologue.state)) {
+          this.deps.modalUi.showToast('Żelazna Wola: import klucza zapisu jest zablokowany.', 'info');
+          return false;
+        }
         const parsed = importSaveKey(rawKey);
         if (!parsed) return false;
         void this.applyLoadedPayload(parsed).then((ok) => {

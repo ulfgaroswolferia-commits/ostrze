@@ -189,14 +189,35 @@ export function runRoadTravelEncounter(
       return;
     }
 
-    if (sc.type === 'item') {
-      for (const itemId of sc.items ?? []) {
+    if (sc.type === 'item' || sc.type === 'reward') {
+      const rewardItems = sc.items ?? [];
+      for (const itemId of rewardItems) {
         const existing = state.inventory.items.find((i) => i.id === itemId);
         if (existing) existing.qty += 1;
         else state.inventory.items.push({ id: itemId, qty: 1 });
       }
-      if ((sc.items?.length ?? 0) > 0) {
-        ui?.showToast(`Otrzymano: ${sc.items!.join(', ')}`, 'success');
+      const rewardMoney = (sc as { money?: number }).money ?? 0;
+      if (rewardMoney > 0 && state.character) {
+        state.character.money += rewardMoney;
+      }
+      if (rewardItems.length > 0 || rewardMoney > 0) {
+        const parts = [
+          ...rewardItems,
+          ...(rewardMoney > 0 ? [`+${rewardMoney} gr`] : [])
+        ];
+        ui?.showToast(`Otrzymano: ${parts.join(', ')}`, 'success');
+      }
+      onSyncHero();
+      runStep(idx + 1);
+      return;
+    }
+
+    if (sc.type === 'quest') {
+      const startId = (sc as { start?: string }).start;
+      if (startId && state.quests[startId] !== 'completed') {
+        state.quests[startId] = 'active';
+        const qDef = data.quests.find((q) => q.id === startId);
+        ui?.showToast(`Nowe zadanie: ${qDef?.name ?? startId}`, 'info');
       }
       runStep(idx + 1);
       return;
@@ -230,6 +251,11 @@ export function runRoadTravelEncounter(
       ui.showDialogue(session, {
         onClosed: () => {
           onSyncHero();
+          const gotoTarget = (sc as { goto?: string }).goto;
+          if (gotoTarget === 'koniec') {
+            onArrive(destId);
+            return;
+          }
           runStep(idx + 1);
         }
       });

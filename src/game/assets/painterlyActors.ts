@@ -180,7 +180,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     targetHeightPx: 88,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /zbych/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) => !a.id.startsWith('enemy_') && /zbych|kowal_polowy|kowal_wyspy/i.test(`${a.id} ${a.name ?? ''}`)
   },
   {
     key: 'karczmarz',
@@ -188,7 +188,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     targetHeightPx: 86,
     anchorY: 0.89,
     defaultFacing: 'right',
-    matcher: (a) => /wrzosek/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) => !a.id.startsWith('enemy_') && /wrzosek|hjalmar/i.test(`${a.id} ${a.name ?? ''}`)
   },
   {
     key: 'corka_borka',

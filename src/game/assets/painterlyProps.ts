@@ -808,6 +808,14 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     keyOutWhiteBackground: false
   },
   {
+    id: 're_car_wagon',
+    url: wozKupieckiUrl,
+    anchorX: 0.5,
+    anchorY: 0.8,
+    targetWidthPx: 195,
+    keyOutWhiteBackground: false
+  },
+  {
     id: 'trakt_k_woz',
     url: traktWozUrl,
     anchorX: 0.5,
@@ -1095,7 +1103,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     targetWidthPx: 74,
     keyOutWhiteBackground: false
   },
-  ...['psza_oil', 'pb_oil', 'sk_oil', 'rf_oil', 'ocp_oil', 'ojp_oil', 'ww_oil', 'jd_oil', 'osap_oil', 'kch_oil', 'wir_oil', 'wr_beczka_proch_1', 'jar_beczki', 'st_proch'].map(
+  ...['psza_oil', 'pb_oil', 'sk_oil', 'rf_oil', 'ocp_oil', 'ojp_oil', 'ww_oil', 'jd_oil', 'osap_oil', 'kch_oil', 'wir_oil', 'wr_beczka_proch_1', 'jar_beczki', 'st_proch', 're_car_oil'].map(
     (id): CustomPropSpriteSpec => ({
       id,
       url: beczkaWybuchowaUrl,

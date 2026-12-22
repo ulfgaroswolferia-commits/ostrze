@@ -200,10 +200,12 @@ export function evaluateCondition(
       case 'search': {
         const current = state.vars.search ?? 0;
         if (typeof value === 'number') return current >= value;
-        const spec = value as { gte?: number; lte?: number };
-        if (typeof spec.gte === 'number' && current < spec.gte) return false;
-        if (typeof spec.lte === 'number' && current > spec.lte) return false;
-        return typeof spec.gte === 'number' || typeof spec.lte === 'number';
+        const spec = value as { gte?: number; lte?: number; min?: number; max?: number };
+        const lo = typeof spec.gte === 'number' ? spec.gte : spec.min;
+        const hi = typeof spec.lte === 'number' ? spec.lte : spec.max;
+        if (typeof lo === 'number' && current < lo) return false;
+        if (typeof hi === 'number' && current > hi) return false;
+        return typeof lo === 'number' || typeof hi === 'number';
       }
       default:
         return false;

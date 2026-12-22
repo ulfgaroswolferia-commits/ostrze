@@ -359,7 +359,9 @@ export function useCombatBeltItem(params: {
       const def = data.effects.find((d) => d.id === effId);
       const durationHours = def?.unit === 'hour' && typeof def.duration === 'number' ? def.duration : 2;
       const existing = ch.effects.find((e) => e.id === effId);
+      const maxStacks = def?.maxStacks ?? 1;
       if (existing) {
+        existing.stacks = Math.min(maxStacks, existing.stacks + 1);
         existing.remainingHours = Math.max(existing.remainingHours ?? 0, durationHours);
       } else {
         ch.effects.push({ id: effId, stacks: 1, remainingHours: durationHours });

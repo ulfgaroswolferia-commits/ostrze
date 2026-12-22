@@ -266,6 +266,12 @@ class OstrzeAudioManager {
     if (this.ctx && (this.ctx.state as string) !== 'running') {
       this.ctx.resume().catch(() => undefined);
     }
+    if (this.currentMood && !this.ambienceSource) {
+      this.setAmbience(this.currentMood);
+    }
+    if (this.currentPhenomenonId && !this.phenomenonSource && !this.phenomenonOsc) {
+      this.setPhenomenonAudio(this.currentPhenomenonId);
+    }
   }
 
   public playStealthToggleSfx(entering: boolean): void {
@@ -616,36 +622,41 @@ class OstrzeAudioManager {
     delaySec = 0,
     channel: AudioVolumeChannel = 'sfx'
   ): void {
+    if (!Number.isFinite(durationSec) || durationSec <= 0) return;
     const scaledPeak = gainPeak * this.volumes[channel];
     if (scaledPeak <= 0.0002) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime + delaySec;
-    const sampleRate = ctx.sampleRate || 44100;
-    const length = Math.max(256, Math.floor(sampleRate * durationSec));
-    const buffer = ctx.createBuffer(1, length, sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) {
-      data[i] = Math.random() * 2 - 1;
+    if (!ctx || ctx.state !== 'running') return;
+    try {
+      const now = ctx.currentTime + delaySec;
+      const sampleRate = ctx.sampleRate || 44100;
+      const length = Math.max(256, Math.floor(sampleRate * durationSec));
+      const buffer = ctx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(filterFreq, now);
+      filter.Q.setValueAtTime(q, now);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(scaledPeak, now + Math.min(0.02, durationSec * 0.25));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.getChannelDestination(ctx, channel));
+      src.start(now);
+      src.stop(now + durationSec + 0.02);
+    } catch {
+      // Ignore transient WebAudio scheduling errors
     }
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = filterType;
-    filter.frequency.setValueAtTime(filterFreq, now);
-    filter.Q.setValueAtTime(q, now);
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(scaledPeak, now + Math.min(0.02, durationSec * 0.25));
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.getChannelDestination(ctx, channel));
-    src.start(now);
-    src.stop(now + durationSec + 0.02);
   }
 
   private createFilteredNoiseBuffer(ctx: AudioContext, seconds: number, smoothFactor: number, scale: number): AudioBuffer {

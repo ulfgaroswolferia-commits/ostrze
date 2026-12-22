@@ -892,6 +892,23 @@ export class OstrzeEngineState extends CrpgGameState {
   }
 
   public resetCombatTacticalSessions(): void {
+    const ch = this.activeOstrzeState?.character;
+    if (ch) {
+      const activeCombatStatusIds = new Set<string>([
+        'strach',
+        'zamroczenie',
+        'ogluszenie',
+        'oslepienie',
+        'rozkojarzenie',
+        'spowolnienie',
+        'podpalenie'
+      ]);
+      for (const id of Object.keys(this.combatStatusSession.activeTurns)) {
+        activeCombatStatusIds.add(id);
+        if (id === 'zatrucie') activeCombatStatusIds.add('trucizna');
+      }
+      ch.effects = ch.effects.filter((e) => !activeCombatStatusIds.has(e.id));
+    }
     this.combatAiSession = createCombatAiSessionState();
     this.combatStatusSession = createCombatStatusSessionState();
     this.enemyBurnTurns.clear();
@@ -1190,8 +1207,11 @@ export class OstrzeEngineState extends CrpgGameState {
         originId === 'zmija_lesna' && eff.id === 'krwawienie' ? 'zatrucie' : eff.id;
       let resistPct = 0;
       if (playerStats) {
-        if (mappedStatusId === 'strach') resistPct = playerStats.derived.resistStrach;
-        else if (mappedStatusId === 'ogluszenie') {
+        if (mappedStatusId === 'strach') {
+          resistPct =
+            playerStats.derived.resistStrach +
+            Math.max(0, -playerStats.derived.effectDurationStrach);
+        } else if (mappedStatusId === 'ogluszenie') {
           resistPct = playerStats.derived.resistOgluszenie;
         } else if (mappedStatusId === 'zamroczenie') {
           resistPct = playerStats.derived.resistZamroczenie + playerStats.derived.resistOgluszenie;
