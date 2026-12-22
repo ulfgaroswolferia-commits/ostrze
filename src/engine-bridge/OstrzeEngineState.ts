@@ -274,6 +274,7 @@ export class OstrzeEngineState extends CrpgGameState {
   private pendingPlayerCritBonusPct = 0;
   private pendingIncomingDamageType: string | null = null;
   private pendingPlayerFeintActive = false;
+  private pendingNextTurnBonusAp = 0;
   private feintUsedRound = -1;
   private riposteUsedRound = -1;
   private maneuverCooldownUntilRound = 0;
@@ -289,6 +290,10 @@ export class OstrzeEngineState extends CrpgGameState {
     super('forest_clearing');
     this.chronicleEntries.length = 0;
     this.logs.length = 0;
+    this.onAutoAggroCombatStart = (npcId) => {
+      if (!this.activeCustomSceneId || !this.onNpcInteract) return false;
+      return Boolean(this.onNpcInteract(npcId));
+    };
     this.addCombatSwingListener((event) => {
       if (!this.activeCustomSceneId) return;
       if (event.attacker.id !== this.player.id) {
@@ -933,6 +938,7 @@ export class OstrzeEngineState extends CrpgGameState {
     this.lastCombatBarkRound = -1;
     this.detonatedOilBarrelIds.clear();
     this.pendingPlayerFeintActive = false;
+    this.pendingNextTurnBonusAp = 0;
     this.pendingPlayerHitBonusPct = 0;
     this.pendingPlayerCritBonusPct = 0;
     this.pendingPlayerGuardBreakApPenalty = 0;
@@ -1120,8 +1126,19 @@ export class OstrzeEngineState extends CrpgGameState {
     });
     if (!riposte.triggered) return;
 
+    const riposteOriginId = resolveEnemyOriginId(attacker.id, attacker.recipe.name);
+    const riposteDmgType = resolvePlayerWeaponDamageType(this.activeOstrzeState, ORIGIN_DATA);
+    const riposteMult = getEnemyDamageMultiplier(riposteOriginId, riposteDmgType, ORIGIN_DATA);
+    const attackerSnap = this.getActorCombatant(attacker);
+    const riposteRaw = Math.max(1, Math.round(riposte.damage * riposteMult));
+    const riposteAfterDt = Math.max(1, riposteRaw - Math.floor(attackerSnap.derived.damageThreshold * 0.5));
+    const riposteDmg = Math.max(
+      1,
+      Math.round(riposteAfterDt * (1 - Math.min(75, attackerSnap.derived.damageResistancePct) / 100))
+    );
+
     this.riposteUsedRound = this.combatState.round;
-    aCombat.hp = Math.max(0, aCombat.hp - riposte.damage);
+    aCombat.hp = Math.max(0, aCombat.hp - riposteDmg);
     this.player.attackVariant = 2;
     const riposteDur = this.resolveCombatClipDuration(this.player, 'attack_3', 0.24);
     this.player.attackAnimTimer = riposteDur;
@@ -1151,7 +1168,7 @@ export class OstrzeEngineState extends CrpgGameState {
       this.onCombatFeedback?.({
         kind: 'riposte',
         headline: '⚔️ RIPOSTA Z GARDY!',
-        subtext: `${attacker.recipe.name} -${riposte.damage} HP`,
+        subtext: `${attacker.recipe.name} -${riposteDmg} HP`,
         screenFlash: 'steel',
         zoomPunch: 0.04,
         hitStopSec: 0.065,
@@ -1165,17 +1182,21 @@ export class OstrzeEngineState extends CrpgGameState {
       attacker.x,
       attacker.y,
       attacker.z + 2.35,
-      `⚔️ RIPOSTA! -${riposte.damage}`,
+      `⚔️ RIPOSTA! -${riposteDmg}`,
       0xfde047
     );
     this.addCombatLog(
-      `⚔️ RIPOSTA Z GARDY! ${this.player.recipe.name} kontruje ${attacker.recipe.name} za ${riposte.damage} HP.`
+      `⚔️ RIPOSTA Z GARDY! ${this.player.recipe.name} kontruje ${attacker.recipe.name} za ${riposteDmg} HP.`
     );
 
     if (aCombat.hp <= 0) {
       aCombat.isAlive = false;
       const originId = resolveEnemyOriginId(attacker.id, attacker.recipe.name);
       this.checkAndRecordEnemyKill(attacker, originId);
+      if (this.combatState.activeTurnActorId !== this.player.id) {
+        // Carry over Kill Rush +2 AP to the upcoming player turn so round reset does not overwrite it.
+        this.pendingNextTurnBonusAp = Math.min(4, this.pendingNextTurnBonusAp + 2);
+      }
       this.grantKillRushOnEnemyDefeat(attacker);
       const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
       if (remainingHostiles.length === 0) {
@@ -2440,6 +2461,12 @@ export class OstrzeEngineState extends CrpgGameState {
     if (totalApPenalty > 0) {
       this.player.combat.ap = Math.max(1, this.player.combat.ap - totalApPenalty);
     }
+    if (this.pendingNextTurnBonusAp > 0) {
+      const bonusAp = this.pendingNextTurnBonusAp;
+      this.pendingNextTurnBonusAp = 0;
+      this.player.combat.ap = Math.min(this.player.combat.maxAp + 2, this.player.combat.ap + bonusAp);
+      this.addCombatLog(`⚡ Krwawy Pęd z Riposty: +${bonusAp} AP na początek tury!`);
+    }
     if (summary.totalDamage > 0) {
       this.player.combat.hp = Math.max(0, this.player.combat.hp - summary.totalDamage);
       if (this.activeOstrzeState?.character) {
@@ -2860,10 +2887,26 @@ export class OstrzeEngineState extends CrpgGameState {
 
     const mode = modeOverride ?? this.combatState.selectedAttackMode;
     const playerSnap = this.getActorCombatant(this.player);
-    const enemySnap = this.getActorCombatant(target);
+    const guardBreak = evaluateGuardBreak({
+      targetDefending: Boolean(target.combat.defending),
+      attackMode: mode
+    });
+    const rawEnemySnap = this.getActorCombatant(target);
+    const enemySnap =
+      guardBreak.triggered && rawEnemySnap.combat.defending
+        ? {
+            ...rawEnemySnap,
+            combat: { ...rawEnemySnap.combat, defending: false },
+            derived: {
+              ...rawEnemySnap.derived,
+              damageThreshold: Math.max(0, rawEnemySnap.derived.damageThreshold - 2),
+              damageResistancePct: Math.max(0, rawEnemySnap.derived.damageResistancePct - 15)
+            }
+          }
+        : rawEnemySnap;
     const dist = Math.hypot(target.tileX - this.player.tileX, target.tileY - this.player.tileY);
     const maxRange = playerSnap.derived.weaponProfile.maxRange;
-    const inRange = dist <= maxRange + 0.35;
+    const inRange = dist <= maxRange + 0.45;
 
     const basePreview = computeAttackPreview(
       playerSnap,
@@ -2875,11 +2918,8 @@ export class OstrzeEngineState extends CrpgGameState {
     const originId = resolveEnemyOriginId(target.id, target.recipe.name);
     const damageType = resolvePlayerWeaponDamageType(this.activeOstrzeState, ORIGIN_DATA);
     const typeMult = getEnemyDamageMultiplier(originId, damageType, ORIGIN_DATA);
+    const hunterBonus = getHunterLoreBonusDamage(this.activeOstrzeState, originId);
     const isMelee = this.isPlayerEquippedMelee();
-    const guardBreak = evaluateGuardBreak({
-      targetDefending: Boolean(target.combat.defending),
-      attackMode: mode
-    });
     const synergies = evaluateStatusSynergies({
       targetBleeding: this.getEnemyBleedTurns(target.id) > 0,
       targetBurning: this.getEnemyBurnTurns(target.id) > 0,
@@ -2891,24 +2931,31 @@ export class OstrzeEngineState extends CrpgGameState {
     const momentum = evaluateMomentumBonus(this.combatMomentum);
     const execution = evaluateExecutionBonus(target.combat.hp, target.combat.maxHp);
     const flanking = this.evaluatePlayerFlanking(target);
+    const flankingDmgMult = inRange && flanking.active ? 1.2 : 1;
     const rawTacticalMult =
       guardBreak.damageMultiplier *
       synergies.damageMultiplier *
       momentum.damageMultiplier *
-      execution.damageMultiplier;
+      execution.damageMultiplier *
+      flankingDmgMult;
     const cappedPreview = capCombatDamageMultiplier(rawTacticalMult, typeMult);
     const totalMult = cappedPreview.finalMult;
+    const equippedWeaponForPreview = this.activeOstrzeState?.inventory?.equipped?.bron
+      ? ORIGIN_DATA.items.find((it) => it.id === this.activeOstrzeState?.inventory?.equipped?.bron)
+      : undefined;
     const pointBlankPenalty =
-      !isMelee && dist <= RANGED_POINT_BLANK_DIST_TILES
+      !isMelee &&
+      !equippedWeaponForPreview?.noMeleePenalty &&
+      dist <= RANGED_POINT_BLANK_DIST_TILES
         ? RANGED_POINT_BLANK_HIT_PENALTY_PCT
         : 0;
     const minDamage = Math.max(
       1,
-      Math.round(basePreview.estimatedMinDamage * totalMult) + synergies.bonusFireDamage
+      Math.round(basePreview.estimatedMinDamage * totalMult) + synergies.bonusFireDamage + hunterBonus
     );
     const maxDamage = Math.max(
       minDamage,
-      Math.round(basePreview.estimatedMaxDamage * totalMult) + synergies.bonusFireDamage
+      Math.round(basePreview.estimatedMaxDamage * totalMult) + synergies.bonusFireDamage + hunterBonus
     );
     const hitChancePct = Math.max(
       5,
@@ -2917,7 +2964,7 @@ export class OstrzeEngineState extends CrpgGameState {
         basePreview.hitChancePct +
           synergies.hitBonusPct +
           momentum.hitBonusPct +
-          (flanking.active ? 10 : 0) -
+          (inRange && flanking.active ? 15 : 0) -
           pointBlankPenalty
       )
     );
@@ -2939,9 +2986,6 @@ export class OstrzeEngineState extends CrpgGameState {
     if (pointBlankPenalty > 0) {
       synergyIcons.push(`⚠️ Zwarcie -${pointBlankPenalty}%`);
     }
-    const equippedWeaponForPreview = this.activeOstrzeState?.inventory?.equipped?.bron
-      ? ORIGIN_DATA.items.find((it) => it.id === this.activeOstrzeState?.inventory?.equipped?.bron)
-      : undefined;
     if (
       this.activeOstrzeState?.character &&
       typeof equippedWeaponForPreview?.minStrength === 'number'
@@ -3135,6 +3179,9 @@ export class OstrzeEngineState extends CrpgGameState {
     if (cooldownLeft > 0) {
       return { maneuver, cooldownLeft, canUse: false, reason: `Odnowienie: ${cooldownLeft} t.` };
     }
+    if (this.isCombatAnimationLocked()) {
+      return { maneuver, cooldownLeft: 0, canUse: false, reason: 'Trwa animacja' };
+    }
     if (pCombat.ap < maneuver.apCost) {
       return { maneuver, cooldownLeft: 0, canUse: false, reason: `Wymaga ${maneuver.apCost} AP` };
     }
@@ -3167,6 +3214,7 @@ export class OstrzeEngineState extends CrpgGameState {
     const { maneuver } = st;
     const pCombat = this.player.combat;
     pCombat.ap = Math.max(0, pCombat.ap - maneuver.apCost);
+    pCombat.defending = false;
     this.maneuverCooldownUntilRound = this.combatState.round + maneuver.cooldownRounds;
 
     const weaponId = this.activeOstrzeState?.inventory?.equipped?.bron;
@@ -3235,17 +3283,28 @@ export class OstrzeEngineState extends CrpgGameState {
       executionBonus.damageMultiplier *
       timedBonus.damageMultiplier;
     const cappedManeuverMult = capCombatDamageMultiplier(rawManeuverTacticalMult, mult);
+    const activePhForManeuver = this.activeOstrzeState?.world.activePhenomenon ?? null;
+    const dampPowderMult =
+      activePhForManeuver === 'mgla_ciszy' && weapon?.skill === 'proch' ? 0.75 : 1;
+    const targetSnapForManeuver = this.getActorCombatant(target);
+    const playerSnapForManeuver = this.getActorCombatant(this.player);
+    const armorPen = playerSnapForManeuver.derived.weaponProfile.armorPenetrationRatio ?? 0.1;
+    const effectiveDt = Math.max(
+      0,
+      Math.round(targetSnapForManeuver.derived.damageThreshold * (1 - armorPen))
+    );
+    const effectiveDrPct = Math.min(75, Math.max(0, targetSnapForManeuver.derived.damageResistancePct));
+    const preArmorDmg = Math.max(
+      1,
+      Math.round(rawRoll * cappedManeuverMult.finalMult * coverMult * critMult * dampPowderMult) +
+        hunterBonus
+    );
+    const mitigatedDmg = Math.max(
+      1,
+      Math.round(Math.max(1, preArmorDmg - effectiveDt) * (1 - effectiveDrPct / 100))
+    );
 
-    const finalDmg =
-      Math.max(
-        1,
-        Math.round(
-          rawRoll *
-            cappedManeuverMult.finalMult *
-            coverMult *
-            critMult
-        ) + hunterBonus
-      ) + synergies.bonusFireDamage;
+    const finalDmg = mitigatedDmg + synergies.bonusFireDamage;
 
     // Trigger full kinetic 1:1 3D attack animation (variant 3 for heavy maneuvers) + Impact Frame sync
     this.player.direction = deltaToDirection8(
@@ -3339,7 +3398,15 @@ export class OstrzeEngineState extends CrpgGameState {
           Math.hypot(n.tileX - this.player.tileX, n.tileY - this.player.tileY) <= 1.9
       );
       if (secondary && secondary.combat) {
-        secondaryDamage = Math.max(1, Math.round(finalDmg * 0.7));
+        const secOrigin = resolveEnemyOriginId(secondary.id, secondary.recipe.name);
+        const secMult = getEnemyDamageMultiplier(secOrigin, damageType, ORIGIN_DATA);
+        const secSnap = this.getActorCombatant(secondary);
+        const secRaw = Math.max(1, Math.round(rawRoll * maneuver.damageMultiplier * 0.7 * secMult));
+        const secAfterDt = Math.max(1, secRaw - Math.round(secSnap.derived.damageThreshold * (1 - armorPen)));
+        secondaryDamage = Math.max(
+          1,
+          Math.round(secAfterDt * (1 - Math.min(75, secSnap.derived.damageResistancePct) / 100))
+        );
         secondary.combat.hp = Math.max(0, secondary.combat.hp - secondaryDamage);
         secondary.hitRecoilTimer = 0.2;
         secondary.hitRecoilMaxTimer = 0.2;
@@ -3348,7 +3415,6 @@ export class OstrzeEngineState extends CrpgGameState {
         secondary.damageFlashTimer = 0.24;
         if (secondary.combat.hp <= 0) {
           secondary.combat.isAlive = false;
-          const secOrigin = resolveEnemyOriginId(secondary.id, secondary.recipe.name);
           this.checkAndRecordEnemyKill(secondary, secOrigin);
           secondaryKilled = secondary;
         } else {
@@ -3502,14 +3568,35 @@ export class OstrzeEngineState extends CrpgGameState {
 
     if (!target.combat.isAlive) {
       this.grantKillRushOnEnemyDefeat(target);
-    } else if (secondaryKilled) {
-      this.grantKillRushOnEnemyDefeat(secondaryKilled);
+    } else {
+      // Apply weapon on-hit effects on surviving maneuver target (e.g. spowolnienie)
+      if (weapon?.effects && weapon.effects.length > 0) {
+        for (const eff of weapon.effects) {
+          if (rng() * 100 >= eff.chance) continue;
+          if (eff.id === 'spowolnienie') {
+            target.combat.crippledLegsTurns = Math.max(target.combat.crippledLegsTurns, 1);
+            this.addCombatLog(`🦶 ${weapon.name} spowalnia ${target.recipe.name} (1 tura)!`);
+          } else if (eff.id === 'krwawienie') {
+            this.applyEnemyBleed(target.id, 2);
+          } else if (eff.id === 'podpalenie') {
+            this.applyEnemyBurn(target.id, 2);
+          }
+        }
+      }
+      if (secondaryKilled) {
+        this.grantKillRushOnEnemyDefeat(secondaryKilled);
+      }
     }
 
-    // Check if all enemies died
-    const anyAlive = this.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive);
-    if (!anyAlive) {
+    // Check if all enemies died, otherwise re-target if selected target fell
+    const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+    if (remainingHostiles.length === 0) {
       this.completeCombatVictory();
+    } else if (
+      !this.combatState.selectedTargetId ||
+      !remainingHostiles.some((n) => n.id === this.combatState.selectedTargetId)
+    ) {
+      this.combatState.selectedTargetId = remainingHostiles[0].id;
     }
 
     return { ok: true, damage: finalDmg, secondaryDamage, message: msg };
@@ -3540,7 +3627,8 @@ export class OstrzeEngineState extends CrpgGameState {
     if (
       (this.combatState.activeTurnActorId !== null &&
         this.combatState.activeTurnActorId !== this.player.id) ||
-      this.isSequentialEnemyTurnActive
+      this.isSequentialEnemyTurnActive ||
+      this.isCombatAnimationLocked()
     ) {
       return { ok: false, hitCount: 0, totalDamage: 0, message: 'Poczekaj na swoją turę.' };
     }
@@ -3634,9 +3722,14 @@ export class OstrzeEngineState extends CrpgGameState {
         : `🛢️ Beczka ze smołą eksplodowała ogniem (nikt nie był w polu rażenia).`;
     this.addCombatLog(msg);
 
-    const anyAlive = this.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive);
-    if (!anyAlive) {
+    const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+    if (remainingHostiles.length === 0) {
       this.completeCombatVictory();
+    } else if (
+      !this.combatState.selectedTargetId ||
+      !remainingHostiles.some((n) => n.id === this.combatState.selectedTargetId)
+    ) {
+      this.combatState.selectedTargetId = remainingHostiles[0].id;
     }
 
     return { ok: true, hitCount, totalDamage, message: msg };
@@ -3652,6 +3745,7 @@ export class OstrzeEngineState extends CrpgGameState {
     enemy.combat.isAlive = false;
     const originId = resolveEnemyOriginId(enemy.id, enemy.recipe.name);
     this.checkAndRecordEnemyKill(enemy, originId);
+    this.grantKillRushOnEnemyDefeat(enemy);
 
     const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
     if (remainingHostiles.length === 0) {
@@ -3744,6 +3838,7 @@ export class OstrzeEngineState extends CrpgGameState {
     this.combatState.active = false;
     this.combatState.activeTurnActorId = null;
     this.combatState.selectedTargetId = null;
+    this.clearPendingCombatRuntime();
     this.resetCombatTacticalSessions();
 
     if (this.player.combat) {

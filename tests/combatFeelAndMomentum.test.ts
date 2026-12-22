@@ -111,6 +111,7 @@ describe('Combat Feel Overhaul (Momentum, Execution, Kill Rush, Kinetics & Timed
     expect(engine.getCombatMomentum()).toBeGreaterThanOrEqual(1);
 
     // Next maneuver on round 4 with Perfect Timed Strike -> strictly higher damage & perfect_strike feedback
+    engine.update(0.6);
     engine.combatState.round = 4;
     engine.player.combat!.ap = 10;
     engine.setPendingTimedStrikeGrade('perfect');

@@ -44,6 +44,10 @@ describe('Tactical Quick-Use Belt upgrades & player combat status strip', () => 
     const wraith = engine.npcs[0];
     wraith.id = 'enemy_upior_test';
     wraith.recipe.name = 'Upiór nocy';
+    wraith.tileX = engine.player.tileX + 3;
+    wraith.tileY = engine.player.tileY;
+    wraith.x = wraith.tileX + 0.5;
+    wraith.y = wraith.tileY + 0.5;
     wraith.combat = {
       hp: 60,
       maxHp: 60,

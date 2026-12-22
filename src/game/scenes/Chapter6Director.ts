@@ -91,7 +91,9 @@ export class Chapter6Director implements IChapterDirector {
             },
             {
               text: '„Spłacam dług ostrzem. Nie wyjdziesz stąd żywa!” [Walka — Święty spokój]',
-              actions: [{ setFlag: 'akt6_wybor_walka', addVar: { wola: 1 } }]
+              actions: this.state.flags.akt6_konfrontacja_wola_przyznana
+                ? [{ setFlag: 'akt6_wybor_walka' }]
+                : [{ setFlag: 'akt6_wybor_walka' }, { setFlag: 'akt6_konfrontacja_wola_przyznana', addVar: { wola: 1 } }]
             },
             {
               text: '„Zamykam Bramę bez rozlewu krwi. Odejdź za gwiazdy.” [Cisza po wirze]',
@@ -105,7 +107,9 @@ export class Chapter6Director implements IChapterDirector {
           options: [
             {
               text: '„Staję do walki — niech zamilknie na zawsze!” [Walka — Święty spokój]',
-              actions: [{ setFlag: 'akt6_wybor_walka', addVar: { wola: 1 } }]
+              actions: this.state.flags.akt6_konfrontacja_wola_przyznana
+                ? [{ setFlag: 'akt6_wybor_walka' }]
+                : [{ setFlag: 'akt6_wybor_walka' }, { setFlag: 'akt6_konfrontacja_wola_przyznana', addVar: { wola: 1 } }]
             },
             {
               text: '„Nie będę więcej zabijać za cudze sprawy. Zamykam Bramę.” [Cisza po wirze]',

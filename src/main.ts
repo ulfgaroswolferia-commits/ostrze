@@ -535,7 +535,7 @@ async function bootstrapOstrze(): Promise<void> {
   };
   engine.onStealthDetectionCheck = (_enemy, distance) => {
     const check = rollStealthCheck(prologue.state, prologue.data, prologue.rng, distance);
-    if (check.detected && activeChapter === 'chapter4b') {
+    if (check.detected && activeChapter === 'chapter4b' && !prologue.state.flags.ukryte_insygnia) {
       const ch4b = directorCache.chapter4b as
         | { adjustPatrolAlert?: (delta: number) => void; refreshUiPanel?: () => void }
         | undefined;

@@ -133,6 +133,10 @@ describe('RPG mechanics deepening: combat perks, new camp recipes & level 4-8 pr
     engine.player.combat!.ap = 8;
 
     const enemy = engine.npcs[0];
+    enemy.tileX = engine.player.tileX + 3;
+    enemy.tileY = engine.player.tileY;
+    enemy.x = enemy.tileX + 0.5;
+    enemy.y = enemy.tileY + 0.5;
     enemy.combat = {
       hp: 30,
       maxHp: 30,

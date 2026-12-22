@@ -283,11 +283,41 @@ export function useCombatBeltItem(params: {
     return { used: false };
   }
 
-  // Validate throwable target BEFORE spending AP and consuming inventory
-  const throwTarget =
-    slot.category === 'throwable' && item.id !== 'swieca_dymna'
-      ? (livingEnemies.find((e) => e.id === engine.combatState.selectedTargetId) ?? livingEnemies[0] ?? null)
+  // Validate throwable target, range (<= 9.0 tiles), and line-of-sight BEFORE spending AP or item
+  let throwTarget = null;
+  if (slot.category === 'throwable' && item.id !== 'swieca_dymna') {
+    const MAX_THROW_RANGE = 9.0;
+    const isReachableTarget = (e: (typeof livingEnemies)[number]): boolean => {
+      const dist = Math.hypot(e.tileX - engine.player.tileX, e.tileY - engine.player.tileY);
+      if (dist > MAX_THROW_RANGE) return false;
+      return typeof engine.hasTileLineOfSight === 'function'
+        ? engine.hasTileLineOfSight(engine.player.tileX, engine.player.tileY, e.tileX, e.tileY)
+        : true;
+    };
+    const selected = engine.combatState.selectedTargetId
+      ? livingEnemies.find((e) => e.id === engine.combatState.selectedTargetId) ?? null
       : null;
+    if (selected) {
+      if (!isReachableTarget(selected)) {
+        engine.addCombatLog(`⚠️ ${selected.recipe.name} jest poza zasięgiem rzutu lub za osłoną.`);
+        return { used: false, message: 'Cel poza zasięgiem rzutu lub zasłonięty.' };
+      }
+      throwTarget = selected;
+    } else {
+      const reachable = livingEnemies.filter(isReachableTarget);
+      if (reachable.length === 0) {
+        engine.addCombatLog('⚠️ Brak celu w zasięgu rzutu.');
+        return { used: false, message: 'Brak celu w zasięgu rzutu.' };
+      }
+      // Prefer closest reachable enemy only when no explicit target was selected
+      reachable.sort(
+        (a, b) =>
+          Math.hypot(a.tileX - engine.player.tileX, a.tileY - engine.player.tileY) -
+          Math.hypot(b.tileX - engine.player.tileX, b.tileY - engine.player.tileY)
+      );
+      throwTarget = reachable[0];
+    }
+  }
   if (slot.category === 'throwable' && item.id !== 'swieca_dymna' && (!throwTarget || !throwTarget.combat)) {
     return { used: false };
   }

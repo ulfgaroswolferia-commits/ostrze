@@ -160,13 +160,27 @@ export function runRoadTravelEncounter(
     return;
   }
 
+  const skippedSceneIds = new Set<string>();
+
   const runStep = (idx: number): void => {
     if (idx >= scenes.length) {
       onArrive(destId);
       return;
     }
     const sc = scenes[idx];
+    if (sc.id && skippedSceneIds.has(sc.id)) {
+      runStep(idx + 1);
+      return;
+    }
     if (sc.if && !evaluateCondition(sc.if, state, data)) {
+      runStep(idx + 1);
+      return;
+    }
+    if (sc.type === 'flag') {
+      const setFlag = (sc as { set?: string; flag?: string }).set ?? (sc as { flag?: string }).flag;
+      if (setFlag) {
+        state.flags[setFlag] = true;
+      }
       runStep(idx + 1);
       return;
     }
@@ -263,9 +277,18 @@ export function runRoadTravelEncounter(
     }
 
     if (sc.type === 'combat') {
-      const remainingSteps = scenes.slice(idx + 1);
+      if (sc.onFlee) {
+        skippedSceneIds.add(sc.onFlee);
+      }
+      const remainingSteps = scenes.slice(idx + 1).filter((s) => !s.id || s.id !== sc.onFlee);
       const hasRichFollowUp = remainingSteps.some(
-        (s) => s.type === 'dialogue' || s.type === 'shop'
+        (s) =>
+          s.type === 'dialogue' ||
+          s.type === 'shop' ||
+          s.type === 'reward' ||
+          s.type === 'item' ||
+          s.type === 'quest' ||
+          s.type === 'flag'
       );
       const afterVictory = scenes.find(
         (s, i) => i > idx && s.type === 'narration' && s.id !== sc.onFlee
