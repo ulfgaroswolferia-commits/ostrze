@@ -178,6 +178,12 @@ export class Chapter3Director implements IChapterDirector {
     this.bindHooks();
     this.state.world.location = 'obserwatorium';
     markOstrzeLocationVisited(this.state, 'obserwatorium');
+    if (!this.state.quests.watek_obserwatorium) {
+      this.state.quests.watek_obserwatorium = 'active';
+    }
+    if (!this.state.quests.przyjecie_w_obserwatorium) {
+      this.state.quests.przyjecie_w_obserwatorium = 'active';
+    }
     this.engine.registerCustomScene(createObserwatoriumScene());
     this.engine.loadCustomScene('obserwatorium');
     ostrzeAudio.setAmbience('dawn');

@@ -257,17 +257,30 @@ export function executeDialogueActions(
     }
   }
 
-  // Auto-complete active errands (all acts) and Act III–VI side quests whose objectives are all met
+  // Auto-complete active errands (all acts), board quests, and Act III–VI side quests whose objectives are all met
   for (const qDef of data.quests) {
-    if (state.quests[qDef.id] !== 'active') continue;
+    const isBoardQuest = Boolean((qDef as { board?: boolean }).board);
+    const status = state.quests[qDef.id];
+    if (status === 'completed' || status === 'failed') continue;
+    if (status !== 'active' && !isBoardQuest) continue;
     if (!qDef.objectives || qDef.objectives.length === 0) continue;
     const isClassicManualQuest =
-      qDef.kind !== 'errand' && (qDef.hub === 'wilczy_brod' || qDef.hub === 'gluszec');
+      qDef.kind !== 'errand' && !isBoardQuest && (qDef.hub === 'wilczy_brod' || qDef.hub === 'gluszec');
     if (isClassicManualQuest) continue;
-    const allDone = qDef.objectives.every((obj) =>
+    const lastObj = qDef.objectives[qDef.objectives.length - 1];
+    const allDirectDone = qDef.objectives.every((obj) =>
       obj.done ? evaluateCondition(obj.done, state, data) : false
     );
-    if (allDone) {
+    // Support turn-in dialogues that execute takeItem + setFlag in the same node (e.g. szklo_z_krateru, wrak_maszyny):
+    // once the final turn-in flag objective is met, prior item-collection objectives are satisfied.
+    const turnedInByFinalFlag =
+      qDef.objectives.length >= 2 &&
+      Boolean(lastObj?.done?.flag) &&
+      evaluateCondition(lastObj.done!, state, data) &&
+      qDef.objectives
+        .slice(0, -1)
+        .every((obj) => Boolean(obj.done?.item) || (obj.done ? evaluateCondition(obj.done, state, data) : true));
+    if (allDirectDone || turnedInByFinalFlag) {
       state.quests[qDef.id] = 'completed';
       if (qDef.onComplete && qDef.onComplete.length > 0 && state.character) {
         const safeRewards = qDef.onComplete.filter((rew) => !rew.completeQuest);
@@ -288,15 +301,20 @@ export function startOstrzeDialogue(
   data: OriginGameData
 ): ActiveOstrzeDialogue {
   const def = getDialogueDef(dialogueId, data);
-  const startNode = def.nodes[def.start];
+  const returnStartId = (def as { returnStart?: string }).returnStart;
+  const effectiveStartId =
+    state.flags[`dialog_met_${dialogueId}`] && returnStartId && def.nodes[returnStartId]
+      ? returnStartId
+      : def.start;
+  const startNode = def.nodes[effectiveStartId];
   if (!startNode) {
-    throw new Error(`Brak węzła startowego "${def.start}" w dialogu "${dialogueId}"`);
+    throw new Error(`Brak węzła startowego "${effectiveStartId}" w dialogu "${dialogueId}"`);
   }
   state.flags[`dialog_met_${dialogueId}`] = true;
   const { pendingShopId } = executeDialogueActions(startNode.actions, state, data);
   return {
     dialogueId,
-    nodeId: def.start,
+    nodeId: effectiveStartId,
     pendingShopId,
     history: [],
     visitedOptionKeys: []

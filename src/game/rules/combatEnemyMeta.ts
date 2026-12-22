@@ -53,12 +53,12 @@ const ACT3_TO_6_DAMAGE_TAKEN: Readonly<Record<string, Readonly<Record<string, nu
   straznik_progu: { sieczne: 0.8, obuchowe: 1.25, gwiezdne: 1.35 },
   szeptacz: { sieczne: 0.55, klute: 0.55, ogien: 1.5, gwiezdne: 1.6 },
   kustosz_kabli: { klute: 0.8, ogien: 1.3, gwiezdne: 1.35 },
-  pelnomocnik_rdzenia: { sieczne: 0.75, klute: 0.75, ogien: 1.25, gwiezdne: 1.45 },
+  pelnomocnik: { sieczne: 0.75, klute: 0.75, ogien: 1.25, gwiezdne: 1.45 },
   upior_schodow: { sieczne: 0.45, klute: 0.45, ogien: 1.6, gwiezdne: 1.75 },
-  niespiacy_straznik: { sieczne: 0.8, klute: 0.8, ogien: 1.25, gwiezdne: 1.35 },
+  niespiacy: { sieczne: 0.8, klute: 0.8, ogien: 1.25, gwiezdne: 1.35 },
   sluga_wiru: { sieczne: 0.65, klute: 0.65, ogien: 1.35, gwiezdne: 1.55 },
-  straznik_czarnego_szkla: { sieczne: 0.7, klute: 0.7, obuchowe: 1.25, gwiezdne: 1.5 },
-  istota_wir: { sieczne: 0.7, klute: 0.7, ogien: 1.3, gwiezdne: 1.6 }
+  straznik_wiru: { sieczne: 0.7, klute: 0.7, obuchowe: 1.25, gwiezdne: 1.5 },
+  istota_szklanna: { sieczne: 0.7, klute: 0.7, ogien: 1.3, gwiezdne: 1.6 }
 };
 
 function resolveDamageTakenTable(
@@ -66,10 +66,12 @@ function resolveDamageTakenTable(
   data: OriginGameData
 ): Readonly<Record<string, number>> | null {
   const def = data.enemies.find((e) => e.id === originEnemyId);
-  if (def?.damageTaken && Object.keys(def.damageTaken).length > 0) {
-    return def.damageTaken;
+  const baseTable = def?.damageTaken && Object.keys(def.damageTaken).length > 0 ? def.damageTaken : null;
+  const supplemental = ACT3_TO_6_DAMAGE_TAKEN[originEnemyId] ?? null;
+  if (baseTable && supplemental) {
+    return { ...supplemental, ...baseTable };
   }
-  return ACT3_TO_6_DAMAGE_TAKEN[originEnemyId] ?? null;
+  return baseTable ?? supplemental;
 }
 
 /**
@@ -125,7 +127,7 @@ export function resolveEnemyOriginId(actorId: string, actorName: string): string
     key.includes('enemy_targ_2') ||
     key.includes('enemy_port_2')
   ) {
-    return 'rzezimieszek_port';
+    return 'rzezimieszek_z_portu';
   }
   if (key.includes('upior_schodow') || key.includes('upiór schodów')) return 'upior_schodow';
   if (key.includes('sluga_wiru') || key.includes('sługa wiru') || key.includes('straznik_wiru') || key.includes('strażnik wiru')) return 'sluga_wiru';
@@ -179,19 +181,19 @@ const ORIGIN_ENEMY_TO_PIX: Record<string, string> = {
   straznik_progu: 'upior_zwiadowca',
   szeptacz: 'upior_zwiadowca',
   kustosz_kabli: 'upior_zwiadowca',
-  pelnomocnik_rdzenia: 'upior_zwiadowca',
+  pelnomocnik: 'upior_zwiadowca',
   cesarski_pikinier: 'herszt_zbojcow',
   jarnowski_strzelec: 'klusownik',
   setnik_hauk: 'herszt_zbojcow',
   cesarski_weszyciel: 'kieszonkowiec',
-  rzezimieszek_port: 'bandyta',
+  rzezimieszek_z_portu: 'bandyta',
   upior_schodow: 'upior_zwiadowca',
-  niespiacy_straznik: 'upior_zwiadowca',
+  niespiacy: 'upior_zwiadowca',
   szabrownik_wrakow: 'maruder',
   jarnowski_kowal: 'herszt_zbojcow',
   sluga_wiru: 'upior_zwiadowca',
-  straznik_czarnego_szkla: 'upior_zwiadowca',
-  istota_wir: 'upior_zwiadowca'
+  straznik_wiru: 'upior_zwiadowca',
+  istota_szklanna: 'upior_zwiadowca'
 };
 
 /**

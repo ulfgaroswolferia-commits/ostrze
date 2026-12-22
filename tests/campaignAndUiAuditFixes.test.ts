@@ -198,7 +198,7 @@ describe('Campaign & UI/Systems Audit Regression Fixes', () => {
     expect(resolveEnemyOriginId('boss_kapitan_fortu', 'Kapitan Garnizonu Fortu')).toBe('cesarski_pikinier');
     expect(resolveEnemyOriginId('boss_korsarz_wrakow', 'Bosman Wraków')).toBe('szabrownik_wrakow');
     expect(resolveEnemyOriginId('enemy_koszary_patrol_1', 'Strażnik miejski')).toBe('cesarski_pikinier');
-    expect(resolveEnemyOriginId('enemy_cmentarz_1', 'Włamywacz grobowy')).toBe('rzezimieszek_port');
+    expect(resolveEnemyOriginId('enemy_cmentarz_1', 'Włamywacz grobowy')).toBe('rzezimieszek_z_portu');
     expect(BESTIARY_META.some((e) => e.id === 'kieszonkowiec')).toBe(true);
   });
 

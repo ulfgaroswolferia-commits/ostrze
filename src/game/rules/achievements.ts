@@ -234,7 +234,7 @@ export const OSTRZE_ACHIEVEMENTS: readonly AchievementDef[] = [
     description: 'Ukończ Akt II lub finał kampanii na poziomie trudności Wyzwanie.',
     isUnlocked: (s) =>
       getOstrzeDifficulty(s) === 'challenge' &&
-      Boolean(s.flags.akt2_koniec || s.flags.akt6_koniec)
+      Boolean(s.flags.akt3a_koniec || s.flags.akt6_koniec)
   },
   {
     id: 'zelazna_wola',

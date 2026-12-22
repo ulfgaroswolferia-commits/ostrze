@@ -138,8 +138,8 @@ describe('Wave 3 audit fixes (Engine, Progression, Economy & Balance)', () => {
     expect(resolveEnemyOriginId('enemy_maruder_os_1', 'Maruder z Observatorium')).toBe('szabrownik_wrakow');
     expect(resolveEnemyOriginId('enemy_skjeldowo_1', 'Maruder Frontowy')).toBe('szabrownik_wrakow');
     expect(resolveEnemyOriginId('enemy_kurhan_2', 'Maruder Kurhanu')).toBe('szabrownik_wrakow');
-    expect(resolveEnemyOriginId('enemy_targ_2', 'Kieszonkowiec z Targu')).toBe('rzezimieszek_port');
-    expect(resolveEnemyOriginId('enemy_port_2', 'Kieszonkowiec Portowy')).toBe('rzezimieszek_port');
+    expect(resolveEnemyOriginId('enemy_targ_2', 'Kieszonkowiec z Targu')).toBe('rzezimieszek_z_portu');
+    expect(resolveEnemyOriginId('enemy_port_2', 'Kieszonkowiec Portowy')).toBe('rzezimieszek_z_portu');
     expect(resolveEnemyOriginId('enemy_oblawa_zwiadowca_2', 'Cesarski Strażnik Obławy')).toBe('zwiadowca_cesarski');
   });
 

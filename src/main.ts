@@ -438,14 +438,15 @@ async function bootstrapOstrze(): Promise<void> {
   });
   let devPhenomenonSelect: HTMLSelectElement | null = null;
   const ACT_COMPLETE_FLAGS = [
-    'prolog_koniec',
-    'akt1_ukonczony',
+    'prolog_ukonczony',
     'akt2_koniec',
+    'akt3a_koniec',
     'akt3b_koniec',
     'akt4a_koniec',
     'akt4b_koniec',
+    'akt4c_koniec',
     'akt5_koniec',
-    'wir_ukonczony'
+    'akt6_koniec'
   ] as const;
   let audioDiscoveryInitialized = false;
   const seenDiscoveryScenes = new Set<string>();

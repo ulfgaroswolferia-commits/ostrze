@@ -32,6 +32,7 @@ import {
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
 import {
   addInventoryItem,
+  buildOriginBoardNoticeEntries,
   finishPendingTravelAfterCombat,
   openChapterTravelModal,
   removeHostileNpcs,
@@ -603,6 +604,19 @@ export class Chapter4bDirector implements IChapterDirector {
           this.openSideQuestBoard();
         }
       },
+      ...buildOriginBoardNoticeEntries({
+        hubId: 'ulfgrod',
+        author: 'Pisarz Miejski Ulfgrodu',
+        state: this.state,
+        data: this.data,
+        onAccepted: (name) => {
+          this.ui?.showToast(`Przyjęto zlecenie: ${name}!`, 'gold');
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+          this.openSideQuestBoard();
+        }
+      }),
       {
         id: 'notice_ch4b_zwiad',
         title: '🏛️ Mapa Zaułków Ulfgrodu',

@@ -31,6 +31,7 @@ import {
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
 import {
   addInventoryItem,
+  buildOriginBoardNoticeEntries,
   finishPendingTravelAfterCombat,
   openChapterTravelModal,
   removeHostileNpcs,
@@ -316,6 +317,17 @@ export class Chapter4aDirector implements IChapterDirector {
       this.ui.showDialogue(session, {
         onOpenShop: (shopId) => this.openShop(shopId),
         onClosed: () => {
+          if (this.state.flags.woz_szulera_walka && !this.state.flags.zold_odzyskany) {
+            this.state.flags.zold_odzyskany = true;
+            addInventoryItem(this.state, 'mieszek_zoldu', 1);
+            this.engine.addLog('⚔️ Po krótkiej bójce szuler oddał mieszek z żołdem garnizonu!', 'important');
+            this.ui?.showToast('Odzyskałeś mieszek z żołdem! Wróć do Kapitana.', 'gold');
+          }
+          if (this.state.flags.mul_cesarz_walka && !this.state.flags.mul_odzyskany) {
+            this.state.flags.mul_odzyskany = true;
+            this.engine.addLog('⚔️ Rozpędziłeś maruderów i odprowadziłeś muła z powrotem na szlak!', 'important');
+            this.ui?.showToast('Muł odbity! Wróć do obozu.', 'gold');
+          }
           this.syncHeroTo25D();
           this.refreshUiPanel();
           this.onAutoSave?.();
@@ -633,6 +645,19 @@ export class Chapter4aDirector implements IChapterDirector {
           this.openSideQuestBoard();
         }
       },
+      ...buildOriginBoardNoticeEntries({
+        hubId: 'oboz_wronia',
+        author: 'Kapitan Bratosław',
+        state: this.state,
+        data: this.data,
+        onAccepted: (name) => {
+          this.ui?.showToast(`Przyjęto zlecenie: ${name}!`, 'gold');
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+          this.openSideQuestBoard();
+        }
+      }),
       {
         id: 'notice_ch4a_zwiad',
         title: '📜 Raport z Linii Frontu',

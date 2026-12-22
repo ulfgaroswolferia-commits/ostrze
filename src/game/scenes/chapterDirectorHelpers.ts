@@ -1,6 +1,7 @@
 import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
 import type { OriginGameData, OriginTravelEventDef, OstrzeGameState } from '../data/originTypes';
 import type { SeededRng } from '../rules/dice';
+import { executeDialogueActions } from '../rules/dialogueEngine';
 import { getStats } from '../rules/stats';
 import { clockOf, timeOfDay } from '../rules/time';
 import {
@@ -205,5 +206,58 @@ export function requestChapterPointOfNoReturn(opts: {
       opts.onConfirmed();
     },
     onCancel: opts.onCancelled
+  });
+}
+
+export interface NoticeBoardQuestItem {
+  id: string;
+  title: string;
+  author: string;
+  reward: string;
+  body: string;
+  actionLabel: string;
+  actionDisabled: boolean;
+  onAction: () => void;
+}
+
+/**
+ * Builds Notice Board entries for all `board: true` quests in `origin/data/quests.json`
+ * belonging to the given hub (`oboz_wronia`, `ulfgrod`, `przystan_jarnowo`).
+ */
+export function buildOriginBoardNoticeEntries(opts: {
+  hubId: string;
+  author: string;
+  state: OstrzeGameState;
+  data: OriginGameData;
+  onAccepted: (questName: string) => void;
+}): NoticeBoardQuestItem[] {
+  const boardQuests = opts.data.quests.filter(
+    (q) => q.hub === opts.hubId && Boolean((q as { board?: boolean }).board)
+  );
+  return boardQuests.map((q) => {
+    const status = opts.state.quests[q.id];
+    const rewardParts: string[] = [];
+    for (const act of q.onComplete ?? []) {
+      if (typeof act.giveMoney === 'number' && act.giveMoney > 0) rewardParts.push(`${act.giveMoney} gr`);
+      if (typeof act.xp === 'number' && act.xp > 0) rewardParts.push(`${act.xp} XP`);
+    }
+    return {
+      id: `notice_origin_${q.id}`,
+      title: `📜 ${q.name}`,
+      author: opts.author,
+      reward: rewardParts.join(' · ') || 'Nagroda za meldunek',
+      body: q.description,
+      actionLabel:
+        status === 'completed'
+          ? '✓ Ukończono'
+          : status === 'active'
+            ? 'Przyjęte (Dziennik)'
+            : 'Przyjmij zlecenie',
+      actionDisabled: status === 'active' || status === 'completed',
+      onAction: () => {
+        executeDialogueActions([{ startQuest: q.id }], opts.state, opts.data);
+        opts.onAccepted(q.name);
+      }
+    };
   });
 }

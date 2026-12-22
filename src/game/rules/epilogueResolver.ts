@@ -144,7 +144,7 @@ export function resolveCampaignEpilogue(
       'O cesarzu mówi się w karczmach coraz rzadziej. Ci, którzy pamiętają noc w stolicy, nie dopowiadają końca.'
     )
   ];
-  if (!state.flags.dobromila_zginela) {
+  if (state.flags.wojna_ranni_wszyscy) {
     emperorParagraphs.push(
       getStoryText(
         data,
@@ -153,22 +153,30 @@ export function resolveCampaignEpilogue(
       )
     );
   }
-  if (state.flags.przeprawa_oczyszczona || state.flags.most_ocalony) {
+  if (state.flags.wojna_most_zerwany) {
     emperorParagraphs.push(
       getStoryText(
         data,
         'akt6_epilog_most',
-        'Przez odbudowany most na Szarej znów ciągną wozy kupieckie — pierwszy raz od dwóch zim bez zbrojnej eskorty.'
+        'Zerwany most na Szarej odbudowano z desek po rozbitych łodziach — znów ciągną nim wozy kupieckie.'
       )
     );
+  } else if (state.flags.przeprawa_oczyszczona) {
+    emperorParagraphs.push(
+      'Ocalony most na Szarej znów niesie wozy kupieckie — pierwszy raz od dwóch zim bez zbrojnej eskorty.'
+    );
   }
-  if (state.flags.wojna_studnia_czysta || state.flags.studnia_oczyszczona) {
+  if (state.flags.wojna_studnia_zatruta) {
     emperorParagraphs.push(
       getStoryText(
         data,
         'akt6_epilog_studnia',
-        'Woda w studniach na pograniczu znów jest czysta, choć starzy wciąż rzucają na dno szczyptę soli.'
+        'Studnia pod Skjeldowem pozostała zatruta, a w okolicy mówi się o niej szeptem.'
       )
+    );
+  } else if (state.flags.wojna_studnia_czysta || state.flags.studnia_oczyszczona) {
+    emperorParagraphs.push(
+      'Woda w studni pod Skjeldowem znów jest czysta, choć starzy wciąż rzucają na dno szczyptę soli na szczęście.'
     );
   }
   slides.push({
@@ -187,7 +195,7 @@ export function resolveCampaignEpilogue(
       'Z Głuszca przychodzi list podpisany kilkoma rękami. Karczma ma nowy dach, a przy ogniu wciąż czeka ława dla ciebie.'
     )
   ];
-  if (!state.flags.tomasz_zginal) {
+  if (state.flags.sojusz_dezerter) {
     letters.push(
       getStoryText(
         data,
@@ -196,7 +204,7 @@ export function resolveCampaignEpilogue(
       )
     );
   }
-  if (!state.flags.hieronim_zginal) {
+  if (state.flags.sojusz_astrolog) {
     letters.push(
       getStoryText(
         data,
@@ -229,7 +237,7 @@ export function resolveCampaignEpilogue(
   // Slide 4: Star-Metal Weapon, Truth, Black Glass & Moral Axis (Wola / Dług)
   const weaponId = state.flags.bron_gwiazd_wykuta
     ? 'akt6_epilog_ostrze_w'
-    : 'akt6_epilog_ostrze_p';
+    : 'akt6_epilog_ostrze_z';
   const doorId = state.flags.istota_zginela ? 'akt6_pods_zginela' : 'akt6_pods_uciekla';
   const legacyParagraphs: string[] = [
     getStoryText(

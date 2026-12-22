@@ -30,6 +30,7 @@ import {
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
 import {
   addInventoryItem,
+  buildOriginBoardNoticeEntries,
   finishPendingTravelAfterCombat,
   openChapterTravelModal,
   removeHostileNpcs,
@@ -652,6 +653,19 @@ export class Chapter5Director implements IChapterDirector {
           this.openSideQuestBoard();
         }
       },
+      ...buildOriginBoardNoticeEntries({
+        hubId: 'przystan_jarnowo',
+        author: 'Kapitan Przystani Wars',
+        state: this.state,
+        data: this.data,
+        onAccepted: (name) => {
+          this.ui?.showToast(`Przyjęto zlecenie: ${name}!`, 'gold');
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+          this.openSideQuestBoard();
+        }
+      }),
       {
         id: 'notice_ch5_zwiad',
         title: '🧭 Obchód Wybrzeża Jarnowa',
