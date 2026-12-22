@@ -303,13 +303,28 @@ export function performCampRecipe(params: {
     const isHungry = ch.effects.some(
       (e) => e.id === 'glod_lekki' || e.id === 'glod' || e.id === 'glod_konanie'
     );
-    const maxHp = getStats(state, data).derived.hpMax;
-    const missing = Math.max(0, maxHp - ch.hp);
+    ch.effects = ch.effects.filter((e) => e.id !== 'zmeczenie' && e.id !== 'krwawienie');
+    advanceWorldTimeAndPhenomena({
+      state,
+      data,
+      rng,
+      deltaMinutes: recipe.durationMinutes,
+      engine,
+      isSleeping: true
+    });
+    // Compute hpMax AFTER timed effects expire during sleep so HP never exceeds the post-sleep cap.
+    const maxHpAfter = getStats(state, data).derived.hpMax;
+    const prevHp = Math.min(maxHpAfter, ch.hp);
+    const missing = Math.max(0, maxHpAfter - prevHp);
     const healRatio = isHungry ? 0.5 : 1.0;
     const healed = Math.round(missing * healRatio);
-    ch.hp = Math.min(maxHp, ch.hp + healed);
-    ch.effects = ch.effects.filter((e) => e.id !== 'zmeczenie' && e.id !== 'krwawienie');
+    ch.hp = Math.min(maxHpAfter, prevHp + healed);
     message = `Odpocząłeś 6 godzin przy ognisku${healed > 0 ? ` (+${healed} HP)` : ''}. Zmęczenie ustąpiło.`;
+    if (engine) {
+      engine.syncFromOstrzeState(state, data);
+      engine.addLog(message, 'info');
+    }
+    return { ok: true, message };
   }
 
   advanceWorldTimeAndPhenomena({
@@ -318,7 +333,7 @@ export function performCampRecipe(params: {
     rng,
     deltaMinutes: recipe.durationMinutes,
     engine,
-    isSleeping: recipe.category === 'sleep'
+    isSleeping: false
   });
 
   if (engine) {
@@ -343,11 +358,15 @@ export function forageWorldProp(params: {
   if (prop.kind !== 'wildflower_patch' && prop.kind !== 'berry_bush') {
     return { harvested: false, message: '' };
   }
-  if (prop.isOpen) {
+  const sceneId = engine?.activeCustomSceneId ?? state.world.location ?? 'world';
+  const forageFlagKey = `foraged_${sceneId}_${prop.id}`;
+  if (prop.isOpen || state.flags[forageFlagKey]) {
+    prop.isOpen = true;
     return { harvested: false, message: 'To miejsce zostało już ogołocone z ziół.' };
   }
 
   prop.isOpen = true;
+  state.flags[forageFlagKey] = true;
   const itemId =
     prop.kind === 'berry_bush'
       ? rng.int(1, 100) <= 65

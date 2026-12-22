@@ -87,13 +87,37 @@ function applyEffectToState(
   const id = typeof spec === 'string' ? spec : spec.id;
   const addStacks = typeof spec === 'string' ? 1 : (spec.stacks ?? 1);
   const def = data.effects.find((e) => e.id === id);
-  const maxStacks = def?.maxStacks ?? 3;
+  const stackMode = def?.stack ?? 'stack';
+  const maxStacks = stackMode === 'refresh' ? 1 : (def?.maxStacks ?? 3);
+  const durationHours =
+    typeof def?.duration === 'number' && def.duration > 0 && def.unit !== 'turn'
+      ? def.duration
+      : undefined;
 
   const existing = state.character.effects.find((e) => e.id === id);
   if (existing) {
-    existing.stacks = Math.min(maxStacks, existing.stacks + addStacks);
+    if (stackMode === 'refresh') {
+      existing.stacks = 1;
+      if (durationHours !== undefined) {
+        existing.remainingHours = durationHours;
+      }
+    } else if (stackMode === 'extend') {
+      existing.stacks = Math.min(maxStacks, existing.stacks + addStacks);
+      if (durationHours !== undefined) {
+        existing.remainingHours = (existing.remainingHours ?? 0) + durationHours;
+      }
+    } else {
+      existing.stacks = Math.min(maxStacks, existing.stacks + addStacks);
+      if (durationHours !== undefined) {
+        existing.remainingHours = Math.max(existing.remainingHours ?? 0, durationHours);
+      }
+    }
   } else {
-    state.character.effects.push({ id, stacks: Math.min(maxStacks, addStacks) });
+    state.character.effects.push(
+      durationHours !== undefined
+        ? { id, stacks: Math.min(maxStacks, addStacks), remainingHours: durationHours }
+        : { id, stacks: Math.min(maxStacks, addStacks) }
+    );
   }
 }
 

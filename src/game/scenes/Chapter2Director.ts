@@ -26,7 +26,7 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
-import { requestChapterPointOfNoReturn } from './chapterDirectorHelpers';
+import { requestChapterPointOfNoReturn, restUntilMorningInHub } from './chapterDirectorHelpers';
 import {
   launchRoadEncounterCombatArena,
   runRoadTravelEncounter,
@@ -352,6 +352,18 @@ export class Chapter2Director {
             this.ui?.showToast(res.message, res.ok ? 'success' : 'info');
             this.ui?.closeAll();
             this.refreshHubPanel();
+          }
+        },
+        {
+          id: 'bogdan_origin_upgrades',
+          title: '🔨 Warsztat przekuwania oręża i pancerzy (+u1/+u2)',
+          author: 'Kuźnia Bogdana — Warsztat rzemieślniczy',
+          reward: 'Koszt wg broni/pancerza (grosze)',
+          body: 'Bogdan potrafi na stałe ulepszyć konkretne modele mieczy, włóczni, kusz, pistoletów i pancerzy do wyższych wariantów mistrzowskich.',
+          actionLabel: 'Otwórz warsztat ulepszeń',
+          onAction: () => {
+            this.ui?.closeAll();
+            this.runDialogue('ulepszenia_bogdan');
           }
         },
         {
@@ -1058,10 +1070,12 @@ export class Chapter2Director {
   }
 
   public restAtInn(): void {
-    waitUntilHour(this.state, 6, this.data);
-    if (this.state.character) {
-      this.state.character.hp = getStats(this.state, this.data).derived.hpMax;
-    }
+    restUntilMorningInHub({
+      state: this.state,
+      data: this.data,
+      rng: this.rng,
+      engine: this.engine
+    });
     this.syncHeroTo25D();
     this.engine.addLog(
       '🛏️ Przespałeś noc w Karczmie „Pod Zdechłym Kogutem”. Zdrowie w pełni odnowione.',

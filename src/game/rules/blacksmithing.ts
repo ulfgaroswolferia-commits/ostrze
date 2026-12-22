@@ -325,7 +325,8 @@ export function canSalvageGearItem(
   }
 
   const baseVal = item.value ?? 15;
-  const upgradeTier = getGearUpgradeTier(state, itemId);
+  // Only grant upgrade-tier scrap when salvaging the last unequipped copy (matches shop sell guard).
+  const upgradeTier = isEquipped || qty > 1 ? 0 : getGearUpgradeTier(state, itemId);
   const baseYield = baseVal >= 90 ? 3 : baseVal >= 40 ? 2 : 1;
   const perkBonus = state.character?.perks.includes('lowca_trofeow') ? 1 : 0;
   return { ok: true, scrapYield: baseYield + upgradeTier + perkBonus };

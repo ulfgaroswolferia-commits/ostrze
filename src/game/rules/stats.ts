@@ -31,6 +31,7 @@ export interface ComputedStats {
     fleeChance: number;
     initiative: number;
     armor: number;
+    reduction: Record<string, number>;
     bonusDamage: number;
     resistStrach: number;
     resistOgluszenie: number;
@@ -102,7 +103,11 @@ function collectSources(state: OstrzeGameState, data: OriginGameData): ModifierS
     }
     if (item?.passive) {
       if (Array.isArray(item.passive)) {
+        const curCharge = state.artifactCharges?.[item.id] ?? item.charge?.start ?? 0;
         item.passive.forEach((entry, idx) => {
+          if (typeof entry?.minCharge === 'number' && curCharge < entry.minCharge) {
+            return;
+          }
           if (entry?.modifiers && Object.keys(entry.modifiers).length > 0) {
             sources.push({
               kind: 'item',
@@ -234,14 +239,31 @@ export function getStats(
 
   const equipped = opts.permanentOnly ? {} : (state.inventory?.equipped ?? {});
   let wornArmor = 0;
+  const rawReduction: Record<string, number> = {};
   for (const [slot, itemId] of Object.entries(equipped)) {
     if (!itemId || slot === 'bron_zapas' || slot === 'bron_druga') continue;
     const item = data.items.find((it) => it.id === itemId);
     if (typeof item?.armor === 'number') {
       wornArmor += item.armor;
     }
+    if (item?.reduction) {
+      for (const [dmgType, pct] of Object.entries(item.reduction)) {
+        if (typeof pct === 'number' && pct > 0) {
+          rawReduction[dmgType] = (rawReduction[dmgType] ?? 0) + pct;
+        }
+      }
+    }
   }
   const softCap = data.rules.inventory?.softCap;
+  const maxReductionPct = data.rules.inventory?.maxReductionPercent ?? 75;
+  const reduction: Record<string, number> = {};
+  for (const [dmgType, totalPct] of Object.entries(rawReduction)) {
+    const softCapped =
+      !softCap || totalPct <= softCap.reductionFrom
+        ? totalPct
+        : Math.floor(softCap.reductionFrom + (totalPct - softCap.reductionFrom) * softCap.rate);
+    reduction[dmgType] = clamp(softCapped, 0, maxReductionPct);
+  }
   const cappedWornArmor =
     !softCap || wornArmor <= softCap.armorFrom
       ? wornArmor
@@ -278,6 +300,7 @@ export function getStats(
       fleeChance: sumKey(allSources, 'fleeChance'),
       initiative: attributes.bystrosc + attributes.zrecznosc + sumKey(allSources, 'initiative'),
       armor,
+      reduction,
       bonusDamage,
       resistStrach: sumKey(allSources, 'resist_strach'),
       resistOgluszenie: sumKey(allSources, 'resist_ogluszenie'),

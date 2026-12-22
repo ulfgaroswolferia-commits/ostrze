@@ -203,6 +203,26 @@ export function advanceWorldTimeAndPhenomena(params: {
         engine?.addLog('Burczy w brzuchu (-1 Siła). Zjedz posiłek lub ugotuj coś przy ognisku.', 'info');
       }
     }
+
+    // 2b. Recharge owned chargeable artifacts (e.g. kamien_zmierzchu) over elapsed hours
+    const ownedIds = new Set<string>();
+    for (const it of state.inventory.items) {
+      if (it.qty > 0) ownedIds.add(it.id);
+    }
+    for (const eqId of Object.values(state.inventory.equipped)) {
+      if (eqId) ownedIds.add(eqId);
+    }
+    for (const itemId of ownedIds) {
+      const def = data.items.find((d) => d.id === itemId);
+      const perHour = def?.charge?.regen?.perHour;
+      if (!def?.charge || typeof perHour !== 'number' || perHour <= 0) continue;
+      if (!state.artifactCharges) state.artifactCharges = {};
+      const cur = state.artifactCharges[itemId] ?? def.charge.start;
+      state.artifactCharges[itemId] = Math.min(
+        def.charge.max,
+        Math.round((cur + perHour * hoursElapsed) * 100) / 100
+      );
+    }
   }
 
   // 3. Phenomenon duration & roll

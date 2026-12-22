@@ -31,7 +31,7 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
-import { requestChapterPointOfNoReturn } from './chapterDirectorHelpers';
+import { requestChapterPointOfNoReturn, restUntilMorningInHub } from './chapterDirectorHelpers';
 import {
   launchRoadEncounterCombatArena,
   runRoadTravelEncounter,
@@ -197,6 +197,14 @@ export class Chapter1Director {
     }
     if (propId === 'wb_kramik') {
       this.openShop('kramarz_brod');
+      return true;
+    }
+    if (propId === 'wb_kuznia') {
+      this.runDialogue('ulepszenia_zbych');
+      return true;
+    }
+    if (propId === 'wb_szkarad_warsztat') {
+      this.runDialogue('ulepszenia_szkarad');
       return true;
     }
     if (propId === 'wb_karczma') {
@@ -1201,10 +1209,12 @@ export class Chapter1Director {
   }
 
   public restAtInn(): void {
-    waitUntilHour(this.state, 6, this.data);
-    if (this.state.character) {
-      this.state.character.hp = getStats(this.state, this.data).derived.hpMax;
-    }
+    restUntilMorningInHub({
+      state: this.state,
+      data: this.data,
+      rng: this.rng,
+      engine: this.engine
+    });
     this.syncHeroTo25D();
     this.engine.addLog('🛏️ Przespałeś noc w izbie w Wilczym Brodzie. Zdrowie w pełni odnowione.', 'info');
     this.refreshHubPanel();
@@ -1525,6 +1535,7 @@ export class Chapter1Director {
       state: this.state,
       data: this.data,
       ui: this.ui,
+      excludeQuestIds: ['watek_wilczy_brod'],
       onConfirmed: () => {
         this.onAutoSave?.();
         this.finishChapter1();

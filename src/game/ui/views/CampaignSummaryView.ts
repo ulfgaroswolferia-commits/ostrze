@@ -91,7 +91,7 @@ export function buildCampaignSummaryData(
   for (const eqId of Object.values(state.inventory.equipped)) {
     if (eqId && eqId.startsWith('relikt_')) ownedRelics.add(eqId);
   }
-  const keepsakeIds = ['pamiatka_skarimira', 'pamiatka_wojmira', 'pamiatka_ragnoslawy'];
+  const keepsakeIds = ['kosc_skarimira', 'list_wojmira', 'miedziak_ragnoslawy'];
   const keepsakes = state.inventory.items
     .filter((i) => keepsakeIds.includes(i.id) && i.qty > 0)
     .map((i) => data.items.find((d) => d.id === i.id)?.name ?? i.id);

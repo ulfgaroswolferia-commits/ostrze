@@ -238,6 +238,7 @@ export class Chapter6Director implements IChapterDirector {
     this.activeCombatStage = 'none';
     this.state.flags.istota_zginela = false;
     this.state.flags.istota_uciekla = true;
+    this.state.flags.akt6_wybor_cisza = true;
     this.state.flags.akt6_koniec = true;
     this.state.quests.watek_wir = 'completed';
     this.chapter6Completed = true;
@@ -310,6 +311,7 @@ export class Chapter6Director implements IChapterDirector {
       this.engine.startCombatWithEnemy(actor.id);
       if (this.vortexCoilBoostActive && this.engine.player.combat) {
         this.vortexCoilBoostActive = false;
+        this.state.flags.ch6_vortex_coil_boost_ready = false;
         this.engine.player.combat.ap = Math.min(
           this.engine.player.combat.maxAp + 2,
           this.engine.player.combat.ap + 2

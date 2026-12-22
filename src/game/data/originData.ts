@@ -34,6 +34,8 @@ import dlgOstromirPowrot from '../../../origin/data/dialogues/ostromir_powrot.js
 import dlgOstromirPozegnanie from '../../../origin/data/dialogues/ostromir_pozegnanie.json';
 import dlgOstromirTrakt from '../../../origin/data/dialogues/ostromir_trakt.json';
 import dlgKowal from '../../../origin/data/dialogues/kowal.json';
+import dlgUlepszeniaZbych from '../../../origin/data/dialogues/ulepszenia_zbych.json';
+import dlgUlepszeniaSzkarad from '../../../origin/data/dialogues/ulepszenia_szkarad.json';
 import dlgZonaBorka from '../../../origin/data/dialogues/zona_borka.json';
 import dlgCorka from '../../../origin/data/dialogues/corka.json';
 import dlgOstap from '../../../origin/data/dialogues/ostap.json';
@@ -262,7 +264,7 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     damageTaken: { obuchowe: 1.15, sieczne: 0.85 }
   },
   {
-    id: 'pelnomocnik_rdzenia',
+    id: 'pelnomocnik',
     name: 'Pełnomocnik Rdzenia',
     hp: 96,
     ap: 8,
@@ -271,7 +273,7 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     initiative: 13,
     xp: 220,
     attacks: [{ name: 'Promień Rdzenia', apCost: 4, hit: 76, damage: [13, 19], damageType: 'gwiezdne' }],
-    damageTaken: { gwiezdne: 1.25, obuchowe: 1.15, sieczne: 0.9 }
+    damageTaken: { gwiezdne: 1.35, obuchowe: 1.15, sieczne: 0.9 }
   },
   // Akt IVa — Front nad Szarą
   {
@@ -358,7 +360,7 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     damageTaken: { sieczne: 1.1 }
   },
   {
-    id: 'rzezimieszek_port',
+    id: 'rzezimieszek_z_portu',
     name: 'Rzezimieszek z portu',
     hp: 42,
     ap: 7,
@@ -381,7 +383,7 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     damageTaken: { gwiezdne: 1.35, ogien: 1.5, sieczne: 0.75, klute: 0.75 }
   },
   {
-    id: 'niespiacy_straznik',
+    id: 'niespiacy',
     name: 'Nieśpiący',
     hp: 120,
     ap: 8,
@@ -390,7 +392,7 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     initiative: 12,
     xp: 300,
     attacks: [{ name: 'Glewia Nieśpiącego', apCost: 4, hit: 78, damage: [15, 22], damageType: 'sieczne' }],
-    damageTaken: { gwiezdne: 1.25, obuchowe: 1.2, sieczne: 0.85 }
+    damageTaken: { gwiezdne: 1.35, obuchowe: 1.2, sieczne: 0.85 }
   },
   // Akt V–VI — Jarnowo & Wir
   {
@@ -406,7 +408,7 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     damageTaken: { gwiezdne: 1.3, ogien: 1.2, obuchowe: 0.9 }
   },
   {
-    id: 'straznik_czarnego_szkla',
+    id: 'straznik_wiru',
     name: 'Strażnik Czarnego Szkła',
     hp: 132,
     ap: 8,
@@ -415,10 +417,10 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     initiative: 14,
     xp: 340,
     attacks: [{ name: 'Ostrze Czarnego Szkła', apCost: 4, hit: 80, damage: [16, 23], damageType: 'gwiezdne' }],
-    damageTaken: { gwiezdne: 1.25, obuchowe: 1.15, sieczne: 0.85 }
+    damageTaken: { gwiezdne: 1.35, obuchowe: 1.15, sieczne: 0.85 }
   },
   {
-    id: 'istota_wir',
+    id: 'istota_szklanna',
     name: 'Istota zza Gwiazd',
     hp: 156,
     ap: 9,
@@ -427,7 +429,7 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     initiative: 16,
     xp: 500,
     attacks: [{ name: 'Rozdarcie Gwiezdnego Żelaza', apCost: 4, hit: 82, damage: [17, 25], damageType: 'gwiezdne' }],
-    damageTaken: { gwiezdne: 1.25, ogien: 1.15, sieczne: 0.85, klute: 0.85 }
+    damageTaken: { gwiezdne: 1.35, ogien: 1.15, sieczne: 0.85, klute: 0.85 }
   }
 ];
 
@@ -613,6 +615,8 @@ export const ORIGIN_DATA: OriginGameData = {
     komendant_po: dlgKomendantPo as unknown as DialogueFileDef,
     wrzosek: dlgWrzosek as unknown as DialogueFileDef,
     szkarad: dlgSzkarad as unknown as DialogueFileDef,
+    ulepszenia_zbych: dlgUlepszeniaZbych as unknown as DialogueFileDef,
+    ulepszenia_szkarad: dlgUlepszeniaSzkarad as unknown as DialogueFileDef,
     ostromir: dlgOstromir as unknown as DialogueFileDef,
     ostromir_brama: dlgOstromirBrama as unknown as DialogueFileDef,
     ostromir_powrot: dlgOstromirPowrot as unknown as DialogueFileDef,

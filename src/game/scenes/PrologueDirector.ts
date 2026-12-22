@@ -155,7 +155,10 @@ export class PrologueDirector {
       onClosed: () => {
         this.syncHeroTo25D();
         onDone();
-        this.onAutoSave?.();
+        // Do not overwrite autosave while transitioning out of Prologue into Chapter I
+        if (this.phase !== 'completed') {
+          this.onAutoSave?.();
+        }
       },
       onOpenShop: (shopId) => {
         this.ui?.showShop(shopId, () => {
@@ -1026,6 +1029,7 @@ export class PrologueDirector {
   private completePrologue(): void {
     advanceMinutes(this.state, 180, this.data);
     this.state.world.location = 'wilczy_brod';
+    this.state.flags.prolog_ukonczony = true;
     this.phase = 'completed';
     this.engine.clearAllNpcMarkers();
     this.ui?.setHubPanel(null);
@@ -1101,6 +1105,10 @@ export class PrologueDirector {
     }
     this.syncHeroTo25D();
     this.refreshMarkersAndTracker();
+    if (phase === 'completed') {
+      // Recover gracefully if a legacy save was captured on the Prologue end screen.
+      this.completePrologue();
+    }
   }
 
   private logPreDelegationCompanionBark(npcId: string): void {

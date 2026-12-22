@@ -89,6 +89,14 @@ export interface ItemDef {
   weight?: number;
   armor?: number;
   armorPierce?: number;
+  minStrength?: number;
+  noMeleePenalty?: boolean;
+  effects?: Array<{ id: string; chance: number }>;
+  charge?: {
+    max: number;
+    start: number;
+    regen?: { perHour?: number };
+  };
   passive?: Array<{ minCharge?: number; modifiers?: Record<string, number> }> | Record<string, number>;
   reduction?: Record<string, number>;
   damage?: [number, number];
@@ -140,6 +148,7 @@ export interface EnemyDef {
   damage?: [number, number];
   attacks?: EnemyAttackDef[];
   damageTaken?: Record<string, number>;
+  reduction?: Record<string, number>;
   loot?: Array<{
     chance: number;
     giveMoney?: number;
@@ -313,6 +322,9 @@ export interface RulesDef {
       rate: number;
     };
   };
+  combat?: {
+    minStrengthPenalty?: number;
+  };
   vars: string[];
   travel?: {
     localEventChance: number;
@@ -395,6 +407,8 @@ export interface OstrzeGameState {
     /** Forging / tempering tier per itemId (1 = Hartowany, 2 = Mistrzowski, 3 = Runiczny). */
     gearUpgrades?: Record<string, number>;
   };
+  /** Current charge values for chargeable artifacts (defaults to `item.charge.start`). */
+  artifactCharges?: Record<string, number>;
   time: {
     minutes: number;
   };

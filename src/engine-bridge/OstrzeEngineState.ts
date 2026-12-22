@@ -233,6 +233,7 @@ export class OstrzeEngineState extends CrpgGameState {
   public activeCustomSceneId: string | null = null;
   private wasCombatActive = false;
   public onCombatEnded?: (outcome: 'victory' | 'defeat' | 'fled') => void;
+  public onIronWillBroken?: () => void;
   public onNpcInteract?: (npcId: string) => boolean;
   public onPropInteract?: (propId: string) => boolean;
   public onFallbackPropInteract?: (propId: string) => boolean;
@@ -271,6 +272,7 @@ export class OstrzeEngineState extends CrpgGameState {
   private turnExpiredStatusHitPenaltyPct = 0;
   private pendingPlayerHitBonusPct = 0;
   private pendingPlayerCritBonusPct = 0;
+  private pendingIncomingDamageType: string | null = null;
   private pendingPlayerFeintActive = false;
   private feintUsedRound = -1;
   private riposteUsedRound = -1;
@@ -292,6 +294,15 @@ export class OstrzeEngineState extends CrpgGameState {
       if (event.attacker.id !== this.player.id) {
         const originId = resolveEnemyOriginId(event.attacker.id, event.attacker.recipe.name);
         ostrzeAudio.playEnemyAttackVoice(originId);
+        const enemyDef = originId ? ORIGIN_DATA.enemies.find((e) => e.id === originId) : undefined;
+        const primaryAtk = enemyDef?.attacks?.reduce((best, cur) => {
+          const curMax = cur.damage?.[1] ?? 0;
+          const bestMax = best.damage?.[1] ?? 0;
+          return curMax > bestMax ? cur : best;
+        }, enemyDef.attacks[0]);
+        this.pendingIncomingDamageType = primaryAtk?.damageType ?? null;
+      } else {
+        this.pendingIncomingDamageType = null;
       }
       const mainHand = (event.attacker.recipe?.equipment?.mainHand ?? '').toLowerCase();
       const nameLower = `${event.attacker.id} ${event.attacker.recipe?.name ?? ''}`.toLowerCase();
@@ -358,6 +369,7 @@ export class OstrzeEngineState extends CrpgGameState {
         }
       }
       if (event.target.id === this.player.id && event.attacker.id !== this.player.id) {
+        this.pendingIncomingDamageType = null;
         if (isParryOrBlock) {
           ostrzeAudio.playParryClang(true);
         } else if (event.outcome.hit) {
@@ -1336,6 +1348,7 @@ export class OstrzeEngineState extends CrpgGameState {
           '💔 PIECZĘĆ ŻELAZNEJ WOLI ZŁAMANA! Poległeś w walce — możesz dokończyć fabułę, lecz utracono pieczęć Trybu Honorowego.',
           'important'
         );
+        this.onIronWillBroken?.();
       }
       this.onCombatEnded?.(outcome);
       return;
@@ -1521,6 +1534,7 @@ export class OstrzeEngineState extends CrpgGameState {
       tiles: scene.map.tiles.map((row) => row.map((cell) => ({ ...cell }))),
       props: scene.map.props.map((p) => ({
         ...p,
+        isOpen: p.isOpen || Boolean(this.activeOstrzeState?.flags?.[`foraged_${sceneId}_${p.id}`]),
         lootItems: p.lootItems ? [...p.lootItems] : undefined
       })),
       lights: scene.map.lights.map((l) => ({ ...l }))
@@ -1695,6 +1709,49 @@ export class OstrzeEngineState extends CrpgGameState {
       const dampPowderHitPenalty = dampPowder ? 35 : 0;
       const dampPowderDmgMult = dampPowder ? 0.75 : 1;
 
+      const minStrPenaltyPerPt = ORIGIN_DATA.rules.combat?.minStrengthPenalty ?? 10;
+      const minStrPenalty =
+        ostrzeStats && typeof equippedWeapon?.minStrength === 'number'
+          ? Math.max(0, equippedWeapon.minStrength - ostrzeStats.attributes.sila) * minStrPenaltyPerPt
+          : 0;
+
+      // Apply armor damage-type percentage reduction against the incoming enemy attack
+      let armorTypeReductionPct = 0;
+      if (ostrzeStats) {
+        let incomingType = this.pendingIncomingDamageType;
+        if (
+          !incomingType &&
+          this.combatState.active &&
+          this.combatState.activeTurnActorId &&
+          this.combatState.activeTurnActorId !== this.player.id
+        ) {
+          const activeEnemy = this.npcs.find((n) => n.id === this.combatState.activeTurnActorId);
+          if (activeEnemy) {
+            const eOriginId = resolveEnemyOriginId(activeEnemy.id, activeEnemy.recipe.name);
+            const eDef = eOriginId ? ORIGIN_DATA.enemies.find((e) => e.id === eOriginId) : undefined;
+            const ePrimary = eDef?.attacks?.reduce((best, cur) => {
+              const curMax = cur.damage?.[1] ?? 0;
+              const bestMax = best.damage?.[1] ?? 0;
+              return curMax > bestMax ? cur : best;
+            }, eDef.attacks[0]);
+            incomingType = ePrimary?.damageType ?? null;
+          }
+        }
+        if (incomingType) {
+          const normIncoming =
+            incomingType === 'ciete' ? 'sieczne' : incomingType === 'palne' ? 'ogien' : incomingType;
+          armorTypeReductionPct =
+            ostrzeStats.derived.reduction[normIncoming] ??
+            ostrzeStats.derived.reduction[incomingType] ??
+            0;
+        }
+      }
+      const maxReductionPct = ORIGIN_DATA.rules.inventory?.maxReductionPercent ?? 75;
+      const effectiveDrPct = Math.min(
+        maxReductionPct,
+        base.derived.damageResistancePct + armorTypeReductionPct
+      );
+
       const scaledMin = Math.max(1, Math.round(rawMin * mult * dampPowderDmgMult));
       const scaledMax = Math.max(scaledMin, Math.round(rawMax * mult * dampPowderDmgMult));
       return {
@@ -1705,6 +1762,7 @@ export class OstrzeEngineState extends CrpgGameState {
             ? Math.max(4, ostrzeStats.derived.ap)
             : (this.player.combat?.maxAp ?? base.derived.maxAp),
           sequence: ostrzeStats ? ostrzeStats.derived.initiative : base.derived.sequence,
+          damageResistancePct: effectiveDrPct,
           minDamage: scaledMin,
           maxDamage: scaledMax,
           critChancePct: nextCrit,
@@ -1715,7 +1773,8 @@ export class OstrzeEngineState extends CrpgGameState {
               10,
               base.derived.activeProficiency -
                 hitPenalty -
-                dampPowderHitPenalty +
+                dampPowderHitPenalty -
+                minStrPenalty +
                 feintBonus +
                 synergyHitBonus +
                 diffHitBonus
@@ -2634,6 +2693,32 @@ export class OstrzeEngineState extends CrpgGameState {
         this.applyEnemyBleed(enemy.id, 2);
       }
 
+      // Apply weapon on-hit effects from origin/data/items.json (e.g. spowolnienie on crossbows/firearms)
+      const hitWeaponId = this.activeOstrzeState?.inventory?.equipped?.bron;
+      const hitWeapon = hitWeaponId
+        ? ORIGIN_DATA.items.find((it) => it.id === hitWeaponId)
+        : undefined;
+      if (enemy.combat.isAlive && hitWeapon?.effects && hitWeapon.effects.length > 0) {
+        for (const eff of hitWeapon.effects) {
+          if (Math.random() * 100 >= eff.chance) continue;
+          if (eff.id === 'spowolnienie') {
+            enemy.combat.crippledLegsTurns = Math.max(enemy.combat.crippledLegsTurns, 1);
+            this.addCombatLog(`🦶 ${hitWeapon.name} spowalnia ${enemy.recipe.name} (1 tura)!`);
+            this.pushFloatingCombatText(
+              enemy.x,
+              enemy.y,
+              enemy.z + 2.35,
+              '🦶 SPOWOLNIENIE!',
+              0x93c5fd
+            );
+          } else if (eff.id === 'krwawienie') {
+            this.applyEnemyBleed(enemy.id, 2);
+          } else if (eff.id === 'podpalenie') {
+            this.applyEnemyBurn(enemy.id, 2);
+          }
+        }
+      }
+
       if (hunterBonus > 0 && enemy.combat.isAlive) {
         enemy.combat.hp = Math.max(0, enemy.combat.hp - hunterBonus);
         outcome.damageDealt += hunterBonus;
@@ -2853,6 +2938,20 @@ export class OstrzeEngineState extends CrpgGameState {
     }
     if (pointBlankPenalty > 0) {
       synergyIcons.push(`⚠️ Zwarcie -${pointBlankPenalty}%`);
+    }
+    const equippedWeaponForPreview = this.activeOstrzeState?.inventory?.equipped?.bron
+      ? ORIGIN_DATA.items.find((it) => it.id === this.activeOstrzeState?.inventory?.equipped?.bron)
+      : undefined;
+    if (
+      this.activeOstrzeState?.character &&
+      typeof equippedWeaponForPreview?.minStrength === 'number'
+    ) {
+      const curStr = getStats(this.activeOstrzeState, ORIGIN_DATA).attributes.sila;
+      const strShortfall = Math.max(0, equippedWeaponForPreview.minStrength - curStr);
+      if (strShortfall > 0) {
+        const strPen = strShortfall * (ORIGIN_DATA.rules.combat?.minStrengthPenalty ?? 10);
+        synergyIcons.push(`⚠️ Za niska Siła -${strPen}%`);
+      }
     }
 
     let approachTile: { x: number; y: number } | null = null;

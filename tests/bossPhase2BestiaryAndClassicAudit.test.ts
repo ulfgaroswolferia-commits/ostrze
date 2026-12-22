@@ -230,10 +230,10 @@ describe('Act III–VI Boss Phase 2 Mechanics, Full Bestiary Coverage & Classic 
   });
 
   it('applies elemental/star-metal resistances and .pix portraits to Act III–VI astral and Vortex enemies', () => {
-    expect(getEnemyDamageMultiplier('istota_wir', 'gwiezdne', ORIGIN_DATA)).toBeGreaterThanOrEqual(1.25);
-    expect(getEnemyDamageMultiplier('istota_wir', 'sieczne', ORIGIN_DATA)).toBeLessThan(1.0);
+    expect(getEnemyDamageMultiplier('istota_szklanna', 'gwiezdne', ORIGIN_DATA)).toBeGreaterThanOrEqual(1.25);
+    expect(getEnemyDamageMultiplier('istota_szklanna', 'sieczne', ORIGIN_DATA)).toBeLessThan(1.0);
     expect(getEnemyDamageMultiplier('upior_schodow', 'ogien', ORIGIN_DATA)).toBeGreaterThan(1.4);
-    expect(formatEnemyResistances('pelnomocnik_rdzenia', ORIGIN_DATA).length).toBeGreaterThanOrEqual(2);
+    expect(formatEnemyResistances('pelnomocnik', ORIGIN_DATA).length).toBeGreaterThanOrEqual(2);
     expect(formatEnemyResistances('sluga_wiru', ORIGIN_DATA).length).toBeGreaterThanOrEqual(2);
 
     expect(resolveEnemyPixArtId('boss_istota_wir', 'Istota zza Gwiazd')).toBeTruthy();

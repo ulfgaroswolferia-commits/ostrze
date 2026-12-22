@@ -37,6 +37,7 @@ import {
   openChapterTravelModal,
   removeHostileNpcs,
   requestChapterPointOfNoReturn,
+  restUntilMorningInHub,
   type PendingTravelResolution
 } from './chapterDirectorHelpers';
 import { type IChapterDirector } from './chapterRegistry';
@@ -294,6 +295,7 @@ export class Chapter4bDirector implements IChapterDirector {
       state: this.state,
       data: this.data,
       ui: this.ui,
+      excludeQuestIds: ['watek_ulfgrod'],
       onConfirmed: () => {
         this.chapter4bCompleted = true;
         this.state.flags.akt4b_koniec = true;
@@ -668,13 +670,15 @@ export class Chapter4bDirector implements IChapterDirector {
   }
 
   private restAtInn(): void {
-    const ch = this.state.character;
-    if (!ch) return;
-    const stats = getStats(this.state, this.data);
-    ch.hp = stats.derived.hpMax;
+    if (!this.state.character) return;
     this.patrolAlertLevel = 0;
     this.state.vars.ulfgrod_patrol_alert = 0;
-    waitUntilHour(this.state, 6, this.data);
+    restUntilMorningInHub({
+      state: this.state,
+      data: this.data,
+      rng: this.rng,
+      engine: this.engine
+    });
     this.syncHeroTo25D();
     this.ui?.showToast('Odpocząłeś w Gospodzie Hjalmara (pełne HP, alarm patroli opadł).', 'success');
     this.refreshUiPanel();

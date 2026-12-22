@@ -83,11 +83,22 @@ export function getEnemyDamageMultiplier(
   data: OriginGameData
 ): number {
   if (!originEnemyId) return 1;
-  const table = resolveDamageTakenTable(originEnemyId, data);
-  if (!table) return 1;
   const normalized = damageType === 'palne' ? 'ogien' : damageType === 'ciete' ? 'sieczne' : damageType;
-  const mult = table[normalized] ?? table[damageType];
-  return typeof mult === 'number' && Number.isFinite(mult) && mult > 0 ? mult : 1;
+  const table = resolveDamageTakenTable(originEnemyId, data);
+  const rawMult = table ? (table[normalized] ?? table[damageType]) : undefined;
+  let mult = typeof rawMult === 'number' && Number.isFinite(rawMult) && rawMult > 0 ? rawMult : 1;
+
+  // Apply enemy type-specific percentage reduction from origin/data/enemies.json (e.g. cesarski_pikinier sieczne: 25%)
+  const def = data.enemies.find((e) => e.id === originEnemyId);
+  const redTable = def?.reduction;
+  if (redTable) {
+    const rawRed = redTable[normalized] ?? redTable[damageType];
+    if (typeof rawRed === 'number' && Number.isFinite(rawRed) && rawRed > 0) {
+      const clampedRed = Math.min(75, Math.max(0, rawRed));
+      mult *= 1 - clampedRed / 100;
+    }
+  }
+  return mult;
 }
 
 /**

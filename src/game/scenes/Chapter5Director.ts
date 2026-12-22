@@ -35,6 +35,7 @@ import {
   openChapterTravelModal,
   removeHostileNpcs,
   requestChapterPointOfNoReturn,
+  restUntilMorningInHub,
   type PendingTravelResolution
 } from './chapterDirectorHelpers';
 import { type IChapterDirector } from './chapterRegistry';
@@ -252,6 +253,8 @@ export class Chapter5Director implements IChapterDirector {
     this.state.flags.epilog_proch_z = choice === 'zabrany';
     this.state.flags.epilog_proch_k = choice === 'konwój';
     this.state.flags.epilog_proch_u = choice === 'ukryty';
+    this.state.flags.jarnowo_proch_ukryty = choice === 'ukryty';
+    this.state.flags.jarnowo_proch_kapitan = choice === 'konwój';
     this.ui?.showToast(`Zapisano decyzję o arsenale prochu (${choice}).`, 'gold');
     this.onAutoSave?.();
   }
@@ -259,6 +262,7 @@ export class Chapter5Director implements IChapterDirector {
   public decideIslandForges(choice: 'sabotaz' | 'spokoj'): void {
     this.state.flags.epilog_kuznia_b = choice === 'sabotaz';
     this.state.flags.epilog_kuznia_s = choice === 'spokoj';
+    this.state.flags.jarnowo_kuznia_sabotaz = choice === 'sabotaz';
     this.ui?.showToast(`Zapisano decyzję o kuźniach wyspiarzy (${choice}).`, 'gold');
     this.onAutoSave?.();
   }
@@ -359,6 +363,7 @@ export class Chapter5Director implements IChapterDirector {
       state: this.state,
       data: this.data,
       ui: this.ui,
+      excludeQuestIds: ['watek_jarnowo'],
       onConfirmed: () => {
         this.chapter5Completed = true;
         this.state.flags.akt5_koniec = true;
@@ -717,11 +722,13 @@ export class Chapter5Director implements IChapterDirector {
   }
 
   private restAtHarbor(): void {
-    const ch = this.state.character;
-    if (!ch) return;
-    const stats = getStats(this.state, this.data);
-    ch.hp = stats.derived.hpMax;
-    waitUntilHour(this.state, 6, this.data);
+    if (!this.state.character) return;
+    restUntilMorningInHub({
+      state: this.state,
+      data: this.data,
+      rng: this.rng,
+      engine: this.engine
+    });
     this.syncHeroTo25D();
     this.ui?.showToast('Odpocząłeś w Przystani Jarnowo (pełne HP).', 'success');
     this.refreshUiPanel();

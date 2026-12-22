@@ -36,6 +36,7 @@ import {
   openChapterTravelModal,
   removeHostileNpcs,
   requestChapterPointOfNoReturn,
+  restUntilMorningInHub,
   type PendingTravelResolution
 } from './chapterDirectorHelpers';
 import { type IChapterDirector } from './chapterRegistry';
@@ -698,11 +699,13 @@ export class Chapter4aDirector implements IChapterDirector {
   }
 
   private restAtCamp(): void {
-    const ch = this.state.character;
-    if (!ch) return;
-    const stats = getStats(this.state, this.data);
-    ch.hp = stats.derived.hpMax;
-    waitUntilHour(this.state, 6, this.data);
+    if (!this.state.character) return;
+    restUntilMorningInHub({
+      state: this.state,
+      data: this.data,
+      rng: this.rng,
+      engine: this.engine
+    });
     this.syncHeroTo25D();
     this.ui?.showToast('Odpocząłeś w Obozie na Wroniej Górze (pełne HP).', 'success');
     this.refreshUiPanel();

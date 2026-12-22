@@ -70,6 +70,12 @@ export class SaveLoadController {
       }
       return;
     }
+    if (modalUi.hasBlockingModalForSave?.()) {
+      if (!silent) {
+        modalUi.showToast('Dokończ najpierw bieżącą rozmowę lub wydarzenie, aby zapisać grę.', 'info');
+      }
+      return;
+    }
     if (!prologue.state.character || prologue.state.character.hp <= 0) {
       if (!silent) {
         modalUi.showToast('Nie można zapisać gry, gdy bohater jest nieprzytomny.', 'info');
@@ -148,6 +154,26 @@ export class SaveLoadController {
     }
   }
 
+  /**
+   * Immediately patches the persisted save in localStorage with `iron_will_broken = true`
+   * when the player falls in combat, preventing F5 reload from restoring an intact Iron Will seal
+   * without overwriting the saved HP/position with a dead character on the arena.
+   */
+  public persistIronWillBrokenInStorage(): boolean {
+    const loaded = loadOstrzeGame(this.activeSaveKey);
+    if (!loaded || !loaded.state?.flags) return false;
+    loaded.state.flags.iron_will_broken = true;
+    return saveOstrzeGame(
+      {
+        chapter: loaded.chapter,
+        sceneId: loaded.sceneId,
+        prologueStep: loaded.prologueStep,
+        state: loaded.state
+      },
+      this.activeSaveKey
+    );
+  }
+
   public performLoad(): void {
     if (!this.deps.isDevMode && isIronWillIntact(this.deps.prologue.state)) {
       this.deps.modalUi.showToast('Żelazna Wola: ręczne wczytywanie zapisu jest zablokowane.', 'info');
@@ -173,12 +199,13 @@ export class SaveLoadController {
       currentKey,
       (rawKey) => {
         if (!this.deps.isDevMode && isIronWillIntact(this.deps.prologue.state)) {
-          this.deps.modalUi.showToast('Żelazna Wola: import klucza zapisu jest zablokowany.', 'info');
-          return false;
+          const msg = 'Żelazna Wola: import klucza zapisu jest zablokowany w Trybie Honorowym.';
+          this.deps.modalUi.showToast(msg, 'info');
+          return msg;
         }
         const parsed = importSaveKey(rawKey);
         if (!parsed) return false;
-        void this.applyLoadedPayload(parsed).then((ok) => {
+        return this.applyLoadedPayload(parsed).then((ok) => {
           if (ok) {
             saveOstrzeGame(
               {
@@ -190,9 +217,10 @@ export class SaveLoadController {
               this.activeSaveKey
             );
             this.deps.modalUi.showToast('Wczytano grę z klucza rozgrywki.', 'success');
+            return true;
           }
+          return 'Nie udało się wczytać rozdziału z klucza rozgrywki.';
         });
-        return true;
       },
       onClosed
     );

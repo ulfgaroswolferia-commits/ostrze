@@ -4,6 +4,7 @@ import type { SeededRng } from '../rules/dice';
 import { executeDialogueActions } from '../rules/dialogueEngine';
 import { getStats } from '../rules/stats';
 import { clockOf, timeOfDay } from '../rules/time';
+import { advanceWorldTimeAndPhenomena, syncWorldLighting } from '../rules/worldCycle';
 import {
   describeTravelEncounterPreview,
   getEffectiveTravelMinutes,
@@ -166,10 +167,52 @@ export function finishPendingTravelAfterCombat(opts: {
  * Archives all remaining active quests when crossing a one-way Point of No Return
  * between chapters so they move into the "Pozostawione za sobą" archive in the Journal.
  */
-export function archiveActiveQuestsForPointOfNoReturn(state: OstrzeGameState): string[] {
+/**
+ * Rests until 06:00 in a chapter hub (inn, observatory, camp, harbor), advancing timed
+ * effects/phenomena, clearing fatigue & bleeding, refilling HP to post-sleep hpMax,
+ * and refreshing 2.5D ambient lighting.
+ */
+export function restUntilMorningInHub(params: {
+  state: OstrzeGameState;
+  data: OriginGameData;
+  rng: SeededRng;
+  engine?: OstrzeEngineState;
+  targetHour?: number;
+}): void {
+  const { state, data, rng, engine, targetHour = 6 } = params;
+  const curMinutesOfDay = ((state.time.minutes % 1440) + 1440) % 1440;
+  const targetMinutesOfDay = targetHour * 60;
+  let deltaMinutes = targetMinutesOfDay - curMinutesOfDay;
+  if (deltaMinutes <= 0) {
+    deltaMinutes += 1440;
+  }
+  advanceWorldTimeAndPhenomena({
+    state,
+    data,
+    rng,
+    deltaMinutes,
+    engine,
+    isSleeping: true
+  });
+  if (state.character) {
+    state.character.effects = state.character.effects.filter(
+      (e) => e.id !== 'zmeczenie' && e.id !== 'krwawienie'
+    );
+    state.character.hp = getStats(state, data).derived.hpMax;
+  }
+  if (engine) {
+    syncWorldLighting(state, data, engine);
+  }
+}
+
+export function archiveActiveQuestsForPointOfNoReturn(
+  state: OstrzeGameState,
+  excludeQuestIds?: readonly string[]
+): string[] {
+  const excluded = excludeQuestIds ? new Set(excludeQuestIds) : null;
   const archived: string[] = [];
   for (const [questId, status] of Object.entries(state.quests)) {
-    if (status === 'active') {
+    if (status === 'active' && !excluded?.has(questId)) {
       state.quests[questId] = 'archived';
       archived.push(questId);
     }
@@ -182,17 +225,19 @@ export function requestChapterPointOfNoReturn(opts: {
   state: OstrzeGameState;
   data: OriginGameData;
   ui: OstrzeModalUi | null;
+  excludeQuestIds?: readonly string[];
   onConfirmed: () => void;
   onCancelled: () => void;
 }): void {
   const ponr = getChapterDescriptor(opts.chapterId).pointOfNoReturn;
   if (!opts.ui || !ponr) {
-    archiveActiveQuestsForPointOfNoReturn(opts.state);
+    archiveActiveQuestsForPointOfNoReturn(opts.state, opts.excludeQuestIds);
     opts.onConfirmed();
     return;
   }
+  const excluded = opts.excludeQuestIds ? new Set(opts.excludeQuestIds) : null;
   const activeQuestTitles = Object.entries(opts.state.quests)
-    .filter(([, status]) => status === 'active')
+    .filter(([questId, status]) => status === 'active' && !excluded?.has(questId))
     .map(([questId]) => opts.data.quests.find((q) => q.id === questId)?.name ?? questId);
 
   opts.ui.showPointOfNoReturn({
@@ -202,7 +247,7 @@ export function requestChapterPointOfNoReturn(opts: {
     confirmLabel: ponr.confirmLabel,
     activeQuestTitles,
     onConfirm: () => {
-      archiveActiveQuestsForPointOfNoReturn(opts.state);
+      archiveActiveQuestsForPointOfNoReturn(opts.state, opts.excludeQuestIds);
       opts.onConfirmed();
     },
     onCancel: opts.onCancelled

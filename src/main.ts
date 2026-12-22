@@ -603,6 +603,10 @@ async function bootstrapOstrze(): Promise<void> {
     }
   };
 
+  engine.onIronWillBroken = () => {
+    saveLoadController.persistIronWillBrokenInStorage();
+  };
+
   engine.onFallbackPropInteract = (propId) => {
     const cacheRes = tryOpenSecretCache(propId, prologue.state, prologue.data);
     if (cacheRes.handled) {
@@ -1287,6 +1291,9 @@ async function bootstrapOstrze(): Promise<void> {
     onToggleAudio: (muted) => {
       ostrzeAudio.setMuted(muted);
     },
+    onStealthToggled: () => {
+      refreshUi();
+    },
     onEscapeNoModal: openPauseMenu,
     isExternalModalOpen: () => modalUi.hasOpenModal() || floatingControls.isDrawerOpen(),
     disableMuteHotkey: true,
@@ -1463,13 +1470,13 @@ async function bootstrapOstrze(): Promise<void> {
           prologue.startPrologue();
         },
         onContinue: existingSave
-          ? () => {
-              void applyLoadedPayload(existingSave).then((ok) => {
+          ? () =>
+              applyLoadedPayload(existingSave).then((ok) => {
                 if (ok) {
                   modalUi.showToast('Wczytano zapis gry.', 'success');
                 }
-              });
-            }
+                return ok;
+              })
           : undefined,
         onOpenImportKey: () => openSaveKeyModal(showWelcome),
         onOpenCredits: () => modalUi.showCreditsModal('credits')
@@ -1533,7 +1540,14 @@ async function bootstrapOstrze(): Promise<void> {
   ambientWorldLoop.start();
 
   const tryBackgroundAutosave = (): void => {
-    if (isDevMode || !prologue.state.character || engine.combatState.active) return;
+    if (
+      isDevMode ||
+      !prologue.state.character ||
+      engine.combatState.active ||
+      modalUi.hasBlockingModalForSave()
+    ) {
+      return;
+    }
     performSave(true);
   };
   document.addEventListener(

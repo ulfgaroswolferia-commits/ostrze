@@ -275,18 +275,20 @@ export function renderCharacterSheetView(params: {
     .join('');
 
   const taggedStep = data.rules.skills.taggedPointValue;
+  const permStats = getStats(state, data, { permanentOnly: true });
   const skillsHtml = data.skills
     .map((sk) => {
       const val = stats.skills[sk.id];
+      const permVal = permStats.skills[sk.id];
       const isTagged = ch.tagged.includes(sk.id);
       const step = isTagged ? taggedStep : 1;
-      const canAdd = ch.freeSkillPoints > 0 && val + step <= data.rules.skills.max;
+      const canAdd = ch.freeSkillPoints > 0 && permVal < data.rules.skills.max;
       return `
         <div class="ostrze-row ostrze-cs-stat-row ${isTagged ? 'is-tagged' : ''}">
           <span class="ostrze-cs-stat-name">${escapeHtml(sk.name)}${isTagged ? ' <span class="ostrze-cs-star" title="Umiejętność oznaczona (+2% za punkt)">★</span>' : ''}</span>
           <span class="ostrze-stepper">
             <strong class="ostrze-num">${val}%</strong>
-            ${canAdd ? `<button type="button" class="ostrze-step-btn is-upgrade is-skill-step" data-cs-skill="${sk.id}" title="Zwiększ ${escapeHtml(sk.name)} o +${step}%">+${step}</button>` : ''}
+            ${canAdd ? `<button type="button" class="ostrze-step-btn is-upgrade is-skill-step" data-cs-skill="${sk.id}" title="Zwiększ ${escapeHtml(sk.name)} o +${Math.min(step, data.rules.skills.max - permVal)}%">+${Math.min(step, data.rules.skills.max - permVal)}</button>` : ''}
           </span>
         </div>
       `;

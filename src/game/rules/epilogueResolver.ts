@@ -65,7 +65,7 @@ export function resolveCampaignEpilogue(
   const dlug = state.vars.dlug ?? 0;
   const endingKind: CampaignEndingKind =
     overrideEnding ??
-    (state.flags.akt6_wybor_cisza
+    (state.flags.akt6_wybor_cisza || state.flags.istota_uciekla
       ? 'cisza_po_wirze'
       : state.flags.istota_zginela || wola >= dlug
         ? 'swiety_spokoj'

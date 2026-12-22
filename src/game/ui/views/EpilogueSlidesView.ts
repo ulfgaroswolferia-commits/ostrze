@@ -10,6 +10,8 @@ export interface EpilogueSlidesOptions {
   onExportHeroKey?: () => void;
   onNewGame?: () => void;
   onClose?: () => void;
+  /** Preserves slide index across modal re-renders (e.g. returning from Export Key modal). */
+  slideIndex?: number;
 }
 
 /**
@@ -23,9 +25,10 @@ export function renderEpilogueSlidesView(params: {
 }): void {
   const { root, options, onClose } = params;
   const { summary } = options;
-  let slideIdx = 0;
+  let slideIdx = Math.max(0, Math.min(summary.slides.length - 1, options.slideIndex ?? 0));
 
   const draw = (): void => {
+    options.slideIndex = slideIdx;
     const slide = summary.slides[slideIdx] ?? summary.slides[0];
     const isFirst = slideIdx === 0;
     const isLast = slideIdx >= summary.slides.length - 1;

@@ -149,7 +149,7 @@ export interface WelcomeScreenData {
   hasSave: boolean;
   savedSummary?: string;
   onStartNew: (playerName: string) => void;
-  onContinue?: () => void;
+  onContinue?: () => void | boolean | Promise<boolean | void>;
   onOpenImportKey?: () => void;
   onOpenCredits?: () => void;
 }
@@ -187,7 +187,7 @@ export class OstrzeModalUi {
   private activeWelcome: WelcomeScreenData | null = null;
   private activeSaveKey: {
     currentKey: string | null;
-    onImport: (key: string) => boolean;
+    onImport: (key: string) => boolean | string | Promise<boolean | string>;
     onClosed?: () => void;
   } | null = null;
   private activeNarrative: NarrativeCardData | null = null;
@@ -236,6 +236,7 @@ export class OstrzeModalUi {
   private draftAttrs: Record<AttributeId, number>;
   private draftTagged: SkillId[] = ['sieczna', 'wymowa', 'skradanie'];
   private draftDifficulty: OstrzeDifficultyId | undefined = undefined;
+  private draftIronWill = false;
   private creatorError: string | null = null;
 
   constructor(data: OriginGameData, state: OstrzeGameState, rng: SeededRng) {
@@ -527,6 +528,22 @@ export class OstrzeModalUi {
     return Boolean(this.activeLoginGate || this.activeWelcome || this.activeNarrative);
   }
 
+  /**
+   * Returns true when a story/dialogue/transition modal is active and saving mid-sequence
+   * would lose pending continuation callbacks (e.g. pre-combat narrative or road encounters).
+   */
+  public hasBlockingModalForSave(): boolean {
+    return Boolean(
+      this.activeLoginGate ||
+        this.activeWelcome ||
+        this.creatorOpen ||
+        this.activeNarrative ||
+        this.activeDialogue ||
+        this.activePointOfNoReturn ||
+        this.activeEpilogueSlides
+    );
+  }
+
   public showWelcome(welcome: WelcomeScreenData): void {
     this.activeWelcome = welcome;
     if (welcome.initialName) {
@@ -537,7 +554,7 @@ export class OstrzeModalUi {
 
   public showSaveKeyModal(
     currentKey: string | null,
-    onImport: (key: string) => boolean,
+    onImport: (key: string) => boolean | string | Promise<boolean | string>,
     onClosed?: () => void
   ): void {
     this.activeSaveKey = { currentKey, onImport, onClosed };
@@ -859,6 +876,10 @@ export class OstrzeModalUi {
       this.renderHelpModal();
       return;
     }
+    if (this.activeSaveKey) {
+      this.renderSaveKeyModal();
+      return;
+    }
     if (this.activeEpilogueSlides) {
       const opts = this.activeEpilogueSlides;
       renderEpilogueSlidesView({
@@ -919,10 +940,6 @@ export class OstrzeModalUi {
           this.render();
         }
       });
-      return;
-    }
-    if (this.activeSaveKey) {
-      this.renderSaveKeyModal();
       return;
     }
     if (this.activeWelcome) {
@@ -1649,6 +1666,7 @@ export class OstrzeModalUi {
       attrs: this.draftAttrs,
       tagged: this.draftTagged,
       difficulty: this.draftDifficulty,
+      ironWill: this.draftIronWill,
       error: this.creatorError
     };
     renderCharacterCreatorView({
@@ -1662,6 +1680,7 @@ export class OstrzeModalUi {
         this.draftAttrs = draft.attrs;
         this.draftTagged = draft.tagged;
         this.draftDifficulty = draft.difficulty;
+        this.draftIronWill = Boolean(draft.ironWill);
         this.creatorError = draft.error;
         this.render();
       },
@@ -1671,6 +1690,7 @@ export class OstrzeModalUi {
         this.draftAttrs = draft.attrs;
         this.draftTagged = draft.tagged;
         this.draftDifficulty = draft.difficulty;
+        this.draftIronWill = Boolean(draft.ironWill);
         this.creatorError = null;
         const cb = this.onCreatorComplete;
         this.creatorOpen = false;
@@ -1889,9 +1909,18 @@ export class OstrzeModalUi {
     this.root.querySelector('#ostrze-welcome-continue')?.addEventListener('click', () => {
       ostrzeAudio.unlock();
       ostrzeAudio.playUiClick();
-      this.activeWelcome = null;
-      this.render();
-      welcome.onContinue?.();
+      const res = welcome.onContinue?.();
+      if (res && typeof (res as Promise<unknown>).then === 'function') {
+        void (res as Promise<boolean | void>).then((ok) => {
+          if (ok !== false && this.activeWelcome === welcome) {
+            this.activeWelcome = null;
+            this.render();
+          }
+        });
+      } else if ((res as unknown) !== false) {
+        this.activeWelcome = null;
+        this.render();
+      }
     });
 
     this.root.querySelector('#ostrze-welcome-key')?.addEventListener('click', () => {
@@ -1968,13 +1997,24 @@ export class OstrzeModalUi {
     this.root.querySelector('#ostrze-key-load')?.addEventListener('click', () => {
       const val = this.root.querySelector<HTMLTextAreaElement>('#ostrze-key-import')?.value ?? '';
       const errEl = this.root.querySelector<HTMLElement>('#ostrze-key-err');
-      if (modal.onImport(val)) {
-        this.activeSaveKey = null;
-        this.activeWelcome = null;
-        this.render();
-      } else if (errEl) {
-        errEl.style.display = 'block';
-        errEl.textContent = 'Nieprawidłowy klucz rozgrywki.';
+      const result = modal.onImport(val) as boolean | string | Promise<boolean | string>;
+      const handleOutcome = (res: boolean | string): void => {
+        if (res === true) {
+          this.activeSaveKey = null;
+          this.activeWelcome = null;
+          this.render();
+        } else if (errEl) {
+          errEl.style.display = 'block';
+          errEl.textContent =
+            typeof res === 'string' && res.trim().length > 0
+              ? res
+              : 'Nieprawidłowy klucz rozgrywki.';
+        }
+      };
+      if (result && typeof (result as Promise<unknown>).then === 'function') {
+        void (result as Promise<boolean | string>).then(handleOutcome);
+      } else {
+        handleOutcome(result as boolean | string);
       }
     });
 
@@ -2123,7 +2163,15 @@ export class OstrzeModalUi {
     isStillActive: () => boolean,
     onResetActive: () => void
   ): void {
-    if (LAZY_VIEW_IN_FLIGHT.has(key)) return;
+    const existing = LAZY_VIEW_IN_FLIGHT.get(key);
+    if (existing) {
+      void existing.then(() => {
+        if (isStillActive()) {
+          this.render();
+        }
+      });
+      return;
+    }
     const promise = importer()
       .then((mod) => {
         onLoaded(mod);

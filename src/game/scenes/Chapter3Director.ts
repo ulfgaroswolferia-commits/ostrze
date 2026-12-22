@@ -36,6 +36,7 @@ import {
   openChapterTravelModal,
   removeHostileNpcs,
   requestChapterPointOfNoReturn,
+  restUntilMorningInHub,
   type PendingTravelResolution
 } from './chapterDirectorHelpers';
 import { type IChapterDirector } from './chapterRegistry';
@@ -813,11 +814,13 @@ export class Chapter3Director implements IChapterDirector {
   }
 
   private restAtObservatory(): void {
-    const ch = this.state.character;
-    if (!ch) return;
-    const stats = getStats(this.state, this.data);
-    ch.hp = stats.derived.hpMax;
-    waitUntilHour(this.state, 6, this.data);
+    if (!this.state.character) return;
+    restUntilMorningInHub({
+      state: this.state,
+      data: this.data,
+      rng: this.rng,
+      engine: this.engine
+    });
     this.syncHeroTo25D();
     this.ui?.showToast('Odpocząłeś do świtu w Obserwatorium (pełne HP).', 'success');
     this.refreshUiPanel();
@@ -1028,6 +1031,7 @@ export class Chapter3Director implements IChapterDirector {
         this.chapter3Completed = true;
         this.state.flags.akt3b_koniec = true;
         this.state.flags.pelnomocnik_pokonany = true;
+        this.state.quests.watek_obserwatorium = 'completed';
         const xp = grantXp(this.state, 200, this.data);
         this.engine.addLog(
           `🏆 Pełnomocnik Rdzenia pokonany! Akt III (Gwiazdy) ukończony (+200 XP, Poz. ${xp.newLevel}).`,
