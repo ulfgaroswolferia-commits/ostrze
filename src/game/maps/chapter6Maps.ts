@@ -155,7 +155,7 @@ export function createWirLysaSkalaScene(opts?: { bossDefeated?: boolean }): Cust
           title: 'Boss Finałowy — Serce Wiru',
           x: 27,
           y: 18,
-          hp: 150,
+          hp: 135,
           ap: 9,
           xpReward: 500,
           difficulty: 'very_hard',

@@ -218,10 +218,17 @@ export class Chapter4aDirector implements IChapterDirector {
         this.data
       );
     }
+    const sameLocationRestore = skipTimeAdvance && target === this.state.world.location;
     this.state.world.location = target;
     markOstrzeLocationVisited(this.state, target);
-    this.powderSmokeActive = false;
-    this.powderSmokeTurns = 0;
+    if (sameLocationRestore && this.state.flags.ch4a_powder_smoke_ready) {
+      this.powderSmokeActive = true;
+      this.powderSmokeTurns = 2;
+    } else {
+      this.powderSmokeActive = false;
+      this.powderSmokeTurns = 0;
+      delete this.state.flags.ch4a_powder_smoke_ready;
+    }
 
     if (target === 'oboz_wronia') this.engine.registerCustomScene(createObozWroniaScene());
     else if (target === 'przeprawa_szarej') this.engine.registerCustomScene(createPrzeprawaSzarejScene({ cleared: Boolean(this.state.flags.przeprawa_oczyszczona) }));
@@ -337,6 +344,7 @@ export class Chapter4aDirector implements IChapterDirector {
       );
       this.powderSmokeActive = false;
       this.powderSmokeTurns = 0;
+      delete this.state.flags.ch4a_powder_smoke_ready;
     }
   }
 
@@ -347,6 +355,7 @@ export class Chapter4aDirector implements IChapterDirector {
       return;
     }
     this.state.flags[barrelFlag] = true;
+    this.state.flags.ch4a_powder_smoke_ready = true;
     this.powderSmokeActive = true;
     this.powderSmokeTurns = 2;
     ostrzeAudio.playMusketVolleySfx(2);

@@ -35,6 +35,8 @@ export interface ComputedStats {
     resistStrach: number;
     resistOgluszenie: number;
     resistRozkojarzenie: number;
+    resistKrwawienie: number;
+    resistZamroczenie: number;
   };
 }
 
@@ -95,6 +97,27 @@ function collectSources(state: OstrzeGameState, data: OriginGameData): ModifierS
     const item = data.items.find((it) => it.id === itemId);
     if (item?.modifiers) {
       sources.push({ kind: 'item', id: item.id, modifiers: item.modifiers, permanent: false });
+    }
+    if (item?.passive) {
+      if (Array.isArray(item.passive)) {
+        item.passive.forEach((entry, idx) => {
+          if (entry?.modifiers && Object.keys(entry.modifiers).length > 0) {
+            sources.push({
+              kind: 'item',
+              id: `${item.id}_passive_${idx}`,
+              modifiers: entry.modifiers,
+              permanent: false
+            });
+          }
+        });
+      } else if (Object.keys(item.passive).length > 0) {
+        sources.push({
+          kind: 'item',
+          id: `${item.id}_passive`,
+          modifiers: item.passive,
+          permanent: false
+        });
+      }
     }
     if (item) {
       const upgradeTier = getGearUpgradeTier(state, item.id);
@@ -256,7 +279,9 @@ export function getStats(
       bonusDamage,
       resistStrach: sumKey(allSources, 'resist_strach'),
       resistOgluszenie: sumKey(allSources, 'resist_ogluszenie'),
-      resistRozkojarzenie: sumKey(allSources, 'resist_rozkojarzenie')
+      resistRozkojarzenie: sumKey(allSources, 'resist_rozkojarzenie'),
+      resistKrwawienie: sumKey(allSources, 'resist_krwawienie'),
+      resistZamroczenie: sumKey(allSources, 'resist_zamroczenie')
     }
   };
 }

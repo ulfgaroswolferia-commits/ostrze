@@ -311,6 +311,7 @@ export class KeyboardShortcutsController {
         }
 
         if (key === 'a') {
+          if (e.repeat) return;
           if (engine.combatState.active || modalUi.hasOpenModal()) return;
           const hasLivingHostile = engine.npcs.some((n) => n.combat?.isHostile && n.combat.isAlive);
           if (!hasLivingHostile) return;

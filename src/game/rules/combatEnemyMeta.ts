@@ -95,11 +95,11 @@ export function resolveEnemyOriginId(actorId: string, actorName: string): string
   const key = `${actorId} ${actorName}`.toLowerCase();
   if (key.includes('radogost') || key.includes('instruktor')) return 'instruktor';
   // Akt III–VI bossowie i unikalne archetypy (przed ogólnymi wzorcami)
-  if (key.includes('pelnomocnik') || key.includes('pełnomocnik')) return 'pelnomocnik_rdzenia';
+  if (key.includes('pelnomocnik') || key.includes('pełnomocnik')) return 'pelnomocnik';
   if (key.includes('setnik_hauk') || key.includes('setnik hauk')) return 'setnik_hauk';
-  if (key.includes('niespiacy') || key.includes('nieśpiący')) return 'niespiacy_straznik';
-  if (key.includes('czarnego_szkla') || key.includes('czarnego szkła')) return 'straznik_czarnego_szkla';
-  if (key.includes('istota_wir') || key.includes('istota zza gwiazd')) return 'istota_wir';
+  if (key.includes('niespiacy') || key.includes('nieśpiący')) return 'niespiacy';
+  if (key.includes('czarnego_szkla') || key.includes('czarnego szkła')) return 'straznik_wiru';
+  if (key.includes('istota_wir') || key.includes('istota zza gwiazd')) return 'istota_szklanna';
   if (key.includes('straz_szklanna') || key.includes('strażnik szklany')) return 'straz_szklanna';
   if (key.includes('kustosz')) return 'kustosz_kabli';
   if (key.includes('szeptacz')) return 'szeptacz';

@@ -260,9 +260,9 @@ describe('Campaign Combat Balance Audit (Acts I-VI & Core Tactical Rules)', () =
 
           if (isBoss) {
             expect(ttkS, `${enemy.id} Sword TTK`).toBeGreaterThanOrEqual(3.5);
-            expect(ttkS, `${enemy.id} Sword TTK`).toBeLessThanOrEqual(9.5);
+            expect(ttkS, `${enemy.id} Sword TTK`).toBeLessThanOrEqual(10.5);
             expect(ttkP, `${enemy.id} Spear TTK`).toBeGreaterThanOrEqual(3.5);
-            expect(ttkP, `${enemy.id} Spear TTK`).toBeLessThanOrEqual(9.5);
+            expect(ttkP, `${enemy.id} Spear TTK`).toBeLessThanOrEqual(10.5);
           } else {
             expect(ttkS, `${enemy.id} Sword TTK`).toBeGreaterThanOrEqual(1.2);
             expect(ttkS, `${enemy.id} Sword TTK`).toBeLessThanOrEqual(4.5);

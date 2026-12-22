@@ -422,13 +422,21 @@ export function applyWorldDressing(
     ];
     while (queue.length > 0) {
       const [cx, cy] = queue.shift()!;
+      const cz = map.tiles[cy]?.[cx]?.z ?? 0;
       for (const [dx, dy] of dirs) {
         const nx = cx + dx;
         const ny = cy + dy;
         if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
         const key = `${nx},${ny}`;
         if (reachable.has(key) || blocked.has(key)) continue;
-        if (!map.tiles[ny]?.[nx]?.walkable) continue;
+        const nTile = map.tiles[ny]?.[nx];
+        if (!nTile?.walkable) continue;
+        if (Math.abs((nTile.z ?? 0) - cz) > 1) continue;
+        if (dx !== 0 && dy !== 0) {
+          const adj1Walkable = map.tiles[cy]?.[cx + dx]?.walkable && !blocked.has(`${cx + dx},${cy}`);
+          const adj2Walkable = map.tiles[cy + dy]?.[cx]?.walkable && !blocked.has(`${cx},${cy + dy}`);
+          if (!adj1Walkable || !adj2Walkable) continue;
+        }
         reachable.add(key);
         queue.push([nx, ny]);
       }

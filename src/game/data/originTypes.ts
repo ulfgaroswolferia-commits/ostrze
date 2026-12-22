@@ -88,6 +88,8 @@ export interface ItemDef {
   value?: number;
   weight?: number;
   armor?: number;
+  armorPierce?: number;
+  passive?: Array<{ minCharge?: number; modifiers?: Record<string, number> }> | Record<string, number>;
   reduction?: Record<string, number>;
   damage?: [number, number];
   damageType?: string;
@@ -213,6 +215,7 @@ export interface QuestDef {
   deadlineDays?: number | null;
   report?: boolean;
   reportTo?: string;
+  onStart?: DialogueActionSpec[];
   onComplete?: DialogueActionSpec[];
 }
 

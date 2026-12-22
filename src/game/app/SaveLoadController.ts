@@ -118,7 +118,7 @@ export class SaveLoadController {
           if (this.deps.engine.combatState) {
             this.deps.engine.combatState.active = false;
           }
-          modalUi.resetShopStock();
+          // Preserve loaded state.world.shopBoughtCounts (do NOT wipe via modalUi.resetShopStock()).
           for (const dir of Object.values(directorCache)) {
             dir?.resetRuntimeState?.();
           }

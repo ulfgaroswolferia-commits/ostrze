@@ -1181,8 +1181,12 @@ export class OstrzeEngineState extends CrpgGameState {
       let resistPct = 0;
       if (playerStats) {
         if (mappedStatusId === 'strach') resistPct = playerStats.derived.resistStrach;
-        else if (mappedStatusId === 'ogluszenie' || mappedStatusId === 'zamroczenie') {
+        else if (mappedStatusId === 'ogluszenie') {
           resistPct = playerStats.derived.resistOgluszenie;
+        } else if (mappedStatusId === 'zamroczenie') {
+          resistPct = playerStats.derived.resistZamroczenie + playerStats.derived.resistOgluszenie;
+        } else if (mappedStatusId === 'krwawienie') {
+          resistPct = playerStats.derived.resistKrwawienie;
         } else if (mappedStatusId === 'rozkojarzenie') {
           resistPct = playerStats.derived.resistRozkojarzenie;
         }
@@ -1606,7 +1610,7 @@ export class OstrzeEngineState extends CrpgGameState {
               ? 5.5
               : 1.5;
       const resolvedApCost = equippedWeapon?.apCost ?? base.derived.weaponProfile.baseApCost;
-      const resolvedArmorPen =
+      const baseArmorPen =
         skill === 'proch'
           ? 0.3
           : skill === 'drzewcowa' || skill === 'strzelecka'
@@ -1614,6 +1618,11 @@ export class OstrzeEngineState extends CrpgGameState {
             : skill === 'sieczna'
               ? 0.1
               : 0.05;
+      const weaponPierceBonus =
+        typeof equippedWeapon?.armorPierce === 'number'
+          ? Math.max(0, equippedWeapon.armorPierce) * 0.04
+          : 0;
+      const resolvedArmorPen = Math.min(0.75, baseArmorPen + weaponPierceBonus);
 
       const weaponProfile = equippedWeapon
         ? {
@@ -1662,19 +1671,25 @@ export class OstrzeEngineState extends CrpgGameState {
     const originId = resolveEnemyOriginId(actor.id, actor.recipe.name);
     const enemyDef = originId ? ORIGIN_DATA.enemies.find((e) => e.id === originId) : undefined;
     const archetype = resolveEnemyArchetype(originId, enemyDef, actor.combat?.difficulty);
-    const primaryAttack = enemyDef?.attacks?.find(
-      (a) => Array.isArray(a.damage) && a.damage.length >= 2
-    );
-
     const isBossOrVeryHard =
       actor.combat?.difficulty === 'very_hard' ||
       originId === 'upior_nocy' ||
       originId === 'herszt_zbojcow' ||
-      originId === 'pelnomocnik_rdzenia' ||
+      originId === 'pelnomocnik' ||
       originId === 'setnik_hauk' ||
-      originId === 'niespiacy_straznik' ||
-      originId === 'straznik_czarnego_szkla' ||
-      originId === 'istota_wir';
+      originId === 'niespiacy' ||
+      originId === 'straznik_wiru' ||
+      originId === 'istota_szklanna';
+
+    const damageAttacks = (enemyDef?.attacks ?? []).filter(
+      (a) => Array.isArray(a.damage) && a.damage.length >= 2
+    );
+    const primaryAttack = isBossOrVeryHard
+      ? damageAttacks.reduce<typeof damageAttacks[number] | undefined>(
+          (best, cur) => (!best || (cur.damage![1] ?? 0) > (best.damage![1] ?? 0) ? cur : best),
+          undefined
+        )
+      : damageAttacks[0];
 
     const activePh = this.activeOstrzeState?.world.activePhenomenon ?? null;
     const isStarlessNightWraith =

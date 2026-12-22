@@ -211,7 +211,17 @@ export function executeDialogueActions(
       pendingShopId = act.openShop;
     }
     if (act.startQuest) {
-      state.quests[act.startQuest] = 'active';
+      const prevStatus = state.quests[act.startQuest];
+      if (prevStatus !== 'active' && prevStatus !== 'completed') {
+        state.quests[act.startQuest] = 'active';
+        const qDef = data.quests.find((q) => q.id === act.startQuest);
+        if (qDef?.onStart && qDef.onStart.length > 0) {
+          const safeStartActions = qDef.onStart.filter((a) => !a.startQuest);
+          if (safeStartActions.length > 0) {
+            executeDialogueActions(safeStartActions, state, data);
+          }
+        }
+      }
     }
     if (act.completeQuest) {
       if (state.quests[act.completeQuest] !== 'completed') {
@@ -244,6 +254,28 @@ export function executeDialogueActions(
     }
     if (typeof act.time === 'number' && act.time > 0) {
       advanceMinutes(state, act.time, data);
+    }
+  }
+
+  // Auto-complete active errands (all acts) and Act III–VI side quests whose objectives are all met
+  for (const qDef of data.quests) {
+    if (state.quests[qDef.id] !== 'active') continue;
+    if (!qDef.objectives || qDef.objectives.length === 0) continue;
+    const isClassicManualQuest =
+      qDef.kind !== 'errand' && (qDef.hub === 'wilczy_brod' || qDef.hub === 'gluszec');
+    if (isClassicManualQuest) continue;
+    const allDone = qDef.objectives.every((obj) =>
+      obj.done ? evaluateCondition(obj.done, state, data) : false
+    );
+    if (allDone) {
+      state.quests[qDef.id] = 'completed';
+      if (qDef.onComplete && qDef.onComplete.length > 0 && state.character) {
+        const safeRewards = qDef.onComplete.filter((rew) => !rew.completeQuest);
+        const rewardRes = executeDialogueActions(safeRewards, state, data);
+        if (rewardRes.pendingShopId) {
+          pendingShopId = rewardRes.pendingShopId;
+        }
+      }
     }
   }
 
