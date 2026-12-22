@@ -1328,7 +1328,7 @@ export function createWilczyLasScene(opts?: { withHunt?: boolean }): CustomScene
         heightZ: 3,
         blocksMovement: true,
         blocksSight: true,
-        interactive: false
+        interactive: true
       },
       {
         id: 'las_kloda',

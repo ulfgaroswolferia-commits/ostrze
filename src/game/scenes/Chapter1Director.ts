@@ -239,6 +239,14 @@ export class Chapter1Director {
       this.handleNpcInteract('npc_las_slady');
       return true;
     }
+    if (propId === 'las_stary_dab') {
+      if (this.hasItem('list_gonca') && !this.state.flags.list_gonca_schowany) {
+        this.runDialogue('dostawa_list_od_gonca');
+        return true;
+      }
+      this.engine.addLog('🌳 Stary dąb z głęboką dziuplą na wysokości piersi. W środku pusto i sucho.', 'info');
+      return true;
+    }
     if (propId === 'mlyn_budynek' || propId === 'mlyn_kolo_wodne') {
       this.handleNpcInteract('npc_mlyn_wnetrze');
       return true;
@@ -809,6 +817,10 @@ export class Chapter1Director {
       return true;
     }
     if (npcId === 'npc_zona_mlynarza') {
+      if (this.hasItem('paczka_kupca') && !this.state.flags.paczka_dostarczona) {
+        this.runDialogue('dostawa_paczka_dla_mlynarki');
+        return true;
+      }
       const msg =
         'Żona młynarza skrobie rzepę: „Na Kupałę mnie Ostap pod młyn ciągał, wianki puszczać, a teraz mu tylko światła w młynie w głowie. Ja mówię, że to sumienie mu świeci.”';
       this.state.flags.zonamlyn_0 = true;
@@ -822,6 +834,10 @@ export class Chapter1Director {
       return true;
     }
     if (npcId === 'npc_trakt_zwiadowcy') {
+      if (this.hasItem('naprawione_siodlo') && !this.state.flags.siodlo_dla_zwiadowcow_dostarczone) {
+        this.runDialogue('dostawa_siodlo_dla_zwiadowcow');
+        return true;
+      }
       if (this.state.flags.zwiadowcy_slysza) {
         this.engine.addLog('🔥 Zwiadowców już nie ma, ognisko zimne. Czas zameldować Komendantowi Wszeborowi.', 'info');
         return true;

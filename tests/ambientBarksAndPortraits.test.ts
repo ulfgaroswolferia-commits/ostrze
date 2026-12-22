@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { OstrzeEngineState } from '../src/engine-bridge/OstrzeEngineState';
+import { REQUIRED_PAINTERLY_ACTORS } from '../src/game/assets/painterlyActors';
+import { resolvePainterlyPortraitUrl } from '../src/game/assets/painterlyPortraits';
+import { PAINTERLY_PROP_SPECS } from '../src/game/assets/painterlyProps';
+import { ORIGIN_DATA } from '../src/game/data/originData';
 import { createWilczyBrodScene } from '../src/game/maps/chapter1Maps';
 import { createGluszecScene } from '../src/game/maps/chapter2Maps';
 import { createBrzezinaYardScene } from '../src/game/maps/prologueMaps';
 import { tryTriggerAmbientBark } from '../src/game/rules/ambientBarks';
-import { resolvePainterlyPortraitUrl } from '../src/game/assets/painterlyPortraits';
-import { PAINTERLY_PROP_SPECS } from '../src/game/assets/painterlyProps';
+import { createEmptyOstrzeState } from '../src/game/rules/character';
+import { createRng } from '../src/game/rules/dice';
+import { Chapter1Director } from '../src/game/scenes/Chapter1Director';
+import { Chapter2Director } from '../src/game/scenes/Chapter2Director';
 import { resolveDialoguePortraitId } from '../src/game/ui/views/DialogueView';
 
 describe('Drakensang Hub Life (Ambient Barks) & Dialogue Portraits', () => {
@@ -150,5 +157,75 @@ describe('Drakensang Hub Life (Ambient Barks) & Dialogue Portraits', () => {
       expect(spec, `Painterly prop spec for ${propId}`).toBeDefined();
       expect(spec!.url).toContain(expectedAsset);
     }
+  });
+
+  it('prevents utopiec matcher from hijacking Przewodnik NPCs and matches sierzant_pogranicza to straznik', () => {
+    const matchActor = (id: string, name: string) =>
+      REQUIRED_PAINTERLY_ACTORS.find((spec) => spec.matcher?.({ id, name } as any))?.key ?? null;
+
+    expect(matchActor('npc_smyk_jarnowo', 'Smyk (Przewodnik po Wyspie)')).toBe('zwiadowca');
+    expect(matchActor('npc_pobojowisko_slad', 'Porzucony Tobół Przewodnika')).not.toBe('utopiec');
+    expect(matchActor('enemy_utopiec_1', 'Utopiec')).toBe('utopiec');
+    expect(matchActor('enemy_wodnik', 'Wodnik bagienny')).toBe('utopiec');
+    expect(matchActor('road_enemy_sierzant_pogranicza_1', 'Sierżant pogranicza')).toBe('straznik');
+  });
+
+  it('wires all 6 Act I–II road delivery turn-in dialogues to their map NPCs and props', () => {
+    const data = ORIGIN_DATA;
+    const openedDialogues: string[] = [];
+    const mockUi = {
+      showDialogue: (session: { dialogueId: string }) => {
+        openedDialogues.push(session.dialogueId);
+      },
+      showToast: () => {},
+      showNarrative: () => {},
+      showShop: () => {},
+      updateHubPanel: () => {}
+    } as any;
+
+    // Act I deliveries
+    const st1 = createEmptyOstrzeState(data, 2026);
+    st1.inventory.items.push(
+      { id: 'paczka_kupca', qty: 1 },
+      { id: 'list_gonca', qty: 1 },
+      { id: 'naprawione_siodlo', qty: 1 }
+    );
+    const dir1 = new Chapter1Director({
+      engine: new OstrzeEngineState(),
+      state: st1,
+      rng: createRng(2026),
+      ui: mockUi,
+      data
+    });
+    dir1.handleNpcInteract('npc_zona_mlynarza');
+    dir1.handlePropInteract('las_stary_dab');
+    dir1.handleNpcInteract('npc_trakt_zwiadowcy');
+
+    // Act II deliveries
+    const st2 = createEmptyOstrzeState(data, 2026);
+    st2.inventory.items.push(
+      { id: 'list_zolnierza', qty: 1 },
+      { id: 'swiece_woskowe', qty: 1 },
+      { id: 'kobialka_ziol', qty: 1 }
+    );
+    const dir2 = new Chapter2Director({
+      engine: new OstrzeEngineState(),
+      state: st2,
+      rng: createRng(2026),
+      ui: mockUi,
+      data
+    });
+    dir2.handlePropInteract('kapliczka_oltarz');
+    dir2.handlePropInteract('kapliczka_skrzynka');
+    dir2.handleNpcInteract('npc_zielarka_bagna');
+
+    expect(openedDialogues).toEqual([
+      'dostawa_paczka_dla_mlynarki',
+      'dostawa_list_od_gonca',
+      'dostawa_siodlo_dla_zwiadowcow',
+      'dostawa_ostatni_list_zolnierza',
+      'dostawa_swiece_na_kapliczke',
+      'dostawa_kobialka_dla_zielarki'
+    ]);
   });
 });

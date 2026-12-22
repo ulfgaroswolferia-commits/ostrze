@@ -797,10 +797,18 @@ export class Chapter2Director {
       return true;
     }
     if (propId === 'kapliczka_oltarz') {
+      if (this.hasItem('list_zolnierza') && !this.state.flags.list_zolnierza_zlozony) {
+        this.runDialogue('dostawa_ostatni_list_zolnierza');
+        return true;
+      }
       this.engine.addLog('⛪ Stara przydrożna kapliczka na rozstajach. Cicho tu i spokojnie.', 'info');
       return true;
     }
     if (propId === 'kapliczka_skrzynka') {
+      if (this.hasItem('swiece_woskowe') && !this.state.flags.swiece_na_kapliczke_dostarczone) {
+        this.runDialogue('dostawa_swiece_na_kapliczke');
+        return true;
+      }
       if (!this.state.flags.kapliczka_skrzynka_zbadana) {
         this.state.flags.kapliczka_skrzynka_zbadana = true;
         this.addItemStack('opatrunek', 1);
@@ -967,6 +975,10 @@ export class Chapter2Director {
       return true;
     }
     if (npcId === 'npc_zielarka_bagna') {
+      if (this.hasItem('kobialka_ziol') && !this.state.flags.kobialka_oddana) {
+        this.runDialogue('dostawa_kobialka_dla_zielarki');
+        return true;
+      }
       this.runDialogue('znachorka');
       return true;
     }

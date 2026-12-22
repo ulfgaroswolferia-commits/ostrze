@@ -134,7 +134,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     targetHeightPx: 84,
     anchorY: 0.88,
     defaultFacing: 'right',
-    matcher: (a) => /utopiec|topielec|wodnik/i.test(`${a.id} ${a.name ?? ''}`)
+    matcher: (a) => /utopiec|topielec|\bwodnik/i.test(`${a.id} ${a.name ?? ''}`)
   },
   {
     key: 'upior',
@@ -274,7 +274,7 @@ export const REQUIRED_PAINTERLY_ACTORS: readonly PainterlyActorBlueprint[] = [
     anchorY: 0.89,
     defaultFacing: 'right',
     matcher: (a) =>
-      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|kurier|zolnierz|żołnierz|pikinier|kusznik|kapitan|setnik|hauk|patrol|weszyciel|węszyciel|cesarz|hetman|kapral|gwardzist/i.test(
+      /straz|straż|wszebor|komendant|wartownik|skarimir|borek|kurier|zolnierz|żołnierz|pikinier|kusznik|kapitan|setnik|hauk|patrol|weszyciel|węszyciel|cesarz|hetman|kapral|gwardzist|sierzant|sierżant/i.test(
         `${a.id} ${a.name ?? ''}`
       )
   },
