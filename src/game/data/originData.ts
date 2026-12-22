@@ -344,18 +344,6 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     attacks: [{ name: 'Cios hakiem', apCost: 4, hit: 73, damage: [10, 16], damageType: 'sieczne' }],
     damageTaken: { sieczne: 1.05 }
   },
-  {
-    id: 'setnik_hauk',
-    name: 'Setnik Hauk',
-    hp: 108,
-    ap: 8,
-    defense: 22,
-    armor: 4,
-    initiative: 13,
-    xp: 260,
-    attacks: [{ name: 'Cięcie setnika', apCost: 4, hit: 78, damage: [14, 21], damageType: 'sieczne' }],
-    damageTaken: { obuchowe: 1.15, klute: 1.1 }
-  },
   // Akt IVbc — Stolica Ulfgród & Loch
   {
     id: 'cesarski_weszyciel',

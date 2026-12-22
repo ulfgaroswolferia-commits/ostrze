@@ -44,6 +44,7 @@ export interface VisibleDialogueOption {
   alreadyFailed: boolean;
   alreadyVisited: boolean;
   isFarewell: boolean;
+  locked?: boolean;
 }
 
 export interface DialogueView {
@@ -351,7 +352,8 @@ export function getOstrzeDialogueView(
   const rawOptions = node.options ?? [];
 
   rawOptions.forEach((opt, index) => {
-    if (opt.requires && !evaluateCondition(opt.requires, state, data)) {
+    const failsRequires = Boolean(opt.requires && !evaluateCondition(opt.requires, state, data));
+    if (failsRequires && !opt.showLocked) {
       return;
     }
     if (opt.actions?.some((a) => a.startQuest && UNIMPLEMENTED_DEMO_QUESTS.has(a.startQuest))) {
@@ -386,7 +388,8 @@ export function getOstrzeDialogueView(
       checkChance,
       alreadyFailed,
       alreadyVisited: visitedSet.has(visitKey),
-      isFarewell: isFarewellOption(opt)
+      isFarewell: isFarewellOption(opt),
+      locked: failsRequires
     });
   });
 
@@ -418,11 +421,46 @@ export function chooseOstrzeDialogueOption(
   const node = def.nodes[session.nodeId];
   const opt = node?.options?.[optionIndex];
   if (!opt) return session;
+  if (opt.requires && !evaluateCondition(opt.requires, state, data)) {
+    return session;
+  }
 
   let nextNodeId = opt.goto ?? 'end';
   let feedback: string | undefined;
   let outcome: 'success' | 'failure' | undefined;
   let checkSkillLabel: string | undefined;
+
+  if (opt.tooHeavy && state.character) {
+    const itemWeight = (id: string): number => data.items.find((it) => it.id === id)?.weight ?? 0;
+    const currentWeight = state.inventory.items.reduce(
+      (sum, entry) => sum + itemWeight(entry.id) * entry.qty,
+      0
+    );
+    let deltaWeight = 0;
+    for (const act of opt.actions ?? []) {
+      if (act.giveItem) {
+        const spec = typeof act.giveItem === 'string' ? { id: act.giveItem, qty: 1 } : act.giveItem;
+        deltaWeight += itemWeight(spec.id) * (spec.qty ?? 1);
+      }
+      if (act.takeItem) {
+        const spec = typeof act.takeItem === 'string' ? { id: act.takeItem, qty: 1 } : act.takeItem;
+        deltaWeight -= itemWeight(spec.id) * (spec.qty ?? 1);
+      }
+    }
+    const maxCarry = getStats(state, data).derived.carry;
+    if (currentWeight + deltaWeight > maxCarry && def.nodes[opt.tooHeavy]) {
+      const heavyNode = def.nodes[opt.tooHeavy];
+      const heavyRes = executeDialogueActions(heavyNode.actions, state, data);
+      return {
+        ...session,
+        nodeId: opt.tooHeavy,
+        lastCheckFeedback: undefined,
+        lastCheckOutcome: undefined,
+        lastCheckSkillLabel: undefined,
+        pendingShopId: heavyRes.pendingShopId ?? session.pendingShopId
+      };
+    }
+  }
 
   if (opt.check) {
     const checkId = opt.check.skill ?? opt.check.attribute ?? '';

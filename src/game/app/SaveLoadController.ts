@@ -29,6 +29,7 @@ export interface SaveLoadControllerDeps {
   ensureChapterDirector: (chapterId: ChapterId) => Promise<IChapterDirector>;
   refreshUi: () => void;
   refreshActiveChapterUi: () => void;
+  onResetSessionCaches?: () => void;
 }
 
 /**
@@ -112,6 +113,9 @@ export class SaveLoadController {
           const clonedState = JSON.parse(JSON.stringify(loaded.state)) as typeof prologue.state;
           Object.assign(prologue.state, clonedState);
           prologue.rng.setState(clonedState.rngState);
+          modalUi.closeAll?.();
+          this.deps.engine.resetSessionLogs?.();
+          this.deps.onResetSessionCaches?.();
           this.deps.engine.isStealthActive = false;
           this.deps.engine.isSequentialEnemyTurnActive = false;
           this.deps.engine.isEnemyTurnFastForwardHeld = false;

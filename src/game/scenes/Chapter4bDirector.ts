@@ -186,6 +186,9 @@ export class Chapter4bDirector implements IChapterDirector {
     this.bindHooks();
     this.state.world.location = 'ulfgrod';
     markOstrzeLocationVisited(this.state, 'ulfgrod');
+    if (!this.state.quests.watek_ulfgrod || this.state.quests.watek_ulfgrod === 'none') {
+      this.state.quests.watek_ulfgrod = 'active';
+    }
     this.engine.registerCustomScene(createUlfgrodScene());
     this.engine.loadCustomScene('ulfgrod');
     ostrzeAudio.setAmbience('town');
@@ -274,9 +277,16 @@ export class Chapter4bDirector implements IChapterDirector {
   }
 
   public requestEnterLoch(): void {
+    const completeMainThread = (): void => {
+      if (this.state.quests.watek_ulfgrod !== 'completed') {
+        this.state.quests.watek_ulfgrod = 'completed';
+        grantXp(this.state, 40, this.data);
+      }
+    };
     if (!this.onChapter4bCompleted) {
       this.chapter4bCompleted = true;
       this.state.flags.akt4b_koniec = true;
+      completeMainThread();
       return;
     }
     requestChapterPointOfNoReturn({
@@ -287,6 +297,7 @@ export class Chapter4bDirector implements IChapterDirector {
       onConfirmed: () => {
         this.chapter4bCompleted = true;
         this.state.flags.akt4b_koniec = true;
+        completeMainThread();
         this.patrolAlertLevel = 0;
         this.state.vars.ulfgrod_patrol_alert = 0;
         this.onAutoSave?.();

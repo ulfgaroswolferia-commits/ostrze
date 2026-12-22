@@ -77,6 +77,9 @@ export class Chapter4cDirector implements IChapterDirector {
     this.bindHooks();
     this.state.world.location = 'loch_pod_palacem';
     markOstrzeLocationVisited(this.state, 'loch_pod_palacem');
+    if (showIntro && (!this.state.quests.watek_loch || this.state.quests.watek_loch === 'none')) {
+      this.state.quests.watek_loch = 'active';
+    }
     this.engine.registerCustomScene(
       createLochPodPalacemScene({ bossDefeated: Boolean(this.state.flags.niespiacy_pokonany) })
     );
@@ -137,6 +140,10 @@ export class Chapter4cDirector implements IChapterDirector {
       this.state.flags.istota_zwloka = !this.state.flags.istota_wyrok && !this.state.flags.istota_przetarg;
       this.state.flags.akt4c_koniec = true;
       this.chapter4cCompleted = true;
+      if (this.state.quests.watek_loch === 'active') {
+        this.state.quests.watek_loch = 'completed';
+        grantXp(this.state, 60, this.data);
+      }
       const xp = grantXp(this.state, 260, this.data);
       this.engine.addLog(
         `👑 Rozstrzygnięto los cesarza (${choice})! Droga ku przeprawie na Jarnowo otwarta (+260 XP, Poz. ${xp.newLevel}).`,

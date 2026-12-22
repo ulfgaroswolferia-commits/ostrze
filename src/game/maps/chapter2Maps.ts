@@ -503,6 +503,19 @@ export function createGluszecScene(): CustomSceneConfig {
       dialogueId: 'karczmarz_kogut'
     }),
     makeChapter2Npc({
+      id: 'npc_pielgrzym_falszywy',
+      seed: 2110,
+      name: 'Pielgrzym z bukłakiem',
+      title: 'Podejrzany wędrowiec przy karczmie',
+      x: 5,
+      y: 11,
+      z: 0,
+      direction: 3,
+      torso: 'torso_przeszywanica',
+      cloak: 'cloak_forest',
+      dialogueId: 'pielgrzym_falszywy'
+    }),
+    makeChapter2Npc({
       id: 'npc_najemnik_kogut',
       seed: 2103,
       name: 'Najemnik (Strażnik najemny)',

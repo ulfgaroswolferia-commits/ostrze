@@ -280,7 +280,12 @@ export function renderDialogueView(params: {
           `<span class="ostrze-action-badge ostrze-action-badge--shop">${SVG_SHOP}<span>Handel</span></span>`
         );
       }
-      if (actions.some((a) => Boolean(a.startQuest || a.completeQuest))) {
+      if (item.locked) {
+        badges.push(
+          `<span class="ostrze-check-badge ostrze-check-badge--failed"><span>🔒 Wymagania niespełnione</span></span>`
+        );
+      }
+      if (actions.some((a) => Boolean(a.startQuest || a.completeQuest)) || Boolean(item.option.job)) {
         badges.push(
           `<span class="ostrze-action-badge ostrze-action-badge--quest">${SVG_QUEST}<span>Zadanie</span></span>`
         );
@@ -291,11 +296,12 @@ export function renderDialogueView(params: {
           ? `<span class="ostrze-opt-key" aria-hidden="true">${shortcutNum}</span>`
           : '';
 
+      const isDisabled = Boolean(item.alreadyFailed || item.locked);
       const optClasses = [
         'ostrze-dialogue-opt',
-        item.alreadyFailed ? 'ostrze-dialogue-opt--failed' : '',
-        item.alreadyVisited && !item.alreadyFailed ? 'ostrze-dialogue-opt--visited' : '',
-        item.checkLabel && !item.alreadyFailed ? 'ostrze-dialogue-opt--check' : '',
+        isDisabled ? 'ostrze-dialogue-opt--failed' : '',
+        item.alreadyVisited && !isDisabled ? 'ostrze-dialogue-opt--visited' : '',
+        item.checkLabel && !isDisabled ? 'ostrze-dialogue-opt--check' : '',
         item.isFarewell ? 'ostrze-dialogue-opt--farewell' : ''
       ]
         .filter(Boolean)
@@ -309,7 +315,7 @@ export function renderDialogueView(params: {
           class="${optClasses}"
           data-opt-idx="${item.index}"
           ${shortcutNum !== null ? `data-shortcut="${shortcutNum}"` : ''}
-          ${item.alreadyFailed ? 'disabled' : ''}
+          ${isDisabled ? 'disabled' : ''}
         >
           <span class="ostrze-dialogue-opt-main">
             ${keyBadge}

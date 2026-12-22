@@ -453,6 +453,9 @@ export class Chapter1Director {
     this.state.world.location = 'wilczy_brod';
     this.revealPlace('wilczy_brod');
     markOstrzeLocationVisited(this.state, 'wilczy_brod');
+    if (!this.state.quests.watek_wilczy_brod || this.state.quests.watek_wilczy_brod === 'none') {
+      this.state.quests.watek_wilczy_brod = 'active';
+    }
 
     this.engine.loadCustomScene('wilczy_brod');
     ostrzeAudio.setAmbience('town');
@@ -1534,6 +1537,10 @@ export class Chapter1Director {
 
   public finishChapter1(): void {
     this.chapter1Completed = true;
+    if (this.state.quests.watek_wilczy_brod !== 'completed') {
+      this.state.quests.watek_wilczy_brod = 'completed';
+      grantXp(this.state, 30, this.data);
+    }
     const scene = this.data.story.scenes.find((s) => s.id === 'akt2_koniec_scena');
     const ch = this.state.character;
     const summary = [

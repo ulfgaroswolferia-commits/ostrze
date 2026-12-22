@@ -8,6 +8,7 @@ import dlgKopacz from '../../../origin/data/dialogues/kopacz.json';
 import dlgKowalGluszec from '../../../origin/data/dialogues/kowal_gluszec.json';
 import dlgNajemnik from '../../../origin/data/dialogues/najemnik.json';
 import dlgOblawa from '../../../origin/data/dialogues/oblawa.json';
+import dlgPielgrzymFalszywy from '../../../origin/data/dialogues/pielgrzym_falszywy.json';
 import dlgPisarz from '../../../origin/data/dialogues/pisarz.json';
 import dlgRadosz from '../../../origin/data/dialogues/radosz.json';
 import dlgRanny from '../../../origin/data/dialogues/ranny.json';
@@ -32,6 +33,7 @@ export const CHAPTER2_DIALOGUES: Record<string, DialogueFileDef> = {
   furman: dlgFurman as unknown as DialogueFileDef,
   najemnik: dlgNajemnik as unknown as DialogueFileDef,
   oblawa: dlgOblawa as unknown as DialogueFileDef,
+  pielgrzym_falszywy: dlgPielgrzymFalszywy as unknown as DialogueFileDef,
   kontrola: dlgKontrola as unknown as DialogueFileDef,
   halina: dlgHalina as unknown as DialogueFileDef,
   dozorca: dlgDozorca as unknown as DialogueFileDef,

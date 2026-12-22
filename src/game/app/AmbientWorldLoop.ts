@@ -56,6 +56,14 @@ export class AmbientWorldLoop {
     return this.running;
   }
 
+  public resetCaches(): void {
+    this.explorerSenseSceneId = null;
+    this.explorerNotifiedPropIds.clear();
+    this.hubRoutineState.homeTiles.clear();
+    this.lastAmbientNpcId = null;
+    this.lastAmbientLine = null;
+  }
+
   public start(): void {
     if (this.running) return;
     this.running = true;

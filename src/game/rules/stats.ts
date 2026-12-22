@@ -37,6 +37,8 @@ export interface ComputedStats {
     resistRozkojarzenie: number;
     resistKrwawienie: number;
     resistZamroczenie: number;
+    resistOslepienie: number;
+    effectDurationStrach: number;
   };
 }
 
@@ -281,7 +283,9 @@ export function getStats(
       resistOgluszenie: sumKey(allSources, 'resist_ogluszenie'),
       resistRozkojarzenie: sumKey(allSources, 'resist_rozkojarzenie'),
       resistKrwawienie: sumKey(allSources, 'resist_krwawienie'),
-      resistZamroczenie: sumKey(allSources, 'resist_zamroczenie')
+      resistZamroczenie: sumKey(allSources, 'resist_zamroczenie'),
+      resistOslepienie: sumKey(allSources, 'resist_oslepienie'),
+      effectDurationStrach: sumKey(allSources, 'effectDuration_strach')
     }
   };
 }

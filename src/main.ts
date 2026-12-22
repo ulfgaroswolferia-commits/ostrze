@@ -1086,7 +1086,8 @@ async function bootstrapOstrze(): Promise<void> {
     },
     ensureChapterDirector,
     refreshUi,
-    refreshActiveChapterUi
+    refreshActiveChapterUi,
+    onResetSessionCaches: () => ambientWorldLoop?.resetCaches()
   });
   const hasAvailableSave = (): boolean => saveLoadController.hasAvailableSave();
   const performSave = (silent = false): void => saveLoadController.performSave(silent);
@@ -1100,7 +1101,10 @@ async function bootstrapOstrze(): Promise<void> {
     const fresh = createEmptyOstrzeState(prologue.data, Date.now() & 0xfffffff);
     Object.assign(prologue.state, fresh);
     prologue.rng.setState(fresh.rngState);
+    modalUi.closeAll();
     modalUi.resetShopStock();
+    engine.resetSessionLogs();
+    ambientWorldLoop?.resetCaches();
     for (const dir of Object.values(directorCache)) {
       dir?.resetRuntimeState?.();
     }
@@ -1460,8 +1464,11 @@ async function bootstrapOstrze(): Promise<void> {
         },
         onContinue: existingSave
           ? () => {
-              applyLoadedPayload(existingSave);
-              modalUi.showToast('Wczytano zapis gry.', 'success');
+              void applyLoadedPayload(existingSave).then((ok) => {
+                if (ok) {
+                  modalUi.showToast('Wczytano zapis gry.', 'success');
+                }
+              });
             }
           : undefined,
         onOpenImportKey: () => openSaveKeyModal(showWelcome),

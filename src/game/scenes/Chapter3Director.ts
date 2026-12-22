@@ -841,6 +841,11 @@ export class Chapter3Director implements IChapterDirector {
   }
 
   public openForgeStarWeaponChoice(): void {
+    if (this.state.flags.bron_gwiazd_wykuta || this.state.flags.ostrze_odebrane) {
+      this.state.flags.bron_gwiazd_wykuta = true;
+      this.ui?.showToast('Twoja broń z gwiezdnego metalu została już wykuta.', 'info');
+      return;
+    }
     if (!this.ui) {
       this.forgeStarWeapon('bogdana');
       return;
@@ -855,6 +860,13 @@ export class Chapter3Director implements IChapterDirector {
       const session = startOstrzeDialogue('ostrze_z_nieba', this.state, this.data);
       this.ui.showDialogue(session, {
         onClosed: () => {
+          if (this.state.flags.ostrze_odebrane) {
+            this.state.flags.bron_gwiazd_wykuta = true;
+            this.syncHeroTo25D();
+            this.refreshUiPanel();
+            this.onAutoSave?.();
+            return;
+          }
           this.syncHeroTo25D();
           this.openForgeStarWeaponChoice();
         }
@@ -885,7 +897,8 @@ export class Chapter3Director implements IChapterDirector {
   }
 
   public forgeStarWeapon(variant: 'bogdana' | 'surowe' = 'bogdana'): void {
-    if (this.state.flags.bron_gwiazd_wykuta) {
+    if (this.state.flags.bron_gwiazd_wykuta || this.state.flags.ostrze_odebrane) {
+      this.state.flags.bron_gwiazd_wykuta = true;
       this.ui?.showToast('Twoja broń z gwiezdnego metalu została już wykuta.', 'info');
       return;
     }

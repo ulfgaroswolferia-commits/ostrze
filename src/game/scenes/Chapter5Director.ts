@@ -167,6 +167,9 @@ export class Chapter5Director implements IChapterDirector {
     this.bindHooks();
     this.state.world.location = 'przystan_jarnowo';
     markOstrzeLocationVisited(this.state, 'przystan_jarnowo');
+    if (!this.state.quests.watek_jarnowo || this.state.quests.watek_jarnowo === 'none') {
+      this.state.quests.watek_jarnowo = 'active';
+    }
     this.engine.registerCustomScene(createPrzystanJarnowoScene());
     this.engine.loadCustomScene('przystan_jarnowo');
     ostrzeAudio.setAmbience('sea_coast');
@@ -339,9 +342,16 @@ export class Chapter5Director implements IChapterDirector {
   }
 
   public requestEnterWir(): void {
+    const completeMainThread = (): void => {
+      if (this.state.quests.watek_jarnowo !== 'completed') {
+        this.state.quests.watek_jarnowo = 'completed';
+        grantXp(this.state, 60, this.data);
+      }
+    };
     if (!this.onChapter5Completed) {
       this.chapter5Completed = true;
       this.state.flags.akt5_koniec = true;
+      completeMainThread();
       return;
     }
     requestChapterPointOfNoReturn({
@@ -352,6 +362,7 @@ export class Chapter5Director implements IChapterDirector {
       onConfirmed: () => {
         this.chapter5Completed = true;
         this.state.flags.akt5_koniec = true;
+        completeMainThread();
         this.onAutoSave?.();
         this.onChapter5Completed?.();
       },

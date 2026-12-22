@@ -383,6 +383,12 @@ export class Chapter2Director {
     this.resetRuntimeState();
     this.state.world.location = 'gluszec';
     markOstrzeLocationVisited(this.state, 'gluszec');
+    if (!this.state.quests.watek_gluszec || this.state.quests.watek_gluszec === 'none') {
+      this.state.quests.watek_gluszec = 'active';
+    }
+    if (!this.state.quests.przyjecie_w_osadzie || this.state.quests.przyjecie_w_osadzie === 'none') {
+      this.state.quests.przyjecie_w_osadzie = 'active';
+    }
     this.engine.registerCustomScene(createGluszecScene());
     this.engine.loadCustomScene('gluszec');
     ostrzeAudio.setAmbience('town');
@@ -635,6 +641,9 @@ export class Chapter2Director {
   public finishChapter2(viaOblawa = false): void {
     this.chapter2Completed = true;
     this.state.flags.akt3a_koniec = true;
+    if (this.state.quests.watek_gluszec !== 'completed') {
+      this.awardQuestCompletion('watek_gluszec', 'Okolice Głuszca', 0, 30);
+    }
     const sceneId = viaOblawa ? 'akt3a_koniec_oblawa' : 'akt3a_koniec_scena';
     const scene = this.data.story.scenes.find((s) => s.id === sceneId);
     const storyText = typeof scene?.text === 'string' ? scene.text : undefined;
@@ -912,6 +921,14 @@ export class Chapter2Director {
     }
     if (npcId === 'npc_karczmarz_kogut') {
       this.runDialogue('karczmarz_kogut');
+      return true;
+    }
+    if (npcId === 'npc_pielgrzym_falszywy') {
+      if (this.state.flags.informator_przepedzony) {
+        this.engine.addLog('Pielgrzym z bukłakiem dawno uciekł z osady.', 'info');
+        return true;
+      }
+      this.runDialogue('pielgrzym_falszywy');
       return true;
     }
     if (npcId === 'npc_najemnik_kogut') {

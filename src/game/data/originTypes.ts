@@ -224,6 +224,9 @@ export interface DialogueOptionDef {
   text: string;
   goto?: string;
   requires?: ConditionSpec;
+  showLocked?: boolean;
+  tooHeavy?: string;
+  job?: string;
   check?: {
     skill?: SkillId;
     attribute?: AttributeId;

@@ -873,6 +873,9 @@ export class OstrzeEngineState extends CrpgGameState {
         }
       };
       this.npcs.push(newActor);
+      if (this.combatState.active && !this.combatState.participantIds.includes(spawnId)) {
+        this.combatState.participantIds.push(spawnId);
+      }
       this.pushFloatingCombatText(
         newActor.x,
         newActor.y,
@@ -1167,8 +1170,15 @@ export class OstrzeEngineState extends CrpgGameState {
     if (!budget.allowStatusEffects) return;
 
     const enemyDef = originId ? ORIGIN_DATA.enemies.find((e) => e.id === originId) : undefined;
-    const primaryAttack = enemyDef?.attacks?.find(
+    const damageAttacks = (enemyDef?.attacks ?? []).filter(
       (a) => Array.isArray(a.damage) && a.damage.length >= 2
+    );
+    const primaryAttack = damageAttacks.reduce<(typeof damageAttacks)[number] | undefined>(
+      (best, cur) => {
+        if (!best) return cur;
+        return (cur.damage?.[1] ?? 0) > (best.damage?.[1] ?? 0) ? cur : best;
+      },
+      undefined
     );
     const playerStats = this.activeOstrzeState?.character
       ? getStats(this.activeOstrzeState, ORIGIN_DATA)
@@ -1189,6 +1199,8 @@ export class OstrzeEngineState extends CrpgGameState {
           resistPct = playerStats.derived.resistKrwawienie;
         } else if (mappedStatusId === 'rozkojarzenie') {
           resistPct = playerStats.derived.resistRozkojarzenie;
+        } else if (mappedStatusId === 'oslepienie') {
+          resistPct = playerStats.derived.resistOslepienie;
         }
       }
       const adjustedChance = Math.max(0, eff.chance - resistPct);
@@ -1201,6 +1213,20 @@ export class OstrzeEngineState extends CrpgGameState {
         allowStatusEffects: budget.allowStatusEffects,
         sourceName: attacker.recipe.name
       });
+      if (
+        res.applied &&
+        mappedStatusId === 'strach' &&
+        playerStats &&
+        playerStats.derived.effectDurationStrach < 0
+      ) {
+        const curTurns = this.combatStatusSession.activeTurns.strach ?? 1;
+        if (curTurns > 1) {
+          this.combatStatusSession.activeTurns.strach = Math.max(
+            1,
+            Math.round(curTurns * (1 + playerStats.derived.effectDurationStrach / 100))
+          );
+        }
+      }
       if (res.applied && res.logMessage) {
         this.addCombatLog(res.logMessage);
         if (res.floatingText) {
@@ -1233,6 +1259,15 @@ export class OstrzeEngineState extends CrpgGameState {
     for (const npcId of Array.from(this.persistentMarkers.keys())) {
       this.setNpcMarker(npcId, null);
     }
+  }
+
+  public resetSessionLogs(): void {
+    this.chronicleEntries.length = 0;
+    this.logs.length = 0;
+    for (const key of Object.keys(this.combatReports)) {
+      delete this.combatReports[key];
+    }
+    this.activeCombatReportId = null;
   }
 
   public override startDialogueWithNpc(npcId: string): void {
@@ -1646,6 +1681,9 @@ export class OstrzeEngineState extends CrpgGameState {
         ...base,
         derived: {
           ...base.derived,
+          maxAp: ostrzeStats
+            ? Math.max(4, ostrzeStats.derived.ap)
+            : (this.player.combat?.maxAp ?? base.derived.maxAp),
           sequence: ostrzeStats ? ostrzeStats.derived.initiative : base.derived.sequence,
           minDamage: scaledMin,
           maxDamage: scaledMax,
@@ -2409,8 +2447,15 @@ export class OstrzeEngineState extends CrpgGameState {
     const attackDist = enemy
       ? Math.hypot(enemy.tileX - this.player.tileX, enemy.tileY - this.player.tileY)
       : 99;
+    const equippedWeaponIdForPenalty = this.activeOstrzeState?.inventory?.equipped?.bron;
+    const equippedWeaponForPenalty = equippedWeaponIdForPenalty
+      ? ORIGIN_DATA.items.find((it) => it.id === equippedWeaponIdForPenalty)
+      : undefined;
+    const hasNoMeleePenalty = Boolean(
+      (equippedWeaponForPenalty as { noMeleePenalty?: boolean } | undefined)?.noMeleePenalty
+    );
     const pointBlankPenalty =
-      !isMelee && attackDist <= RANGED_POINT_BLANK_DIST_TILES
+      !isMelee && !hasNoMeleePenalty && attackDist <= RANGED_POINT_BLANK_DIST_TILES
         ? RANGED_POINT_BLANK_HIT_PENALTY_PCT
         : 0;
 
@@ -2479,7 +2524,7 @@ export class OstrzeEngineState extends CrpgGameState {
 
       if (timedBonus.grade === 'perfect') {
         this.sayHeroCombatBark('perfect_strike');
-        this.addCombatLog(`⚡ IDEALNY CIOS! (+30% obrażeń, +35% szansy na kryta)`);
+        this.addCombatLog(`⚡ IDEALNY CIOS! (+15% obrażeń, +15% szansy na kryta)`);
         this.pushFloatingCombatText(
           enemy.x,
           enemy.y,
@@ -2490,7 +2535,7 @@ export class OstrzeEngineState extends CrpgGameState {
         this.onCombatFeedback?.({
           kind: 'perfect_strike',
           headline: '⚡ IDEALNY CIOS!',
-          subtext: '+30% obrażeń · Mistrzowski rytm',
+          subtext: '+15% obrażeń · Mistrzowski rytm',
           screenFlash: 'gold',
           zoomPunch: 0.095,
           hitStopSec: 0.09,
@@ -2584,6 +2629,8 @@ export class OstrzeEngineState extends CrpgGameState {
         const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
         if (remainingHostiles.length === 0 && this.combatState.active) {
           this.completeCombatVictory();
+        } else if (remainingHostiles.length > 0 && this.combatState.selectedTargetId === enemy.id) {
+          this.combatState.selectedTargetId = remainingHostiles[0].id;
         }
       } else {
         this.checkAndRecordEnemyKill(enemy, originId);
@@ -3285,7 +3332,7 @@ export class OstrzeEngineState extends CrpgGameState {
       this.onCombatFeedback?.({
         kind: 'perfect_strike',
         headline: `⚡ IDEALNY ${maneuver.shortLabel.toUpperCase()}!`,
-        subtext: `- ${finalDmg} HP · +30% obrażeń`,
+        subtext: `- ${finalDmg} HP · +15% obrażeń`,
         screenFlash: 'gold',
         zoomPunch: 0.1,
         hitStopSec: 0.09,

@@ -189,7 +189,7 @@ export class FloatingControlsController {
             if (act === 'highlight') {
               this.deps.sceneView.isHighlightPinned = !this.deps.sceneView.isHighlightPinned;
             } else if (act === 'stealth') {
-              this.deps.engine.isStealthActive = !this.deps.engine.isStealthActive;
+              this.deps.engine.toggleStealth();
             } else if (act === 'recenter') {
               this.deps.sceneView.centerCameraOnPlayer();
             }
@@ -327,7 +327,7 @@ export class FloatingControlsController {
               }
             } else if (act === 'stealth') {
               if (!this.deps.engine.combatState.active) {
-                this.deps.engine.isStealthActive = !this.deps.engine.isStealthActive;
+                this.deps.engine.toggleStealth();
               }
               this.setMobileDrawerOpen(false);
               this.deps.onRefreshUi();
