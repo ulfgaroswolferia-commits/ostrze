@@ -79,6 +79,15 @@ function selectiveStaticAssetsPlugin(): Plugin {
     configurePreviewServer(server) {
       server.middlewares.use(serveStatic);
     },
+    transformIndexHtml() {
+      return [
+        {
+          tag: 'link',
+          attrs: { rel: 'stylesheet', href: './fonts/fonts.css' },
+          injectTo: 'head'
+        }
+      ];
+    },
     closeBundle() {
       if (!fs.existsSync(outDir)) return;
       for (const mount of STATIC_MOUNTS) {

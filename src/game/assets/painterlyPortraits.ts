@@ -122,18 +122,16 @@ export function listLoadedPainterlyPortraitIds(): string[] {
  * until dedicated Stage 6 portraits are generated.
  */
 const ARCHETYPE_PORTRAIT_FALLBACKS: ReadonlyArray<{ id: string; pattern: RegExp }> = [
-  { id: 'portret_wszebor', pattern: /strażnik|straznik|gwardzist|kapral|sierżant|sierzant|porucznik|kapitan bratosław|dowódca patrolu/i },
+  { id: 'portret_wszebor', pattern: /strażnik|straznik|gwardzist|kapral|sierżant|sierzant|porucznik|dowódca patrolu|węszyciel|weszyciel/i },
   { id: 'portret_stary_zolnierz', pattern: /żołnierz|zolnierz|najemnik|maruder/i },
-  { id: 'portret_kowal', pattern: /cieśla|ciesla|kowal polowy/i },
+  { id: 'portret_kowal', pattern: /cieśla|ciesla|kowal polowy|gudrun/i },
   { id: 'portret_wrzosek', pattern: /kantynier/i },
-  { id: 'portret_dobromila', pattern: /siostra|zielark|znachork/i },
-  { id: 'portret_hieronim', pattern: /astronom|uczony|alchemik|kustosz|pisarz|skarbnik/i },
-  { id: 'portret_kapitan_przystani', pattern: /szyper|bosman|marynarz|rybak|przewoźnik|przewoznik/i },
+  { id: 'portret_istota', pattern: /szklann/i },
   { id: 'portret_kurier', pattern: /posłaniec|poslaniec|herold/i },
-  { id: 'portret_smyk', pattern: /kieszonkowiec|szuler|szpieg|rzezimieszek|chłopak|chlopak|dłużnik|dluznik/i },
-  { id: 'portret_ostromir', pattern: /furman|rymarz|szewc|druciarz|świecarz|swiecarz|przekupk|piekark|młynarz|mlynarz|sołtys|soltys/i },
+  { id: 'portret_smyk', pattern: /chłopak|chlopak/i },
+  { id: 'portret_ostromir', pattern: /furman|rymarz|szewc|druciarz|świecarz|swiecarz|przekupk|piekark|młynarz|mlynarz/i },
   { id: 'portret_zona_borka', pattern: /młynark|mlynark|wdowa|mieszkank|stara (rojka|kamieniarka)/i },
-  { id: 'portret_pielgrzym', pattern: /guślarz|guslarz|zielarz|grabarz|dozorca|pasterz|kopacz|górnik|gornik|kłusownik|klusownik|gajowy|zbieracz|złomiarz|zlomiarz|uczeń|uczen/i }
+  { id: 'portret_pielgrzym', pattern: /zielarz|pasterz|kopacz|górnik|gornik|kłusownik|klusownik|gajowy|zbieracz|złomiarz|zlomiarz|uczeń|uczen|pomocnik z latarni|kot kometa|niemowa/i }
 ];
 
 /**

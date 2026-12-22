@@ -7,7 +7,7 @@ export default defineConfig({
     ? `${process.env.TEMP}/ostrze-playwright-results`
     : './.playwright-results',
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 3,
+  workers: process.env.CI ? 2 : 1,
   reporter: 'list',
   use: {
     ...devices['Desktop Chrome'],

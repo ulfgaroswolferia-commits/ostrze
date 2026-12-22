@@ -239,14 +239,17 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     keyOutWhiteBackground: false,
     allowMirrorX: true
   },
-  {
-    id: 'ka_crys',
-    url: szklanaIglicaUrl,
-    anchorX: 0.5,
-    anchorY: 0.88,
-    targetWidthPx: 122,
-    keyOutWhiteBackground: false
-  },
+  ...['ka_crys', 'psz_crys'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: szklanaIglicaUrl,
+      anchorX: 0.5,
+      anchorY: 0.88,
+      targetWidthPx: 122,
+      keyOutWhiteBackground: false,
+      allowMirrorX: true
+    })
+  ),
 
   // === ACT IVa (Front — Obóz na Wroniej Górze, Przeprawa, Pobojowisko, Skjeldowo, Fort, Okopy) ===
   {
@@ -536,6 +539,14 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
       allowMirrorX: true
     })
   ),
+  {
+    id: 'dcs_monolit',
+    url: monolitCzarnegoSzklaUrl,
+    anchorX: 0.5,
+    anchorY: 0.88,
+    targetWidthPx: 196,
+    keyOutWhiteBackground: false
+  },
   ...['dcs_p1', 'dcs_p2', 'ls_p1', 'ls_p2'].map(
     (id): CustomPropSpriteSpec => ({
       id,
@@ -556,14 +567,17 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     keyOutWhiteBackground: false,
     allowMirrorX: true
   },
-  {
-    id: 'rw_crys',
-    url: monolitCzarnegoSzklaUrl,
-    anchorX: 0.5,
-    anchorY: 0.88,
-    targetWidthPx: 132,
-    keyOutWhiteBackground: false
-  },
+  ...['rw_crys', 'zs_crys'].map(
+    (id): CustomPropSpriteSpec => ({
+      id,
+      url: monolitCzarnegoSzklaUrl,
+      anchorX: 0.5,
+      anchorY: 0.88,
+      targetWidthPx: 132,
+      keyOutWhiteBackground: false,
+      allowMirrorX: true
+    })
+  ),
   ...['wir_serce_bramy', 'ls_brama'].map(
     (id): CustomPropSpriteSpec => ({
       id,
@@ -736,6 +750,14 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     keyOutWhiteBackground: false
   },
   {
+    id: 'obs_kuznia_brygidy',
+    url: brzezinaKuzniaUrl,
+    anchorX: 0.5,
+    anchorY: 0.85,
+    targetWidthPx: 225,
+    keyOutWhiteBackground: false
+  },
+  {
     id: 'mlyn_budynek',
     url: staryMlynUrl,
     anchorX: 0.5,
@@ -819,6 +841,14 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
   },
   {
     idPrefix: 'spalona_chata',
+    url: ruinySpaloneUrl,
+    anchorX: 0.5,
+    anchorY: 0.84,
+    targetWidthPx: 235,
+    keyOutWhiteBackground: false
+  },
+  {
+    id: 'sk_chata_2',
     url: ruinySpaloneUrl,
     anchorX: 0.5,
     anchorY: 0.84,
@@ -1065,7 +1095,7 @@ export const PAINTERLY_PROP_SPECS: readonly CustomPropSpriteSpec[] = [
     targetWidthPx: 74,
     keyOutWhiteBackground: false
   },
-  ...['psza_oil', 'pb_oil', 'sk_oil', 'rf_oil', 'ocp_oil', 'ojp_oil', 'ww_oil', 'jd_oil', 'osap_oil', 'kch_oil', 'wir_oil'].map(
+  ...['psza_oil', 'pb_oil', 'sk_oil', 'rf_oil', 'ocp_oil', 'ojp_oil', 'ww_oil', 'jd_oil', 'osap_oil', 'kch_oil', 'wir_oil', 'wr_beczka_proch_1', 'jar_beczki', 'st_proch'].map(
     (id): CustomPropSpriteSpec => ({
       id,
       url: beczkaWybuchowaUrl,

@@ -3,6 +3,8 @@ import { createWilczyBrodScene } from '../src/game/maps/chapter1Maps';
 import { createGluszecScene } from '../src/game/maps/chapter2Maps';
 import { createBrzezinaYardScene } from '../src/game/maps/prologueMaps';
 import { tryTriggerAmbientBark } from '../src/game/rules/ambientBarks';
+import { resolvePainterlyPortraitUrl } from '../src/game/assets/painterlyPortraits';
+import { PAINTERLY_PROP_SPECS } from '../src/game/assets/painterlyProps';
 import { resolveDialoguePortraitId } from '../src/game/ui/views/DialogueView';
 
 describe('Drakensang Hub Life (Ambient Barks) & Dialogue Portraits', () => {
@@ -115,6 +117,38 @@ describe('Drakensang Hub Life (Ambient Barks) & Dialogue Portraits', () => {
       const actual = resolveDialoguePortraitId(speaker);
       expect(actual, `Portrait for ${speaker}`).toBe(expectedPortrait);
       expect(actual).not.toBe('npc_gniewko');
+    }
+  });
+
+  it('resolves oil-painted WebP portraits for previously unmatched secondary NPCs and binds Act III–V key props', () => {
+    const portraitCases: Array<[string, string | undefined, string]> = [
+      ['Kowal Gudrun', undefined, 'portret_kowal'],
+      ['Kowal Ragnar', undefined, 'portret_kowal_wyspy'],
+      ['Szklanna', undefined, 'portret_istota'],
+      ['Węszyciel', undefined, 'portret_wszebor'],
+      ['Pomocnik z Latarnią (i Kot Kometa)', undefined, 'portret_pielgrzym'],
+      ['Niemowa z Zapadliska', undefined, 'portret_pielgrzym']
+    ];
+    for (const [speaker, explicitId, expectedFragment] of portraitCases) {
+      const url = resolvePainterlyPortraitUrl(speaker, explicitId);
+      expect(url, `Painterly portrait for ${speaker}`).not.toBeNull();
+      expect(url).toContain(expectedFragment);
+    }
+
+    const propCases: Array<[string, string]> = [
+      ['dcs_monolit', 'monolit_czarnego_szkla'],
+      ['zs_crys', 'monolit_czarnego_szkla'],
+      ['psz_crys', 'szklana_iglica'],
+      ['obs_kuznia_brygidy', 'brzezina_kuznia'],
+      ['sk_chata_2', 'ruiny_spalone'],
+      ['wr_beczka_proch_1', 'beczka_wybuchowa'],
+      ['jar_beczki', 'beczka_wybuchowa'],
+      ['st_proch', 'beczka_wybuchowa']
+    ];
+    for (const [propId, expectedAsset] of propCases) {
+      const spec = PAINTERLY_PROP_SPECS.find((s) => s.id === propId);
+      expect(spec, `Painterly prop spec for ${propId}`).toBeDefined();
+      expect(spec!.url).toContain(expectedAsset);
     }
   });
 });

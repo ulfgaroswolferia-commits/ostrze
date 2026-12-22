@@ -223,7 +223,7 @@ export function createDemo3DShowcaseScene(): Demo3DSceneConfig {
     prop('demo_banner_l', 'Sztandar Szkoły Ostrzy', 'school_banner', 15, 6),
     prop('demo_banner_r', 'Sztandar Szkoły Ostrzy', 'school_banner', 21, 6),
     prop('demo_market_stall', 'Stragan Kupiecki', 'market_stall', 23, 6),
-    prop('wb_woz_ostromira', 'Wóz Kupiecki', 'trakt_woz' as DemoMapProp['kind'], 12, 7, { sizeX: 2, sizeY: 1 }),
+    prop('wb_woz_ostromira', 'Wóz Kupiecki', 'market_stall', 12, 7, { sizeX: 2, sizeY: 1 }),
     prop('demo_torch_n1', 'Pochodnia Dziedzińca', 'torch_sconce', 16, 8, { linkedLightId: 'light_north_1' }),
     prop('demo_torch_n2', 'Pochodnia Dziedzińca', 'torch_sconce', 21, 8, { linkedLightId: 'light_north_2' }),
     prop('demo_dummy_n', 'Kukła Treningowa', 'training_dummy', 13, 6, { variant: 1 }),
