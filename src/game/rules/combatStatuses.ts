@@ -1,6 +1,14 @@
 import type { OstrzeGameState } from '../data/originTypes';
 
-export type SupportedCombatStatusId = 'krwawienie' | 'zatrucie' | 'strach' | 'zamroczenie';
+export type SupportedCombatStatusId =
+  | 'krwawienie'
+  | 'zatrucie'
+  | 'strach'
+  | 'zamroczenie'
+  | 'oslepienie'
+  | 'rozkojarzenie'
+  | 'podpalenie'
+  | 'spowolnienie';
 
 export interface ActiveCombatStatusTracker {
   remainingTurns: number;
@@ -19,7 +27,16 @@ export function createCombatStatusSessionState(): CombatStatusSessionState {
 }
 
 export function isSupportedCombatStatus(id: string): id is SupportedCombatStatusId {
-  return id === 'krwawienie' || id === 'zatrucie' || id === 'strach' || id === 'zamroczenie';
+  return (
+    id === 'krwawienie' ||
+    id === 'zatrucie' ||
+    id === 'strach' ||
+    id === 'zamroczenie' ||
+    id === 'oslepienie' ||
+    id === 'rozkojarzenie' ||
+    id === 'podpalenie' ||
+    id === 'spowolnienie'
+  );
 }
 
 /**
@@ -29,7 +46,16 @@ export function isSupportedCombatStatus(id: string): id is SupportedCombatStatus
 export function normalizeCombatStatusId(id: string): SupportedCombatStatusId | null {
   if (id === 'trucizna' || id === 'zatrucie') return 'zatrucie';
   if (id === 'ogluszenie' || id === 'zamroczenie') return 'zamroczenie';
-  if (id === 'krwawienie' || id === 'strach') return id;
+  if (
+    id === 'krwawienie' ||
+    id === 'strach' ||
+    id === 'oslepienie' ||
+    id === 'rozkojarzenie' ||
+    id === 'podpalenie' ||
+    id === 'spowolnienie'
+  ) {
+    return id;
+  }
   return null;
 }
 
@@ -50,14 +76,22 @@ const STATUS_DEFAULT_TURNS: Record<SupportedCombatStatusId, number> = {
   krwawienie: 2,
   zatrucie: 2,
   strach: 1,
-  zamroczenie: 1
+  zamroczenie: 1,
+  oslepienie: 1,
+  rozkojarzenie: 1,
+  podpalenie: 2,
+  spowolnienie: 1
 };
 
 const STATUS_LABELS: Record<SupportedCombatStatusId, string> = {
   krwawienie: 'Krwawienie',
   zatrucie: 'Zatrucie',
   strach: 'Strach',
-  zamroczenie: 'Zamroczenie'
+  zamroczenie: 'Zamroczenie',
+  oslepienie: 'Oślepienie',
+  rozkojarzenie: 'Rozkojarzenie',
+  podpalenie: 'Podpalenie',
+  spowolnienie: 'Spowolnienie'
 };
 
 export const ANTI_STUNLOCK_IMMUNITY_TURNS = 2;
@@ -134,13 +168,21 @@ export function tryApplyPlayerCombatStatus(params: {
     krwawienie: 0xff453a,
     zatrucie: 0x76ff03,
     strach: 0xce93d8,
-    zamroczenie: 0xffca28
+    zamroczenie: 0xffca28,
+    oslepienie: 0xfff176,
+    rozkojarzenie: 0xb39ddb,
+    podpalenie: 0xff7043,
+    spowolnienie: 0x64b5f6
   };
   const descMap: Record<SupportedCombatStatusId, string> = {
     krwawienie: `2–3 obr./turę (${duration} tury)`,
     zatrucie: `2 obr./turę i -10% trafienia (${duration} tury)`,
     strach: `-1 AP w następnej turze`,
-    zamroczenie: `-1 AP i -10% trafienia w następnej turze`
+    zamroczenie: `-1 AP i -10% trafienia w następnej turze`,
+    oslepienie: `-15% trafienia w następnej turze`,
+    rozkojarzenie: `-10% trafienia w następnej turze`,
+    podpalenie: `2–3 obr. od ognia/turę (${duration} tury)`,
+    spowolnienie: `-1 AP w następnej turze`
   };
 
   return {
@@ -195,7 +237,16 @@ export function tickPlayerCombatStatuses(params: {
     expiredStatuses: []
   };
 
-  const trackedIds: SupportedCombatStatusId[] = ['krwawienie', 'zatrucie', 'strach', 'zamroczenie'];
+  const trackedIds: SupportedCombatStatusId[] = [
+    'krwawienie',
+    'zatrucie',
+    'podpalenie',
+    'strach',
+    'zamroczenie',
+    'spowolnienie',
+    'oslepienie',
+    'rozkojarzenie'
+  ];
   for (const statusId of trackedIds) {
     const remaining = session.activeTurns[statusId] ?? 0;
     if (remaining <= 0) continue;
@@ -225,6 +276,23 @@ export function tickPlayerCombatStatuses(params: {
       summary.apPenalty += 1;
       summary.logs.push('💫 Zamroczenie odbiera Ci 1 AP i -10% celności w tej turze.');
       summary.floatingTexts.push({ text: '💫 -1 AP (Zamroczenie)', colorHex: 0xffca28 });
+    } else if (statusId === 'podpalenie') {
+      const dmg = rng() < 0.5 ? 2 : 3;
+      summary.totalDamage += dmg;
+      summary.logs.push(`🔥 Podpalenie zadaje Ci ${dmg} obr. od ognia.`);
+      summary.floatingTexts.push({ text: `🔥 -${dmg} HP (Podpalenie)`, colorHex: 0xff7043 });
+    } else if (statusId === 'spowolnienie') {
+      summary.apPenalty += 1;
+      summary.logs.push('🧊 Spowolnienie odbiera Ci 1 AP w tej turze.');
+      summary.floatingTexts.push({ text: '🧊 -1 AP (Spowolnienie)', colorHex: 0x64b5f6 });
+    } else if (statusId === 'oslepienie') {
+      summary.expiredTurnHitPenaltyPct += 15;
+      summary.logs.push('☀️ Oślepienie obniża Twoją celność o 15% w tej turze.');
+      summary.floatingTexts.push({ text: '☀️ -15% trafienia (Oślepienie)', colorHex: 0xfff176 });
+    } else if (statusId === 'rozkojarzenie') {
+      summary.expiredTurnHitPenaltyPct += 10;
+      summary.logs.push('🌀 Rozkojarzenie obniża Twoją celność o 10% w tej turze.');
+      summary.floatingTexts.push({ text: '🌀 -10% trafienia (Rozkojarzenie)', colorHex: 0xb39ddb });
     }
 
     const nextRemaining = remaining - 1;

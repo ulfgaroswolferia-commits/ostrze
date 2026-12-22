@@ -101,7 +101,7 @@ export function resolveEnemyOriginId(actorId: string, actorName: string): string
   if (key.includes('setnik_hauk') || key.includes('setnik hauk')) return 'setnik_hauk';
   if (key.includes('niespiacy') || key.includes('nieśpiący')) return 'niespiacy';
   if (key.includes('czarnego_szkla') || key.includes('czarnego szkła')) return 'straznik_wiru';
-  if (key.includes('istota_wir') || key.includes('istota zza gwiazd')) return 'istota_szklanna';
+  if (key.includes('istota_wir') || key.includes('istota zza gwiazd') || key.includes('istota_szklanna')) return 'istota_szklanna';
   if (key.includes('straz_szklanna') || key.includes('strażnik szklany')) return 'straz_szklanna';
   if (key.includes('kustosz')) return 'kustosz_kabli';
   if (key.includes('szeptacz')) return 'szeptacz';
@@ -142,10 +142,18 @@ export function resolveEnemyOriginId(actorId: string, actorName: string): string
   ) {
     return 'szabrownik_wrakow';
   }
-  if (key.includes('oblawa_zwiadowca') || key.includes('strażnik obławy') || key.includes('straznik oblawy')) {
+  if (
+    key.includes('oblawa_zwiadowca') ||
+    key.includes('zwiadowca_cesarski') ||
+    key.includes('strażnik obławy') ||
+    key.includes('straznik oblawy')
+  ) {
     return 'zwiadowca_cesarski';
   }
+  if (key.includes('sierzant_pogranicza') || key.includes('sierżant pogranicza')) return 'sierzant_pogranicza';
+  if (key.includes('zolnierz_pogranicza') || key.includes('żołnierz pogranicza')) return 'zolnierz_pogranicza';
   // Prolog & Akt I–II
+  if (key.includes('upior_zwiadowca') || key.includes('upiór zwiadowca')) return 'upior_zwiadowca';
   if (key.includes('upior') || key.includes('upiór') || key.includes('zmora')) return 'upior_nocy';
   if (key.includes('herszt')) return 'herszt_zbojcow';
   if (key.includes('lucznik') || key.includes('łucznik')) return 'rabus_lucznik';

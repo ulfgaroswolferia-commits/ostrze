@@ -372,24 +372,39 @@ export function summarizeBestiaryProgress(
   return { total, unlocked, tier1Count, tier2Count, pctUnlocked };
 }
 
+const BESTIARY_ID_ALIASES: Readonly<Record<string, string>> = {
+  pelnomocnik: 'pelnomocnik_rdzenia',
+  rzezimieszek_z_portu: 'rzezimieszek_port',
+  niespiacy: 'niespiacy_straznik',
+  straznik_wiru: 'straznik_czarnego_szkla',
+  istota_szklanna: 'istota_wir'
+};
+
+export function resolveCanonicalBestiaryId(originId: string | null | undefined): string | null {
+  if (!originId) return null;
+  const mapped = BESTIARY_ID_ALIASES[originId] ?? originId;
+  return BESTIARY_META.some((m) => m.id === mapped) ? mapped : null;
+}
+
 export function recordBestiaryEncounter(
   state: OstrzeGameState | null | undefined,
   originId: string | null | undefined
 ): void {
-  if (!state || !originId) return;
-  if (!BESTIARY_META.some((m) => m.id === originId)) return;
-  state.flags[`bestiary_seen_${originId}`] = true;
+  const canonical = resolveCanonicalBestiaryId(originId);
+  if (!state || !canonical) return;
+  state.flags[`bestiary_seen_${canonical}`] = true;
 }
 
 export function recordBestiaryKill(
   state: OstrzeGameState | null | undefined,
   originId: string | null | undefined
 ): { newKillCount: number; justUnlockedHunterLore: boolean; justUnlockedMasterTier: boolean } {
-  if (!state || !originId || !BESTIARY_META.some((m) => m.id === originId)) {
+  const canonical = resolveCanonicalBestiaryId(originId);
+  if (!state || !canonical) {
     return { newKillCount: 0, justUnlockedHunterLore: false, justUnlockedMasterTier: false };
   }
-  state.flags[`bestiary_seen_${originId}`] = true;
-  const key = `bestiary_kills_${originId}`;
+  state.flags[`bestiary_seen_${canonical}`] = true;
+  const key = `bestiary_kills_${canonical}`;
   const prev = state.vars[key] ?? 0;
   const next = prev + 1;
   state.vars[key] = next;
@@ -404,8 +419,9 @@ export function getHunterLoreBonusDamage(
   state: OstrzeGameState | null | undefined,
   originId: string | null | undefined
 ): number {
-  if (!state || !originId) return 0;
-  const kills = state.vars[`bestiary_kills_${originId}`] ?? 0;
+  const canonical = resolveCanonicalBestiaryId(originId);
+  if (!state || !canonical) return 0;
+  const kills = state.vars[`bestiary_kills_${canonical}`] ?? 0;
   if (kills >= HUNTER_MASTER_KILL_THRESHOLD) return HUNTER_MASTER_BONUS_DAMAGE;
   return kills >= HUNTER_LORE_KILL_THRESHOLD ? HUNTER_LORE_BONUS_DAMAGE : 0;
 }

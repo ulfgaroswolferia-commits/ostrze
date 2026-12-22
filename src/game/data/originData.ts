@@ -89,6 +89,7 @@ import {
   ROAD_ENCOUNTER_TRAVEL_EVENTS
 } from './roadEncounters';
 import { RELIKTY_ITEMS } from './secretCachesAndRelics';
+import { CHAPTER_SET_AND_TROPHY_ITEMS } from './chapterSetItems';
 import type {
   AttributeDef,
   ClassDef,
@@ -310,6 +311,28 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     damageTaken: { klute: 1.15, obuchowe: 0.85 }
   },
   {
+    id: 'setnik_hauk',
+    name: 'Setnik Hauk',
+    hp: 105,
+    ap: 7,
+    defense: 17,
+    armor: 5,
+    initiative: 11,
+    xp: 260,
+    attacks: [
+      {
+        name: 'Cięcie halabardą',
+        apCost: 4,
+        hit: 75,
+        damage: [11, 16],
+        damageType: 'sieczne',
+        effects: [{ id: 'krwawienie', chance: 25 }]
+      }
+    ],
+    damageTaken: { obuchowe: 1.15, sieczne: 0.9 },
+    loot: [{ chance: 100, giveMoney: 45 }]
+  },
+  {
     id: 'szabrownik_wrakow',
     name: 'Szabrownik',
     hp: 46,
@@ -529,7 +552,8 @@ export const ORIGIN_DATA: OriginGameData = {
     }),
     ...PROLOGUE_COMPANION_ITEMS,
     ...RELIKTY_ITEMS,
-    ...CRAFTING_AND_FORGE_ITEMS
+    ...CRAFTING_AND_FORGE_ITEMS,
+    ...CHAPTER_SET_AND_TROPHY_ITEMS
   ],
   enemies: mergeEnemies(enemiesJson as unknown as EnemyDef[], ACT3_TO_ACT6_ENEMIES),
   shops: enrichShopsStock(shopsJson as unknown as ShopDef[]),

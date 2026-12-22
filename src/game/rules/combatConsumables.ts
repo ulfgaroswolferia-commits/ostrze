@@ -417,6 +417,14 @@ export function useCombatBeltItem(params: {
     return { used: false };
   }
 
+  const targetOriginId = resolveEnemyOriginId(target.id, target.recipe.name);
+  const targetEnemyDef = targetOriginId
+    ? data.enemies.find((e) => e.id === targetOriginId)
+    : undefined;
+  const targetImmune = (targetEnemyDef as { immune?: string[] } | undefined)?.immune ?? [];
+  const targetEffectResist =
+    (targetEnemyDef as { effectResist?: Record<string, number> } | undefined)?.effectResist ?? {};
+
   let dmg = 0;
   let dmgType: string | null = null;
   let statusNote = '';
@@ -427,12 +435,22 @@ export function useCombatBeltItem(params: {
   } else if (item.id === 'garnek_huku') {
     dmg = rng.int(3, 6);
     dmgType = 'obuchowe';
-    target.combat.dazedHeadTurns = Math.max(target.combat.dazedHeadTurns, 1);
-    statusNote = ' + OGŁUSZENIE (-3 AP)';
+    const stunResist = targetEffectResist.ogluszenie ?? 0;
+    if (targetImmune.includes('ogluszenie') || stunResist >= 100 || (stunResist > 0 && rng.int(1, 100) <= stunResist)) {
+      statusNote = ' (odporny na ogłuszenie)';
+    } else {
+      target.combat.dazedHeadTurns = Math.max(target.combat.dazedHeadTurns, 1);
+      statusNote = ' + OGŁUSZENIE (-3 AP)';
+    }
   } else if (item.id === 'garniec_wapno') {
     dmg = rng.int(2, 4);
-    target.combat.dazedHeadTurns = Math.max(target.combat.dazedHeadTurns, 1);
-    statusNote = ' + OŚLEPIENIE';
+    const blindResist = targetEffectResist.oslepienie ?? 0;
+    if (targetImmune.includes('oslepienie') || blindResist >= 100 || (blindResist > 0 && rng.int(1, 100) <= blindResist)) {
+      statusNote = ' (odporny na oślepienie)';
+    } else {
+      target.combat.dazedHeadTurns = Math.max(target.combat.dazedHeadTurns, 1);
+      statusNote = ' + OŚLEPIENIE';
+    }
   } else if (item.id === 'puszka_szerszeni') {
     dmg = rng.int(4, 8);
     target.combat.crippledLegsTurns = Math.max(target.combat.crippledLegsTurns, 2);

@@ -1727,14 +1727,14 @@ export class OstrzeEngineState extends CrpgGameState {
 
     const evasionPct = enemyDef
       ? Math.min(55, Math.max(5, Math.round(enemyDef.defense * 0.9) + (defending ? 20 : 0)))
-      : Math.min(40, base.derived.evasionPct);
+      : Math.min(55, base.derived.evasionPct + (defending ? 20 : 0));
     const enemyArmor = enemyDef?.armor ?? 0;
     const damageThreshold = enemyDef
       ? Math.max(0, Math.floor(enemyArmor / 2) + (defending ? 2 : 0))
-      : Math.min(4, base.derived.damageThreshold);
+      : Math.min(6, base.derived.damageThreshold + (defending ? 2 : 0));
     const damageResistancePct = enemyDef
       ? Math.min(60, Math.max(0, enemyArmor * 6 + (defending ? 15 : 0)))
-      : Math.min(35, base.derived.damageResistancePct);
+      : Math.min(50, base.derived.damageResistancePct + (defending ? 15 : 0));
 
     const weaponProfile = {
       ...base.derived.weaponProfile,
@@ -3242,9 +3242,26 @@ export class OstrzeEngineState extends CrpgGameState {
       target.combat.crippledLegsTurns = Math.max(target.combat.crippledLegsTurns, 2);
       extraNote = ' (Okaleczenie nóg 2 t.)';
     } else if (maneuver.id === 'huk_zaporowy') {
-      target.combat.ap = Math.max(0, target.combat.ap - 1);
-      target.combat.dazedHeadTurns = Math.max(target.combat.dazedHeadTurns, 1);
-      extraNote = ' (Strach i Oszołomienie!)';
+      const targetOriginId = resolveEnemyOriginId(target.id, target.recipe.name);
+      const targetDef = targetOriginId ? ORIGIN_DATA.enemies.find((e) => e.id === targetOriginId) : undefined;
+      const targetImmune = (targetDef as { immune?: string[] } | undefined)?.immune ?? [];
+      const targetResist = (targetDef as { effectResist?: Record<string, number> } | undefined)?.effectResist ?? {};
+      const fearBlocked = targetImmune.includes('strach') || (targetResist.strach ?? 0) >= 100;
+      const stunBlocked = targetImmune.includes('ogluszenie') || (targetResist.ogluszenie ?? 0) >= 100;
+      if (!fearBlocked) {
+        target.combat.ap = Math.max(0, target.combat.ap - 1);
+      }
+      if (!stunBlocked) {
+        target.combat.dazedHeadTurns = Math.max(target.combat.dazedHeadTurns, 1);
+      }
+      extraNote =
+        fearBlocked && stunBlocked
+          ? ' (odporny na Strach i Oszołomienie)'
+          : fearBlocked
+            ? ' (Oszołomienie! Odporny na Strach)'
+            : stunBlocked
+              ? ' (Strach -1 AP! Odporny na Oszołomienie)'
+              : ' (Strach i Oszołomienie!)';
     } else {
       target.combat.ap = Math.max(0, target.combat.ap - 1);
       extraNote = ' (-1 AP)';

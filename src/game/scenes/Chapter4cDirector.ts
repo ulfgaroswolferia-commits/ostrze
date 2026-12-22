@@ -129,6 +129,12 @@ export class Chapter4cDirector implements IChapterDirector {
       this.state.flags.cesarz_bunt = choice === 'bunt';
       this.state.flags.cesarz_zamach = choice === 'zamach';
       this.state.flags.cesarz_pekniecie = choice === 'pekniecie';
+      // Record moral stance toward the Entity so Act V Hetman & Brama z Wiru branches unlock.
+      const wola = this.state.vars.wola ?? 0;
+      const dlug = this.state.vars.dlug ?? 0;
+      this.state.flags.istota_wyrok = wola >= dlug + 2;
+      this.state.flags.istota_przetarg = dlug >= wola + 2;
+      this.state.flags.istota_zwloka = !this.state.flags.istota_wyrok && !this.state.flags.istota_przetarg;
       this.state.flags.akt4c_koniec = true;
       this.chapter4cCompleted = true;
       const xp = grantXp(this.state, 260, this.data);
