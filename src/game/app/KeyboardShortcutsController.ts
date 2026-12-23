@@ -19,6 +19,7 @@ export interface KeyboardShortcutsControllerDeps {
   hudRoot: HTMLElement;
   isDevMode: boolean;
   isShowcase3DMode: boolean;
+  isDrawerOpen?: () => boolean;
   onRefreshUi: () => void;
   onOpenCharacterSheet: (tab: 'stats' | 'gear' | 'bestiary' | 'journal') => void;
   onOpenWorldMap: () => void;
@@ -266,6 +267,7 @@ export class KeyboardShortcutsController {
         if (e.ctrlKey || e.altKey || e.metaKey) return;
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (this.deps.isDrawerOpen?.()) return;
         const key = e.key.toLowerCase();
 
         if (engine.activeCustomSceneId === MODEL_SHOWCASE_SCENE_ID && !modalUi.hasOpenModal()) {
@@ -356,6 +358,7 @@ export class KeyboardShortcutsController {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.deps.engine.isEnemyTurnFastForwardHeld = false;
     this.abortController.abort();
   }
 }

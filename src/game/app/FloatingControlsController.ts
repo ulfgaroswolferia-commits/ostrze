@@ -373,6 +373,7 @@ export class FloatingControlsController {
   public setMobileDrawerOpen(open: boolean): void {
     this.isMobileDrawerOpen = open;
     this.mobileDrawerBackdrop.style.display = open ? 'flex' : 'none';
+    this.mobileDrawerBackdrop.classList.toggle('is-open', open);
     const menuBtn = this.mobileShell.querySelector<HTMLButtonElement>(
       '[data-action="toggle-mobile-drawer"]'
     );
@@ -397,8 +398,7 @@ export class FloatingControlsController {
     this.highlightFab.style.display = hideFab ? 'none' : 'inline-flex';
     this.highlightFab.classList.toggle('is-active', sceneView.isHighlightPinned);
     this.highlightFab.setAttribute('aria-pressed', sceneView.isHighlightPinned ? 'true' : 'false');
-    this.recenterFab.style.display =
-      isPureShowcase || modalUi.hasOpenModal() ? 'none' : 'inline-flex';
+    this.recenterFab.style.display = hideFab ? 'none' : 'inline-flex';
     const canFullscreen = Boolean(
       document.fullscreenEnabled && document.documentElement.requestFullscreen
     );
@@ -487,9 +487,13 @@ export class FloatingControlsController {
       drawerAttackBtn.disabled = !hasLivingHostile;
       drawerAttackBtn.classList.toggle('is-active', sceneView.explorationAttackMode);
     }
-    this.mobileDrawerBackdrop
-      .querySelector<HTMLButtonElement>('[data-mobile-drawer-action="fullscreen"]')
-      ?.classList.toggle('is-active', Boolean(document.fullscreenElement));
+    const drawerFsBtn = this.mobileDrawerBackdrop.querySelector<HTMLButtonElement>(
+      '[data-mobile-drawer-action="fullscreen"]'
+    );
+    if (drawerFsBtn) {
+      drawerFsBtn.style.display = canFullscreen ? '' : 'none';
+      drawerFsBtn.classList.toggle('is-active', Boolean(document.fullscreenElement));
+    }
 
     return { pendingLvlPts, isPureShowcase };
   }
@@ -498,6 +502,7 @@ export class FloatingControlsController {
     if (this.disposed) return;
     this.disposed = true;
     this.abortController.abort();
+    document.body.classList.toggle('ostrze-attack-cursor', false);
     this.helpFab.remove();
     this.highlightFab.remove();
     this.recenterFab.remove();

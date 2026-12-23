@@ -124,6 +124,7 @@ describe('Akt III+ Readiness & Code Review Regression Fixes', () => {
   it('restores chapter2Completed from state flags on save load so finished Act II does not re-trigger', () => {
     const state = makeHeroState();
     state.flags.akt3a_koniec = true;
+    state.flags.akt2_ukonczony = true;
     const engine = new OstrzeEngineState();
     const ch2 = new Chapter2Director({
       engine,

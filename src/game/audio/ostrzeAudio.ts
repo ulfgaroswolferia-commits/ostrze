@@ -266,8 +266,8 @@ class OstrzeAudioManager {
     if (this.ctx && (this.ctx.state as string) !== 'running') {
       this.ctx.resume().catch(() => undefined);
     }
-    if (this.currentMood && !this.ambienceSource) {
-      this.setAmbience(this.currentMood);
+    if (this.currentMood !== 'none' && !this.ambienceSource) {
+      this.setAmbience(this.currentMood, { preserveMusicTheme: true });
     }
     if (this.currentPhenomenonId && !this.phenomenonSource && !this.phenomenonOsc) {
       this.setPhenomenonAudio(this.currentPhenomenonId);
@@ -428,7 +428,11 @@ class OstrzeAudioManager {
           : profile === 'dungeon'
             ? 0.34
             : 0.4;
-    this.reverbWet.gain.setTargetAtTime(wetTarget, now, 0.14);
+    if (typeof this.reverbWet.gain.setTargetAtTime === 'function') {
+      this.reverbWet.gain.setTargetAtTime(wetTarget, now, 0.14);
+    } else {
+      this.reverbWet.gain.setValueAtTime?.(wetTarget, now);
+    }
 
     if (this.reverbConvolver && profile !== 'outdoor') {
       const cfg =
@@ -473,10 +477,18 @@ class OstrzeAudioManager {
     const musicMult = this.stingerDuckActive ? 0.28 : this.dialogueDucked ? 0.55 : 1.0;
     const ambientMult = this.stingerDuckActive ? 0.65 : this.dialogueDucked ? 0.75 : 1.0;
     if (this.musicBus) {
-      this.musicBus.gain.setTargetAtTime(musicMult, now, tc);
+      if (typeof this.musicBus.gain.setTargetAtTime === 'function') {
+        this.musicBus.gain.setTargetAtTime(musicMult, now, tc);
+      } else {
+        this.musicBus.gain.setValueAtTime?.(musicMult, now);
+      }
     }
     if (this.ambientBus) {
-      this.ambientBus.gain.setTargetAtTime(ambientMult, now, tc);
+      if (typeof this.ambientBus.gain.setTargetAtTime === 'function') {
+        this.ambientBus.gain.setTargetAtTime(ambientMult, now, tc);
+      } else {
+        this.ambientBus.gain.setValueAtTime?.(ambientMult, now);
+      }
     }
   }
 
@@ -1038,7 +1050,10 @@ class OstrzeAudioManager {
     }
 
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx) {
+      this.clearAmbienceNodes(0);
+      return;
+    }
 
     this.clearAmbienceNodes(0.55);
 
@@ -1221,7 +1236,10 @@ class OstrzeAudioManager {
     }
 
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx) {
+      this.clearPhenomenonNodes(0);
+      return;
+    }
 
     this.clearPhenomenonNodes(0.5);
 
@@ -1329,11 +1347,40 @@ class OstrzeAudioManager {
     } catch {
       // ignore storage errors
     }
+    CombatAudioEngine.getInstance().setMuted(muted);
     if (muted) {
-      this.clearAmbienceNodes();
-      this.clearPhenomenonNodes();
+      this.clearAmbienceNodes(0);
+      this.clearPhenomenonNodes(0);
       this.clearMusicNodes();
+      if (this.ctx) {
+        const now = this.ctx.currentTime;
+        for (const bus of [this.musicBus, this.ambientBus, this.sfxBus, this.reverbWet]) {
+          if (bus) {
+            bus.gain.cancelScheduledValues?.(now);
+            bus.gain.setValueAtTime(0, now);
+          }
+        }
+        if (this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
+          this.ctx.suspend().catch(() => undefined);
+        }
+      }
     } else {
+      if (this.ctx) {
+        const now = this.ctx.currentTime;
+        if (this.sfxBus) {
+          this.sfxBus.gain.cancelScheduledValues?.(now);
+          this.sfxBus.gain.setValueAtTime?.(1.0, now);
+        }
+        this.updateBusDucking(0.05);
+        this.applyAcousticProfileNodes();
+        if (
+          !this.backgroundSuspended &&
+          (this.ctx.state as string) !== 'running' &&
+          typeof this.ctx.resume === 'function'
+        ) {
+          this.ctx.resume().catch(() => undefined);
+        }
+      }
       if (this.currentMood !== 'none') {
         const mood = this.currentMood;
         this.currentMood = 'none';

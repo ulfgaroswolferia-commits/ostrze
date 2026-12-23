@@ -1547,6 +1547,31 @@ body:has(.combat-mode-active) .ostrze-toast-stack {
   -webkit-backdrop-filter: blur(6px);
 }
 
+@media (max-width: 720px), (max-height: 500px) {
+  .ostrze-combat-target-card {
+    top: 56px;
+    right: 8px;
+    width: min(268px, calc(100vw - 16px));
+    max-height: calc(100vh - 136px);
+    padding: 8px 10px;
+    font-size: 0.85rem;
+  }
+
+  .ostrze-combat-target-head {
+    gap: 8px;
+  }
+
+  .ostrze-combat-portrait-frame {
+    width: 72px;
+    height: 54px;
+  }
+
+  .ostrze-combat-tabs {
+    margin-bottom: 6px;
+    gap: 4px;
+  }
+}
+
 .ostrze-combat-target-card.is-crit-flash {
   animation: combatCritPulse 0.52s ease-out;
 }

@@ -574,13 +574,16 @@ export class PrologueDirector {
 
     // 2. Brzezina: Instruktor Radogost
     if (npcId === 'npc_radogost') {
-      if (this.phase === 'brzezina_sparing_talk') {
+      if (this.phase === 'brzezina_sparing_talk' || this.phase === 'brzezina_sparing_fight') {
+        const wasTalkPhase = this.phase === 'brzezina_sparing_talk';
         this.phase = 'brzezina_sparing_fight';
-        this.engine.registerCustomScene(createBrzezinaYardScene({ sparingHostile: true }));
-        this.engine.loadCustomScene('brzezina_dziedziniec');
-    markOstrzeLocationVisited(this.state, 'brzezina_dziedziniec');
-        this.syncHeroTo25D();
-        this.refreshMarkersAndTracker();
+        if (wasTalkPhase || !this.engine.npcs.some((n) => n.id === 'npc_radogost' && n.combat?.isHostile)) {
+          this.engine.registerCustomScene(createBrzezinaYardScene({ sparingHostile: true }));
+          this.engine.loadCustomScene('brzezina_dziedziniec');
+          markOstrzeLocationVisited(this.state, 'brzezina_dziedziniec');
+          this.syncHeroTo25D();
+          this.refreshMarkersAndTracker();
+        }
         this.engine.addLog(
           '⚔️ Sparing ćwiczebny z Instruktorem Radogostem (walka nieśmiercionośna)!',
           'combat'
@@ -1103,9 +1106,23 @@ export class PrologueDirector {
       }
       this.engine.npcs.push(createIstotaActor(this.engine.map.tiles[9]?.[10]?.z ?? 0));
     }
+    if (sceneId === 'brzezina_dziedziniec' && this.state.flags.brzezina_skrzynia_otwarta) {
+      const chest = this.engine.map.props.find((p) => p.id === 'brzezina_skrzynia_adepta');
+      if (chest) chest.isOpen = true;
+    }
     this.syncHeroTo25D();
     this.refreshMarkersAndTracker();
-    if (phase === 'completed') {
+    if (phase === 'brzezina_sparing_fight') {
+      this.engine.startCombatWithEnemy('npc_radogost');
+    } else if (phase === 'trakt_bandyci') {
+      if (this.engine.npcs.some((n) => n.id === 'enemy_bandyta_1' && n.combat?.isAlive)) {
+        this.engine.startCombatWithEnemy('enemy_bandyta_1');
+      }
+    } else if (phase === 'noc_upiory') {
+      if (this.engine.npcs.some((n) => n.id === 'enemy_upior_1' && n.combat?.isAlive)) {
+        this.engine.startCombatWithEnemy('enemy_upior_1');
+      }
+    } else if (phase === 'completed') {
       // Recover gracefully if a legacy save was captured on the Prologue end screen.
       this.completePrologue();
     }

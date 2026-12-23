@@ -311,11 +311,14 @@ export class Chapter1Director {
           body: 'Wilki zagnieździły się w wąwozie na północ od brodu i napadają na patrole. Kto oczyści norę i przyniesie dowód komendantowi, odbierze żołd.',
           actionLabel: noraDone
             ? '✓ Ukończono'
-            : noraActive
-              ? 'Wyrusz do Wilczej Nory'
-              : 'Przyjmij zlecenie',
-          actionDisabled: noraDone,
+            : this.state.flags.nora_wykonana
+              ? 'Zamelduj Wszeborowi'
+              : noraActive
+                ? 'Wyrusz do Wilczej Nory'
+                : 'Przyjmij zlecenie',
+          actionDisabled: noraDone || Boolean(this.state.flags.nora_wykonana),
           onAction: () => {
+            if (this.state.flags.nora_wykonana) return;
             this.ui?.closeAll();
             if (!noraActive) {
               this.state.quests.wilcza_nora = 'active';

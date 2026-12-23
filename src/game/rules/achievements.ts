@@ -72,7 +72,7 @@ export const OSTRZE_ACHIEVEMENTS: readonly AchievementDef[] = [
     title: 'Przełom na Przełęczy',
     description: 'Przekrocz Kamienną Przełęcz i dotrzyj do Osady Głuszec (Akt II).',
     isUnlocked: (s) =>
-      Boolean(s.flags.akt1_ukonczony) || hasAnyKnown(s, ['gluszec'])
+      Boolean(s.flags.akt1_ukonczony || s.flags.akt2_koniec) || hasAnyKnown(s, ['gluszec'])
   },
   {
     id: 'kowal_gwiazd',

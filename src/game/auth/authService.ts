@@ -26,10 +26,10 @@ export function computeFallbackHash(input: string): string {
   return hash.toString(16).padStart(8, '0');
 }
 
-// Precomputed hashes for the early-access server gate phrase ("ostrze").
+// Precomputed hashes for the early-access server gate phrase.
 const EXPECTED_GATE_SHA256 =
   '7b57ae0c9d03d5be9b4b6de5a8caec9352d316378ad17c67877c841b13856224';
-const EXPECTED_GATE_FNV1A = computeFallbackHash('ostrze');
+const EXPECTED_GATE_FNV1A = '6ef5119c';
 
 async function computeSha256Hex(input: string): Promise<string | null> {
   try {
@@ -64,7 +64,7 @@ export function isServerAuthGateRequired(opts?: {
   const search =
     opts?.search ?? (typeof window !== 'undefined' ? window.location.search : '');
   const params = new URLSearchParams(search);
-  if (params.get('dev') === '1') return false;
+  if (params.get('dev') === '1' && !isProd) return false;
   if (params.get('auth') === '1') return true;
   const normalizedGateEnv = gateEnv?.trim().toLowerCase();
   if (normalizedGateEnv === 'false' || normalizedGateEnv === '0') return false;

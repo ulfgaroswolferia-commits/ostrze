@@ -41,11 +41,11 @@ describe('Server Login Gate, License & Credits, and Prologue Showcase', () => {
     expect(emailStub.error).toContain('e-mail');
   });
 
-  it('requires auth gate in production builds or ?auth=1, respects VITE_SERVER_GATE, and bypasses in dev or ?dev=1', () => {
+  it('requires auth gate in production builds or ?auth=1, respects VITE_SERVER_GATE, and bypasses ?dev=1 only outside prod', () => {
     expect(isServerAuthGateRequired({ isProd: true, search: '' })).toBe(true);
     expect(isServerAuthGateRequired({ isProd: false, search: '' })).toBe(false);
     expect(isServerAuthGateRequired({ isProd: false, search: '?auth=1' })).toBe(true);
-    expect(isServerAuthGateRequired({ isProd: true, search: '?dev=1' })).toBe(false);
+    expect(isServerAuthGateRequired({ isProd: true, search: '?dev=1' })).toBe(true);
     expect(isServerAuthGateRequired({ isProd: true, search: '', gateEnv: 'false' })).toBe(false);
     expect(isServerAuthGateRequired({ isProd: true, search: '', gateEnv: '0' })).toBe(false);
     expect(isServerAuthGateRequired({ isProd: false, search: '', gateEnv: 'true' })).toBe(true);

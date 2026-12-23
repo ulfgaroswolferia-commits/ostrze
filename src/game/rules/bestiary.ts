@@ -430,8 +430,9 @@ export function getHunterLoreCritBonusPct(
   state: OstrzeGameState | null | undefined,
   originId: string | null | undefined
 ): number {
-  if (!state || !originId) return 0;
-  const kills = state.vars[`bestiary_kills_${originId}`] ?? 0;
+  const canonical = resolveCanonicalBestiaryId(originId);
+  if (!state || !canonical) return 0;
+  const kills = state.vars[`bestiary_kills_${canonical}`] ?? 0;
   return kills >= HUNTER_MASTER_KILL_THRESHOLD ? HUNTER_MASTER_CRIT_BONUS_PCT : 0;
 }
 
@@ -447,10 +448,13 @@ export function evaluateBestiaryEntries(
   } as const;
 
   return BESTIARY_META.map((meta) => {
-    const def = data.enemies.find((e) => e.id === meta.id);
+    const def = data.enemies.find(
+      (e) => e.id === meta.id || BESTIARY_ID_ALIASES[e.id] === meta.id
+    );
+    const dataEnemyId = def?.id ?? meta.id;
     const killCount = state.vars[`bestiary_kills_${meta.id}`] ?? 0;
     const unlocked = Boolean(state.flags[`bestiary_seen_${meta.id}`]) || killCount > 0;
-    const archetype = resolveEnemyArchetype(meta.id, def);
+    const archetype = resolveEnemyArchetype(dataEnemyId, def);
     const masterTierActive = killCount >= HUNTER_MASTER_KILL_THRESHOLD;
     const hunterLoreActive = killCount >= HUNTER_LORE_KILL_THRESHOLD;
     const masteryTier: 0 | 1 | 2 = masterTierActive ? 2 : hunterLoreActive ? 1 : 0;
@@ -469,7 +473,7 @@ export function evaluateBestiaryEntries(
       ap: def?.ap ?? meta.defaultAp ?? 6,
       defense: def?.defense ?? meta.defaultDefense ?? 10,
       pixArtId: resolveEnemyPixArtId(meta.id, def?.name ?? meta.displayName ?? meta.id),
-      resistances: formatEnemyResistances(meta.id, data),
+      resistances: formatEnemyResistances(dataEnemyId, data),
       loreText: meta.loreText,
       tacticalTip: meta.tacticalTip
     };

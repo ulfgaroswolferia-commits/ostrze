@@ -118,6 +118,13 @@ export class SaveLoadController {
           const targetDirector = await ensureChapterDirector(loaded.chapter);
           updateProgress(80, 'Odtwarzanie stanu świata…');
           const clonedState = JSON.parse(JSON.stringify(loaded.state)) as typeof prologue.state;
+          const liveStateRecord = prologue.state as unknown as Record<string, unknown>;
+          const clonedRecord = clonedState as unknown as Record<string, unknown>;
+          for (const key of Object.keys(liveStateRecord)) {
+            if (!(key in clonedRecord)) {
+              delete liveStateRecord[key];
+            }
+          }
           Object.assign(prologue.state, clonedState);
           prologue.rng.setState(clonedState.rngState);
           modalUi.closeAll?.();

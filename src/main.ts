@@ -209,6 +209,14 @@ async function bootstrapOstrze(): Promise<void> {
     syncPhenomenonUi?.();
     syncHelpFabAndTips?.();
     syncStatusVignette();
+    document.body.classList.toggle(
+      'hud-elevated',
+      Boolean(
+        hudRoot.querySelector(
+          '.combat-report-modal-backdrop, .combat-confirm-backdrop, .chronicle-log.expanded'
+        )
+      )
+    );
   };
 
   const sceneView = new IsoSceneView(engine, refreshUi);
@@ -505,6 +513,7 @@ async function bootstrapOstrze(): Promise<void> {
   };
   const modalUi = new OstrzeModalUi(prologue.data, prologue.state, prologue.rng);
   modalUi.setCombatChecker(() => engine.combatState.active);
+  engine.isExternalModalOpen = () => modalUi.hasOpenModal();
   modalUi.setDialogueFocusHandler((speakerOrId) => {
     sceneView.setDialogueCameraFocus(speakerOrId);
     ostrzeAudio.setDialogueDucking(Boolean(speakerOrId));
@@ -1412,6 +1421,7 @@ async function bootstrapOstrze(): Promise<void> {
     hudRoot,
     isDevMode,
     isShowcase3DMode,
+    isDrawerOpen: () => floatingControls.isDrawerOpen(),
     onRefreshUi: refreshUi,
     onOpenCharacterSheet: (tab) => openCharacterSheetModal(tab),
     onOpenWorldMap: openWorldMapOrTravel,
@@ -1590,8 +1600,14 @@ async function bootstrapOstrze(): Promise<void> {
     chronicleUx.dispose();
     phenomenonOverlay.destroy();
     combatFeelOverlay.destroy();
+    combatTargetOverlay.destroy();
+    loadingCurtain.destroy();
     modalUi.destroy();
     hud?.destroy();
+    sceneView.destroy();
+    hoverActionPill.remove();
+    statusVignette.remove();
+    document.body.classList.remove('hud-elevated');
   });
 
   refreshUi();

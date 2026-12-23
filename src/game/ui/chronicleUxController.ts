@@ -245,6 +245,16 @@ export class ChronicleUxController {
     } else {
       this.applyCssState('ghost', 0);
     }
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.toggle(
+        'hud-elevated',
+        Boolean(
+          this.hudRoot.querySelector(
+            '.combat-report-modal-backdrop, .combat-confirm-backdrop, .chronicle-log.expanded'
+          )
+        )
+      );
+    }
   }
 
   public dispose(): void {

@@ -653,6 +653,7 @@ export class Chapter2Director {
   public finishChapter2(viaOblawa = false): void {
     this.chapter2Completed = true;
     this.state.flags.akt3a_koniec = true;
+    this.state.flags.akt2_ukonczony = true;
     if (this.state.quests.watek_gluszec !== 'completed') {
       this.awardQuestCompletion('watek_gluszec', 'Okolice Głuszca', 0, 30);
     }
@@ -1202,7 +1203,7 @@ export class Chapter2Director {
           travelMinutes: 150,
           isCurrent: currentLoc === 'stara_kopalnia'
         },
-        ...(this.state.flags.akt3a_koniec && this.onChapter2Completed
+        ...((this.chapter2Completed || this.state.flags.akt2_ukonczony) && this.onChapter2Completed
           ? [
               {
                 id: 'expedition:enter_ch3',
@@ -1577,7 +1578,7 @@ export class Chapter2Director {
     this.bindHooks();
     this.resetRuntimeState();
     this.chapter2Completed = Boolean(
-      this.state.flags.akt3a_koniec || this.state.flags.akt2_ukonczony
+      this.state.flags.akt2_ukonczony || this.state.quests.watek_gluszec === 'completed'
     );
     const targetScene = CHAPTER2_SCENES.has(sceneId) ? sceneId : 'gluszec';
     this.state.world.location = targetScene;

@@ -113,7 +113,17 @@ export function saveOstrzeGame(
     } catch {
       // Never block primary save if rolling backup hits storage quota or old slot was corrupted
     }
-    storage.setItem(key, serialized);
+    try {
+      storage.setItem(key, serialized);
+    } catch {
+      try {
+        storage.removeItem(backupKey);
+        rememberSave(backupKey, null, false);
+      } catch {
+        // ignore backup cleanup error
+      }
+      storage.setItem(key, serialized);
+    }
     rememberSave(key, serialized, true);
     return true;
   } catch {
@@ -291,6 +301,20 @@ export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
   }
   if (typeof st.world.location !== 'string' || !st.world.location) st.world.location = 'brzezina';
   if (st.world.activePhenomenon === undefined) st.world.activePhenomenon = null;
+
+  if (st.artifactCharges !== undefined) {
+    if (isRecord(st.artifactCharges)) {
+      const cleanCharges: Record<string, number> = {};
+      for (const [key, rawCharge] of Object.entries(st.artifactCharges)) {
+        if (key && isFiniteNumber(rawCharge) && rawCharge >= 0) {
+          cleanCharges[key] = Math.floor(rawCharge);
+        }
+      }
+      st.artifactCharges = cleanCharges;
+    } else {
+      delete st.artifactCharges;
+    }
+  }
 
   if (!Array.isArray(ch.effects)) {
     ch.effects = [];
