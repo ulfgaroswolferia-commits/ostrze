@@ -379,6 +379,7 @@ async function bootstrapOstrze(): Promise<void> {
       combatFeelOverlay.showCallout(ev.headline, ev.subtext, ev.screenFlash ?? 'gold');
     }
   };
+
   if (isDevMode) {
     engine.fogOfWarEnabled = false;
     engine.ambientLightIntensity = 0.85;
@@ -1055,7 +1056,13 @@ async function bootstrapOstrze(): Promise<void> {
     const existing = directorCache[chapterId];
     if (existing) return existing;
     const factory = chapterFactories[chapterId];
-    if (factory) return factory();
+    if (factory) {
+      const dir = await factory();
+      if (getActiveLanguage() === 'en') {
+        await applyLanguageToOriginData(ORIGIN_DATA, 'en');
+      }
+      return dir;
+    }
     return prologue;
   };
 
@@ -1452,6 +1459,10 @@ async function bootstrapOstrze(): Promise<void> {
   combatTargetOverlay.onUiMutated = () => {
     refreshUi();
   };
+
+  if (getActiveLanguage() === 'en') {
+    await applyLanguageToOriginData(ORIGIN_DATA, 'en');
+  }
 
   if (isDevMode) {
     devShowcaseController.mountDevPhenomenonBar();

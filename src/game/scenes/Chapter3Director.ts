@@ -37,6 +37,7 @@ import {
   removeHostileNpcs,
   requestChapterPointOfNoReturn,
   restUntilMorningInHub,
+  tryTriggerHubVisitor,
   type PendingTravelResolution
 } from './chapterDirectorHelpers';
 import { type IChapterDirector } from './chapterRegistry';
@@ -205,6 +206,20 @@ export class Chapter3Director implements IChapterDirector {
             : 'Na szczycie Szklanego Wzgórza stoi stare obserwatorium Hieronima. Porozmawiaj z astrologiem i Brygidą, zbadaj Pole Szkła oraz Krater Spadłej Gwiazdy i przygotuj się na spotkanie z Pełnomocnikiem Rdzenia w Ruinach Stacji.',
         buttonLabel: 'Wkrocz do Obserwatorium',
         onContinue: () => {
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+    } else if (!showIntro && this.ui) {
+      tryTriggerHubVisitor({
+        locationId: 'obserwatorium',
+        state: this.state,
+        data: this.data,
+        rng: this.rng,
+        ui: this.ui,
+        engine: this.engine,
+        onAfterVisitor: () => {
+          this.syncHeroTo25D();
           this.refreshUiPanel();
           this.onAutoSave?.();
         }

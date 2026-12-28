@@ -149,6 +149,11 @@ import {
   resolvePlayerWeaponDamageType
 } from '../game/rules/combatEnemyMeta';
 import {
+  computeFirearmMisfireChance,
+  getFirearmTacticalProps,
+  isOriginFirearm
+} from '../game/rules/firearmRules';
+import {
   createCombatStatusSessionState,
   getPlayerStatusHitPenaltyPct,
   markPlayerStatusCured,
@@ -3348,6 +3353,29 @@ export class OstrzeEngineState extends CrpgGameState {
     );
 
     const finalDmg = mitigatedDmg + synergies.bonusFireDamage;
+
+    // Canonical firearm misfire & tactical fear/smoke effects (origin/src/systems/combat/firearm.js)
+    if (isOriginFirearm(weapon) && this.activeOstrzeState) {
+      const misfirePct = computeFirearmMisfireChance(this.activeOstrzeState, ORIGIN_DATA, weapon);
+      if (rng() * 100 < misfirePct) {
+        this.player.combat.ap = Math.max(0, this.player.combat.ap - maneuver.apCost);
+        this.addCombatLog(`💥 Niewypał! ${weapon.name} zacięła się (${misfirePct}% ryzyka) — tracisz ${maneuver.apCost} AP.`);
+        this.pushFloatingCombatText(this.player.x, this.player.y, this.player.z + 2.1, '💥 NIEWYPAŁ!', 0xf97316);
+        return { ok: true, damage: 0, secondaryDamage: 0, message: `Niewypał (${weapon.name}).` };
+      }
+      const { fear, smoke } = getFirearmTacticalProps(weapon);
+      if (fear > 0) {
+        for (const enemy of this.npcs) {
+          if (enemy.combat?.isHostile && enemy.combat.isAlive) {
+            enemy.combat.ap = Math.max(1, enemy.combat.ap - 1);
+          }
+        }
+      }
+      if (smoke > 0 && rng() * 100 < smoke) {
+        this.player.combat.defending = true;
+        this.addCombatLog('💨 Kłąb dymu prochowego spowija twoją pozycję (Garda).');
+      }
+    }
 
     // Trigger full kinetic 1:1 3D attack animation (variant 3 for heavy maneuvers) + Impact Frame sync
     this.player.direction = deltaToDirection8(

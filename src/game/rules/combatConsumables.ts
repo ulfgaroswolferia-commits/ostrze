@@ -160,14 +160,15 @@ export function resolveQuickBeltSlots(
   currentAp: number,
   options?: { playerHp?: number; playerMaxHp?: number; hasLivingEnemy?: boolean }
 ): Array<CombatQuickBeltSlot | null> {
+  const capacity = getQuickBeltCapacity(state, data);
   const ch = state.character;
-  if (!ch) return [null, null, null, null];
+  if (!ch) return Array.from({ length: capacity }, () => null);
 
   const stats = getStats(state, data);
   const hp = options?.playerHp ?? ch.hp;
   const maxHp = options?.playerMaxHp ?? stats.derived.hpMax;
   const hasLivingEnemy = options?.hasLivingEnemy ?? true;
-  const pins = state.inventory.quickBelt ?? [null, null, null, null];
+  const pins = state.inventory.quickBelt ?? Array.from({ length: capacity }, () => null);
 
   const inventoryMap = new Map<string, { qty: number; item: ItemDef; cat: CombatBeltCategory }>();
   for (const entry of state.inventory.items) {
@@ -180,10 +181,10 @@ export function resolveQuickBeltSlots(
   }
 
   const assignedIds = new Set<string>();
-  const resolved: Array<CombatQuickBeltSlot | null> = [null, null, null, null];
+  const resolved: Array<CombatQuickBeltSlot | null> = Array.from({ length: capacity }, () => null);
 
   const buildSlot = (
-    slotIndex: 0 | 1 | 2 | 3,
+    slotIndex: number,
     entry: { qty: number; item: ItemDef; cat: CombatBeltCategory }
   ): CombatQuickBeltSlot => {
     const { item, qty, cat } = entry;
@@ -212,7 +213,7 @@ export function resolveQuickBeltSlots(
     }
 
     return {
-      slotIndex,
+      slotIndex: slotIndex as 0 | 1 | 2 | 3,
       itemId: item.id,
       name: item.name,
       qty,
@@ -225,31 +226,32 @@ export function resolveQuickBeltSlots(
   };
 
   // Pass 1: apply valid manual pins first
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < capacity; i++) {
     const pinnedId = pins[i];
     if (!pinnedId) continue;
     const inv = inventoryMap.get(pinnedId);
     if (inv && !assignedIds.has(pinnedId)) {
-      resolved[i] = buildSlot(i as 0 | 1 | 2 | 3, inv);
+      resolved[i] = buildSlot(i, inv);
       assignedIds.add(pinnedId);
     }
   }
 
   // Pass 2: auto-fill unpinned slots by preferred category, then fallback to any remaining eligible item
   const activeEffectIds = new Set(ch.effects.map((e) => e.id));
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < capacity; i++) {
     if (resolved[i]) continue;
-    const targetCat = SLOT_DEFAULT_CATEGORIES[i];
+    const targetCat = SLOT_DEFAULT_CATEGORIES[i] ?? null;
     let best: { qty: number; item: ItemDef; cat: CombatBeltCategory; score: number } | null = null;
     for (const [id, inv] of inventoryMap.entries()) {
-      if (assignedIds.has(id) || inv.cat !== targetCat) continue;
+      if (assignedIds.has(id)) continue;
+      if (targetCat && inv.cat !== targetCat) continue;
       const score = scoreAutoCandidate(inv.item, inv.cat, activeEffectIds);
       if (!best || score > best.score) {
         best = { ...inv, score };
       }
     }
     if (best) {
-      resolved[i] = buildSlot(i as 0 | 1 | 2 | 3, best);
+      resolved[i] = buildSlot(i, best);
       assignedIds.add(best.item.id);
     }
   }

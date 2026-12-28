@@ -1587,7 +1587,8 @@ export class OstrzeModalUi {
     this.root.querySelectorAll<HTMLElement>('[data-buy]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const itemId = btn.dataset.buy ?? '';
-        const stockEntry = shop?.stock.find((s) => s.id === itemId);
+        const mergedStock = getMergedShopStock(shopId, this.state, this.data);
+        const stockEntry = mergedStock.find((s) => s.id === itemId);
         const item = this.data.items.find((i) => i.id === itemId);
         const boughtKey = `${shopId}:${itemId}`;
         const remainingQty = stockEntry ? Math.max(0, stockEntry.qty - this.getShopBoughtCount(boughtKey)) : 0;

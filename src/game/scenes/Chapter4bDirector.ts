@@ -38,6 +38,7 @@ import {
   removeHostileNpcs,
   requestChapterPointOfNoReturn,
   restUntilMorningInHub,
+  tryTriggerHubVisitor,
   type PendingTravelResolution
 } from './chapterDirectorHelpers';
 import { type IChapterDirector } from './chapterRegistry';
@@ -210,6 +211,20 @@ export class Chapter4bDirector implements IChapterDirector {
             : 'Mury Ulfgrodu górują nad rzeką. Na ulicach krążą patrole i cesarscy węszyciele — porozmawiaj z Hjalmarem, Pisarzem i Smykiem, zbadaj dzielnice stolicy i przygotuj wejście do Pałacu cesarskiego.',
         buttonLabel: 'Wkrocz do Ulfgrodu',
         onContinue: () => {
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+    } else if (!showIntro && this.ui) {
+      tryTriggerHubVisitor({
+        locationId: 'ulfgrod',
+        state: this.state,
+        data: this.data,
+        rng: this.rng,
+        ui: this.ui,
+        engine: this.engine,
+        onAfterVisitor: () => {
+          this.syncHeroTo25D();
           this.refreshUiPanel();
           this.onAutoSave?.();
         }

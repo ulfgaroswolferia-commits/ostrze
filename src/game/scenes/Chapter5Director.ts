@@ -36,6 +36,7 @@ import {
   removeHostileNpcs,
   requestChapterPointOfNoReturn,
   restUntilMorningInHub,
+  tryTriggerHubVisitor,
   type PendingTravelResolution
 } from './chapterDirectorHelpers';
 import { type IChapterDirector } from './chapterRegistry';
@@ -191,6 +192,20 @@ export class Chapter5Director implements IChapterDirector {
             : 'Statek dobija do kamiennego nabrzeża Przystani Jarnowo. Twoje decyzje w Stoczni, Kuźniach Ragnara i Obozie Hetmana przesądzą o końcu wojny, a za Domem z Czarnego Szkła czeka już wejście na Łysą Skałę.',
         buttonLabel: 'Zejdź na ląd',
         onContinue: () => {
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+    } else if (!showIntro && this.ui) {
+      tryTriggerHubVisitor({
+        locationId: 'przystan_jarnowo',
+        state: this.state,
+        data: this.data,
+        rng: this.rng,
+        ui: this.ui,
+        engine: this.engine,
+        onAfterVisitor: () => {
+          this.syncHeroTo25D();
           this.refreshUiPanel();
           this.onAutoSave?.();
         }

@@ -37,6 +37,7 @@ import {
   removeHostileNpcs,
   requestChapterPointOfNoReturn,
   restUntilMorningInHub,
+  tryTriggerHubVisitor,
   type PendingTravelResolution
 } from './chapterDirectorHelpers';
 import { type IChapterDirector } from './chapterRegistry';
@@ -201,6 +202,20 @@ export class Chapter4aDirector implements IChapterDirector {
             : 'Wronia Góra pachnie mokrym błotem i prochem. Nad rzeką Szarą stoją dwa wrogie obozy, a między nimi ciągną się pogorzeliska i okopy. Wykorzystuj beczki prochu do zasłony dymnej i przygotuj się na starcie z Setnikiem Haukiem.',
         buttonLabel: 'Wkrocz do Obozu',
         onContinue: () => {
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+    } else if (!showIntro && this.ui) {
+      tryTriggerHubVisitor({
+        locationId: 'oboz_wronia',
+        state: this.state,
+        data: this.data,
+        rng: this.rng,
+        ui: this.ui,
+        engine: this.engine,
+        onAfterVisitor: () => {
+          this.syncHeroTo25D();
           this.refreshUiPanel();
           this.onAutoSave?.();
         }
