@@ -312,6 +312,28 @@ export class KeyboardShortcutsController {
           return;
         }
 
+        if ((key === '8' || key === '9') && engine.combatState.active && !modalUi.hasOpenModal()) {
+          const idx = key === '8' ? 0 : 1;
+          const targetId = engine.combatState.selectedTargetId;
+          const artifactStates = engine.getArtifactAbilitiesState(targetId);
+          const chosen = artifactStates[idx];
+          if (chosen) {
+            e.preventDefault();
+            if (!chosen.canUse) {
+              modalUi.showToast(chosen.reason ?? 'Moc artefaktu niedostępna.', 'info');
+              return;
+            }
+            const res = engine.performPlayerArtifactAbility(chosen.ability.id, targetId);
+            if (res.ok) {
+              ostrzeAudio.playManeuverSfx();
+              onRefreshUi();
+            } else {
+              modalUi.showToast(res.message, 'info');
+            }
+            return;
+          }
+        }
+
         if (key === 'a') {
           if (e.repeat) return;
           if (engine.combatState.active || modalUi.hasOpenModal()) return;

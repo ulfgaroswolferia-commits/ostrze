@@ -8,6 +8,8 @@ import { timeOfDay } from './time';
 import { getShrineBlessingByEffectId } from './slavicShrines';
 import { getGearUpgradeModifiers, getGearUpgradeTier } from './blacksmithing';
 import { getEquipmentSetSummaryModifiers } from './equipmentSets';
+import { getActiveWeaponMasteryBonuses } from './weaponMastery';
+import { getEncumbranceState, type EncumbranceStatus } from './encumbrance';
 
 export interface ModifierSource {
   kind: 'class' | 'perk' | 'timeOfDay' | 'item' | 'upgrade' | 'set' | 'effect' | 'phenomenon';
@@ -24,9 +26,15 @@ export interface ComputedStats {
     hpMax: number;
     ap: number;
     carry: number;
+    carryWeight: number;
+    hardCarryLimit: number;
+    encumbranceStatus: EncumbranceStatus;
     defense: number;
     rangedHitChance: number;
     meleeHitChance: number;
+    masteryDamagePercent: number;
+    masteryHitBonus: number;
+    masteryDefenseBonus: number;
     critChance: number;
     fleeChance: number;
     initiative: number;
@@ -233,9 +241,34 @@ export function getStats(
     (ch.level - 1) * (d.hpPerLevelBase + Math.floor(attributes.krzepa / d.hpPerLevelKrzepaDiv)) +
     sumKey(allSources, 'hpMax');
 
-  const ap = d.apBase + Math.floor(attributes.zrecznosc / d.apZrecznoscDiv) + sumKey(allSources, 'ap');
   const carry = d.carryBase + d.carryPerSila * attributes.sila + sumKey(allSources, 'carry');
-  const defense = d.defensePerZrecznosc * attributes.zrecznosc + sumKey(allSources, 'defense');
+  const encumbrance = opts.permanentOnly
+    ? {
+        currentWeight: 0,
+        maxCarry: carry,
+        hardLimit: Math.round(carry * 1.5 * 10) / 10,
+        pct: 0,
+        status: 'normal' as EncumbranceStatus,
+        apPenalty: 0,
+        defensePenalty: 0
+      }
+    : getEncumbranceState(state, data, carry);
+  const mastery = opts.permanentOnly
+    ? { type: null, level: 0, maxLevel: 100, hitBonus: 0, damagePercent: 0, defenseBonus: 0 }
+    : getActiveWeaponMasteryBonuses(state, data);
+
+  const ap =
+    d.apBase +
+    Math.floor(attributes.zrecznosc / d.apZrecznoscDiv) +
+    sumKey(allSources, 'ap') -
+    encumbrance.apPenalty;
+  const defense = Math.max(
+    0,
+    d.defensePerZrecznosc * attributes.zrecznosc +
+      sumKey(allSources, 'defense') +
+      mastery.defenseBonus -
+      encumbrance.defensePenalty
+  );
 
   const equipped = opts.permanentOnly ? {} : (state.inventory?.equipped ?? {});
   let wornArmor = 0;
@@ -293,9 +326,15 @@ export function getStats(
       hpMax: Math.max(1, hpMax),
       ap: Math.max(1, ap),
       carry,
+      carryWeight: encumbrance.currentWeight,
+      hardCarryLimit: encumbrance.hardLimit,
+      encumbranceStatus: encumbrance.status,
       defense,
-      rangedHitChance: sumKey(allSources, 'rangedHitChance') + universalHit,
-      meleeHitChance: sumKey(allSources, 'meleeHitChance') + universalHit,
+      rangedHitChance: sumKey(allSources, 'rangedHitChance') + universalHit + mastery.hitBonus,
+      meleeHitChance: sumKey(allSources, 'meleeHitChance') + universalHit + mastery.hitBonus,
+      masteryDamagePercent: mastery.damagePercent,
+      masteryHitBonus: mastery.hitBonus,
+      masteryDefenseBonus: mastery.defenseBonus,
       critChance: attributes.fart + sumKey(allSources, 'critChance'),
       fleeChance: sumKey(allSources, 'fleeChance'),
       initiative: attributes.bystrosc + attributes.zrecznosc + sumKey(allSources, 'initiative'),

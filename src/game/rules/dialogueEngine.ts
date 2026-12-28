@@ -13,6 +13,7 @@ import {
   rollDialogueCheck
 } from './character';
 import { evaluateCondition } from './conditions';
+import { getEffectiveItemWeight } from './encumbrance';
 import type { SeededRng } from './dice';
 import { getStats } from './stats';
 import { advanceMinutes } from './time';
@@ -128,6 +129,9 @@ export function executeDialogueActions(
 ): { pendingShopId?: string } {
   if (!actions || actions.length === 0) return {};
   let pendingShopId: string | undefined;
+  const takenItemIds: string[] = [];
+  const unequippedByItem = new Map<string, string>();
+  const stripUpgradeSuffix = (id: string): string => id.replace(/_u[12]$/, '');
 
   for (const act of actions) {
     if (act.setFlag) {
@@ -147,6 +151,30 @@ export function executeDialogueActions(
           ? { id: act.giveItem, qty: 1 }
           : { id: act.giveItem.id, qty: act.giveItem.qty ?? 1 };
       addInventoryItem(state, spec.id, spec.qty);
+
+      // Migrate Forge (+1/+2/+3) gearUpgrades & equipped slot when Zbych/Szkarad upgrades an item to _u1/_u2
+      const givenStem = stripUpgradeSuffix(spec.id);
+      if (/_u[12]$/.test(spec.id)) {
+        const matchedSource = takenItemIds.find(
+          (srcId) => srcId !== spec.id && stripUpgradeSuffix(srcId) === givenStem
+        );
+        if (matchedSource) {
+          const upgrades = state.inventory.gearUpgrades;
+          const prevTier = upgrades?.[matchedSource] ?? 0;
+          if (prevTier > 0) {
+            if (!state.inventory.gearUpgrades) {
+              state.inventory.gearUpgrades = {};
+            }
+            const curTier = state.inventory.gearUpgrades[spec.id] ?? 0;
+            state.inventory.gearUpgrades[spec.id] = Math.max(curTier, prevTier) as 1 | 2 | 3;
+            delete state.inventory.gearUpgrades[matchedSource];
+          }
+          const prevSlot = unequippedByItem.get(matchedSource);
+          if (prevSlot && !state.inventory.equipped[prevSlot]) {
+            state.inventory.equipped[prevSlot] = spec.id;
+          }
+        }
+      }
     }
     if ((act as { takeItem?: string | { id: string; qty?: number } }).takeItem) {
       const rawTake = (act as { takeItem: string | { id: string; qty?: number } }).takeItem;
@@ -154,6 +182,7 @@ export function executeDialogueActions(
         typeof rawTake === 'string'
           ? { id: rawTake, qty: 1 }
           : { id: rawTake.id, qty: rawTake.qty ?? 1 };
+      takenItemIds.push(spec.id);
       const existing = state.inventory.items.find((i) => i.id === spec.id);
       if (existing) {
         existing.qty -= spec.qty;
@@ -161,6 +190,7 @@ export function executeDialogueActions(
           state.inventory.items = state.inventory.items.filter((i) => i.id !== spec.id);
           for (const [slot, eqId] of Object.entries(state.inventory.equipped)) {
             if (eqId === spec.id) {
+              unequippedByItem.set(spec.id, slot);
               delete state.inventory.equipped[slot];
             }
           }
@@ -170,6 +200,7 @@ export function executeDialogueActions(
     if (act.unequipItem) {
       for (const [slot, eqId] of Object.entries(state.inventory.equipped)) {
         if (eqId === act.unequipItem) {
+          unequippedByItem.set(act.unequipItem, slot);
           delete state.inventory.equipped[slot];
         }
       }
@@ -455,7 +486,8 @@ export function chooseOstrzeDialogueOption(
   let checkSkillLabel: string | undefined;
 
   if (opt.tooHeavy && state.character) {
-    const itemWeight = (id: string): number => data.items.find((it) => it.id === id)?.weight ?? 0;
+    const itemWeight = (id: string): number =>
+      getEffectiveItemWeight(data.items.find((it) => it.id === id));
     const currentWeight = state.inventory.items.reduce(
       (sum, entry) => sum + itemWeight(entry.id) * entry.qty,
       0

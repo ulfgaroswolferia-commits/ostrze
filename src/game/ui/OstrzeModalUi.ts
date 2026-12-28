@@ -42,6 +42,7 @@ import {
 } from '../rules/inventoryFilter';
 import { isItemUpgradeForState, renderItemStatPillsHtml } from '../rules/itemComparison';
 import { getStats } from '../rules/stats';
+import { wouldExceedHardCarryLimit } from '../rules/encumbrance';
 import {
   ALL_SHRINE_EFFECT_IDS,
   SLAVIC_SHRINE_BLESSINGS,
@@ -750,7 +751,20 @@ export class OstrzeModalUi {
   ): void {
     this.activeTravel = {
       destinations,
-      onSelect,
+      onSelect: (destId: string) => {
+        if (
+          !options?.readOnly &&
+          this.state.character &&
+          getStats(this.state, this.data).derived.encumbranceStatus === 'immobile'
+        ) {
+          this.showToast(
+            'Jesteś zbyt przeciążony (>150% udźwigu) — nie możesz wyruszyć w podróż! Otwórz Ekwipunek [I] i odłóż lub porzuć część sprzętu.',
+            'info'
+          );
+          return;
+        }
+        onSelect(destId);
+      },
       onClosed,
       readOnly: options?.readOnly,
       currentLocationId: options?.currentLocationId,
@@ -1565,6 +1579,14 @@ export class OstrzeModalUi {
         const remainingQty = stockEntry ? Math.max(0, stockEntry.qty - this.getShopBoughtCount(boughtKey)) : 0;
         const price = this.getShopPrice(item?.value ?? 10, shopId);
         if (stockEntry && remainingQty > 0 && this.state.character && this.state.character.money >= price) {
+          const maxCarry = getStats(this.state, this.data).derived.carry;
+          if (wouldExceedHardCarryLimit(this.state, this.data, maxCarry, itemId, 1)) {
+            this.showToast(
+              'Jesteś zbyt przeciążony (>150% udźwigu) — sprzedaj lub porzuć część sprzętu przed zakupem!',
+              'info'
+            );
+            return;
+          }
           this.state.character.money -= price;
           this.incrementShopBoughtCount(boughtKey);
           const invEntry = this.state.inventory.items.find((i) => i.id === itemId);

@@ -29,6 +29,12 @@ import {
 } from '../../rules/blacksmithing';
 import { findEquipmentSetsForItem, getActiveEquipmentSets } from '../../rules/equipmentSets';
 import {
+  getActiveWeaponMasteryBonuses,
+  WEAPON_MASTERY_LABELS,
+  WEAPON_MASTERY_ORDER
+} from '../../rules/weaponMastery';
+import { canDropInventoryItem, dropInventoryItem } from '../../rules/encumbrance';
+import {
   canPickPerk,
   getAvailablePerks,
   pickPerk,
@@ -577,6 +583,11 @@ export function renderCharacterSheetView(params: {
                   ${canEquip ? `<button type="button" class="ostrze-hub-btn" data-cs-equip="${escapeHtml(entry.id)}" ${isCombatActive ? 'disabled title="Nie można zmieniać ekwipunku w trakcie walki"' : ''}>Załóż</button>` : ''}
                   ${isEquipped && equipSlot ? `<button type="button" class="ostrze-hub-btn" data-cs-unequip="${escapeHtml(equipSlot)}" ${isCombatActive ? 'disabled title="Nie można zmieniać ekwipunku w trakcie walki"' : ''}>Zdejmij</button>` : ''}
                   ${canUse ? `<button type="button" class="ostrze-hub-btn" data-cs-use="${escapeHtml(entry.id)}" ${isCombatActive ? 'disabled title="W walce używaj Pasa [4–7]"' : ''}>${useLabel}</button>` : ''}
+                  ${
+                    canDropInventoryItem(state, data, entry.id).ok
+                      ? `<button type="button" class="ostrze-hub-btn ostrze-drop-btn" data-cs-drop="${escapeHtml(entry.id)}" ${isCombatActive ? 'disabled title="Nie można porzucać przedmiotów w trakcie walki"' : 'title="Porzuć 1 szt. aby zmniejszyć obciążenie"'}>Porzuć</button>`
+                      : ''
+                  }
                 </span>
               </div>
             `;
@@ -967,6 +978,33 @@ export function renderCharacterSheetView(params: {
                   : ''
               }
             </div>
+            ${(() => {
+              const activeMastery = getActiveWeaponMasteryBonuses(state, data);
+              const masteryRows = WEAPON_MASTERY_ORDER.map((mType) => {
+                const lvl = Math.max(0, Math.min(100, Math.floor(ch.mastery?.[mType] ?? 0)));
+                const meta = WEAPON_MASTERY_LABELS[mType];
+                const isActive = activeMastery.type === mType;
+                return `
+                  <div class="ostrze-mastery-row ${isActive ? 'is-active' : ''}">
+                    <span class="ostrze-mastery-name">${meta.icon} ${escapeHtml(meta.name)}</span>
+                    <div class="ostrze-mastery-track"><div class="ostrze-mastery-fill" style="width:${lvl}%"></div></div>
+                    <strong class="ostrze-num ostrze-mastery-val">${lvl}/100</strong>
+                  </div>
+                `;
+              }).join('');
+              const bonusSummary = activeMastery.type
+                ? `Aktywna (${WEAPON_MASTERY_LABELS[activeMastery.type].name}): +${activeMastery.hitBonus}% traf. · +${activeMastery.damagePercent}% obr. · +${activeMastery.defenseBonus} Obr.`
+                : 'Brak aktywnej biegłości broni.';
+              return `
+                <div class="ostrze-mastery-box" data-cs-mastery="true">
+                  <div class="ostrze-mastery-head">
+                    <span>Biegłość broni</span>
+                    <span class="ostrze-mastery-hint">${escapeHtml(bonusSummary)}</span>
+                  </div>
+                  ${masteryRows}
+                </div>
+              `;
+            })()}
           </div>
 
           <div class="ostrze-panel ostrze-cs-col ${ch.freeSkillPoints > 0 ? 'is-action-ready' : ''}" data-preserve-scroll="cs-skills">
@@ -1019,6 +1057,28 @@ export function renderCharacterSheetView(params: {
             </div>
             <div class="ostrze-panel ostrze-cs-col" data-preserve-scroll="cs-bag">
               <h3>Plecak (${state.inventory.items.length})</h3>
+              ${(() => {
+                const cw = stats.derived.carryWeight;
+                const mc = Math.max(1, stats.derived.carry);
+                const hl = stats.derived.hardCarryLimit;
+                const pct = Math.min(100, Math.round((cw / mc) * 100));
+                const st = stats.derived.encumbranceStatus;
+                const statusLabel =
+                  st === 'immobile'
+                    ? `🚫 Limit twardy (> ${hl} kg) — nie możesz podróżować ani kupować!`
+                    : st === 'overburdened'
+                      ? '⚠️ Przeciążony (-1 AP/turę, -10 Obrony)'
+                      : 'Udźwig w normie';
+                return `
+                  <div class="ostrze-carry-bar is-${st}" data-cs-carry-bar="true" data-carry-status="${st}">
+                    <div class="ostrze-carry-head">
+                      <span>⚖️ Udźwig: <strong class="ostrze-num">${cw.toFixed(1)} / ${mc} kg</strong></span>
+                      <span class="ostrze-carry-status">${statusLabel}</span>
+                    </div>
+                    <div class="ostrze-carry-track"><div class="ostrze-carry-fill" style="width:${pct}%"></div></div>
+                  </div>
+                `;
+              })()}
               ${gearFiltersHtml}
               ${itemsHtml}
             </div>
@@ -1281,6 +1341,42 @@ export function renderCharacterSheetView(params: {
         if (perkDef) {
           onShowToast(`Wybrano talent: ${perkDef.name}`, 'gold');
         }
+        onUpdated();
+        onRerender();
+      }
+    });
+  });
+
+  root.querySelectorAll<HTMLElement>('[data-cs-drop]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (isCombatActive) {
+        onShowToast('W trakcie walki nie możesz porzucać przedmiotów!', 'info');
+        return;
+      }
+      const itemId = btn.dataset.csDrop ?? '';
+      const check = canDropInventoryItem(state, data, itemId);
+      if (!check.ok) {
+        onShowToast(check.reason ?? 'Nie można porzucić tego przedmiotu.', 'info');
+        return;
+      }
+      const item = data.items.find((i) => i.id === itemId);
+      if (
+        check.needsConfirm &&
+        typeof window !== 'undefined' &&
+        typeof window.confirm === 'function'
+      ) {
+        const confirmed = window.confirm(
+          `Na pewno chcesz trwale porzucić cenny przedmiot: ${item?.name ?? itemId}?`
+        );
+        if (!confirmed) return;
+      }
+      const res = dropInventoryItem(state, data, itemId, 1);
+      if (res.ok) {
+        if (state.character) {
+          const maxHp = getStats(state, data).derived.hpMax;
+          state.character.hp = Math.max(1, Math.min(maxHp, state.character.hp));
+        }
+        onShowToast(res.message, 'info');
         onUpdated();
         onRerender();
       }

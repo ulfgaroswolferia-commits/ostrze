@@ -6,6 +6,7 @@ import type { OriginGameData } from '../data/originTypes';
 import { resolveEnemyArchetype } from '../rules/combatAi';
 import { BOSS_TELEGRAPH_META, resolveBossArchetypeId } from '../rules/bossEncounters';
 import { resolveQuickBeltSlots } from '../rules/combatConsumables';
+import { getStats } from '../rules/stats';
 import { getStatusEffectAliases } from '../rules/combatStatuses';
 import {
   classifyCombatLogEvent,
@@ -94,6 +95,26 @@ export class CombatTargetOverlay {
           return;
         }
 
+        const artifactBtn = el.closest<HTMLElement>('[data-combat-artifact]');
+        if (artifactBtn) {
+          const abilityId = artifactBtn.dataset.combatArtifact as
+            | 'iskry'
+            | 'powrot_do_reki'
+            | 'rozblysk_gwiazd'
+            | 'plonace_ostrze'
+            | 'zaslona_zmierzchu'
+            | undefined;
+          if (!abilityId) return;
+          const targetId = this.selectedEnemyId ?? this.engine.combatState.selectedTargetId;
+          const res = this.engine.performPlayerArtifactAbility(abilityId, targetId);
+          if (res.ok) {
+            ostrzeAudio.playManeuverSfx();
+            this.sync();
+            this.onUiMutated?.();
+          }
+          return;
+        }
+
         const barrelBtn = el.closest<HTMLElement>('[data-combat-barrel]');
         if (barrelBtn) {
           const bId = barrelBtn.dataset.combatBarrel;
@@ -139,6 +160,26 @@ export class CombatTargetOverlay {
       (e) => {
         const el = e.target as HTMLElement | null;
         if (!el) return;
+        const artifactBtn = el.closest<HTMLElement>('[data-combat-artifact]');
+        if (artifactBtn) {
+          const abilityId = artifactBtn.dataset.combatArtifact as
+            | 'iskry'
+            | 'powrot_do_reki'
+            | 'rozblysk_gwiazd'
+            | 'plonace_ostrze'
+            | 'zaslona_zmierzchu'
+            | undefined;
+          if (!abilityId) return;
+          const targetId = this.selectedEnemyId ?? this.engine.combatState.selectedTargetId;
+          const res = this.engine.performPlayerArtifactAbility(abilityId, targetId);
+          if (res.ok) {
+            ostrzeAudio.playManeuverSfx();
+            this.sync();
+            this.onUiMutated?.();
+          }
+          return;
+        }
+
         const barrelBtn = el.closest<HTMLElement>('[data-combat-barrel]');
         if (barrelBtn && barrelBtn.dataset.combatBarrel) {
           emitHoverAction({ kind: 'barrel', barrelId: barrelBtn.dataset.combatBarrel });
@@ -625,6 +666,20 @@ export class CombatTargetOverlay {
     if (playerCover.hasCover) {
       playerPills.push(`<span class="ostrze-combat-pill is-defend">🧱 Osłona (-20% dyst.)</span>`);
     }
+    if (ostrzeState?.character) {
+      const pStats = getStats(ostrzeState, this.data);
+      if (pStats.derived.encumbranceStatus !== 'normal') {
+        playerPills.push(
+          `<span class="ostrze-combat-pill is-weak">⚖️ Przeciążony (-1 AP, -10 Obr.)</span>`
+        );
+      }
+      if (ostrzeState.character.effects.some((e) => e.id === 'zaslona')) {
+        playerPills.push(`<span class="ostrze-combat-pill is-defend">🌑 Zasłona (-40% obr.)</span>`);
+      }
+      if (ostrzeState.character.effects.some((e) => e.id === 'wracajacy_grot')) {
+        playerPills.push(`<span class="ostrze-combat-pill is-defend">🌀 Wracający grot (+15 Obr.)</span>`);
+      }
+    }
     if (playerOiled) {
       playerPills.push(`<span class="ostrze-combat-pill is-status">✨ Natłuszczone ostrze</span>`);
     }
@@ -680,6 +735,17 @@ export class CombatTargetOverlay {
     const barrelBtnHtml = nearbyBarrel
       ? `<button type="button" class="ostrze-tactical-action-btn is-barrel" data-combat-barrel="${this.escape(nearbyBarrel.id)}" ${canDetonateBarrel ? '' : 'disabled'} title="Wysadź beczkę ze smołą w promieniu 2 kafli (ogień + Podpalenie)">🛢️ Wysadź beczkę (3 AP)</button>`
       : '';
+    const artifactStates = this.engine.getArtifactAbilitiesState(target.id);
+    const artifactBtnsHtml = artifactStates
+      .map((st, idx) => {
+        const hotkey = idx === 0 ? '8' : '9';
+        const label =
+          st.cooldownLeft > 0
+            ? `${st.ability.icon} ${this.escape(st.ability.shortLabel)} (${st.cooldownLeft} t.)`
+            : `${st.ability.icon} <kbd class="ostrze-kbd">${hotkey}</kbd> ${this.escape(st.ability.shortLabel)} <span class="ostrze-maneuver-cost">${st.ability.apCost} AP</span>`;
+        return `<button type="button" class="ostrze-tactical-action-btn is-artifact ${st.canUse ? 'is-ready' : ''}" data-combat-artifact="${this.escape(st.ability.id)}" ${st.canUse ? '' : 'disabled'} title="${this.escape(st.ability.description)}">${label}</button>`;
+      })
+      .join('');
     const tacticalActionsHtml = `
       <div class="ostrze-combat-tactical-actions">
         <button
@@ -689,6 +755,7 @@ export class CombatTargetOverlay {
           ${maneuverState.canUse ? '' : 'disabled'}
           title="${this.escape(maneuverState.maneuver.description)}"
         >${maneuverBtnLabel}</button>
+        ${artifactBtnsHtml}
         ${barrelBtnHtml}
       </div>
     `;

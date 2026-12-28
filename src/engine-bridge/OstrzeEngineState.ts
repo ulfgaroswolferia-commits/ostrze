@@ -72,6 +72,16 @@ import {
   type WeaponManeuverDef
 } from '../game/rules/weaponManeuvers';
 import {
+  resolveEquippedArtifactAbilities,
+  type ArtifactAbilityDef,
+  type ArtifactAbilityId
+} from '../game/rules/artifactAbilities';
+import {
+  grantWeaponMasteryOnCrit,
+  grantWeaponMasteryOnKill,
+  WEAPON_MASTERY_LABELS
+} from '../game/rules/weaponMastery';
+import {
   evaluateGuardBreak,
   evaluateGuardRiposte,
   evaluateStatusSynergies,
@@ -278,6 +288,8 @@ export class OstrzeEngineState extends CrpgGameState {
   private feintUsedRound = -1;
   private riposteUsedRound = -1;
   private maneuverCooldownUntilRound = 0;
+  private readonly artifactCooldownUntilRound = new Map<ArtifactAbilityId, number>();
+  private readonly artifactEffectExpiresAtRound = new Map<string, number>();
   private combatMomentum = 0;
   private pendingTimedStrikeGrade: TimedStrikeGrade = 'none';
   private lastCombatBarkRound = -1;
@@ -933,6 +945,8 @@ export class OstrzeEngineState extends CrpgGameState {
     this.feintUsedRound = -1;
     this.riposteUsedRound = -1;
     this.maneuverCooldownUntilRound = 0;
+    this.artifactCooldownUntilRound.clear();
+    this.clearCombatArtifactEffects();
     this.combatMomentum = 0;
     this.pendingTimedStrikeGrade = 'none';
     this.lastCombatBarkRound = -1;
@@ -1776,13 +1790,24 @@ export class OstrzeEngineState extends CrpgGameState {
         }
       }
       const maxReductionPct = ORIGIN_DATA.rules.inventory?.maxReductionPercent ?? 75;
-      const effectiveDrPct = Math.min(
+      let effectiveDrPct = Math.min(
         maxReductionPct,
         base.derived.damageResistancePct + armorTypeReductionPct
       );
+      const hasZaslona = Boolean(
+        this.activeOstrzeState?.character?.effects.some((e) => e.id === 'zaslona')
+      );
+      if (hasZaslona) {
+        // Zasłona Zmierzchu reduces remaining incoming damage by 40% (damageTaken: 0.6)
+        effectiveDrPct = Math.min(85, Math.round(100 - (100 - effectiveDrPct) * 0.6));
+      }
 
-      const scaledMin = Math.max(1, Math.round(rawMin * mult * dampPowderDmgMult));
-      const scaledMax = Math.max(scaledMin, Math.round(rawMax * mult * dampPowderDmgMult));
+      const masteryDmgMult = 1 + (ostrzeStats?.derived.masteryDamagePercent ?? 0) / 100;
+      const scaledMin = Math.max(1, Math.round(rawMin * mult * dampPowderDmgMult * masteryDmgMult));
+      const scaledMax = Math.max(
+        scaledMin,
+        Math.round(rawMax * mult * dampPowderDmgMult * masteryDmgMult)
+      );
       return {
         ...base,
         derived: {
@@ -2444,6 +2469,8 @@ export class OstrzeEngineState extends CrpgGameState {
   protected override onPlayerCombatTurnStarted(): void {
     if (!this.activeCustomSceneId || !this.player.combat) return;
 
+    this.expireCombatArtifactEffectsForRound();
+
     const summary = tickPlayerCombatStatuses({
       state: this.activeOstrzeState,
       session: this.combatStatusSession,
@@ -2724,6 +2751,13 @@ export class OstrzeEngineState extends CrpgGameState {
         );
       }
 
+      if (outcome.critical) {
+        const critMastery = grantWeaponMasteryOnCrit(this.activeOstrzeState, ORIGIN_DATA);
+        if (critMastery && critMastery.gained > 0) {
+          const mLabel = WEAPON_MASTERY_LABELS[critMastery.type]?.name ?? critMastery.type;
+          this.addCombatLog(`⚔️ Biegłość (${mLabel}): +${critMastery.gained} (${critMastery.nextLevel}/100) za trafienie krytyczne!`);
+        }
+      }
       if (outcome.critical && isMelee && enemy.combat.isAlive) {
         this.applyEnemyBleed(enemy.id, 2);
       }
@@ -3610,6 +3644,197 @@ export class OstrzeEngineState extends CrpgGameState {
     return { ok: true, damage: finalDmg, secondaryDamage, message: msg };
   }
 
+  private clearCombatArtifactEffects(): void {
+    const ch = this.activeOstrzeState?.character;
+    if (ch && this.artifactEffectExpiresAtRound.size > 0) {
+      ch.effects = ch.effects.filter((e) => !this.artifactEffectExpiresAtRound.has(e.id));
+    }
+    this.artifactEffectExpiresAtRound.clear();
+  }
+
+  private expireCombatArtifactEffectsForRound(): void {
+    const ch = this.activeOstrzeState?.character;
+    if (!ch || this.artifactEffectExpiresAtRound.size === 0) return;
+    const round = this.combatState.round;
+    for (const [effId, expiresAt] of Array.from(this.artifactEffectExpiresAtRound.entries())) {
+      if (round >= expiresAt) {
+        this.artifactEffectExpiresAtRound.delete(effId);
+        ch.effects = ch.effects.filter((e) => e.id !== effId);
+      }
+    }
+  }
+
+  public getArtifactAbilitiesState(targetId?: string | null): Array<{
+    ability: ArtifactAbilityDef;
+    cooldownLeft: number;
+    canUse: boolean;
+    reason: string | null;
+  }> {
+    const abilities = resolveEquippedArtifactAbilities(this.activeOstrzeState);
+    const pCombat = this.player.combat;
+    const target = this.npcs.find(
+      (n) =>
+        n.id === (targetId ?? this.combatState.selectedTargetId) &&
+        n.combat?.isHostile &&
+        n.combat.isAlive
+    );
+
+    return abilities.map((ability) => {
+      const untilRound = this.artifactCooldownUntilRound.get(ability.id) ?? 0;
+      const cooldownLeft = Math.max(0, untilRound - this.combatState.round);
+      if (!this.combatState.active || !pCombat || !pCombat.isAlive) {
+        return { ability, cooldownLeft, canUse: false, reason: 'Tylko w walce' };
+      }
+      if (
+        (this.combatState.activeTurnActorId !== null &&
+          this.combatState.activeTurnActorId !== this.player.id) ||
+        this.isSequentialEnemyTurnActive
+      ) {
+        return { ability, cooldownLeft, canUse: false, reason: 'Tura wroga' };
+      }
+      if (cooldownLeft > 0) {
+        return { ability, cooldownLeft, canUse: false, reason: `Odnowienie: ${cooldownLeft} t.` };
+      }
+      if (this.isCombatAnimationLocked()) {
+        return { ability, cooldownLeft: 0, canUse: false, reason: 'Trwa animacja' };
+      }
+      if (pCombat.ap < ability.apCost) {
+        return { ability, cooldownLeft: 0, canUse: false, reason: `Wymaga ${ability.apCost} AP` };
+      }
+      if (ability.targetMode === 'enemy') {
+        if (!target) {
+          return { ability, cooldownLeft: 0, canUse: false, reason: 'Wybierz cel' };
+        }
+        const dist = Math.hypot(target.tileX - this.player.tileX, target.tileY - this.player.tileY);
+        if (dist > (ability.rangeTiles ?? 3.0)) {
+          return { ability, cooldownLeft: 0, canUse: false, reason: 'Cel poza zasięgiem' };
+        }
+      }
+      return { ability, cooldownLeft: 0, canUse: true, reason: null };
+    });
+  }
+
+  public performPlayerArtifactAbility(
+    abilityId: ArtifactAbilityId,
+    targetId?: string | null,
+    rng: () => number = Math.random
+  ): { ok: boolean; damage: number; message: string } {
+    const states = this.getArtifactAbilitiesState(targetId);
+    const entry = states.find((s) => s.ability.id === abilityId);
+    const pCombat = this.player.combat;
+    if (!entry || !entry.canUse || !pCombat) {
+      return {
+        ok: false,
+        damage: 0,
+        message: entry?.reason ?? 'Moc artefaktu niedostępna.'
+      };
+    }
+
+    const { ability } = entry;
+    pCombat.ap = Math.max(0, pCombat.ap - ability.apCost);
+    this.artifactCooldownUntilRound.set(
+      ability.id,
+      this.combatState.round + ability.cooldownRounds
+    );
+
+    if (ability.targetMode === 'self' && ability.selfEffectId) {
+      const ch = this.activeOstrzeState?.character;
+      if (ch) {
+        ch.effects = ch.effects.filter((e) => e.id !== ability.selfEffectId);
+        ch.effects.push({
+          id: ability.selfEffectId,
+          stacks: 1,
+          remainingHours: 1
+        });
+        this.artifactEffectExpiresAtRound.set(
+          ability.selfEffectId,
+          this.combatState.round + (ability.selfEffectDuration ?? 3)
+        );
+      }
+      this.pushFloatingCombatText(
+        this.player.x,
+        this.player.y,
+        this.player.z + 2.25,
+        `${ability.icon} ${ability.name.toUpperCase()}!`,
+        0xfde047
+      );
+      const msg = `${ability.icon} Moc artefaktu: ${ability.name} (-${ability.apCost} AP, odnowienie ${ability.cooldownRounds} t.).`;
+      this.addCombatLog(msg);
+      return { ok: true, damage: 0, message: msg };
+    }
+
+    // Offensive star-iron artifact ability (guaranteed hit, ignores armor)
+    const target = this.npcs.find(
+      (n) =>
+        n.id === (targetId ?? this.combatState.selectedTargetId) &&
+        n.combat?.isHostile &&
+        n.combat.isAlive
+    );
+    if (!target || !target.combat) {
+      return { ok: false, damage: 0, message: 'Brak celu dla mocy artefaktu.' };
+    }
+
+    const [minD, maxD] = ability.damage ?? [6, 10];
+    const baseRoll = minD + Math.floor(rng() * Math.max(1, maxD - minD + 1));
+    const originId = resolveEnemyOriginId(target.id, target.recipe.name);
+    const mult = getEnemyDamageMultiplier(originId, ability.damageType ?? 'gwiezdne', ORIGIN_DATA);
+    const finalDmg = Math.max(1, Math.round(baseRoll * mult));
+
+    target.combat.hp = Math.max(0, target.combat.hp - finalDmg);
+    target.hitRecoilTimer = 0.24;
+    target.hitRecoilMaxTimer = 0.24;
+    target.hitFromX = this.player.x;
+    target.hitFromY = this.player.y;
+    target.damageFlashTimer = 0.28;
+
+    let statusNote = '';
+    if (
+      target.combat.hp > 0 &&
+      ability.enemyStatusId &&
+      rng() * 100 < (ability.enemyStatusChance ?? 0)
+    ) {
+      if (ability.enemyStatusId === 'ogluszenie') {
+        target.combat.dazedHeadTurns = Math.max(target.combat.dazedHeadTurns, 1);
+        target.combat.ap = Math.max(0, target.combat.ap - 2);
+        statusNote = ' · Ogłuszenie!';
+      } else if (ability.enemyStatusId === 'krwawienie') {
+        this.applyEnemyBleed(target.id, 2);
+        statusNote = ' · Krwawienie!';
+      }
+    }
+
+    this.pushFloatingCombatText(
+      target.x,
+      target.y,
+      target.z + 2.2,
+      `${ability.icon} -${finalDmg}${statusNote ? '!' : ''}`,
+      0xfde047
+    );
+
+    const msg = `${ability.icon} ${ability.name} trafia ${target.recipe.name} za ${finalDmg} obr. gwiezdnych (omija pancerz)${statusNote}!`;
+    this.addCombatLog(msg);
+
+    if (target.combat.hp <= 0) {
+      target.combat.isAlive = false;
+      this.checkAndRecordEnemyKill(target, originId);
+      this.grantKillRushOnEnemyDefeat(target);
+    } else {
+      this.checkAndTriggerBossPhase2(target);
+    }
+
+    const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+    if (remainingHostiles.length === 0) {
+      this.completeCombatVictory();
+    } else if (
+      !this.combatState.selectedTargetId ||
+      !remainingHostiles.some((n) => n.id === this.combatState.selectedTargetId)
+    ) {
+      this.combatState.selectedTargetId = remainingHostiles[0].id;
+    }
+
+    return { ok: true, damage: finalDmg, message: msg };
+  }
+
   public findNearbyOilBarrel() {
     if (!this.combatState.active) return null;
     const weaponId = this.activeOstrzeState?.inventory?.equipped?.bron;
@@ -3789,6 +4014,17 @@ export class OstrzeEngineState extends CrpgGameState {
 
     // Roll enemyDef.loot (gold, meat, beast trophies & regional loot tables)
     const enemyDef = originId ? ORIGIN_DATA.enemies.find((e) => e.id === originId) : undefined;
+    const killMastery = grantWeaponMasteryOnKill(
+      this.activeOstrzeState,
+      enemyDef?.xp ?? 20,
+      ORIGIN_DATA
+    );
+    if (killMastery && killMastery.gained > 0) {
+      const mLabel = WEAPON_MASTERY_LABELS[killMastery.type]?.name ?? killMastery.type;
+      this.addCombatLog(
+        `⚔️ Biegłość (${mLabel}): +${killMastery.gained} (${killMastery.nextLevel}/100).`
+      );
+    }
     const lootRoll = rollEnemyCombatLoot(enemyDef, this.activeOstrzeState, ORIGIN_DATA);
     if (lootRoll.money > 0 || lootRoll.items.length > 0) {
       const parts: string[] = [];

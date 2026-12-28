@@ -9302,3 +9302,122 @@ body.ostrze-combat-anim-locked .ostrze-attack-fab {
   border-color: rgba(248, 113, 113, 0.55);
   color: #fecaca;
 }
+
+/* === Pass 12: Artifact Maneuver Buttons, Weapon Mastery Bars & Carry Weight Bar === */
+.ostrze-tactical-action-btn.is-artifact {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: linear-gradient(180deg, rgba(113, 63, 18, 0.72), rgba(45, 25, 8, 0.88));
+  color: #fef08a;
+}
+.ostrze-tactical-action-btn.is-artifact.is-ready:hover:not(:disabled) {
+  border-color: #facc15;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+}
+
+.ostrze-mastery-box {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(12, 10, 8, 0.45);
+  border: 1px solid rgba(212, 168, 83, 0.22);
+}
+.ostrze-mastery-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e5c687;
+}
+.ostrze-mastery-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: #b7a994;
+}
+.ostrze-mastery-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  padding: 2px 0;
+  color: #cfc4b0;
+}
+.ostrze-mastery-row.is-active {
+  color: #fef08a;
+  font-weight: 700;
+}
+.ostrze-mastery-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.ostrze-mastery-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b45309, #eab308);
+}
+.ostrze-mastery-val {
+  text-align: right;
+  font-size: 11px;
+}
+
+.ostrze-carry-bar {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(14, 12, 10, 0.55);
+  border: 1px solid rgba(212, 168, 83, 0.25);
+}
+.ostrze-carry-bar.is-overburdened {
+  border-color: rgba(245, 158, 11, 0.65);
+  background: rgba(69, 39, 9, 0.45);
+}
+.ostrze-carry-bar.is-immobile {
+  border-color: rgba(239, 68, 68, 0.75);
+  background: rgba(69, 10, 10, 0.5);
+}
+.ostrze-carry-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.ostrze-carry-status {
+  font-size: 11px;
+  color: #cbd5e1;
+}
+.ostrze-carry-bar.is-overburdened .ostrze-carry-status {
+  color: #fbbf24;
+  font-weight: 700;
+}
+.ostrze-carry-bar.is-immobile .ostrze-carry-status {
+  color: #fca5a5;
+  font-weight: 700;
+}
+.ostrze-carry-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.ostrze-carry-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #16a34a, #22c55e);
+}
+.ostrze-carry-bar.is-overburdened .ostrze-carry-fill {
+  background: linear-gradient(90deg, #d97706, #f59e0b);
+}
+.ostrze-carry-bar.is-immobile .ostrze-carry-fill {
+  background: linear-gradient(90deg, #b91c1c, #ef4444);
+}
+.ostrze-drop-btn {
+  border-color: rgba(239, 68, 68, 0.4) !important;
+  color: #fca5a5 !important;
+}

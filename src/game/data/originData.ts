@@ -762,7 +762,38 @@ export const ORIGIN_DATA: OriginGameData = {
     komendant_po: dlgKomendantPo as unknown as DialogueFileDef,
     wrzosek: dlgWrzosek as unknown as DialogueFileDef,
     szkarad: dlgSzkarad as unknown as DialogueFileDef,
-    ulepszenia_zbych: dlgUlepszeniaZbych as unknown as DialogueFileDef,
+    ulepszenia_zbych: (() => {
+      const raw = JSON.parse(JSON.stringify(dlgUlepszeniaZbych)) as DialogueFileDef;
+      const priceOverrides: Record<string, number> = {
+        u_miecz_mistrza_u1: 130,
+        b_miecz_mistrza_u1: 130,
+        u_para_wloczni_kutych_u1: 130,
+        b_para_wloczni_kutych_u1: 130
+      };
+      for (const node of Object.values(raw.nodes ?? {})) {
+        if (typeof node.text === 'string' && node.text.includes('uchwyt')) {
+          node.text = `${node.text} (Przekucie u Zbycha zachowuje poziomy hartowania +1/+2/+3 z Kuźni.)`;
+        }
+        for (const opt of node.options ?? []) {
+          const override = opt.id ? priceOverrides[opt.id] : undefined;
+          if (override !== undefined) {
+            opt.text = opt.text.replace(/\(\d+\s*gr\)/, `(${override} gr)`);
+            if (opt.requires && typeof opt.requires.money === 'number') {
+              opt.requires.money = override;
+            }
+            if (opt.requires && typeof (opt.requires as { moneyBelow?: number }).moneyBelow === 'number') {
+              (opt.requires as { moneyBelow?: number }).moneyBelow = override;
+            }
+            for (const act of opt.actions ?? []) {
+              if (typeof act.takeMoney === 'number') {
+                act.takeMoney = override;
+              }
+            }
+          }
+        }
+      }
+      return raw;
+    })(),
     ulepszenia_szkarad: dlgUlepszeniaSzkarad as unknown as DialogueFileDef,
     ostromir: dlgOstromir as unknown as DialogueFileDef,
     ostromir_brama: dlgOstromirBrama as unknown as DialogueFileDef,
