@@ -15,6 +15,7 @@ import {
 } from '../rules/dialogueEngine';
 import {
   canSellItemToShop,
+  getMergedShopStock,
   getShopBuyPrice,
   hasWolaShopDiscount,
   getShopMerchantPortraitId,
@@ -1182,7 +1183,7 @@ export class OstrzeModalUi {
     );
     const merchantMeta = painterlyMerchantUrl ? null : getPixArtMeta(merchantPortraitId);
 
-    const stockEntries = shop?.stock ?? [];
+    const stockEntries = getMergedShopStock(shopId, this.state, this.data);
     const invEntries = this.state.inventory.items;
 
     const categoryCounts: Record<InventoryCategoryFilter, number> = {

@@ -249,6 +249,10 @@ export function executeDialogueActions(
     if (act.addEffect) {
       applyEffectToState(state, act.addEffect, data);
     }
+    if (act.removeEffect && state.character) {
+      const toRemove = new Set(Array.isArray(act.removeEffect) ? act.removeEffect : [act.removeEffect]);
+      state.character.effects = state.character.effects.filter((e) => !toRemove.has(e.id));
+    }
     if (act.healFull && state.character) {
       state.character.hp = getStats(state, data).derived.hpMax;
     }

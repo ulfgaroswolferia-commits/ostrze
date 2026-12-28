@@ -199,11 +199,44 @@ export function sellInventoryItemToShop(
   }
   state.character.money += check.price;
 
+  // Record sold unit in shop buyback stock so the player can repurchase sold items (origin/src/systems/shop.js)
+  if (!state.world.shopSoldStock) {
+    state.world.shopSoldStock = {};
+  }
+  if (!state.world.shopSoldStock[shopId]) {
+    state.world.shopSoldStock[shopId] = {};
+  }
+  state.world.shopSoldStock[shopId][itemId] = (state.world.shopSoldStock[shopId][itemId] ?? 0) + 1;
+
   return {
     sold: true,
     price: check.price,
     itemName: item?.name ?? itemId
   };
+}
+
+/**
+ * Merges a shop's canonical stock with items previously sold by the player to that merchant.
+ */
+export function getMergedShopStock(
+  shopId: string,
+  state: OstrzeGameState,
+  data: OriginGameData
+): Array<{ id: string; qty: number }> {
+  const shop = data.shops.find((s) => s.id === shopId);
+  const merged = new Map<string, number>();
+  for (const entry of shop?.stock ?? []) {
+    merged.set(entry.id, (merged.get(entry.id) ?? 0) + entry.qty);
+  }
+  const soldMap = state.world.shopSoldStock?.[shopId];
+  if (soldMap) {
+    for (const [id, qty] of Object.entries(soldMap)) {
+      if (qty > 0) {
+        merged.set(id, (merged.get(id) ?? 0) + qty);
+      }
+    }
+  }
+  return Array.from(merged.entries()).map(([id, qty]) => ({ id, qty }));
 }
 
 export interface TrophyBulkSellSummary {

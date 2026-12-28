@@ -194,6 +194,7 @@ export interface DialogueActionSpec {
   giveRandom?: string;
   applyEffect?: string | { id: string; stacks?: number };
   addEffect?: string | { id: string; stacks?: number };
+  removeEffect?: string | string[];
   healFull?: boolean;
   meal?: number | boolean;
   openShop?: string;
@@ -428,6 +429,10 @@ export interface OstrzeGameState {
     eventsSeen?: string[];
     /** Persisted count of items purchased per `${shopId}:${itemId}` key. */
     shopBoughtCounts?: Record<string, number>;
+    /** Player-sold items added back into each shop's buyback stock (`shopId -> itemId -> qty`). */
+    shopSoldStock?: Record<string, Record<string, number>>;
+    /** Foreshadowed phenomenon waiting for its `omen.hoursBefore` countdown. */
+    pendingPhenomenon?: { id: string; hoursLeft: number } | null;
   };
   rngState: number;
 }

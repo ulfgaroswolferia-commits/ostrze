@@ -34,18 +34,33 @@ export function isQuickBeltEligible(item: ItemDef | undefined): boolean {
   return Boolean(item && classifyBeltCategory(item) !== null);
 }
 
+/**
+ * Returns the quick-belt slot capacity from the equipped belt's `quickSlots` field
+ * in `origin/data/items.json` (minimum 4, maximum 6).
+ */
+export function getQuickBeltCapacity(state: OstrzeGameState, data: OriginGameData): number {
+  const beltId = state.inventory.equipped.pas;
+  if (!beltId) return 4;
+  const beltDef = data.items.find((i) => i.id === beltId) as (ItemDef & { quickSlots?: number }) | undefined;
+  const raw = typeof beltDef?.quickSlots === 'number' ? beltDef.quickSlots : 4;
+  return Math.max(4, Math.min(6, Math.round(raw)));
+}
+
 export function pinItemToQuickBelt(
   state: OstrzeGameState,
   slotIndex: number,
   itemId: string | null
 ): void {
-  if (slotIndex < 0 || slotIndex > 3) return;
+  if (slotIndex < 0 || slotIndex > 5) return;
   if (!state.inventory.quickBelt) {
     state.inventory.quickBelt = [null, null, null, null];
   }
+  while (state.inventory.quickBelt.length <= slotIndex) {
+    state.inventory.quickBelt.push(null);
+  }
   // Remove any duplicate pin of the same item in another slot
   if (itemId) {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < state.inventory.quickBelt.length; i++) {
       if (state.inventory.quickBelt[i] === itemId) {
         state.inventory.quickBelt[i] = null;
       }

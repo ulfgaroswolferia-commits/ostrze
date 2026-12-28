@@ -182,7 +182,16 @@ export function advanceWorldTimeAndPhenomena(params: {
     // 2. Gentle survival counters (>16h threshold so exploration stays fun, not tedious)
     if (isSleeping) {
       state.vars.hours_without_sleep = 0;
-      ch.effects = ch.effects.filter((e) => e.id !== 'zmeczenie');
+      ch.effects = ch.effects.filter((e) => {
+        if (e.id === 'zmeczenie') return false;
+        const def = data.effects.find((d) => d.id === e.id) as
+          | { sleepClears?: boolean | number }
+          | undefined;
+        if (def?.sleepClears) {
+          return typeof def.sleepClears === 'number' ? hoursElapsed < def.sleepClears : false;
+        }
+        return true;
+      });
     } else {
       state.vars.hours_without_sleep = (state.vars.hours_without_sleep ?? 0) + hoursElapsed;
       if (
@@ -200,13 +209,49 @@ export function advanceWorldTimeAndPhenomena(params: {
       state.vars.hours_without_food = 0;
     } else {
       state.vars.hours_without_food = (state.vars.hours_without_food ?? 0) + hoursElapsed;
-      if (
-        state.vars.hours_without_food > 16 &&
-        !ch.effects.some((e) => e.id === 'glod_lekki' || e.id === 'glod')
-      ) {
-        ch.effects.push({ id: 'glod_lekki', stacks: 1 });
-        hungerApplied = true;
-        engine?.addLog('Burczy w brzuchu (-1 Siła). Zjedz posiłek lub ugotuj coś przy ognisku.', 'info');
+      if (state.vars.hours_without_food > 16) {
+        // Auto-eat travel rations from backpack if available (origin/src/systems/food.js)
+        const foodEntry = state.inventory.items.find((entry) => {
+          if (entry.qty <= 0) return false;
+          const def = data.items.find((i) => i.id === entry.id) as
+            | { type?: string; tags?: string[] }
+            | undefined;
+          return def?.type === 'food' || Boolean(def?.tags?.includes('jedzenie'));
+        });
+        if (foodEntry) {
+          foodEntry.qty -= 1;
+          if (foodEntry.qty <= 0) {
+            state.inventory.items = state.inventory.items.filter((e) => e.qty > 0);
+          }
+          state.vars.hours_without_food = 0;
+          ch.effects = ch.effects.filter(
+            (e) => e.id !== 'glod_lekki' && e.id !== 'glod' && e.id !== 'glod_konanie'
+          );
+          const foodDef = data.items.find((i) => i.id === foodEntry.id);
+          engine?.addLog(`🍞 W drodze zjadłeś prowiant z plecaka: ${foodDef?.name ?? foodEntry.id}.`, 'info');
+        } else if (
+          state.vars.hours_without_food > 48 &&
+          !ch.effects.some((e) => e.id === 'glod_konanie')
+        ) {
+          ch.effects = ch.effects.filter((e) => e.id !== 'glod_lekki' && e.id !== 'glod');
+          ch.effects.push({ id: 'glod_konanie', stacks: 1 });
+          hungerApplied = true;
+          engine?.addLog('Skrajne wygłodzenie osłabia całe ciało! Natychmiast zjedz posiłek.', 'important');
+        } else if (
+          state.vars.hours_without_food > 32 &&
+          !ch.effects.some((e) => e.id === 'glod' || e.id === 'glod_konanie')
+        ) {
+          ch.effects = ch.effects.filter((e) => e.id !== 'glod_lekki');
+          ch.effects.push({ id: 'glod', stacks: 1 });
+          hungerApplied = true;
+          engine?.addLog('Doskwiera ci silny głód! Zjedz posiłek lub ugotuj coś przy ognisku.', 'important');
+        } else if (
+          !ch.effects.some((e) => e.id === 'glod_lekki' || e.id === 'glod' || e.id === 'glod_konanie')
+        ) {
+          ch.effects.push({ id: 'glod_lekki', stacks: 1 });
+          hungerApplied = true;
+          engine?.addLog('Burczy w brzuchu (-1 Siła). Zjedz posiłek lub ugotuj coś przy ognisku.', 'info');
+        }
       }
     }
 
@@ -231,9 +276,28 @@ export function advanceWorldTimeAndPhenomena(params: {
     }
   }
 
-  // 3. Phenomenon duration & roll
+  // 3. Phenomenon duration, omen foreshadowing & roll
   let newPhenomenonName: string | null = null;
   if (hoursElapsed > 0) {
+    if (state.world.pendingPhenomenon && !state.world.activePhenomenon) {
+      const nextWait = state.world.pendingPhenomenon.hoursLeft - hoursElapsed;
+      if (nextWait <= 0) {
+        const chosen = data.phenomena.find((p) => p.id === state.world.pendingPhenomenon?.id);
+        state.world.pendingPhenomenon = null;
+        if (chosen) {
+          state.world.activePhenomenon = chosen.id;
+          state.vars.phenomenon_hours_left = rng.int(2, 5);
+          newPhenomenonName = chosen.name;
+          engine?.addLog(`🌩️ Zjawisko nadeszło: ${chosen.name}.`, 'important');
+        }
+      } else {
+        state.world.pendingPhenomenon = {
+          id: state.world.pendingPhenomenon.id,
+          hoursLeft: Number(nextWait.toFixed(2))
+        };
+      }
+    }
+
     if (state.world.activePhenomenon) {
       const rem = (state.vars.phenomenon_hours_left ?? 3) - hoursElapsed;
       if (rem <= 0) {
@@ -246,7 +310,7 @@ export function advanceWorldTimeAndPhenomena(params: {
       } else {
         state.vars.phenomenon_hours_left = rem;
       }
-    } else if (hoursElapsed >= 1 && data.phenomena.length > 0) {
+    } else if (!state.world.pendingPhenomenon && hoursElapsed >= 1 && data.phenomena.length > 0) {
       const tod = timeOfDay(state.time.minutes, data.rules);
       const roll = rng.int(1, 100);
       // Scaled probability per elapsed hours (~12% per 6h rest/travel)
@@ -258,16 +322,27 @@ export function advanceWorldTimeAndPhenomena(params: {
         });
         if (eligible.length > 0) {
           const chosen = eligible[rng.int(0, eligible.length - 1)];
-          state.world.activePhenomenon = chosen.id;
-          state.vars.phenomenon_hours_left = rng.int(2, 5);
-          newPhenomenonName = chosen.name;
-          const omenText = (chosen as unknown as { omen?: { text?: string } }).omen?.text;
-          engine?.addLog(
-            omenText
-              ? `Znak na niebie: ${omenText} (${chosen.name})`
-              : `Nadchodzi zjawisko: ${chosen.name}.`,
-            'important'
-          );
+          const omen = (chosen as unknown as { omen?: { text?: string; hoursBefore?: number } }).omen;
+          const omenLeadHours = typeof omen?.hoursBefore === 'number' ? omen.hoursBefore : 0;
+          if (omenLeadHours > 0 && hoursElapsed < omenLeadHours) {
+            state.world.pendingPhenomenon = { id: chosen.id, hoursLeft: omenLeadHours };
+            engine?.addLog(
+              omen?.text
+                ? `🔮 Znak na niebie: ${omen.text} (za ~${omenLeadHours}h)`
+                : `🔮 Zbliża się zjawisko: ${chosen.name} (za ~${omenLeadHours}h).`,
+              'important'
+            );
+          } else {
+            state.world.activePhenomenon = chosen.id;
+            state.vars.phenomenon_hours_left = rng.int(2, 5);
+            newPhenomenonName = chosen.name;
+            engine?.addLog(
+              omen?.text
+                ? `Znak na niebie: ${omen.text} (${chosen.name})`
+                : `Nadchodzi zjawisko: ${chosen.name}.`,
+              'important'
+            );
+          }
         }
       }
     }
