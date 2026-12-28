@@ -1,4 +1,5 @@
 import type { OriginGameData, OstrzeGameState } from './originTypes';
+import { evaluateCondition } from '../rules/conditions';
 import { getOstrzeLocationMeta } from '../rules/travel';
 
 export type WorldMapRegionId = 'pogorze' | 'glusz' | 'gwiazdy' | 'front' | 'stolica' | 'jarnowo' | 'wir';
@@ -394,35 +395,46 @@ export function getActiveQuestPins(
     if (status !== 'active') continue;
     const def = data.quests.find((q) => q.id === questId);
     const title = def?.name ?? questId;
+    const activeObjectives = (def?.objectives ?? []).filter(
+      (o) => !o.done || !evaluateCondition(o.done, state, data)
+    );
+    const objectivesToInspect =
+      activeObjectives.length > 0 ? activeObjectives : (def?.objectives ?? []);
     const haystack = [
       questId,
       def?.name ?? '',
       def?.description ?? '',
       def?.location ?? '',
-      ...(def?.objectives?.map((o) => `${o.at ?? ''} ${o.text}`) ?? [])
+      ...objectivesToInspect.map((o) => `${o.at ?? ''} ${o.text}`)
     ]
       .join(' ')
       .toLowerCase();
 
-    if (def?.location) {
-      const resolved = resolveExpeditionNodeId(def.location);
+    let pinnedFromObjective = false;
+    for (const obj of objectivesToInspect) {
+      if (obj.at) {
+        const baseAt = obj.at.split('.')[0];
+        const resolved = resolveExpeditionNodeId(baseAt);
+        if (WORLD_MAP_NODES.some((n) => n.id === resolved)) {
+          addPin(resolved, title);
+          pinnedFromObjective = true;
+        }
+      }
+    }
+
+    if (!pinnedFromObjective && def?.location) {
+      const baseLoc = def.location.split('.')[0];
+      const resolved = resolveExpeditionNodeId(baseLoc);
       if (WORLD_MAP_NODES.some((n) => n.id === resolved)) {
         addPin(resolved, title);
       }
     }
 
-    for (const obj of def?.objectives ?? []) {
-      if (obj.at) {
-        const resolved = resolveExpeditionNodeId(obj.at);
-        if (WORLD_MAP_NODES.some((n) => n.id === resolved)) {
-          addPin(resolved, title);
+    if (!pinnedFromObjective) {
+      for (const rule of QUEST_HINT_KEYWORDS) {
+        if (rule.keywords.some((kw) => haystack.includes(kw))) {
+          addPin(rule.nodeId, title);
         }
-      }
-    }
-
-    for (const rule of QUEST_HINT_KEYWORDS) {
-      if (rule.keywords.some((kw) => haystack.includes(kw))) {
-        addPin(rule.nodeId, title);
       }
     }
   }

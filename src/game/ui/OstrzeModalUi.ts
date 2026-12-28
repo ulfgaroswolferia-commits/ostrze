@@ -1399,12 +1399,14 @@ export class OstrzeModalUi {
             ? `Koszt: <strong>${req.goldCost} gr</strong> · Złom ×${req.scrapQty}${trophyNames ? ` · ${this.escape(trophyNames)}` : ''}`
             : 'Osiągnięto maksymalny poziom (+3 Runiczny).';
           const btnLabel = req ? `⚒️ Wykuj +${req.nextTier}` : 'Maks. +3';
+          const forgeStatPillsHtml = renderItemStatPillsHtml(item, this.state, this.data, false);
           return `
             <div class="ostrze-row ostrze-shop-row">
               <div style="flex:1;min-width:0;">
                 <div class="ostrze-gear-item-line">
                   <strong>${this.escape(formatUpgradedItemName(item.name, tier))}</strong>
                 </div>
+                ${forgeStatPillsHtml}
                 <div class="ostrze-shop-desc">${reqLine}</div>
                 ${!check.ok && check.reason && req ? `<div class="ostrze-shop-desc" style="color:#f59e0b;">${this.escape(check.reason)}</div>` : ''}
               </div>
@@ -1467,6 +1469,17 @@ export class OstrzeModalUi {
               <div class="ostrze-shop-meta">
                 <span class="ostrze-purse-pill ostrze-ico-pill">${renderSlavicIcon('coin')}<span>Sakiewka:</span> <strong class="ostrze-num">${money} gr</strong></span>
                 <span class="ostrze-shop-tag">Handel: ${handel}%</span>
+                ${(() => {
+                  if (!this.state.character) return '';
+                  const st = getStats(this.state, this.data).derived;
+                  const statusTxt =
+                    st.encumbranceStatus === 'immobile'
+                      ? ' · 🚫 Limit!'
+                      : st.encumbranceStatus === 'overburdened'
+                        ? ' · ⚠️ Przeciążony'
+                        : '';
+                  return `<span class="ostrze-shop-carry-pill is-${st.encumbranceStatus}" data-shop-carry-pill="true" title="Obecny udźwig / maksimum (limit twardy zakupów: ${st.hardCarryLimit} kg)">⚖️ <strong class="ostrze-num">${st.carryWeight.toFixed(1)} / ${st.carry} kg</strong>${statusTxt}</span>`;
+                })()}
                 ${
                   hasWolaShopDiscount(this.state)
                     ? '<span class="ostrze-shop-tag" style="border-color:rgba(214,179,106,0.55);color:#f3d796;" title="Wysoka Wola budzi szacunek kupców: -5% od cen zakupu">⚖️ Szacunek Woli: -5%</span>'

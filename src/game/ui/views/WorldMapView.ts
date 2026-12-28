@@ -266,13 +266,17 @@ export function renderWorldMapView(params: WorldMapViewParams): () => void {
               : 'is-locked';
 
         const shortLabel = label.length > 22 ? `${label.slice(0, 20)}…` : label;
+        const pinQuests = questPins.get(node.id) ?? [];
+        const pinTooltip =
+          pinQuests.length > 0 ? `${label} — Aktywne zadania: ${pinQuests.join(', ')}` : label;
 
         return `
           <g class="ostrze-map-pin ${stateClass} ${isSelected ? 'is-selected' : ''}"
              data-map-node="${escapeHtml(node.id)}"
              role="button"
              tabindex="0"
-             aria-label="${escapeHtml(label)}">
+             aria-label="${escapeHtml(pinTooltip)}">
+            <title>${escapeHtml(pinTooltip)}</title>
             ${isCurrent ? `<circle cx="${node.x}" cy="${node.y}" r="20" class="ostrze-map-pin-pulse" />` : ''}
             ${isSelected ? `<circle cx="${node.x}" cy="${node.y}" r="17" class="ostrze-map-pin-ring" />` : ''}
             <circle cx="${node.x}" cy="${node.y}" r="12.5" class="ostrze-map-pin-dot" />

@@ -9421,3 +9421,44 @@ body.ostrze-combat-anim-locked .ostrze-attack-fab {
   border-color: rgba(239, 68, 68, 0.4) !important;
   color: #fca5a5 !important;
 }
+
+/* === Pass 14: UX/UI Polish (Tactical Button Wrap, Touch Targets, Shop Carry Bar & Mastery Width) === */
+.ostrze-combat-tactical-actions .ostrze-tactical-action-btn {
+  flex: 1 1 112px;
+  min-width: 108px;
+}
+
+.ostrze-mastery-row {
+  grid-template-columns: 104px 1fr 44px;
+}
+
+.ostrze-shop-carry-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid rgba(212, 168, 83, 0.32);
+  background: rgba(14, 12, 10, 0.55);
+  color: #e2d5bc;
+}
+.ostrze-shop-carry-pill.is-overburdened {
+  border-color: rgba(245, 158, 11, 0.7);
+  background: rgba(69, 39, 9, 0.55);
+  color: #fbbf24;
+}
+.ostrze-shop-carry-pill.is-immobile {
+  border-color: rgba(239, 68, 68, 0.8);
+  background: rgba(69, 10, 10, 0.62);
+  color: #fca5a5;
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 960px) {
+  .ostrze-tactical-action-btn,
+  .ostrze-drop-btn {
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+}

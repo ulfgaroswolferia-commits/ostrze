@@ -160,26 +160,6 @@ export class CombatTargetOverlay {
       (e) => {
         const el = e.target as HTMLElement | null;
         if (!el) return;
-        const artifactBtn = el.closest<HTMLElement>('[data-combat-artifact]');
-        if (artifactBtn) {
-          const abilityId = artifactBtn.dataset.combatArtifact as
-            | 'iskry'
-            | 'powrot_do_reki'
-            | 'rozblysk_gwiazd'
-            | 'plonace_ostrze'
-            | 'zaslona_zmierzchu'
-            | undefined;
-          if (!abilityId) return;
-          const targetId = this.selectedEnemyId ?? this.engine.combatState.selectedTargetId;
-          const res = this.engine.performPlayerArtifactAbility(abilityId, targetId);
-          if (res.ok) {
-            ostrzeAudio.playManeuverSfx();
-            this.sync();
-            this.onUiMutated?.();
-          }
-          return;
-        }
-
         const barrelBtn = el.closest<HTMLElement>('[data-combat-barrel]');
         if (barrelBtn && barrelBtn.dataset.combatBarrel) {
           emitHoverAction({ kind: 'barrel', barrelId: barrelBtn.dataset.combatBarrel });
@@ -611,7 +591,7 @@ export class CombatTargetOverlay {
     const telegraphMeta = telegraph ? BOSS_TELEGRAPH_META[telegraph] : null;
     const telegraphBreaksGuard = telegraph ? this.engine.doesEnemyTelegraphBreakGuard(target.id) : false;
     const telegraphHintText = telegraphBreaksGuard
-      ? 'Odskocz ze strefy lub ogłusz bossa — Garda [G] pęknie!'
+      ? 'Odskocz ze strefy lub ogłusz bossa — Garda [3] pęknie!'
       : (telegraphMeta?.counterHint ?? '');
     const telegraphHtml = telegraphMeta
       ? `<div class="ostrze-combat-telegraph${telegraphBreaksGuard ? ' is-guard-break' : ''}" data-combat-telegraph="${this.escape(telegraphMeta.kind)}"${telegraphBreaksGuard ? ' data-combat-breaks-guard="true"' : ''}>⚠️ ${this.escape(telegraphMeta.title)}${telegraphBreaksGuard ? ' <strong>💥 ŁAMIE GARDĘ!</strong>' : ''} — ${this.escape(telegraphHintText)}</div>`

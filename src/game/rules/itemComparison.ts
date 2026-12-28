@@ -1,5 +1,6 @@
 import type { ItemDef, OriginGameData, OstrzeGameState } from '../data/originTypes';
 import { getGearUpgradeModifiers, getGearUpgradeTier } from './blacksmithing';
+import { getEffectiveItemWeight } from './encumbrance';
 import { escapeHtml } from '../ui/escapeHtml';
 
 export interface ItemComparisonBadge {
@@ -142,6 +143,16 @@ export function describeItemStatsAndComparison(
         }
       }
     }
+  }
+
+  const effectiveWeight = getEffectiveItemWeight(item);
+  if ((item as { unburdened?: boolean }).unburdened === true) {
+    statBadges.push('✨ 0 kg');
+  } else if (effectiveWeight > 0) {
+    const formattedW = Number.isInteger(effectiveWeight)
+      ? `${effectiveWeight}`
+      : effectiveWeight.toFixed(1);
+    statBadges.push(`⚖️ ${formattedW} kg`);
   }
 
   return { equipSlot, statBadges, diffBadges };

@@ -48,6 +48,7 @@ const CONTROL_GROUPS: ReadonlyArray<{
       { keys: 'R', desc: 'Manewr specjalny broni (4 AP, 2 t. odnowienia — przełamuje Gardę i aktywuje synergie statusów)' },
       { keys: '3', desc: 'Garda — wzmacnia obronę, amortyzuje ciosy bossów i daje Ripostę (włócznia kontratakuje na 2 pola!)' },
       { keys: '4 – 7', desc: 'Pas Szybkiego Użycia: opatrunki, odtrutki, olej na ostrze i bomby' },
+      { keys: '8 / 9', desc: 'Moce Artefaktów: aktywne zdolności Ostrza/Pary Gwiazd oraz Kamienia Zmierzchu (odnowienie 3 t.)' },
       { keys: 'Spacja', desc: 'Zakończ turę / Aktywny Cios (QTE, można wyłączyć w Menu Pauzy) / przytrzymaj w turze wrogów, aby ją przyspieszyć' }
     ]
   },
@@ -101,7 +102,17 @@ const GUIDE_SECTIONS: ReadonlyArray<{ icon: SlavicIconId; title: string; body: s
   {
     icon: 'shop',
     title: 'Kuźnia (+1 / +2 / +3) i bezpieczna sprzedaż',
-    body: 'Kowale od Aktu I do V (Zbych, Bogdan, Brygida, Kowal Polowy, Ragnar) ulepszają broń i pancerze do poziomu +3. Przycisk szybkiej sprzedaży śmieci w sklepach automatycznie chroni materiały kowalskie, elementy setów, relikty i przedmioty przypięte do pasa.'
+    body: 'Kowale i rzemieślnicy od Aktu I do V (Zbych, Szkarad, Bogdan, Brygida, Kowal Polowy, Ragnar) hartują broń, artefakty i pancerze do poziomu +3 oraz rozkładają zbędny sprzęt na Złom stalowy. Przekucie uchwytu/skóry u Zbycha lub Szkarada zachowuje poziomy hartowania +1/+2/+3. Szybka sprzedaż śmieci chroni surowce, sety i relikty.'
+  },
+  {
+    icon: 'weapon',
+    title: 'Biegłość broni (0–100) i Moce Artefaktów [8]/[9]',
+    body: 'Zabijanie wrogów i trafienia krytyczne rozwijają Biegłość używanej rodziny broni (podgląd w Karcie Postaci [K]): na poziomie 100 daje ona do +15% trafienia, +20% obrażeń i +10 Obrony. Założone artefakty (Ostrze/Para Gwiazd Bogdana, Kamień Zmierzchu) odblokowują złote przyciski Mocy Artefaktów [8]/[9] w walce (3 tury odnowienia).'
+  },
+  {
+    icon: 'armor',
+    title: 'Udźwig, przeciążenie i akcja „Porzuć”',
+    body: 'Każdy przedmiot pokazuje wagę (artefakty z Gwiezdnego Żelaza i przedmioty fabularne ważą 0 kg). Powyżej 100% udźwigu jesteś Przeciążony (-1 AP/turę, -10 Obrony). Powyżej 150% (limit twardy) nie możesz podróżować ani kupować — w Ekwipunku [I] możesz wtedy sprzedać lub bezpiecznie Porzucić zbędny sprzęt.'
   },
   {
     icon: 'flame',
