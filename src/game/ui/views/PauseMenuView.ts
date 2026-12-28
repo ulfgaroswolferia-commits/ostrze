@@ -23,6 +23,8 @@ export interface PauseMenuOptions {
   onboardingTipsEnabled?: boolean;
   onToggleOnboardingTips?: () => boolean;
   onResetOnboardingTips?: () => void;
+  languageLabel?: string;
+  onToggleLanguage?: () => Promise<string> | string;
   onToggleMute: () => boolean;
   onNewGame: () => void;
   onClosed?: () => void;
@@ -124,6 +126,11 @@ export function renderPauseMenuView(params: {
               `
               : ''
           }
+          ${
+            pm.onToggleLanguage
+              ? `<button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-lang"><span class="ostrze-ico-title"><span>🌐 Język / Language</span></span><strong>${escapeHtml(pm.languageLabel ?? 'Polski (PL)')}</strong></button>`
+              : ''
+          }
           <button type="button" class="ostrze-hub-btn ostrze-pause-btn" id="ostrze-pm-mute"><span class="ostrze-ico-title">${renderSlavicIcon(pm.isMuted ? 'soundOff' : 'soundOn')}<span>Dźwięk</span></span><strong>${pm.isMuted ? 'Wyciszony' : 'Włączony'}</strong></button>
           <div class="ostrze-pause-mixer" style="display:grid;gap:6px;padding:6px 4px 2px;">
             ${(
@@ -203,6 +210,14 @@ export function renderPauseMenuView(params: {
         pm.onResetOnboardingTips();
         pm.onboardingTipsEnabled = true;
         draw('#ostrze-pm-tips');
+      }
+    });
+    root.querySelector('#ostrze-pm-lang')?.addEventListener('click', () => {
+      if (pm.onToggleLanguage) {
+        void Promise.resolve(pm.onToggleLanguage()).then((nextLabel) => {
+          pm.languageLabel = nextLabel;
+          draw('#ostrze-pm-lang');
+        });
       }
     });
     root.querySelector('#ostrze-pm-mute')?.addEventListener('click', () => {

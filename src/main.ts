@@ -9,6 +9,11 @@ import { OstrzeEngineState } from './engine-bridge/OstrzeEngineState';
 import { createModelShowcase3DScene, MODEL_SHOWCASE_SCENE_ID } from './game/maps/modelShowcaseMap';
 import { ostrzeAudio, resolveAcousticSpaceProfile } from './game/audio/ostrzeAudio';
 import { ORIGIN_DATA } from './game/data/originData';
+import {
+  applyLanguageToOriginData,
+  getActiveLanguage,
+  getLanguageDisplayLabel
+} from './game/i18n/originOverlay';
 import { tryOpenSecretCache } from './game/data/secretCachesAndRelics';
 import { tryInspectLoreTrace } from './game/data/worldLoreTraces';
 import { createEmptyOstrzeState, xpRequiredForLevel } from './game/rules/character';
@@ -1209,6 +1214,19 @@ async function bootstrapOstrze(): Promise<void> {
         return profile.label;
       },
       timedStrikeEnabled: isTimedStrikeEnabled(prologue.state),
+      languageLabel: getLanguageDisplayLabel(getActiveLanguage()),
+      onToggleLanguage: async () => {
+        const next = getActiveLanguage() === 'pl' ? 'en' : 'pl';
+        await applyLanguageToOriginData(ORIGIN_DATA, next);
+        const label = getLanguageDisplayLabel(next);
+        modalUi.showToast(
+          next === 'en'
+            ? '🌐 Language switched to English (origin/data/lang/en).'
+            : '🌐 Język przełączony na Polski (PL).',
+          'info'
+        );
+        return label;
+      },
       onToggleTimedStrike: () => {
         const next = !isTimedStrikeEnabled(prologue.state);
         setTimedStrikeEnabled(prologue.state, next);
