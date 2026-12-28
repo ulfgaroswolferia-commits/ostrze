@@ -1,9 +1,11 @@
 import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
 import type { OriginGameData, OriginTravelEventDef, OstrzeGameState } from '../data/originTypes';
 import type { SeededRng } from '../rules/dice';
-import { executeDialogueActions } from '../rules/dialogueEngine';
+import { executeDialogueActions, startOstrzeDialogue } from '../rules/dialogueEngine';
+import { getSearchLevelBadge } from '../rules/searchLevel';
 import { getStats } from '../rules/stats';
 import { clockOf, timeOfDay } from '../rules/time';
+import { extractVisitorLeadScene, rollLocationVisitor } from '../rules/visitors';
 import { advanceWorldTimeAndPhenomena, syncWorldLighting } from '../rules/worldCycle';
 import {
   describeTravelEncounterPreview,
@@ -48,8 +50,52 @@ export function formatChapterHudStatus(
   const tod = timeOfDay(state.time.minutes, data.rules);
   const clockText = `Dzień ${c.day}, ${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')} (${tod})`;
   if (!ch) return clockText;
-  const extra = extraSegment ? ` · ${extraSegment}` : '';
+  const searchBadge = getSearchLevelBadge(state, data);
+  const segments = [extraSegment, searchBadge].filter((s): s is string => Boolean(s));
+  const extra = segments.length > 0 ? ` · ${segments.join(' · ')}` : '';
   return `${ch.name} · Poz. ${ch.level} · HP ${ch.hp}/${hpMax} · ${ch.money} gr${extra} · ${clockText}`;
+}
+
+/**
+ * Rolls and triggers a canonical `origin/data/travel.json` hub visitor (if any passes conditions & chance).
+ */
+export function tryTriggerHubVisitor(opts: {
+  locationId: string;
+  state: OstrzeGameState;
+  data: OriginGameData;
+  rng: SeededRng;
+  ui: OstrzeModalUi | null;
+  engine: OstrzeEngineState;
+  onAfterVisitor?: () => void;
+}): boolean {
+  const { locationId, state, data, rng, ui, engine, onAfterVisitor } = opts;
+  if (!ui || typeof ui.showDialogue !== 'function' || typeof ui.showNarrative !== 'function') {
+    return false;
+  }
+  const visitor = rollLocationVisitor(state, data, locationId, rng);
+  if (!visitor) return false;
+  const lead = extractVisitorLeadScene(visitor, state, data);
+  if (!lead) return false;
+
+  if (lead.kind === 'dialogue') {
+    const session = startOstrzeDialogue(lead.dialogueId, state, data);
+    engine.addLog(`🧭 Spotkanie w osadzie: ${visitor.name ?? visitor.id}.`, 'important');
+    ui.showDialogue(session, {
+      onClosed: () => onAfterVisitor?.()
+    });
+    return true;
+  }
+
+  engine.addLog(`🧭 ${lead.title}: ${lead.text}`, 'important');
+  ui.showNarrative({
+    title: lead.title,
+    subtitle: 'Gość w osadzie',
+    artId: lead.artId,
+    text: lead.text,
+    buttonLabel: 'Dalej',
+    onContinue: () => onAfterVisitor?.()
+  });
+  return true;
 }
 
 export function openChapterTravelModal(opts: {

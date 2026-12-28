@@ -144,6 +144,7 @@ import {
   getDamageTypeLabel,
   getEnemyDamageMultiplier,
   resolveEnemyOriginId,
+  resolveSeasonedEnemy,
   rollEnemyCombatLoot,
   resolvePlayerWeaponDamageType
 } from '../game/rules/combatEnemyMeta';
@@ -4108,6 +4109,54 @@ export class OstrzeEngineState extends CrpgGameState {
       'critical',
       this.activeCombatReportId ?? undefined
     );
+  }
+
+  /**
+   * Applies canonical `origin/src/systems/combat/state.js:seasoned` veteran promotion
+   * to eligible non-training hostile actors when the hero's level meets `veteranFromLevel`.
+   */
+  public applyVeteranScalingToHostiles(): number {
+    const heroLevel = this.activeOstrzeState?.character?.level ?? null;
+    if (heroLevel === null) return 0;
+    let promoted = 0;
+    for (const npc of this.npcs) {
+      if (!npc.combat?.isHostile || !npc.combat.isAlive) continue;
+      if ((npc as unknown as { _veteranPromoted?: boolean })._veteranPromoted) continue;
+      const lowerId = npc.id.toLowerCase();
+      if (lowerId.includes('trening') || lowerId.includes('radogost') || lowerId.includes('boss_')) {
+        continue;
+      }
+      const originId = resolveEnemyOriginId(npc.id, npc.recipe.name);
+      const seasoned = resolveSeasonedEnemy(originId, heroLevel, ORIGIN_DATA, false);
+      if (!seasoned) continue;
+      (npc as unknown as { _veteranPromoted?: boolean })._veteranPromoted = true;
+      const hpRatio = seasoned.base.hp > 0 ? seasoned.veteran.hp / seasoned.base.hp : 1.25;
+      const nextMaxHp = Math.max(seasoned.veteran.hp, Math.round(npc.combat.maxHp * hpRatio));
+      const hpDiff = Math.max(0, nextMaxHp - npc.combat.maxHp);
+      npc.combat.maxHp = nextMaxHp;
+      npc.combat.hp = Math.min(nextMaxHp, npc.combat.hp + hpDiff);
+      if (seasoned.veteran.ap > npc.combat.maxAp) {
+        npc.combat.maxAp = seasoned.veteran.ap;
+        npc.combat.ap = seasoned.veteran.ap;
+      }
+      if (typeof seasoned.veteran.xp === 'number' && seasoned.veteran.xp > npc.combat.xpReward) {
+        npc.combat.xpReward = seasoned.veteran.xp;
+      }
+      npc.recipe.name = seasoned.veteran.name;
+      promoted++;
+    }
+    if (promoted > 0) {
+      this.addLog(
+        `⚔️ Zaprawieni wrogowie: ${promoted} przeciwników na polu bitwy to weterani (Poz. ${heroLevel}).`,
+        'combat'
+      );
+    }
+    return promoted;
+  }
+
+  public override startCombatWithEnemy(enemyId: string): boolean {
+    this.applyVeteranScalingToHostiles();
+    return super.startCombatWithEnemy(enemyId);
   }
 
   public override loadMap(mapId: MapId): void {

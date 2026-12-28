@@ -101,6 +101,31 @@ export function getEnemyDamageMultiplier(
 }
 
 /**
+ * Canonical `origin/src/systems/combat/state.js:seasoned` veteran scaling:
+ * from `rules.combat.veteranFromLevel` (or the enemy's own `veteranFrom`), enemies that define a
+ * `veteran` variant in `enemies.json` promote to their seasoned veteran stats (never in training).
+ */
+export function resolveSeasonedEnemy(
+  originEnemyId: string | null,
+  heroLevel: number | null,
+  data: OriginGameData,
+  isTraining = false
+): { base: EnemyDef; veteran: EnemyDef } | null {
+  if (!originEnemyId || isTraining || heroLevel === null) return null;
+  const base = data.enemies.find((e) => e.id === originEnemyId);
+  if (!base) return null;
+  const veteranId = (base as unknown as { veteran?: string }).veteran;
+  if (!veteranId) return null;
+  const rulesThreshold =
+    (data.rules.combat as unknown as { veteranFromLevel?: number }).veteranFromLevel ?? 6;
+  const threshold = (base as unknown as { veteranFrom?: number }).veteranFrom ?? rulesThreshold;
+  if (heroLevel < threshold) return null;
+  const veteran = data.enemies.find((e) => e.id === veteranId);
+  if (!veteran) return null;
+  return { base, veteran };
+}
+
+/**
  * Resolves the canonical enemy ID from origin/data/enemies.json for a 2.5D actor.
  */
 export function resolveEnemyOriginId(actorId: string, actorName: string): string | null {

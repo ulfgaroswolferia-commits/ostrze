@@ -2,6 +2,7 @@ import type { WeatherMode } from '@ulf/rpg/gameLoop';
 import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
 import type { OriginGameData, OstrzeGameState, TimeOfDayId } from '../data/originTypes';
 import type { SeededRng } from './dice';
+import { decaySearch } from './searchLevel';
 import { clockOf, timeOfDay } from './time';
 
 export interface WorldAtmosphereSnapshot {
@@ -148,8 +149,13 @@ export function advanceWorldTimeAndPhenomena(params: {
   isSleeping?: boolean;
 }): AdvanceTimeResult {
   const { state, data, rng, deltaMinutes, engine, isSleeping } = params;
+  const beforeDay = clockOf(state.time.minutes).day;
   const hoursElapsed = Math.max(0, deltaMinutes / 60);
   state.time.minutes += Math.max(0, Math.round(deltaMinutes));
+  const afterDay = clockOf(state.time.minutes).day;
+  if (afterDay > beforeDay) {
+    decaySearch(state, data, afterDay - beforeDay);
+  }
 
   const expiredEffects: string[] = [];
   let fatigueApplied = false;

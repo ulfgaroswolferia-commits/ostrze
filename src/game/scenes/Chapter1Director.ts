@@ -33,7 +33,8 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
-import { requestChapterPointOfNoReturn, restUntilMorningInHub } from './chapterDirectorHelpers';
+import { requestChapterPointOfNoReturn, restUntilMorningInHub, tryTriggerHubVisitor } from './chapterDirectorHelpers';
+import { getSearchLevelBadge } from '../rules/searchLevel';
 import {
   launchRoadEncounterCombatArena,
   runRoadTravelEncounter,
@@ -547,6 +548,21 @@ export class Chapter1Director {
 
     if (opts?.skipIntro || !this.ui) {
       showHub();
+      if (opts?.skipIntro && this.ui) {
+        tryTriggerHubVisitor({
+          locationId: 'wilczy_brod',
+          state: this.state,
+          data: this.data,
+          rng: this.rng,
+          ui: this.ui,
+          engine: this.engine,
+          onAfterVisitor: () => {
+            this.syncHeroTo25D();
+            this.refreshHubPanel();
+            this.onAutoSave?.();
+          }
+        });
+      }
       return;
     }
 
@@ -774,9 +790,12 @@ export class Chapter1Director {
         ? 'Zajrzyj na Tablicę Zleceń na placu, porozmawiaj z mieszkańcami lub wyjdź przez Bramę na Szlak.'
         : 'Zbadaj okolicę i porozmawiaj ze spotkanymi osobami lub wróć przez drogowskaz do Wilczego Brodu.';
 
+    const searchBadge = getSearchLevelBadge(this.state, this.data);
+    const searchSegment = searchBadge ? ` · ${searchBadge}` : '';
+
     this.ui.setHubPanel({
       title: locationTitles[loc] ?? 'Akt I — Pogórze',
-      statusLine: `${ch?.name ?? 'Adept'} · Poz. ${ch?.level ?? 1} · HP ${ch?.hp ?? 0}/${hpMax} · ${ch?.money ?? 0} gr · ${clockText}`,
+      statusLine: `${ch?.name ?? 'Adept'} · Poz. ${ch?.level ?? 1} · HP ${ch?.hp ?? 0}/${hpMax} · ${ch?.money ?? 0} gr${searchSegment} · ${clockText}`,
       questsLine:
         activeQuests.length > 0
           ? `Aktywne zlecenia: ${activeQuests.join(', ')}`

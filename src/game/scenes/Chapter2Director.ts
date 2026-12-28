@@ -26,7 +26,7 @@ import {
   rollOriginTravelEncounter
 } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
-import { requestChapterPointOfNoReturn, restUntilMorningInHub } from './chapterDirectorHelpers';
+import { requestChapterPointOfNoReturn, restUntilMorningInHub, tryTriggerHubVisitor } from './chapterDirectorHelpers';
 import {
   launchRoadEncounterCombatArena,
   runRoadTravelEncounter,
@@ -426,6 +426,20 @@ export class Chapter2Director {
           this.onAutoSave?.();
           if (this.state.flags.oblawa_ucieczka && this.state.flags.akt3a_koniec) {
             this.finishChapter2(true);
+          }
+        });
+      } else if (opts?.skipIntro && this.ui) {
+        tryTriggerHubVisitor({
+          locationId: 'gluszec',
+          state: this.state,
+          data: this.data,
+          rng: this.rng,
+          ui: this.ui,
+          engine: this.engine,
+          onAfterVisitor: () => {
+            this.syncHeroTo25D();
+            this.refreshHubPanel();
+            this.onAutoSave?.();
           }
         });
       }
