@@ -1507,10 +1507,13 @@ export class OstrzeEngineState extends CrpgGameState {
     });
 
     if (this.player.combat) {
-      if (state.flags.bogdan_ulepszenie_bron) {
+      const bronId = state.inventory?.equipped?.bron;
+      const equippedBron = bronId ? ORIGIN_DATA.items.find((i) => i.id === bronId) : undefined;
+      const isRangedBron = equippedBron?.skill === 'proch' || equippedBron?.skill === 'strzelecka';
+      if (state.flags.bogdan_ulepszenie_bron && !isRangedBron) {
         this.player.combat.customDamageBonus = (this.player.combat.customDamageBonus ?? 0) + 2;
       }
-      if (state.flags.bogdan_gwiezdne_ostrze) {
+      if (state.flags.bogdan_gwiezdne_ostrze && !isRangedBron) {
         this.player.combat.customDamageBonus = (this.player.combat.customDamageBonus ?? 0) + 3;
       }
       if (state.flags.bogdan_ulepszenie_pancerz) {
@@ -1699,7 +1702,12 @@ export class OstrzeEngineState extends CrpgGameState {
             : skill === 'proch'
               ? 5.5
               : 1.5;
-      const resolvedApCost = equippedWeapon?.apCost ?? base.derived.weaponProfile.baseApCost;
+      const baseApCost = equippedWeapon?.apCost ?? base.derived.weaponProfile.baseApCost;
+      const reloadApPenalty =
+        typeof equippedWeapon?.reload?.apCost === 'number' && equippedWeapon.reload.apCost > 0
+          ? Math.max(1, Math.min(3, Math.round(equippedWeapon.reload.apCost / 3)))
+          : 0;
+      const resolvedApCost = baseApCost + reloadApPenalty;
       const baseArmorPen =
         skill === 'proch'
           ? 0.3

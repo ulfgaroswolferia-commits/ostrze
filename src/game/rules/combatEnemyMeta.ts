@@ -31,15 +31,14 @@ export function resolvePlayerWeaponDamageType(
   state: OstrzeGameState | null,
   data: OriginGameData
 ): string {
-  if (state?.flags?.bogdan_gwiezdne_ostrze) {
+  const bronId = state?.inventory?.equipped?.bron;
+  const equippedItem = bronId ? data.items.find((i) => i.id === bronId) : undefined;
+  const isRangedWeapon = equippedItem?.skill === 'proch' || equippedItem?.skill === 'strzelecka';
+  if (state?.flags?.bogdan_gwiezdne_ostrze && !isRangedWeapon) {
     return 'gwiezdne';
   }
-  const bronId = state?.inventory?.equipped?.bron;
-  if (bronId) {
-    const item = data.items.find((i) => i.id === bronId);
-    if (item?.damageType) {
-      return item.damageType === 'palne' ? 'ogien' : item.damageType;
-    }
+  if (equippedItem?.damageType) {
+    return equippedItem.damageType === 'palne' ? 'ogien' : equippedItem.damageType;
   }
   return state?.character?.classId === 'wlocznia' ? 'klute' : 'sieczne';
 }
@@ -164,8 +163,9 @@ export function resolveEnemyOriginId(actorId: string, actorName: string): string
   if (key.includes('sierzant_pogranicza') || key.includes('sierżant pogranicza')) return 'sierzant_pogranicza';
   if (key.includes('zolnierz_pogranicza') || key.includes('żołnierz pogranicza')) return 'zolnierz_pogranicza';
   // Prolog & Akt I–II
+  if (key.includes('zmora')) return 'zmora_kopalni';
   if (key.includes('upior_zwiadowca') || key.includes('upiór zwiadowca')) return 'upior_zwiadowca';
-  if (key.includes('upior') || key.includes('upiór') || key.includes('zmora')) return 'upior_nocy';
+  if (key.includes('upior') || key.includes('upiór')) return 'upior_nocy';
   if (key.includes('herszt')) return 'herszt_zbojcow';
   if (key.includes('lucznik') || key.includes('łucznik')) return 'rabus_lucznik';
   if (key.includes('rabus') || key.includes('rabuś') || key.includes('rozbój') || key.includes('zbój')) return 'rabus';
@@ -189,6 +189,7 @@ const ORIGIN_ENEMY_TO_PIX: Record<string, string> = {
   rabus: 'bandyta',
   rabus_lucznik: 'bandyta',
   upior_nocy: 'upior_zwiadowca',
+  zmora_kopalni: 'upior_zwiadowca',
   wilk: 'wilk',
   dzik: 'dzik',
   klusownik: 'klusownik',

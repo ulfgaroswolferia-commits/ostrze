@@ -335,11 +335,20 @@ export function useCombatBeltItem(params: {
     const stats = getStats(state, data);
     const medBonus = Math.floor((stats.skills.medycyna ?? 0) / 20);
     const hasCyrulik = ch.perks.includes('cyrulik');
+    const maxHpPctBonusRatio =
+      item.id === 'oklad_ziolowy'
+        ? 0.14
+        : item.id === 'napar_ziol'
+          ? 0.1
+          : item.id === 'opatrunek' || item.id === 'miod_pitny'
+            ? 0.06
+            : 0;
+    const maxHpScaleBonus = maxHpPctBonusRatio > 0 ? Math.round(pCombat.maxHp * maxHpPctBonusRatio) : 0;
     let healed = 0;
     if (Array.isArray(item.heal)) {
-      healed = rng.int(item.heal[0], item.heal[1]) + medBonus;
+      healed = rng.int(item.heal[0], item.heal[1]) + medBonus + maxHpScaleBonus;
     } else if (typeof item.healHp === 'number') {
-      healed = item.healHp + medBonus;
+      healed = item.healHp + medBonus + maxHpScaleBonus;
     }
     if (healed > 0 && hasCyrulik) {
       healed = Math.ceil(healed * 1.25);

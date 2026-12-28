@@ -93,6 +93,7 @@ export function isUpgradeableGear(item: ItemDef | undefined): boolean {
   if (!item) return false;
   if (item.id === 'piesci') return false;
   if (item.type === 'weapon') return true;
+  if (item.type === 'artifact' && item.slot === 'bron') return true;
   if (item.type === 'armor' && item.slot !== 'talizman') return true;
   return false;
 }
@@ -115,7 +116,7 @@ export function getGearUpgradeModifiers(
   tier: GearUpgradeTier
 ): Record<string, number> {
   if (tier <= 0) return {};
-  if (item.type === 'weapon') {
+  if (item.type === 'weapon' || (item.type === 'artifact' && item.slot === 'bron')) {
     if (tier === 1) return { damage: 2 };
     if (tier === 2) return { damage: 4, critChance: 4 };
     return { damage: 6, critChance: 8 };

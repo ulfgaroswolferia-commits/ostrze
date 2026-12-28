@@ -102,6 +102,10 @@ export interface ItemDef {
   damage?: [number, number];
   damageType?: string;
   apCost?: number;
+  reload?: {
+    apCost?: number;
+    ammo?: string;
+  };
   skill?: SkillId;
   mastery?: string;
   masteryType?: string;

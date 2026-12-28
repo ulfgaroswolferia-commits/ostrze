@@ -210,10 +210,38 @@ const SPEAR_PARITY_DAMAGE: Readonly<Record<string, [number, number]>> = {
   para_wloczni_strazniczych_u2: [6, 11],
   para_wloczni_kutych: [8, 14],
   para_wloczni_kutych_u1: [8, 14],
-  para_wloczni_kutych_u2: [8, 14]
+  para_wloczni_kutych_u2: [8, 14],
+  para_gwiazd_surowa: [8, 12],
+  para_gwiazd_bogdana: [9, 14]
 };
 
 const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
+  // Akt II — Boss kopalni (dedykowany wpis zamiast niepokonanego upiora z prologu)
+  {
+    id: 'zmora_kopalni',
+    name: 'Zmora z Kopalni',
+    hp: 52,
+    ap: 7,
+    defense: 18,
+    armor: 3,
+    initiative: 12,
+    xp: 140,
+    attacks: [
+      {
+        name: 'Szpon z mroku kopalni',
+        apCost: 4,
+        hit: 74,
+        damage: [8, 14],
+        damageType: 'magia',
+        effects: [
+          { id: 'krwawienie', chance: 25 },
+          { id: 'strach', chance: 25 }
+        ]
+      }
+    ],
+    damageTaken: { sieczne: 0.55, klute: 0.55, obuchowe: 0.85, ogien: 2.0, gwiezdne: 1.5 },
+    loot: [{ chance: 100, giveMoney: 35 }]
+  },
   // Akt III — Gwiazdy
   {
     id: 'straz_szklanna',
@@ -224,7 +252,16 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     armor: 4,
     initiative: 12,
     xp: 80,
-    attacks: [{ name: 'Cięcie szklanym ostrzem', apCost: 4, hit: 72, damage: [9, 14], damageType: 'sieczne' }],
+    attacks: [
+      {
+        name: 'Cięcie szklanym ostrzem',
+        apCost: 4,
+        hit: 72,
+        damage: [9, 14],
+        damageType: 'sieczne',
+        effects: [{ id: 'ogluszenie', chance: 20 }]
+      }
+    ],
     damageTaken: { obuchowe: 1.2, sieczne: 0.85, gwiezdne: 1.2 }
   },
   {
@@ -236,7 +273,19 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     armor: 5,
     initiative: 10,
     xp: 85,
-    attacks: [{ name: 'Bicz miedziany', apCost: 4, hit: 70, damage: [10, 15], damageType: 'obuchowe' }],
+    attacks: [
+      {
+        name: 'Bicz miedziany',
+        apCost: 4,
+        hit: 70,
+        damage: [10, 15],
+        damageType: 'obuchowe',
+        effects: [
+          { id: 'ogluszenie', chance: 25 },
+          { id: 'podpalenie', chance: 20 }
+        ]
+      }
+    ],
     damageTaken: { gwiezdne: 1.25, ogien: 1.2, klute: 0.85 }
   },
   {
@@ -248,7 +297,19 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     armor: 2,
     initiative: 15,
     xp: 80,
-    attacks: [{ name: 'Sztych z ciszy', apCost: 4, hit: 74, damage: [8, 13], damageType: 'klute' }],
+    attacks: [
+      {
+        name: 'Sztych z ciszy',
+        apCost: 4,
+        hit: 74,
+        damage: [8, 13],
+        damageType: 'klute',
+        effects: [
+          { id: 'strach', chance: 35 },
+          { id: 'rozkojarzenie', chance: 25 }
+        ]
+      }
+    ],
     damageTaken: { gwiezdne: 1.3, klute: 0.85 }
   },
   {
@@ -272,7 +333,19 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     armor: 4,
     initiative: 13,
     xp: 220,
-    attacks: [{ name: 'Promień Rdzenia', apCost: 4, hit: 76, damage: [13, 19], damageType: 'gwiezdne' }],
+    attacks: [
+      {
+        name: 'Promień Rdzenia',
+        apCost: 4,
+        hit: 76,
+        damage: [13, 19],
+        damageType: 'gwiezdne',
+        effects: [
+          { id: 'spowolnienie', chance: 40 },
+          { id: 'krwawienie', chance: 30 }
+        ]
+      }
+    ],
     damageTaken: { gwiezdne: 1.35, obuchowe: 1.15, sieczne: 0.9 }
   },
   // Akt IVa — Front nad Szarą
@@ -309,14 +382,23 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     armor: 6,
     initiative: 10,
     xp: 95,
-    attacks: [{ name: 'Młot kuźniczy', apCost: 4, hit: 72, damage: [12, 18], damageType: 'obuchowe' }],
+    attacks: [
+      {
+        name: 'Młot kuźniczy',
+        apCost: 4,
+        hit: 72,
+        damage: [12, 18],
+        damageType: 'obuchowe',
+        effects: [{ id: 'zamroczenie', chance: 15 }]
+      }
+    ],
     damageTaken: { klute: 1.15, obuchowe: 0.85 }
   },
   {
     id: 'setnik_hauk',
     name: 'Setnik Hauk',
     hp: 105,
-    ap: 7,
+    ap: 8,
     defense: 17,
     armor: 5,
     initiative: 11,
@@ -356,7 +438,16 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     armor: 4,
     initiative: 16,
     xp: 95,
-    attacks: [{ name: 'Sztylet z ukrycia', apCost: 4, hit: 76, damage: [11, 17], damageType: 'klute' }],
+    attacks: [
+      {
+        name: 'Sztylet z ukrycia',
+        apCost: 4,
+        hit: 76,
+        damage: [11, 17],
+        damageType: 'klute',
+        effects: [{ id: 'trucizna', chance: 25 }]
+      }
+    ],
     damageTaken: { sieczne: 1.1 }
   },
   {
@@ -379,7 +470,19 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     armor: 4,
     initiative: 14,
     xp: 95,
-    attacks: [{ name: 'Chłodny dotyk lochu', apCost: 4, hit: 74, damage: [11, 17], damageType: 'magia' }],
+    attacks: [
+      {
+        name: 'Chłodny dotyk lochu',
+        apCost: 4,
+        hit: 74,
+        damage: [11, 17],
+        damageType: 'magia',
+        effects: [
+          { id: 'krwawienie', chance: 20 },
+          { id: 'strach', chance: 30 }
+        ]
+      }
+    ],
     damageTaken: { gwiezdne: 1.35, ogien: 1.5, sieczne: 0.75, klute: 0.75 }
   },
   {
@@ -391,7 +494,16 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     armor: 4,
     initiative: 12,
     xp: 300,
-    attacks: [{ name: 'Glewia Nieśpiącego', apCost: 4, hit: 78, damage: [15, 22], damageType: 'sieczne' }],
+    attacks: [
+      {
+        name: 'Glewia Nieśpiącego',
+        apCost: 4,
+        hit: 78,
+        damage: [15, 22],
+        damageType: 'sieczne',
+        effects: [{ id: 'krwawienie', chance: 30 }]
+      }
+    ],
     damageTaken: { gwiezdne: 1.35, obuchowe: 1.2, sieczne: 0.85 }
   },
   // Akt V–VI — Jarnowo & Wir
@@ -404,7 +516,16 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     armor: 4,
     initiative: 15,
     xp: 110,
-    attacks: [{ name: 'Pazur Wiru', apCost: 4, hit: 76, damage: [13, 19], damageType: 'magia' }],
+    attacks: [
+      {
+        name: 'Pazur Wiru',
+        apCost: 4,
+        hit: 76,
+        damage: [13, 19],
+        damageType: 'magia',
+        effects: [{ id: 'rozkojarzenie', chance: 25 }]
+      }
+    ],
     damageTaken: { gwiezdne: 1.3, ogien: 1.2, obuchowe: 0.9 }
   },
   {
@@ -416,7 +537,16 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     armor: 4,
     initiative: 14,
     xp: 340,
-    attacks: [{ name: 'Ostrze Czarnego Szkła', apCost: 4, hit: 80, damage: [16, 23], damageType: 'gwiezdne' }],
+    attacks: [
+      {
+        name: 'Ostrze Czarnego Szkła',
+        apCost: 4,
+        hit: 80,
+        damage: [16, 23],
+        damageType: 'gwiezdne',
+        effects: [{ id: 'ogluszenie', chance: 20 }]
+      }
+    ],
     damageTaken: { gwiezdne: 1.35, obuchowe: 1.15, sieczne: 0.85 }
   },
   {
@@ -428,14 +558,31 @@ const ACT3_TO_ACT6_ENEMIES: EnemyDef[] = [
     armor: 3,
     initiative: 16,
     xp: 500,
-    attacks: [{ name: 'Rozdarcie Gwiezdnego Żelaza', apCost: 4, hit: 82, damage: [17, 25], damageType: 'gwiezdne' }],
+    attacks: [
+      {
+        name: 'Rozdarcie Gwiezdnego Żelaza',
+        apCost: 4,
+        hit: 82,
+        damage: [17, 25],
+        damageType: 'gwiezdne',
+        effects: [
+          { id: 'spowolnienie', chance: 35 },
+          { id: 'krwawienie', chance: 40 }
+        ]
+      }
+    ],
     damageTaken: { gwiezdne: 1.35, ogien: 1.15, sieczne: 0.85, klute: 0.85 }
   }
 ];
 
 const LATE_WEAPON_VALUE_OVERRIDE: Readonly<Record<string, number>> = {
   miecz_mistrza: 260,
-  para_wloczni_kutych: 260
+  miecz_mistrza_u1: 390,
+  miecz_mistrza_u2: 650,
+  para_wloczni_kutych: 260,
+  para_wloczni_kutych_u1: 390,
+  para_wloczni_kutych_u2: 650,
+  kusza_cesarska: 280
 };
 
 const EXTRA_SHOP_STOCK: Readonly<Record<string, ReadonlyArray<{ id: string; qty: number }>>> = {
