@@ -412,6 +412,23 @@ export class Chapter2Director {
         'important'
       );
       this.refreshHubPanel();
+      if (
+        (this.state.vars.search ?? 0) >= 75 &&
+        !this.state.flags.akt3a_koniec &&
+        !this.state.flags.oblawa_gluszec_rozegrana &&
+        typeof this.ui?.showDialogue === 'function' &&
+        this.data.prologueDialogues.oblawa
+      ) {
+        this.state.flags.oblawa_gluszec_rozegrana = true;
+        this.runDialogue('oblawa', () => {
+          this.syncHeroTo25D();
+          this.refreshHubPanel();
+          this.onAutoSave?.();
+          if (this.state.flags.oblawa_ucieczka && this.state.flags.akt3a_koniec) {
+            this.finishChapter2(true);
+          }
+        });
+      }
     };
 
     if (opts?.skipIntro || !this.ui) {
@@ -716,24 +733,31 @@ export class Chapter2Director {
     }
     if (propId === 'gluszec_kapliczka_cmentarz') {
       if (!this.state.flags.cmentarz_echo_ragnoslawa) {
-        this.state.flags.cmentarz_echo_ragnoslawa = true;
-        this.state.flags.echo_slyszal = true;
-        if (!this.state.quests.co_widziala_ragnoslawa) {
-          this.state.quests.co_widziala_ragnoslawa = 'active';
+        if (typeof this.ui?.showDialogue === 'function' && this.data.prologueDialogues.echo_istoty) {
+          this.runDialogue('echo_istoty', () => {
+            if (this.state.flags.echo_slyszal) {
+              this.state.flags.cmentarz_echo_ragnoslawa = true;
+              if (!this.state.quests.co_widziala_ragnoslawa || this.state.quests.co_widziala_ragnoslawa === 'none') {
+                this.state.quests.co_widziala_ragnoslawa = 'active';
+              }
+              this.engine.addLog(
+                '🕯️ Słyszałeś Echo z kamieni na cmentarzu — opowiedz o tym Siostrze Halinie w Kapliczce na Rozstajach.',
+                'important'
+              );
+            }
+            this.syncHeroTo25D();
+            this.refreshHubPanel();
+            this.onAutoSave?.();
+          });
+        } else {
+          this.state.flags.cmentarz_echo_ragnoslawa = true;
+          this.state.flags.echo_slyszal = true;
+          if (!this.state.quests.co_widziala_ragnoslawa || this.state.quests.co_widziala_ragnoslawa === 'none') {
+            this.state.quests.co_widziala_ragnoslawa = 'active';
+          }
+          this.refreshHubPanel();
+          this.onAutoSave?.();
         }
-        const msg =
-          '🕯️ Między nagrobkami cmentarza niesie się cichy szept przypominający głos Ragnosławy — wskazuje na Szklane Wzgórza, gdzie spadła gwiazda. Opowiedz o tym Siostrze Halinie w Kapliczce na Rozstajach.';
-        this.engine.addLog(msg, 'important');
-        this.ui?.showNarrative({
-          title: 'Echo z kamieni — Ragnosława',
-          subtitle: 'Cmentarz w Głuszcu',
-          artId: 'gluszec',
-          text: msg,
-          buttonLabel: 'Zapamiętaj',
-          onContinue: () => this.refreshHubPanel()
-        });
-        this.refreshHubPanel();
-        this.onAutoSave?.();
       } else {
         this.engine.addLog('🕯️ Na cmentarzu panuje cisza. Porozmawiaj z Siostrą Haliną w Kapliczce na Rozstajach.', 'info');
       }
@@ -851,8 +875,22 @@ export class Chapter2Director {
       return true;
     }
     if (propId === 'bagna_trzcinowisko') {
-      if (!this.state.flags.szara_trzcina_zebrana) {
+      if (typeof this.ui?.showDialogue === 'function' && this.data.prologueDialogues.trzcinowisko && !this.state.flags.szara_trzcina_zebrana) {
+        this.runDialogue('trzcinowisko', () => {
+          if (this.state.flags.trzcina_zebrana && !this.state.flags.szara_trzcina_zebrana) {
+            this.state.flags.szara_trzcina_zebrana = true;
+            this.engine.addLog(
+              '🌿 Zebrałeś Szarą Trzcinę na moczarach! Zanieś ją Znachorce Dobrawie w Głuszcu.',
+              'important'
+            );
+          }
+          this.syncHeroTo25D();
+          this.refreshHubPanel();
+          this.onAutoSave?.();
+        });
+      } else if (!this.state.flags.szara_trzcina_zebrana) {
         this.state.flags.szara_trzcina_zebrana = true;
+        this.state.flags.trzcina_zebrana = true;
         this.addItemStack('szara_trzcina', 1);
         this.engine.addLog(
           '🌿 Zebrałeś Szarą Trzcinę na moczarach! Zanieś ją Znachorce Dobrawie w Głuszcu.',
@@ -1037,10 +1075,11 @@ export class Chapter2Director {
     return false;
   }
 
-  private runDialogue(dialogueId: string): void {
+  private runDialogue(dialogueId: string, onAfterClosed?: () => void): void {
     const session = startOstrzeDialogue(dialogueId, this.state, this.data);
-    if (!this.ui) {
+    if (!this.ui || typeof this.ui.showDialogue !== 'function') {
       this.checkAndCompleteSideQuests();
+      onAfterClosed?.();
       return;
     }
     this.ui.showDialogue(session, {
@@ -1051,6 +1090,7 @@ export class Chapter2Director {
           this.openBogdanUpgrades();
           return;
         }
+        onAfterClosed?.();
         this.syncHeroTo25D();
         this.refreshHubPanel();
         this.onAutoSave?.();

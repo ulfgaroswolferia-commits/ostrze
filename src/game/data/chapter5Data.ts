@@ -3,6 +3,7 @@ import dlgBrygidaWyspa from '../../../origin/data/dialogues/brygida_wyspa.json';
 import dlgCzarneSzklo from '../../../origin/data/dialogues/czarne_szklo.json';
 import dlgDostawaGwozdzie from '../../../origin/data/dialogues/dostawa_gwozdzie_dla_stoczni.json';
 import dlgHetman from '../../../origin/data/dialogues/hetman.json';
+import dlgIstotaBezMaski from '../../../origin/data/dialogues/istota_bez_maski.json';
 import dlgKapitanPrzystani from '../../../origin/data/dialogues/kapitan_przystani.json';
 import dlgKowalWyspy from '../../../origin/data/dialogues/kowal_wyspy.json';
 import dlgKowalIRusznice from '../../../origin/data/dialogues/rozstrzygniecie_kowal_i_rusznice.json';
@@ -30,6 +31,7 @@ export const CHAPTER5_DIALOGUES: Record<string, DialogueFileDef> = {
   rozstrzygniecie_przejscie_smyka: dlgPrzejscieSmyka as unknown as DialogueFileDef,
   czarne_szklo: dlgCzarneSzklo as unknown as DialogueFileDef,
   brama_z_wiru: dlgBramaZWiru as unknown as DialogueFileDef,
+  istota_bez_maski: dlgIstotaBezMaski as unknown as DialogueFileDef,
   marynarz_jar_wiesci: {
     id: 'marynarz_jar_wiesci',
     start: 'intro',

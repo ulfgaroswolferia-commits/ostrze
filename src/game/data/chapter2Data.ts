@@ -14,6 +14,7 @@ import dlgRadosz from '../../../origin/data/dialogues/radosz.json';
 import dlgRanny from '../../../origin/data/dialogues/ranny.json';
 import dlgSoltys from '../../../origin/data/dialogues/soltys.json';
 import dlgStach from '../../../origin/data/dialogues/stach.json';
+import dlgTrzcinowisko from '../../../origin/data/dialogues/trzcinowisko.json';
 import dlgUlepszeniaBogdan from '../../../origin/data/dialogues/ulepszenia_bogdan.json';
 import dlgWdowa from '../../../origin/data/dialogues/wdowa.json';
 import dlgZnachorka from '../../../origin/data/dialogues/znachorka.json';
@@ -41,6 +42,7 @@ export const CHAPTER2_DIALOGUES: Record<string, DialogueFileDef> = {
   ranny: dlgRanny as unknown as DialogueFileDef,
   pisarz: dlgPisarz as unknown as DialogueFileDef,
   radosz: dlgRadosz as unknown as DialogueFileDef,
+  trzcinowisko: dlgTrzcinowisko as unknown as DialogueFileDef,
   ulepszenia_bogdan: dlgUlepszeniaBogdan as unknown as DialogueFileDef
 };
 

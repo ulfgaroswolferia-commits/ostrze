@@ -368,9 +368,10 @@ describe('Deep Audit Pass 9 regressions', () => {
     // Re-registering dialogue with flag set should omit addVar: { wola: 1 }
     (ch6 as any).registerChapter6Dialogues();
     const dlg = ORIGIN_DATA.prologueDialogues.akt6_wir_konfrontacja;
-    const fightOpt = dlg.nodes.start.options?.find((o) =>
-      o.actions?.some((a) => a.setFlag === 'akt6_wybor_walka')
-    );
+    const fightOpt = Object.values(dlg.nodes)
+      .flatMap((n) => n.options ?? [])
+      .find((o) => o.actions?.some((a) => a.setFlag === 'akt6_wybor_walka'));
+    expect(fightOpt).toBeDefined();
     expect(fightOpt?.actions?.some((a) => a.addVar?.wola)).toBe(false);
   });
 });

@@ -263,14 +263,39 @@ export class Chapter4cDirector implements IChapterDirector {
       pekniecie: 'Rdzeń pod Pałacem gaśnie — układ pęka od wewnątrz, a heroldowie ogłaszają naturalną śmierć Cesarza.'
     };
     const text = typeof storyScene?.text === 'string' && storyScene.text.trim() ? storyScene.text : fallbackTexts[fate];
+    const openDebtEpilogueDialogue = (): void => {
+      const debtDlgId = this.state.flags.istota_wyrok
+        ? 'istota_dlug_wola'
+        : this.state.flags.istota_przetarg
+          ? 'istota_dlug_dlug'
+          : 'istota_dlug_krotko';
+      if (
+        this.ui &&
+        this.data.prologueDialogues[debtDlgId] &&
+        !this.state.flags.akt4c_dlug_rozmowa_seen
+      ) {
+        this.state.flags.akt4c_dlug_rozmowa_seen = true;
+        const session = startOstrzeDialogue(debtDlgId, this.state, this.data);
+        this.ui.showDialogue(session, {
+          onClosed: () => {
+            this.syncHeroTo25D();
+            this.onAutoSave?.();
+            this.requestSailToJarnowo();
+          }
+        });
+        return;
+      }
+      this.requestSailToJarnowo();
+    };
+
     if (this.ui) {
       this.ui.showNarrative({
         title: `Loch pod Pałacem — ${fate === 'bunt' ? 'Bunt w Stolicy' : fate === 'zamach' ? 'Cichy Zamach' : 'Pęknięcie Układu'}`,
         subtitle: 'Droga ku wyspie Jarnowo (Akt V)',
         artId: 'loch_pod_palacem',
         text,
-        buttonLabel: 'Wypłyń na Jarnowo (Akt V)',
-        onContinue: () => this.requestSailToJarnowo()
+        buttonLabel: 'Wysłuchaj Istoty',
+        onContinue: openDebtEpilogueDialogue
       });
     } else {
       this.requestSailToJarnowo();

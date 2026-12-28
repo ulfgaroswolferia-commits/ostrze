@@ -395,6 +395,31 @@ export class Chapter4bDirector implements IChapterDirector {
     }
 
     if (propId === 'ulf_karczma') {
+      if (
+        !this.state.flags.amb_karczma_seen &&
+        this.ui &&
+        this.data.prologueDialogues.zasadzka_karczma
+      ) {
+        this.state.flags.amb_karczma_seen = true;
+        const session = startOstrzeDialogue('zasadzka_karczma', this.state, this.data);
+        this.ui.showDialogue(session, {
+          onClosed: () => {
+            this.syncHeroTo25D();
+            if (this.state.flags.amb_karczma_walka) {
+              this.state.flags.amb_karczma_walka = false;
+              const xp = grantXp(this.state, 35, this.data);
+              this.engine.addLog(
+                `🗡️ Przegoniłeś kieszonkowców spod gospody Hjalmara (+35 XP, Poz. ${xp.newLevel}).`,
+                'important'
+              );
+              this.ui?.showToast('Kieszonkowcy uciekli w zaułek (+35 XP)', 'gold');
+              this.syncHeroTo25D();
+            }
+            this.restAtInn();
+          }
+        });
+        return true;
+      }
       this.restAtInn();
       return true;
     }

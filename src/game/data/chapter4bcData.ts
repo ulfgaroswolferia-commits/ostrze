@@ -1,6 +1,9 @@
 import dlgCesarz from '../../../origin/data/dialogues/cesarz.json';
 import dlgDostawaChleb from '../../../origin/data/dialogues/dostawa_chleb_dla_grabarza.json';
 import dlgHjalmar from '../../../origin/data/dialogues/hjalmar.json';
+import dlgIstotaDlugDlug from '../../../origin/data/dialogues/istota_dlug_dlug.json';
+import dlgIstotaDlugKrotko from '../../../origin/data/dialogues/istota_dlug_krotko.json';
+import dlgIstotaDlugWola from '../../../origin/data/dialogues/istota_dlug_wola.json';
 import dlgKwatermistrzKoszar from '../../../origin/data/dialogues/kwatermistrz_koszar.json';
 import dlgPelnomocnik from '../../../origin/data/dialogues/pelnomocnik.json';
 import dlgPisarz from '../../../origin/data/dialogues/pisarz.json';
@@ -50,6 +53,9 @@ export const CHAPTER4BC_DIALOGUES: Record<string, DialogueFileDef> = {
   zasadzka_targ: dlgZasadzkaTarg as unknown as DialogueFileDef,
   zasadzka_port: dlgZasadzkaPort as unknown as DialogueFileDef,
   zasadzka_koszary: dlgZasadzkaKoszary as unknown as DialogueFileDef,
+  istota_dlug_wola: dlgIstotaDlugWola as unknown as DialogueFileDef,
+  istota_dlug_dlug: dlgIstotaDlugDlug as unknown as DialogueFileDef,
+  istota_dlug_krotko: dlgIstotaDlugKrotko as unknown as DialogueFileDef,
   straznik_ulf_patrol: {
     id: 'straznik_ulf_patrol',
     start: 'intro',
