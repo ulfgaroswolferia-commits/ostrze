@@ -9,20 +9,30 @@ const SCREENSHOT_LOCATIONS = new Set([
   'gluszec',
   'bor_klusownikow',
   'stary_trakt',
-  'bagna_szarej_wody'
+  'bagna_szarej_wody',
+  'obserwatorium_wzgorze',
+  'oboz_wronia_gora',
+  'ulfgrod_rynek',
+  'loch_pod_palacem',
+  'przystan_jarnowo',
+  'wir_lysa_skala'
 ]);
 
-const CHAPTER_GROUPS = [
-  { label: 'Prolog', prefix: 'Prolog' },
-  { label: 'Akt I', prefix: 'Akt I —' },
-  { label: 'Akt II', prefix: 'Akt II —' }
-] as const;
+const CHAPTER_GROUPS: ReadonlyArray<{ label: string; prefixes: readonly string[] }> = [
+  { label: 'Prolog', prefixes: ['Prolog —'] },
+  { label: 'Akt I', prefixes: ['Akt I —'] },
+  { label: 'Akt II', prefixes: ['Akt II —'] },
+  { label: 'Akt III', prefixes: ['Akt III —'] },
+  { label: 'Akt IVa', prefixes: ['Akt IVa —'] },
+  { label: 'Akt IVb–c', prefixes: ['Akt IVb —', 'Akt IVc —'] },
+  { label: 'Akt V–VI', prefixes: ['Akt V —', 'Akt VI —'] }
+];
 
 for (const group of CHAPTER_GROUPS) {
   test(`DEV selector visits all ${group.label} maps with zero errors and no auto-save`, async ({
     page
   }, testInfo) => {
-    test.setTimeout(240_000);
+    test.setTimeout(360_000);
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -46,11 +56,13 @@ for (const group of CHAPTER_GROUPS) {
     await expect(selector.locator('option')).toHaveCount(OSTRZE_LOCATIONS.length + 1);
 
     const locations = await selector.locator('option').evaluateAll(
-      (options, prefix) =>
+      (options, prefixes) =>
         options
-          .filter((option) => (option.textContent ?? '').startsWith(prefix))
+          .filter((option) =>
+            prefixes.some((prefix) => (option.textContent ?? '').startsWith(prefix))
+          )
           .map((option) => (option as HTMLOptionElement).value),
-      group.prefix
+      group.prefixes
     );
     expect(locations.length).toBeGreaterThan(0);
 
