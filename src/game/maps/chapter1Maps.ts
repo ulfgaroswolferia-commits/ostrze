@@ -2735,3 +2735,464 @@ export function createRuinyStraznicyScene(opts?: { withHunt?: boolean }): Custom
     { targetWidth: 30, targetHeight: 26, biome: 'ruins', seed: 11008 }
   );
 }
+
+/**
+ * Ostoja zbójców — ukryty obóz herszta na wschód od Wilczego Brodu (Akt I, origin/data/travel.json).
+ */
+export function createOstojaZbojcowScene(opts: { withHunt?: boolean } = {}): CustomSceneConfig {
+  const width = 24;
+  const height = 20;
+  const tiles = buildGrid(width, height, (x, y) => {
+    const isClearing = x >= 6 && x <= 17 && y >= 5 && y <= 14;
+    const isPath = x >= 11 && x <= 13 && y >= 14;
+    const isForest = x <= 2 || x >= width - 3 || y <= 2;
+    let terrain: TileTerrainType = 'forest_grass';
+    if (isClearing || isPath) terrain = 'dirt_path';
+    if (isForest) terrain = 'forest_soil';
+    return { z: 0, terrain, walkable: !isForest };
+  });
+
+  const map: IsometricWorldMap = {
+    id: 'ostoja_zbojcow' as MapId,
+    name: 'Ostoja Zbójców — Pogórze',
+    subtitle: 'Ukryty obóz herszta na wschód od Wilczego Brodu',
+    width,
+    height,
+    maxElevation: 3,
+    tiles,
+    props: [
+      {
+        id: 'ostoja_drogowskaz',
+        name: '🚪 Powrót do Wilczego Brodu',
+        kind: 'exit_path',
+        x: 11,
+        y: 18,
+        z: 0,
+        sizeX: 2,
+        sizeY: 1,
+        heightZ: 1,
+        interactive: true,
+        blocksMovement: false,
+        blocksSight: false
+      },
+      {
+        id: 'ostoja_ognisko_herszta',
+        name: '🔥 Wielkie Ognisko Herszta (Zaatakuj obóz)',
+        kind: 'campfire',
+        x: 12,
+        y: 9,
+        z: 0,
+        sizeX: 1,
+        sizeY: 1,
+        heightZ: 1,
+        interactive: true,
+        blocksMovement: true,
+        blocksSight: false,
+        isOpen: true,
+        linkedLightId: 'light_ostoja_fire'
+      },
+      {
+        id: 'ostoja_spizarnia',
+        name: '📦 Ukryta Spiżarnia pod Chatą',
+        kind: 'chest',
+        x: 7,
+        y: 7,
+        z: 0,
+        sizeX: 1,
+        sizeY: 1,
+        heightZ: 1,
+        interactive: true,
+        blocksMovement: true,
+        blocksSight: false,
+        isOpen: false
+      },
+      {
+        id: 'ostoja_chata_1',
+        name: 'Chata Zbójców',
+        kind: 'slavic_cottage',
+        variant: 2,
+        x: 6,
+        y: 5,
+        z: 0,
+        sizeX: 2,
+        sizeY: 1,
+        heightZ: 2,
+        blocksMovement: true,
+        blocksSight: true,
+        interactive: false
+      },
+      {
+        id: 'ostoja_chata_2',
+        name: 'Szałas Herszta',
+        kind: 'slavic_cottage',
+        variant: 5,
+        x: 15,
+        y: 5,
+        z: 0,
+        sizeX: 2,
+        sizeY: 1,
+        heightZ: 2,
+        blocksMovement: true,
+        blocksSight: true,
+        interactive: false
+      }
+    ],
+    lights: [
+      {
+        id: 'light_ostoja_fire',
+        x: 12,
+        y: 9,
+        z: 1,
+        color: { r: 255, g: 138, b: 61 },
+        intensity: 1.5,
+        radius: 6,
+        flickerSpeed: 0.14,
+        enabled: true
+      }
+    ]
+  };
+
+  const actors: ActorEntity[] = [
+    makeChapterNpc({
+      id: 'npc_gnat',
+      seed: 1601,
+      name: 'Kuchcik Gnat',
+      title: 'Kuchcik obozowy',
+      x: 9,
+      y: 12,
+      z: tiles[12][9].z,
+      head: 'helm_peasant_hood',
+      torso: 'torso_linen_tunic',
+      mainHand: null,
+      hostile: false,
+      hp: 18,
+      ap: 6
+    })
+  ];
+
+  if (opts.withHunt) {
+    actors.push(
+      makeChapterNpc({
+        id: 'enemy_ostoja_herszt',
+        seed: 1602,
+        name: 'Herszt Zbójców',
+        title: 'Dowódca bandy',
+        x: 12,
+        y: 7,
+        z: tiles[7][12].z,
+        head: 'helm_iron_cap',
+        torso: 'torso_leather_jerkin',
+        mainHand: 'weapon_slavic_axe',
+        hostile: true,
+        hp: 42,
+        ap: 7,
+        xpReward: 70
+      }),
+      makeChapterNpc({
+        id: 'enemy_ostoja_rabus',
+        seed: 1603,
+        name: 'Rabuś z Ostoi',
+        title: 'Zbójca',
+        x: 14,
+        y: 8,
+        z: tiles[8][14].z,
+        head: 'helm_ranger_cowl',
+        torso: 'torso_leather_jerkin',
+        mainHand: 'weapon_iron_sword',
+        hostile: true,
+        hp: 26,
+        ap: 6,
+        xpReward: 35
+      })
+    );
+  }
+
+  applyWorldDressing(map, {
+    seed: 2016,
+    spawnX: 12,
+    spawnY: 17,
+    actors,
+    reservedPoints: [
+      { x: 12, y: 9, radius: 2 },
+      { x: 9, y: 12, radius: 1 },
+      { x: 7, y: 7, radius: 1 },
+      { x: 12, y: 18, radius: 1 }
+    ],
+    forestSides: ['N', 'W', 'E', 'S'],
+    beltDepth: 3,
+    bespokeProps: [
+      {
+        id: 'ostoja_palisada_1',
+        name: 'Palisada z Pni',
+        kind: 'wall_block',
+        variant: 0,
+        x: 7,
+        y: 14,
+        heightZ: 2,
+        blocksMovement: true,
+        blocksSight: true
+      },
+      {
+        id: 'ostoja_palisada_2',
+        name: 'Palisada z Pni',
+        kind: 'wall_block',
+        variant: 0,
+        x: 16,
+        y: 14,
+        heightZ: 2,
+        blocksMovement: true,
+        blocksSight: true
+      },
+      {
+        id: 'ostoja_beczki',
+        name: 'Beczki Zrabowanego Piwa',
+        kind: 'dungeon_barrel',
+        variant: 0,
+        x: 14,
+        y: 10,
+        heightZ: 1
+      }
+    ]
+  });
+
+  return expandAndEnrichClassicScene(
+    {
+      id: 'ostoja_zbojcow',
+      map,
+      spawnX: 12,
+      spawnY: 17,
+      actors,
+      ambientLightIntensity: 0.42,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'forest', seed: 11016 }
+  );
+}
+
+/**
+ * Twierdza graniczna — opuszczony fort na wschodnim skraju Pogórza (Akt I, origin/data/travel.json).
+ */
+export function createTwierdzaGranicznaScene(opts: { withHunt?: boolean } = {}): CustomSceneConfig {
+  const width = 24;
+  const height = 20;
+  const tiles = buildGrid(width, height, (x, y) => {
+    const isCourtyard = x >= 6 && x <= 17 && y >= 5 && y <= 14;
+    const isRoad = x >= 11 && x <= 13 && y >= 14;
+    const isCliff = x <= 2 || x >= width - 3 || y <= 2;
+    let terrain: TileTerrainType = 'forest_grass';
+    if (isCourtyard) terrain = 'mossy_cobble';
+    else if (isRoad) terrain = 'dirt_path';
+    else if (isCliff) terrain = 'dungeon_stone';
+    return { z: isCliff ? 1 : 0, terrain, walkable: !isCliff };
+  });
+
+  const map: IsometricWorldMap = {
+    id: 'twierdza_graniczna' as MapId,
+    name: 'Twierdza Graniczna — Pogórze',
+    subtitle: 'Opuszczony fort celny na skraju Pogórza',
+    width,
+    height,
+    maxElevation: 3,
+    tiles,
+    props: [
+      {
+        id: 'twierdza_drogowskaz',
+        name: '🚪 Powrót do Wilczego Brodu',
+        kind: 'exit_path',
+        x: 11,
+        y: 18,
+        z: 0,
+        sizeX: 2,
+        sizeY: 1,
+        heightZ: 1,
+        interactive: true,
+        blocksMovement: false,
+        blocksSight: false
+      },
+      {
+        id: 'twierdza_zbrojownia',
+        name: '⚔️ Zejście do Zbrojowni',
+        kind: 'chest',
+        x: 16,
+        y: 7,
+        z: 0,
+        sizeX: 1,
+        sizeY: 1,
+        heightZ: 1,
+        interactive: true,
+        blocksMovement: true,
+        blocksSight: false,
+        isOpen: false
+      },
+      {
+        id: 'twierdza_brama_patrol',
+        name: '🔥 Zawalona Brama Graniczna (Sprawdź patrol)',
+        kind: 'campfire',
+        x: 12,
+        y: 7,
+        z: 0,
+        sizeX: 1,
+        sizeY: 1,
+        heightZ: 1,
+        interactive: true,
+        blocksMovement: true,
+        blocksSight: false,
+        isOpen: true,
+        linkedLightId: 'light_twierdza_gate'
+      }
+    ],
+    lights: [
+      {
+        id: 'light_twierdza_gate',
+        x: 12,
+        y: 7,
+        z: 1,
+        color: { r: 255, g: 170, b: 85 },
+        intensity: 1.35,
+        radius: 6,
+        flickerSpeed: 0.14,
+        enabled: true
+      }
+    ]
+  };
+
+  const actors: ActorEntity[] = [
+    makeChapterNpc({
+      id: 'npc_mirosz',
+      seed: 1604,
+      name: 'Stary celnik Mirosz',
+      title: 'Celnik graniczny',
+      x: 9,
+      y: 13,
+      z: tiles[13][9].z,
+      head: 'helm_peasant_hood',
+      torso: 'torso_merchant_coat',
+      mainHand: null,
+      hostile: false,
+      hp: 20,
+      ap: 6
+    })
+  ];
+
+  if (opts.withHunt) {
+    actors.push(
+      makeChapterNpc({
+        id: 'enemy_twierdza_maruder_1',
+        seed: 1605,
+        name: 'Dezerter z Twierdzy',
+        title: 'Zbrojny dezerter',
+        x: 11,
+        y: 6,
+        z: tiles[6][11].z,
+        head: 'helm_iron_cap',
+        torso: 'torso_guard_brigandine',
+        mainHand: 'weapon_iron_sword',
+        hostile: true,
+        hp: 34,
+        ap: 6,
+        xpReward: 45
+      }),
+      makeChapterNpc({
+        id: 'enemy_twierdza_maruder_2',
+        seed: 1606,
+        name: 'Łucznik z Muru',
+        title: 'Strzelec',
+        x: 14,
+        y: 6,
+        z: tiles[6][14].z,
+        head: 'helm_ranger_cowl',
+        torso: 'torso_leather_jerkin',
+        mainHand: 'weapon_hunting_bow',
+        hostile: true,
+        hp: 26,
+        ap: 6,
+        xpReward: 40
+      })
+    );
+  }
+
+  applyWorldDressing(map, {
+    seed: 2017,
+    spawnX: 12,
+    spawnY: 17,
+    actors,
+    reservedPoints: [
+      { x: 12, y: 7, radius: 2 },
+      { x: 9, y: 13, radius: 1 },
+      { x: 16, y: 7, radius: 1 },
+      { x: 12, y: 18, radius: 1 }
+    ],
+    cliffSides: ['N', 'E'],
+    forestSides: ['W', 'S'],
+    beltDepth: 3,
+    ruinsScatter: true,
+    bespokeProps: [
+      {
+        id: 'twierdza_baszta_1',
+        name: 'Baszta Graniczna',
+        kind: 'watchtower',
+        variant: 1,
+        x: 6,
+        y: 5,
+        sizeX: 2,
+        sizeY: 1,
+        heightZ: 3,
+        blocksMovement: true,
+        blocksSight: true
+      },
+      {
+        id: 'twierdza_mur_1',
+        name: 'Mur Graniczny',
+        kind: 'wall_block',
+        variant: 1,
+        x: 6,
+        y: 9,
+        heightZ: 2,
+        blocksMovement: true,
+        blocksSight: true
+      },
+      {
+        id: 'twierdza_mur_2',
+        name: 'Mur Graniczny',
+        kind: 'wall_block',
+        variant: 1,
+        x: 17,
+        y: 9,
+        heightZ: 2,
+        blocksMovement: true,
+        blocksSight: true
+      },
+      {
+        id: 'twierdza_filar_1',
+        name: 'Filar Bramy Celnej',
+        kind: 'pillar',
+        variant: 2,
+        x: 9,
+        y: 15,
+        heightZ: 2
+      },
+      {
+        id: 'twierdza_filar_2',
+        name: 'Filar Bramy Celnej',
+        kind: 'pillar',
+        variant: 2,
+        x: 14,
+        y: 15,
+        heightZ: 2
+      }
+    ]
+  });
+
+  return expandAndEnrichClassicScene(
+    {
+      id: 'twierdza_graniczna',
+      map,
+      spawnX: 12,
+      spawnY: 17,
+      actors,
+      ambientLightIntensity: 0.36,
+      fogOfWarEnabled: false
+    },
+    { targetWidth: 30, targetHeight: 26, biome: 'ruins', seed: 11017 }
+  );
+}

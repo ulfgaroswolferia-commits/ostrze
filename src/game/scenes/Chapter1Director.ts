@@ -8,9 +8,11 @@ import type { OriginGameData, OriginTravelEventDef, OriginTravelSceneDef, Ostrze
 import {
   createKamiennaPrzeleczScene,
   createLesniczowkaScene,
+  createOstojaZbojcowScene,
   createRuinyStraznicyScene,
   createStaryMlynScene,
   createTraktKupieckiScene,
+  createTwierdzaGranicznaScene,
   createWilczaNoraScene,
   createWilczyBrodScene,
   createWilczyLasScene
@@ -46,6 +48,8 @@ export type Chapter1CombatStage =
   | 'trakt_kupiecki_hunt'
   | 'lesniczowka_hunt'
   | 'ruiny_straznicy_hunt'
+  | 'ostoja_zbojcow_hunt'
+  | 'twierdza_graniczna_hunt'
   | 'travel_encounter';
 
 const CHAPTER1_QUEST_IDS = new Set([
@@ -66,7 +70,9 @@ const SATELLITE_SCENES = new Set([
   'stary_mlyn',
   'trakt_kupiecki',
   'lesniczowka',
-  'ruiny_straznicy'
+  'ruiny_straznicy',
+  'ostoja_zbojcow',
+  'twierdza_graniczna'
 ]);
 
 export class Chapter1Director {
@@ -124,6 +130,8 @@ export class Chapter1Director {
     this.engine.registerCustomScene(createTraktKupieckiScene());
     this.engine.registerCustomScene(createLesniczowkaScene());
     this.engine.registerCustomScene(createRuinyStraznicyScene());
+    this.engine.registerCustomScene(createOstojaZbojcowScene());
+    this.engine.registerCustomScene(createTwierdzaGranicznaScene());
   }
 
   public hasBrzezinaMemoryEchoAvailable(): boolean {
@@ -234,9 +242,62 @@ export class Chapter1Director {
       propId === 'mlyn_drogowskaz' ||
       propId === 'trakt_k_drogowskaz' ||
       propId === 'lesniczowka_drogowskaz' ||
-      propId === 'ruiny_drogowskaz'
+      propId === 'ruiny_drogowskaz' ||
+      propId === 'ostoja_drogowskaz' ||
+      propId === 'twierdza_drogowskaz'
     ) {
       this.returnToWilczyBrod();
+      return true;
+    }
+    if (propId === 'ostoja_spizarnia') {
+      if (!this.state.flags.ostoja_bylo) {
+        this.state.flags.ostoja_bylo = true;
+        this.addItemStack('srebrny_kubek', 1);
+        this.addItemStack('helm_zelazny', 1);
+        if (this.state.character) this.state.character.money += 40;
+        const msg =
+          '📦 Pod podłogą chaty odkryłeś ukrytą spiżarnię zbójców! Zdobyto: Srebrny kubek, Hełm żelazny oraz +40 gr.';
+        this.engine.addLog(msg, 'important');
+        this.ui?.showToast('Spiżarnia zbójców: Hełm żelazny, Srebrny kubek, +40 gr', 'gold');
+        this.syncHeroTo25D();
+        this.refreshHubPanel();
+        this.onAutoSave?.();
+      } else {
+        this.engine.addLog('📦 Spiżarnia świeci pustką. Zostały myszy i zapach starych śledzi.', 'info');
+      }
+      return true;
+    }
+    if (propId === 'ostoja_ognisko_herszta') {
+      if (this.state.flags.ostoja_oboz_pokonany) {
+        this.engine.addLog('🔥 Obóz herszta w Ostoi Zbójców ucichł — zbóje zostali rozbici.', 'info');
+      } else {
+        this.enterOstojaZbojcow(true);
+      }
+      return true;
+    }
+    if (propId === 'twierdza_zbrojownia') {
+      if (!this.state.flags.twierdza_bylo) {
+        this.state.flags.twierdza_bylo = true;
+        this.addItemStack('miecz_straznika', 1);
+        this.addItemStack('pas_zolnierski', 1);
+        const xp = grantXp(this.state, 40, this.data);
+        const msg = `⚔️ W podziemnej zbrojowni znalazłeś dobrze zakonserwowany sprzęt: Miecz strażnika, Pas żołnierski oraz +40 XP (Poz. ${xp.newLevel}).`;
+        this.engine.addLog(msg, 'important');
+        this.ui?.showToast('Zbrojownia: Miecz strażnika, Pas żołnierski, +40 XP', 'gold');
+        this.syncHeroTo25D();
+        this.refreshHubPanel();
+        this.onAutoSave?.();
+      } else {
+        this.engine.addLog('⚔️ Zbrojownia pachnie rdzą. Nic więcej tu nie leży.', 'info');
+      }
+      return true;
+    }
+    if (propId === 'twierdza_brama_patrol') {
+      if (this.state.flags.twierdza_brama_pokonana) {
+        this.engine.addLog('🏰 Brama Twierdzy Granicznej jest już bezpieczna.', 'info');
+      } else {
+        this.enterTwierdzaGraniczna(true);
+      }
       return true;
     }
     if (propId === 'las_polana_ziol') {
@@ -631,6 +692,52 @@ export class Chapter1Director {
     }
   }
 
+  public enterOstojaZbojcow(withHunt = false): void {
+    this.bindHubHooks();
+    this.revealPlace('ostoja_zbojcow');
+    markOstrzeLocationVisited(this.state, 'ostoja_zbojcow');
+    if (!withHunt && this.state.world.location !== 'ostoja_zbojcow') {
+      advanceMinutes(this.state, 150, this.data);
+    }
+    this.state.world.location = 'ostoja_zbojcow';
+    this.engine.registerCustomScene(createOstojaZbojcowScene({ withHunt }));
+    this.engine.loadCustomScene('ostoja_zbojcow');
+    ostrzeAudio.setAmbience('forest');
+    this.syncHeroTo25D();
+    this.refreshHubPanel();
+    if (withHunt) {
+      this.activeCombatStage = 'ostoja_zbojcow_hunt';
+      this.engine.addLog('⚔️ Herszt Zbójców podrywa się znad beczki z toporem w dłoni!', 'combat');
+      this.engine.startCombatWithEnemy('enemy_ostoja_herszt');
+      this.onUiRefresh?.();
+    } else {
+      this.engine.addLog('🪓 Ostoja Zbójców — porozmawiaj z Kuchcikiem Gnatem, przeszukaj spiżarnię lub rzuć wyzwanie hersztowi przy ognisku.', 'important');
+    }
+  }
+
+  public enterTwierdzaGraniczna(withHunt = false): void {
+    this.bindHubHooks();
+    this.revealPlace('twierdza_graniczna');
+    markOstrzeLocationVisited(this.state, 'twierdza_graniczna');
+    if (!withHunt && this.state.world.location !== 'twierdza_graniczna') {
+      advanceMinutes(this.state, 180, this.data);
+    }
+    this.state.world.location = 'twierdza_graniczna';
+    this.engine.registerCustomScene(createTwierdzaGranicznaScene({ withHunt }));
+    this.engine.loadCustomScene('twierdza_graniczna');
+    ostrzeAudio.setAmbience('creepy_forest');
+    this.syncHeroTo25D();
+    this.refreshHubPanel();
+    if (withHunt) {
+      this.activeCombatStage = 'twierdza_graniczna_hunt';
+      this.engine.addLog('⚔️ Dezerterzy zza bramy Twierdzy Granicznej ruszają do ataku!', 'combat');
+      this.engine.startCombatWithEnemy('enemy_twierdza_maruder_1');
+      this.onUiRefresh?.();
+    } else {
+      this.engine.addLog('🏰 Twierdza Graniczna — porozmawiaj ze Starym celnikiem Miroszem lub zbadaj podziemną zbrojownię.', 'important');
+    }
+  }
+
   public refreshHubPanel(): void {
     if (!this.ui) return;
     const loc = this.state.world.location;
@@ -657,7 +764,9 @@ export class Chapter1Director {
       stary_mlyn: 'Stary Młyn nad Rzeką (Akt I)',
       trakt_kupiecki: 'Trakt Kupiecki (Akt I)',
       lesniczowka: 'Leśniczówka na Wschodzie (Akt I)',
-      ruiny_straznicy: 'Ruiny Strażnicy na Wzgórzu (Akt I)'
+      ruiny_straznicy: 'Ruiny Strażnicy na Wzgórzu (Akt I)',
+      ostoja_zbojcow: 'Ostoja Zbójców — Pogórze (Akt I)',
+      twierdza_graniczna: 'Twierdza Graniczna — Pogórze (Akt I)'
     };
 
     const defaultHint =
@@ -935,6 +1044,62 @@ export class Chapter1Director {
       this.engine.addLog(msg, 'info');
       return true;
     }
+    if (npcId === 'npc_gnat') {
+      let msg = '';
+      if (!this.state.flags.ostoja_gnat_0) {
+        this.state.flags.ostoja_gnat_0 = true;
+        msg =
+          'Kuchcik Gnat przy kotle: „Gnat, kuchcik. Miałem być kupcem, ale nie miałem czym handlować. Nie myśl, że to wszystko moje — ja tu tylko gotuję.”';
+      } else if (!this.state.flags.ostoja_gnat_1) {
+        this.state.flags.ostoja_gnat_1 = true;
+        msg =
+          'Kuchcik Gnat miesza zupę: „Wróciłeś? Herszt czyta cesarskie listy, bo jeden z nich umie literki. Coś tam wiedzą o ocalałych na północy.”';
+      } else {
+        this.state.flags.ostoja_gnat_2 = true;
+        msg =
+          'Kuchcik Gnat wzrusza ramionami: „Zupa gotowa, ale nikt się nie spieszy. Jak wybijesz herszta, to przynajmniej będzie spokój przy kotle.”';
+      }
+      this.engine.addLog(`💬 ${msg}`, 'info');
+      this.ui?.showNarrative({
+        title: 'Kuchcik Gnat',
+        subtitle: 'Ostoja Zbójców',
+        artId: 'ostoja_zbojcow',
+        text: msg,
+        buttonLabel: 'Dalej',
+        onContinue: () => this.refreshHubPanel()
+      });
+      this.onAutoSave?.();
+      return true;
+    }
+    if (npcId === 'npc_mirosz') {
+      let msg = '';
+      if (!this.state.flags.twierdza_mirosz_0) {
+        this.state.flags.twierdza_mirosz_0 = true;
+        msg =
+          'Stary celnik Mirosz: „Cło płacą wszyscy, nawet duchy. Duchy nie płacą, ale ja je spisuję.” Notuje cię w księdze celnej.';
+      } else if (!this.state.flags.twierdza_mirosz_1) {
+        this.state.flags.twierdza_mirosz_1 = true;
+        msg =
+          'Stary celnik Mirosz przewraca stronę: „Cesarz zamknął granicę, bo mu się coś przyśniło. Po tym, co widzę nocami nad górami, mu współczuję.”';
+      } else if (!this.state.flags.twierdza_mirosz_2) {
+        this.state.flags.twierdza_mirosz_2 = true;
+        msg =
+          'Stary celnik Mirosz pokazuje zimną monetę: „Przez tę bramę przeszła raz jedna z lustrzaną twarzą. Kupiła dwa jabłka i zapłaciła srebrem, którego nie znam.”';
+      } else {
+        msg = 'Mirosz nie podnosi głowy: „Płać albo ruszaj. Księgi się nie piszą same.”';
+      }
+      this.engine.addLog(`💬 ${msg}`, 'info');
+      this.ui?.showNarrative({
+        title: 'Stary celnik Mirosz',
+        subtitle: 'Twierdza Graniczna',
+        artId: 'twierdza_graniczna',
+        text: msg,
+        buttonLabel: 'Dalej',
+        onContinue: () => this.refreshHubPanel()
+      });
+      this.onAutoSave?.();
+      return true;
+    }
     if (npcId === 'npc_ruiny_kruk') {
       const msg =
         'Między kamieniami siedzi kruk, z wyglądu mądrzejszy niż pół Brodu. Patrzy ci w oczy i kracze raz, głucho.';
@@ -1039,6 +1204,16 @@ export class Chapter1Director {
         this.engine.setNpcMarker('npc_borek_ruiny', '❗ Pasterz Borek');
       }
       this.engine.setNpcMarker('npc_czcibor', '💬 Czcibor');
+      return;
+    }
+
+    if (loc === 'ostoja_zbojcow') {
+      this.engine.setNpcMarker('npc_gnat', '💬 Kuchcik Gnat');
+      return;
+    }
+
+    if (loc === 'twierdza_graniczna') {
+      this.engine.setNpcMarker('npc_mirosz', '💬 Celnik Mirosz');
     }
   }
 
@@ -1329,7 +1504,9 @@ export class Chapter1Director {
       this.activeCombatStage === 'wilczy_las_hunt' ||
       this.activeCombatStage === 'trakt_kupiecki_hunt' ||
       this.activeCombatStage === 'lesniczowka_hunt' ||
-      this.activeCombatStage === 'ruiny_straznicy_hunt'
+      this.activeCombatStage === 'ruiny_straznicy_hunt' ||
+      this.activeCombatStage === 'ostoja_zbojcow_hunt' ||
+      this.activeCombatStage === 'twierdza_graniczna_hunt'
     ) {
       const stage = this.activeCombatStage;
       this.activeCombatStage = 'none';
@@ -1352,12 +1529,30 @@ export class Chapter1Director {
         }
       }
       if (outcome === 'victory' && this.state.character) {
-        const xpGain = stage === 'ruiny_straznicy_hunt' ? 50 : 35;
-        const moneyGain = stage === 'wilczy_las_hunt' ? 10 : 15;
+        const xpGain =
+          stage === 'ostoja_zbojcow_hunt' || stage === 'twierdza_graniczna_hunt'
+            ? 75
+            : stage === 'ruiny_straznicy_hunt'
+              ? 50
+              : 35;
+        const moneyGain =
+          stage === 'ostoja_zbojcow_hunt'
+            ? 30
+            : stage === 'twierdza_graniczna_hunt'
+              ? 25
+              : stage === 'wilczy_las_hunt'
+                ? 10
+                : 15;
         this.state.character.money += moneyGain;
         grantXp(this.state, xpGain, this.data);
         if (stage === 'wilczy_las_hunt') {
           this.addItemStack('kiel_dzika', 1);
+        }
+        if (stage === 'ostoja_zbojcow_hunt') {
+          this.state.flags.ostoja_oboz_pokonany = true;
+        }
+        if (stage === 'twierdza_graniczna_hunt') {
+          this.state.flags.twierdza_brama_pokonana = true;
         }
         this.engine.addLog(`🏆 Wygrana potyczka: +${moneyGain} gr, +${xpGain} XP!`, 'important');
         this.ui?.showToast(`Potyczka wygrana (+${moneyGain} gr, +${xpGain} XP)`, 'success');
@@ -1602,7 +1797,9 @@ export class Chapter1Director {
       'stary_mlyn',
       'trakt_kupiecki',
       'lesniczowka',
-      'ruiny_straznicy'
+      'ruiny_straznicy',
+      'ostoja_zbojcow',
+      'twierdza_graniczna'
     ]);
     const targetScene = validScenes.has(sceneId) ? sceneId : 'wilczy_brod';
     this.state.world.location = targetScene;
@@ -1625,6 +1822,10 @@ export class Chapter1Director {
       this.engine.registerCustomScene(createLesniczowkaScene({ withHunt: false }));
     } else if (targetScene === 'ruiny_straznicy') {
       this.engine.registerCustomScene(createRuinyStraznicyScene({ withHunt: false }));
+    } else if (targetScene === 'ostoja_zbojcow') {
+      this.engine.registerCustomScene(createOstojaZbojcowScene({ withHunt: false }));
+    } else if (targetScene === 'twierdza_graniczna') {
+      this.engine.registerCustomScene(createTwierdzaGranicznaScene({ withHunt: false }));
     }
     this.engine.loadCustomScene(targetScene);
     if (targetScene === 'wilcza_nora') {
@@ -1640,6 +1841,7 @@ export class Chapter1Director {
     ostrzeAudio.setAmbience(
       targetScene === 'wilcza_nora' ||
         targetScene === 'ruiny_straznicy' ||
+        targetScene === 'twierdza_graniczna' ||
         (targetScene === 'stary_mlyn' && isNight)
         ? 'creepy_forest'
         : targetScene === 'kamienna_przelecz' || targetScene === 'stary_mlyn'
@@ -1700,13 +1902,21 @@ export class Chapter1Director {
       'stary_mlyn',
       'trakt_kupiecki',
       'lesniczowka',
-      'ruiny_straznicy'
+      'ruiny_straznicy',
+      'ostoja_zbojcow',
+      'twierdza_graniczna'
     ]);
     const candidateIds = new Set<string>(
       getVisitedOstrzeLocations(this.state)
         .map((l) => l.id)
         .filter((id) => navigableAct1Scenes.has(id))
     );
+    if (this.isPlaceKnown('ostoja_zbojcow') || this.state.flags.komendant_byl) {
+      candidateIds.add('ostoja_zbojcow');
+    }
+    if (this.isPlaceKnown('twierdza_graniczna') || this.state.flags.komendant_byl) {
+      candidateIds.add('twierdza_graniczna');
+    }
     if (
       this.isPlaceKnown('wilczy_las') ||
       this.state.quests.lek_dla_wrzoska === 'active' ||
@@ -1744,7 +1954,9 @@ export class Chapter1Director {
       stary_mlyn: { name: '⚙️ Stary Młyn nad Rzeką', subtitle: 'Młynarz Ostap, koło młyńskie i tajemnicze światło nocą.', travelMinutes: 35 },
       trakt_kupiecki: { name: '🛞 Trakt Kupiecki', subtitle: 'Wóz Ostromira, ognisko zwiadowców i wędrowcy.', travelMinutes: 180 },
       lesniczowka: { name: '🏡 Leśniczówka na Wschodzie', subtitle: 'Leśniczy, pomocnik Gniewosz i skrytka pod dębem.', travelMinutes: 240 },
-      ruiny_straznicy: { name: '🏚️ Ruiny Strażnicy na Wzgórzu', subtitle: 'Stare mury, wartownik Czcibor i rumowisko.', travelMinutes: 180 }
+      ruiny_straznicy: { name: '🏚️ Ruiny Strażnicy na Wzgórzu', subtitle: 'Stare mury, wartownik Czcibor i rumowisko.', travelMinutes: 180 },
+      ostoja_zbojcow: { name: '🪓 Ostoja Zbójców', subtitle: 'Ukryty obóz herszta, kuchcik Gnat i tajna spiżarnia.', travelMinutes: 150 },
+      twierdza_graniczna: { name: '🏰 Twierdza Graniczna', subtitle: 'Opuszczony fort celny, stary Mirosz i podziemna zbrojownia.', travelMinutes: 180 }
     };
 
     for (const id of candidateIds) {
@@ -1876,6 +2088,14 @@ export class Chapter1Director {
     }
     if (destId === 'ruiny_straznicy') {
       this.enterRuinyStraznicy();
+      return;
+    }
+    if (destId === 'ostoja_zbojcow') {
+      this.enterOstojaZbojcow();
+      return;
+    }
+    if (destId === 'twierdza_graniczna') {
+      this.enterTwierdzaGraniczna();
       return;
     }
     const dest = getOstrzeLocationMeta(destId);

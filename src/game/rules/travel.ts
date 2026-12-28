@@ -121,6 +121,24 @@ export const OSTRZE_LOCATIONS: readonly OstrzeLocationMeta[] = [
     travelMinutes: 95
   },
   {
+    id: 'ostoja_zbojcow',
+    chapter: 'chapter1',
+    name: 'Ostoja Zbójców',
+    subtitle: 'Ukryty obóz herszta na wschód od Wilczego Brodu',
+    danger: 3,
+    ambience: 'forest',
+    travelMinutes: 150
+  },
+  {
+    id: 'twierdza_graniczna',
+    chapter: 'chapter1',
+    name: 'Twierdza Graniczna',
+    subtitle: 'Opuszczony fort celny na skraju Pogórza',
+    danger: 3,
+    ambience: 'creepy_forest',
+    travelMinutes: 180
+  },
+  {
     id: 'kamienna_przelecz',
     chapter: 'chapter1',
     name: 'Kamienna Przełęcz',

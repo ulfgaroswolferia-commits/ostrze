@@ -152,6 +152,8 @@ export const WORLD_MAP_NODES: readonly WorldMapNode[] = [
   { id: 'lesniczowka', region: 'pogorze', x: 312, y: 102, icon: '🪓', kind: 'village' },
   { id: 'wilcza_nora', region: 'pogorze', x: 416, y: 112, icon: '🦴', kind: 'wilds' },
   { id: 'ruiny_straznicy', region: 'pogorze', x: 438, y: 212, icon: '🏚️', kind: 'ruins' },
+  { id: 'ostoja_zbojcow', region: 'pogorze', x: 472, y: 146, icon: '🪓', kind: 'wilds' },
+  { id: 'twierdza_graniczna', region: 'pogorze', x: 528, y: 288, icon: '🏰', kind: 'ruins' },
   { id: 'trakt_kupiecki', region: 'pogorze', x: 392, y: 312, icon: '🛞', kind: 'wilds' },
   { id: 'kamienna_przelecz', region: 'pogorze', x: 548, y: 216, icon: '⛰️', kind: 'pass' },
 
@@ -239,6 +241,10 @@ export const WORLD_MAP_ROADS: readonly WorldMapRoad[] = [
   { region: 'pogorze', from: 'wilczy_brod', to: 'trakt_kupiecki' },
   { region: 'pogorze', from: 'trakt_kupiecki', to: 'kamienna_przelecz' },
   { region: 'pogorze', from: 'ruiny_straznicy', to: 'kamienna_przelecz', dashed: true },
+  { region: 'pogorze', from: 'wilczy_brod', to: 'ostoja_zbojcow', dashed: true },
+  { region: 'pogorze', from: 'lesniczowka', to: 'ostoja_zbojcow', dashed: true },
+  { region: 'pogorze', from: 'wilczy_brod', to: 'twierdza_graniczna', dashed: true },
+  { region: 'pogorze', from: 'ostoja_zbojcow', to: 'twierdza_graniczna', dashed: true },
 
   // Głusz
   { region: 'glusz', from: 'gluszec', to: 'bor_klusownikow' },
