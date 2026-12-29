@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  BLOCKING_MODAL_SELECTOR,
+  getBlockingModalSelector,
   clearCustomActorSprites,
   computeAtmosphericShaderParams,
   computeProjectileArcPoint,
@@ -329,6 +329,7 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
   });
 
   it('blocks canvas input for all engine and Ostrze modal overlays', () => {
+    const selector = getBlockingModalSelector();
     for (const sel of [
       '.credits-modal-backdrop',
       '.character-backdrop',
@@ -338,7 +339,7 @@ describe('Drakensang × Fallout Vertical Slice (Brzezina + Trakt)', () => {
       '.item-details-backdrop',
       '.ostrze-overlay'
     ]) {
-      expect(BLOCKING_MODAL_SELECTOR).toContain(sel);
+      expect(selector).toContain(sel);
     }
   });
 

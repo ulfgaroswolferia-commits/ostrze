@@ -193,6 +193,7 @@ async function bootstrapOstrze(): Promise<void> {
   };
 
   const refreshUi = (): void => {
+    sceneView?.profiler.recordUiRefresh();
     if (!engine.combatState.active && combatFeelOverlay.isTimedStrikeActive()) {
       combatFeelOverlay.cancelTimedStrike();
     }

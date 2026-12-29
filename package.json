@@ -12,6 +12,8 @@
     "release:zip": "node scripts/release-zip.mjs",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:engine": "npm --prefix engine test",
+    "test:all": "vitest run && npm --prefix engine test",
     "test:browser": "node scripts/test-browser.mjs",
     "test:browser:install": "playwright install chromium",
     "bake:props": "node scripts/bake-assets-webp.mjs",

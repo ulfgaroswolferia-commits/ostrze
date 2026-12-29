@@ -4,6 +4,9 @@ import {
   getTelegraphVisualStyle,
   isFirearmAttacker
 } from '@ulf/renderer/isoSceneView';
+import { registerOstrzeEngineDomainHooks } from '../src/engine-bridge/ostrzeEngineDomainHooks';
+
+registerOstrzeEngineDomainHooks();
 
 describe('Walka & Czytelność Taktyczna 2.0 (Combat VFX)', () => {
   it('distinguishes black-powder firearm attackers from bows and melee weapons', () => {

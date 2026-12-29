@@ -13,6 +13,9 @@ import {
 import { createPrzystanJarnowoScene } from '../src/game/maps/chapter5Maps';
 import { createWirLysaSkalaScene } from '../src/game/maps/chapter6Maps';
 import { OstrzeEngineState } from '../src/engine-bridge/OstrzeEngineState';
+import { registerOstrzeEngineDomainHooks } from '../src/engine-bridge/ostrzeEngineDomainHooks';
+
+registerOstrzeEngineDomainHooks();
 
 function makeUniformMap(terrain: string, id = 'test_map', name = 'Test') {
   const tiles = Array.from({ length: 6 }, () =>

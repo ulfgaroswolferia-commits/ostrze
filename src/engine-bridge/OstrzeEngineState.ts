@@ -162,6 +162,17 @@ import {
   tryApplyPlayerCombatStatus
 } from '../game/rules/combatStatuses';
 import { ComputedStats, getStats } from '../game/rules/stats';
+import { registerOstrzeEngineDomainHooks } from './ostrzeEngineDomainHooks';
+import {
+  checkAndTriggerBossPhase2ForEngine,
+  getActiveBossStatusForEngine
+} from './OstrzeBossController';
+import {
+  buildCombatHudActionPreviewForEngine,
+  getActorCoverInfoForEngine,
+  getCombatEnemyHoverPreviewForEngine,
+  getCombatMoveTilePreviewForEngine
+} from './OstrzeTacticalPreviewService';
 
 let ostrzeEngineExtensionsRegistered = false;
 
@@ -198,6 +209,7 @@ export function ensureOstrzeEngineExtensionsRegistered(): void {
     computeHash: (recipe) => `skrzat|${recipe.id}|${recipe.name}`,
     bake: (recipe) => bakeSkrzatCharacterBuffers(recipe)
   });
+  registerOstrzeEngineDomainHooks();
   registerPropVisualTransform(getPropVisualTransform);
   registerOstrzePainterlyProps();
   registerOstrzePainterlyTerrain();
@@ -653,277 +665,11 @@ export class OstrzeEngineState extends CrpgGameState {
     telegraphTitle: string | null;
     telegraphCounterHint: string | null;
   } | null {
-    if (!this.combatState.active) return null;
-    for (const npc of this.npcs) {
-      if (!npc.combat?.isHostile || !npc.combat.isAlive) continue;
-      const originId = resolveEnemyOriginId(npc.id, npc.recipe.name);
-      const bossId = resolveBossArchetypeId(npc.id, npc.recipe.name, originId);
-      if (!bossId) continue;
-      const profile = BOSS_PROFILES[bossId];
-      const phase: 1 | 2 = this.combatAiSession.phase2TriggeredByEnemy[npc.id] ? 2 : 1;
-      const telegraphKind = this.getTelegraphedIntent(npc.id);
-      const meta = telegraphKind ? BOSS_TELEGRAPH_META[telegraphKind] : null;
-      return {
-        id: npc.id,
-        bossId,
-        name: npc.recipe.name,
-        title: profile.title,
-        hp: npc.combat.hp,
-        maxHp: npc.combat.maxHp,
-        phase,
-        telegraphKind,
-        telegraphTitle: meta?.title ?? null,
-        telegraphCounterHint: meta?.counterHint ?? null
-      };
-    }
-    return null;
+    return getActiveBossStatusForEngine(this);
   }
 
   public checkAndTriggerBossPhase2(enemy: ActorEntity): boolean {
-    if (!this.combatState.active || !enemy.combat?.isHostile || !enemy.combat.isAlive) {
-      return false;
-    }
-    const originId = resolveEnemyOriginId(enemy.id, enemy.recipe.name);
-    const bossId = resolveBossArchetypeId(enemy.id, enemy.recipe.name, originId);
-    if (
-      !shouldTriggerBossPhase2({
-        bossId,
-        hp: enemy.combat.hp,
-        maxHp: enemy.combat.maxHp,
-        alreadyTriggered: Boolean(this.combatAiSession.phase2TriggeredByEnemy[enemy.id])
-      }) ||
-      !bossId
-    ) {
-      return false;
-    }
-
-    this.combatAiSession.phase2TriggeredByEnemy[enemy.id] = true;
-    const profile = BOSS_PROFILES[bossId];
-    this.addCombatLog(`🔥 FAZA II — ${enemy.recipe.name} (${profile.phase2Name}): ${profile.phase2Bark}`);
-    this.pushFloatingCombatText(
-      enemy.x,
-      enemy.y,
-      enemy.z + 2.35,
-      `🔥 FAZA II: ${profile.phase2Name}!`,
-      0xf59e0b
-    );
-
-    const tryBossPhaseBlink = (logMsg: string, floatText: string, colorHex: number): void => {
-      const blinkDest = findBossPhaseShiftTile({
-        bossPos: { x: enemy.tileX, y: enemy.tileY },
-        playerPos: { x: this.player.tileX, y: this.player.tileY },
-        mapWidth: this.map.width,
-        mapHeight: this.map.height,
-        isWalkable: (tx, ty) => this.isTileWalkable(tx, ty, enemy.id)
-      });
-      if (blinkDest) {
-        enemy.tileX = blinkDest.x;
-        enemy.tileY = blinkDest.y;
-        enemy.x = blinkDest.x + 0.5;
-        enemy.y = blinkDest.y + 0.5;
-        enemy.z = this.map.tiles[blinkDest.y]?.[blinkDest.x]?.z ?? enemy.z;
-        this.addCombatLog(logMsg);
-        this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 2.0, floatText, colorHex);
-      }
-    };
-
-    if (bossId === 'basior') {
-      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
-        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
-      this.spawnBossReinforcements(enemy, 'wilk');
-    } else if (bossId === 'herszt_zbojcow') {
-      enemy.combat.defending = true;
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.9, '🛡️ ŻELAZNA GARDA', 0x4da6ff);
-    } else if (bossId === 'pradawny_topielec') {
-      const isBurning = this.getEnemyBurnTurns(enemy.id) > 0;
-      const heal = computeTopielecPhase2Heal(enemy.combat.maxHp, isBurning);
-      enemy.combat.hp = Math.min(enemy.combat.maxHp, enemy.combat.hp + heal);
-      this.addCombatLog(
-        isBurning
-          ? `🔥 Podpalenie osłabia Regenerację Mułu Topielca (tylko +${heal} HP)!`
-          : `🌿 Pradawny Topielec wchłania bagno (+${heal} HP)!`
-      );
-      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, `+${heal} HP`, 0x4ade80);
-    } else if (bossId === 'dowodca_oblawy') {
-      enemy.combat.defending = true;
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      this.spawnBossReinforcements(enemy, 'zwiadowca');
-    } else if (bossId === 'zmora_kopalni') {
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      tryBossPhaseBlink(
-        '👻 Zmora przenika przez cień Gwiezdnego Żelaza, zrywając zwarcie!',
-        '👻 PRZESKOK!',
-        0xc084fc
-      );
-    } else if (bossId === 'pelnomocnik_rdzenia') {
-      ostrzeAudio.playStarGlassShatterSfx(1.2);
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
-        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
-      tryBossPhaseBlink(
-        '✨ Pełnomocnik Rdzenia przechodzi przez impuls rezonansu szkła (+2 AP w kolejnej turze)!',
-        '⚡ PRZECIĄŻENIE!',
-        0x38bdf8
-      );
-    } else if (bossId === 'kustosz_krypty') {
-      ostrzeAudio.playStarGlassShatterSfx(1.0);
-      enemy.combat.defending = true;
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '🛡️ SZKLANY PANCERZ', 0x7dd3fc);
-    } else if (bossId === 'setnik_hauk') {
-      ostrzeAudio.playMusketVolleySfx(3);
-      enemy.combat.defending = true;
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      this.spawnBossReinforcements(enemy, 'zwiadowca');
-      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '💥 SALWA ZAPOROWA!', 0xf97316);
-    } else if (bossId === 'kapitan_fortu') {
-      ostrzeAudio.playMusketVolleySfx(2);
-      enemy.combat.defending = true;
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      this.spawnBossReinforcements(enemy, 'zwiadowca');
-      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '🛡️ OBRONA WYŁOMU!', 0x60a5fa);
-    } else if (bossId === 'kapitan_weszycieli') {
-      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
-        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      this.spawnBossReinforcements(enemy, 'zwiadowca');
-      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '🚨 OBŁAWA!', 0xfbbf24);
-    } else if (bossId === 'niespiacy_straznik') {
-      ostrzeAudio.playVortexPulseSfx(0.9);
-      enemy.combat.defending = true;
-      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
-        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '🔇 CISZA PAŁACOWA!', 0xa78bfa);
-    } else if (bossId === 'straznik_czarnego_szkla') {
-      ostrzeAudio.playStarGlassShatterSfx(1.25);
-      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
-        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      tryBossPhaseBlink(
-        '🪞 Strażnik Czarnego Szkła załamuje światło i znika za odbiciem (+2 AP)!',
-        '🪞 ODBICIE TAFLI!',
-        0x818cf8
-      );
-    } else if (bossId === 'korsarz_wrakow') {
-      ostrzeAudio.playMusketVolleySfx(2);
-      enemy.combat.defending = true;
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      this.pushFloatingCombatText(enemy.x, enemy.y, enemy.z + 1.95, '⚓ ABORDAŻ!', 0x38bdf8);
-    } else if (bossId === 'istota_wir') {
-      ostrzeAudio.playVortexPulseSfx(1.35);
-      this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] =
-        (this.combatAiSession.bonusNextTurnApByEnemy[enemy.id] ?? 0) + 2;
-      this.combatAiSession.telegraphCooldownUntilRound[enemy.id] = this.combatState.round;
-      const isBurning = this.getEnemyBurnTurns(enemy.id) > 0;
-      const vortexHeal = Math.max(
-        3,
-        Math.round(enemy.combat.maxHp * (isBurning ? 0.05 : 0.1))
-      );
-      enemy.combat.hp = Math.min(enemy.combat.maxHp, enemy.combat.hp + vortexHeal);
-      this.addCombatLog(
-        `🌀 Istota czerpie z Bramy Wiru (+${vortexHeal} HP, +2 AP w kolejnej turze) i rozdziera przestrzeń!`
-      );
-      tryBossPhaseBlink(
-        '🌀 Istota zza Gwiazd przenika przez szczelinę Wiru!',
-        `🌀 ROZDARCIE WIRU (+${vortexHeal} HP)`,
-        0x38bdf8
-      );
-    }
-
-    this.onBossPhase2Triggered?.({
-      bossId,
-      bossName: enemy.recipe.name,
-      phase2Name: profile.phase2Name,
-      bark: profile.phase2Bark,
-      summary: profile.phase2Summary
-    });
-    return true;
-  }
-
-  private spawnBossReinforcements(boss: ActorEntity, kind: 'wilk' | 'zwiadowca'): void {
-    const count = getReinforcementSpawnCount(getOstrzeDifficulty(this.activeOstrzeState));
-    const tiles = findBossReinforcementTiles({
-      count,
-      bossPos: { x: boss.tileX, y: boss.tileY },
-      playerPos: { x: this.player.tileX, y: this.player.tileY },
-      mapWidth: this.map.width,
-      mapHeight: this.map.height,
-      isWalkable: (tx, ty) => this.isTileWalkable(tx, ty)
-    });
-    if (tiles.length === 0) return;
-
-    const baseDef = ORIGIN_DATA.enemies.find((e) =>
-      kind === 'wilk' ? e.id === 'wilk' : e.id === 'bandyta' || e.id === 'klusownik'
-    );
-    const maxHp = Math.max(8, Math.round((baseDef?.hp ?? 18) * BOSS_REINFORCEMENT_HP_RATIO));
-    const maxAp = baseDef?.ap ?? 6;
-
-    for (let i = 0; i < tiles.length; i++) {
-      const tile = tiles[i];
-      const spawnId = `enemy_posilek_${kind}_${this.combatState.round}_${i + 1}`;
-      if (this.npcs.some((n) => n.id === spawnId)) continue;
-      const name = kind === 'wilk' ? 'Młody Wilk (Posiłek)' : 'Zwiadowca Obławy (Posiłek)';
-      const z = this.map.tiles[tile.y]?.[tile.x]?.z ?? 0;
-      const newActor: ActorEntity = {
-        ...boss,
-        id: spawnId,
-        x: tile.x + 0.5,
-        y: tile.y + 0.5,
-        z,
-        tileX: tile.x,
-        tileY: tile.y,
-        direction: deltaToDirection8(this.player.tileX - tile.x, this.player.tileY - tile.y),
-        path: [],
-        attackAnimTimer: 0,
-        hitRecoilTimer: 0,
-        damageFlashTimer: 0,
-        recipe: {
-          ...boss.recipe,
-          id: spawnId,
-          name,
-          equipment: {
-            ...boss.recipe.equipment,
-            mainHand: kind === 'wilk' ? 'none' : 'sword'
-          }
-        },
-        combat: {
-          ...boss.combat!,
-          proficiencies: { ...boss.combat!.proficiencies },
-          customArmorBonus: 0,
-          customDamageBonus: 0,
-          isHostile: true,
-          isAlive: true,
-          hp: maxHp,
-          maxHp,
-          ap: 0,
-          maxAp,
-          defending: false,
-          dazedHeadTurns: 0,
-          crippledLegsTurns: 0,
-          difficulty: 'easy',
-          xpReward: Math.round((baseDef?.xp ?? 20) * 0.6),
-          lootTable: []
-        }
-      };
-      this.npcs.push(newActor);
-      if (this.combatState.active && !this.combatState.participantIds.includes(spawnId)) {
-        this.combatState.participantIds.push(spawnId);
-      }
-      this.pushFloatingCombatText(
-        newActor.x,
-        newActor.y,
-        newActor.z + 2.0,
-        kind === 'wilk' ? '🐺 POSIŁEK!' : '🏹 POSIŁEK!',
-        0xfbbf24
-      );
-    }
-    this.addCombatLog(
-      kind === 'wilk'
-        ? `🐺 ${tiles.length === 1 ? 'Z lasu wybiega wilk' : 'Z lasu wybiegają 2 wilki'} (ruszą od następnej rundy)!`
-        : `🏹 ${tiles.length === 1 ? 'Przybywa zwiadowca obławy' : 'Przybywa 2 zwiadowców obławy'} (ruszą od następnej rundy)!`
-    );
+    return checkAndTriggerBossPhase2ForEngine(this, enemy);
   }
 
   public resetCombatTacticalSessions(): void {
@@ -1550,10 +1296,11 @@ export class OstrzeEngineState extends CrpgGameState {
   }
 
   /**
-   * Registers dialogue nodes into the engine's dialogue registry.
+   * Registers dialogue trees into this engine instance's dialogue registry
+   * (without mutating the engine's module-global `DIALOGUE_TREES`).
    */
-  public registerDialogues(dialogues: Record<string, DialogueNode>): void {
-    Object.assign(DIALOGUE_TREES, dialogues);
+  public registerDialogues(dialogues: Record<string, Record<string, DialogueNode>> | Record<string, DialogueNode>): void {
+    this.registerDialogueTrees(dialogues as Record<string, Record<string, DialogueNode>>);
   }
 
   /**
@@ -2856,12 +2603,7 @@ export class OstrzeEngineState extends CrpgGameState {
   }
 
   public getActorCoverInfo(actor: ActorEntity): TacticalCoverInfo {
-    return computeActorTacticalCover(
-      actor.tileX,
-      actor.tileY,
-      this.map.props,
-      this.detonatedOilBarrelIds
-    );
+    return getActorCoverInfoForEngine(this, actor);
   }
 
   public getCombatMoveTilePreview(
@@ -2869,340 +2611,20 @@ export class OstrzeEngineState extends CrpgGameState {
     destY: number,
     moveApCost: number
   ): CombatMoveTilePreview | null {
-    if (!this.combatState.active || !this.player.combat?.isAlive) return null;
-    const playerSnap = this.getActorCombatant(this.player);
-    const mode = this.combatState.selectedAttackMode;
-    const attackApCost =
-      mode === 'power'
-        ? playerSnap.derived.weaponProfile.baseApCost + 1
-        : playerSnap.derived.weaponProfile.baseApCost;
-    const dangerTiles: Array<{ x: number; y: number }> = [];
-    for (const npc of this.npcs) {
-      if (!npc.combat?.isHostile || !npc.combat.isAlive) continue;
-      const intent = this.getTelegraphedIntent(npc.id);
-      if (!intent) continue;
-      const tiles = getTelegraphThreatTiles(
-        npc.tileX,
-        npc.tileY,
-        intent,
-        this.map.width,
-        this.map.height
-      );
-      for (const t of tiles) dangerTiles.push(t);
-    }
-
-    return buildMoveTilePreview({
-      destX,
-      destY,
-      moveApCost,
-      availableAp: this.player.combat.ap,
-      attackApCost,
-      weaponMaxRange: playerSnap.derived.weaponProfile.maxRange,
-      enemies: this.npcs.map((n) => ({
-        id: n.id,
-        name: n.recipe.name,
-        tileX: n.tileX,
-        tileY: n.tileY,
-        isHostile: Boolean(n.combat?.isHostile),
-        isAlive: Boolean(n.combat?.isAlive)
-      })),
-      props: this.map.props,
-      detonatedBarrelIds: this.detonatedOilBarrelIds,
-      telegraphDangerTiles: dangerTiles,
-      checkFlankFromDest: (dx, dy, enemySnap) => {
-        const enemy = this.npcs.find((n) => n.id === enemySnap.id);
-        if (!enemy) return false;
-        const fwd = direction8ToVector(enemy.direction);
-        const vx = dx - enemy.tileX;
-        const vy = dy - enemy.tileY;
-        const len = Math.hypot(vx, vy);
-        if (len < 0.01) return false;
-        const dot = (vx / len) * fwd.x + (vy / len) * fwd.y;
-        return dot <= -0.34;
-      }
-    });
+    return getCombatMoveTilePreviewForEngine(this, destX, destY, moveApCost);
   }
 
   public getCombatEnemyHoverPreview(
     enemyId: string,
     modeOverride?: CombatAttackMode
   ): CombatEnemyHoverPreview | null {
-    if (!this.combatState.active || !this.player.combat?.isAlive) return null;
-    const target = this.npcs.find(
-      (n) => n.id === enemyId && n.combat?.isHostile && n.combat.isAlive
-    );
-    if (!target || !target.combat) return null;
-
-    const mode = modeOverride ?? this.combatState.selectedAttackMode;
-    const playerSnap = this.getActorCombatant(this.player);
-    const guardBreak = evaluateGuardBreak({
-      targetDefending: Boolean(target.combat.defending),
-      attackMode: mode
-    });
-    const rawEnemySnap = this.getActorCombatant(target);
-    const enemySnap =
-      guardBreak.triggered && rawEnemySnap.combat.defending
-        ? {
-            ...rawEnemySnap,
-            combat: { ...rawEnemySnap.combat, defending: false },
-            derived: {
-              ...rawEnemySnap.derived,
-              damageThreshold: Math.max(0, rawEnemySnap.derived.damageThreshold - 2),
-              damageResistancePct: Math.max(0, rawEnemySnap.derived.damageResistancePct - 15)
-            }
-          }
-        : rawEnemySnap;
-    const dist = Math.hypot(target.tileX - this.player.tileX, target.tileY - this.player.tileY);
-    const maxRange = playerSnap.derived.weaponProfile.maxRange;
-    const inRange = dist <= maxRange + 0.45;
-
-    const basePreview = computeAttackPreview(
-      playerSnap,
-      enemySnap,
-      inRange ? dist : Math.min(dist, maxRange),
-      mode
-    );
-
-    const originId = resolveEnemyOriginId(target.id, target.recipe.name);
-    const damageType = resolvePlayerWeaponDamageType(this.activeOstrzeState, ORIGIN_DATA);
-    const typeMult = getEnemyDamageMultiplier(originId, damageType, ORIGIN_DATA);
-    const hunterBonus = getHunterLoreBonusDamage(this.activeOstrzeState, originId);
-    const isMelee = this.isPlayerEquippedMelee();
-    const synergies = evaluateStatusSynergies({
-      targetBleeding: this.getEnemyBleedTurns(target.id) > 0,
-      targetBurning: this.getEnemyBurnTurns(target.id) > 0,
-      targetDazedOrCrippled:
-        (target.combat.dazedHeadTurns ?? 0) > 0 || (target.combat.crippledLegsTurns ?? 0) > 0,
-      isMeleeAttack: isMelee,
-      isHeavyOrManeuver: mode === 'power'
-    });
-    const momentum = evaluateMomentumBonus(this.combatMomentum);
-    const execution = evaluateExecutionBonus(target.combat.hp, target.combat.maxHp);
-    const flanking = this.evaluatePlayerFlanking(target);
-    const flankingDmgMult = inRange && flanking.active ? 1.2 : 1;
-    const rawTacticalMult =
-      guardBreak.damageMultiplier *
-      synergies.damageMultiplier *
-      momentum.damageMultiplier *
-      execution.damageMultiplier *
-      flankingDmgMult;
-    const cappedPreview = capCombatDamageMultiplier(rawTacticalMult, typeMult);
-    const totalMult = cappedPreview.finalMult;
-    const equippedWeaponForPreview = this.activeOstrzeState?.inventory?.equipped?.bron
-      ? ORIGIN_DATA.items.find((it) => it.id === this.activeOstrzeState?.inventory?.equipped?.bron)
-      : undefined;
-    const pointBlankPenalty =
-      !isMelee &&
-      !equippedWeaponForPreview?.noMeleePenalty &&
-      dist <= RANGED_POINT_BLANK_DIST_TILES
-        ? RANGED_POINT_BLANK_HIT_PENALTY_PCT
-        : 0;
-    const minDamage = Math.max(
-      1,
-      Math.round(basePreview.estimatedMinDamage * totalMult) + synergies.bonusFireDamage + hunterBonus
-    );
-    const maxDamage = Math.max(
-      minDamage,
-      Math.round(basePreview.estimatedMaxDamage * totalMult) + synergies.bonusFireDamage + hunterBonus
-    );
-    const hitChancePct = Math.max(
-      5,
-      Math.min(
-        95,
-        basePreview.hitChancePct +
-          synergies.hitBonusPct +
-          momentum.hitBonusPct +
-          (inRange && flanking.active ? 15 : 0) -
-          pointBlankPenalty
-      )
-    );
-
-    const synergyIcons = collectCompactSynergyIcons({
-      executable: execution.isExecutable,
-      guardBreak: guardBreak.triggered,
-      bleedSynergy: this.getEnemyBleedTurns(target.id) > 0 && isMelee,
-      burnFlare: this.getEnemyBurnTurns(target.id) > 0 && mode === 'power',
-      exposedSynergy:
-        (target.combat.dazedHeadTurns ?? 0) > 0 || (target.combat.crippledLegsTurns ?? 0) > 0,
-      flanking: inRange && flanking.active
-    });
-    if (cappedPreview.capped) {
-      synergyIcons.push(`×${cappedPreview.tacticalMult.toFixed(2)} CAP`);
-    } else if (cappedPreview.tacticalMult > 1.05) {
-      synergyIcons.push(`×${cappedPreview.tacticalMult.toFixed(2)}`);
-    }
-    if (pointBlankPenalty > 0) {
-      synergyIcons.push(`⚠️ Zwarcie -${pointBlankPenalty}%`);
-    }
-    if (
-      this.activeOstrzeState?.character &&
-      typeof equippedWeaponForPreview?.minStrength === 'number'
-    ) {
-      const curStr = getStats(this.activeOstrzeState, ORIGIN_DATA).attributes.sila;
-      const strShortfall = Math.max(0, equippedWeaponForPreview.minStrength - curStr);
-      if (strShortfall > 0) {
-        const strPen = strShortfall * (ORIGIN_DATA.rules.combat?.minStrengthPenalty ?? 10);
-        synergyIcons.push(`⚠️ Za niska Siła -${strPen}%`);
-      }
-    }
-
-    let approachTile: { x: number; y: number } | null = null;
-    let approachApCost = 0;
-    if (!inRange) {
-      const apPerStep = this.player.combat.crippledLegsTurns > 0 ? 2 : 1;
-      const searchR = Math.max(1, Math.ceil(maxRange));
-      const candidates: Array<{ x: number; y: number; distToPlayer: number }> = [];
-      for (let dy = -searchR; dy <= searchR; dy++) {
-        for (let dx = -searchR; dx <= searchR; dx++) {
-          const cx = target.tileX + dx;
-          const cy = target.tileY + dy;
-          if (cx < 0 || cy < 0 || cx >= this.map.width || cy >= this.map.height) continue;
-          if (Math.hypot(cx - target.tileX, cy - target.tileY) > maxRange + 0.35) continue;
-          if (!this.isTileWalkable(cx, cy, this.player.id)) continue;
-          candidates.push({
-            x: cx,
-            y: cy,
-            distToPlayer: Math.hypot(cx - this.player.tileX, cy - this.player.tileY)
-          });
-        }
-      }
-      candidates.sort((a, b) => a.distToPlayer - b.distToPlayer);
-      let bestPathLen = Infinity;
-      for (const cand of candidates.slice(0, 6)) {
-        const path = findPathAStar3D(
-          {
-            width: this.map.width,
-            height: this.map.height,
-            isWalkable: (tx, ty) => this.isTileWalkable(tx, ty, this.player.id),
-            getElevation: (tx, ty) => this.map.tiles[ty][tx].z
-          },
-          { x: this.player.tileX, y: this.player.tileY },
-          { x: cand.x, y: cand.y }
-        ).slice(1);
-        if (path.length > 0 && path.length < bestPathLen) {
-          bestPathLen = path.length;
-          approachTile = { x: cand.x, y: cand.y };
-        }
-      }
-      if (approachTile && bestPathLen < Infinity) {
-        approachApCost = bestPathLen * apPerStep;
-      }
-    }
-
-    const modeLabel =
-      modeOverride === 'quick'
-        ? '[1] Szybki'
-        : modeOverride === 'power'
-          ? '[2] Silny'
-          : undefined;
-
-    return buildEnemyHoverPreview({
-      inRange,
-      hitChancePct,
-      minDamage,
-      maxDamage,
-      attackApCost: basePreview.apCost,
-      availableAp: this.player.combat.ap,
-      approachTile,
-      approachApCost,
-      synergyIcons,
-      modeLabel
-    });
+    return getCombatEnemyHoverPreviewForEngine(this, enemyId, modeOverride);
   }
 
   public buildCombatHudActionPreview(
     action: CombatHudHoverAction | null
   ): CombatHudActionPreview | null {
-    if (!action || !this.combatState.active || !this.player.combat?.isAlive) return null;
-
-    if (action.kind === 'attack_mode') {
-      const targetId =
-        this.combatState.selectedTargetId ??
-        this.npcs.find((n) => n.combat?.isHostile && n.combat.isAlive)?.id;
-      if (!targetId) return null;
-      return { kind: 'attack_mode', mode: action.mode, targetId };
-    }
-
-    if (action.kind === 'barrel') {
-      const barrel =
-        this.map.props.find(
-          (p) => p.id === action.barrelId && !this.detonatedOilBarrelIds.has(p.id)
-        ) ?? this.findNearbyOilBarrel();
-      if (!barrel) return null;
-      const blast = buildBarrelBlastPreview({
-        barrel,
-        playerPos: { x: this.player.tileX, y: this.player.tileY },
-        actors: this.npcs.map((n) => ({
-          id: n.id,
-          name: n.recipe.name,
-          tileX: n.tileX,
-          tileY: n.tileY,
-          isHostile: Boolean(n.combat?.isHostile),
-          isAlive: Boolean(n.combat?.isAlive)
-        }))
-      });
-      return {
-        kind: 'barrel',
-        ...blast
-      };
-    }
-
-    if (action.kind === 'maneuver') {
-      const target = this.npcs.find(
-        (n) => n.id === action.targetId && n.combat?.isHostile && n.combat.isAlive
-      );
-      if (!target) return null;
-      const st = this.getWeaponManeuverState(target.id);
-      const spatial = buildManeuverSpatialPreview({
-        maneuver: st.maneuver,
-        canUse: st.canUse,
-        playerPos: { x: this.player.tileX, y: this.player.tileY },
-        target: {
-          id: target.id,
-          name: target.recipe.name,
-          tileX: target.tileX,
-          tileY: target.tileY,
-          isHostile: true,
-          isAlive: true
-        },
-        enemies: this.npcs.map((n) => ({
-          id: n.id,
-          name: n.recipe.name,
-          tileX: n.tileX,
-          tileY: n.tileY,
-          isHostile: Boolean(n.combat?.isHostile),
-          isAlive: Boolean(n.combat?.isAlive)
-        })),
-        isTileFree: (tx, ty) => this.isTileWalkable(tx, ty)
-      });
-      const weaponId = this.activeOstrzeState?.inventory?.equipped?.bron;
-      const weapon = weaponId ? ORIGIN_DATA.items.find((it) => it.id === weaponId) : undefined;
-      const bonusDmg = this.player.combat?.customDamageBonus ?? 0;
-      const minEst = Math.max(
-        1,
-        Math.round(((weapon?.damage?.[0] ?? 4) + bonusDmg) * st.maneuver.damageMultiplier)
-      );
-      const maxEst = Math.max(
-        minEst,
-        Math.round(((weapon?.damage?.[1] ?? 7) + bonusDmg) * st.maneuver.damageMultiplier)
-      );
-      const badgeText = st.canUse
-        ? `${st.maneuver.icon} ${st.maneuver.shortLabel} · ${minEst}–${maxEst} obr. · ${st.maneuver.apCost} AP`
-        : `${st.maneuver.icon} ${st.maneuver.shortLabel} · ${st.reason ?? 'niedostępny'}`;
-      return {
-        kind: 'maneuver',
-        targetId: target.id,
-        label: st.maneuver.shortLabel,
-        apCost: st.maneuver.apCost,
-        inRange: spatial.inRange,
-        canUse: st.canUse,
-        secondaryTargetId: spatial.secondaryTargetId,
-        knockbackTile: spatial.knockbackTile,
-        badgeText
-      };
-    }
-
-    return null;
+    return buildCombatHudActionPreviewForEngine(this, action);
   }
 
   public getWeaponManeuverState(targetId?: string | null): {

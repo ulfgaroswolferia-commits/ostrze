@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CombatAudioEngine } from '@ulf/audio/combatAudio';
-import { BLOCKING_MODAL_SELECTOR } from '@ulf/renderer/isoSceneView';
+import { getBlockingModalSelector } from '@ulf/renderer/isoSceneView';
 import { OstrzeEngineState } from '../src/engine-bridge/OstrzeEngineState';
+import { registerOstrzeEngineDomainHooks } from '../src/engine-bridge/ostrzeEngineDomainHooks';
 import { ostrzeAudio } from '../src/game/audio/ostrzeAudio';
 import { computeFallbackHash, isServerAuthGateRequired } from '../src/game/auth/authService';
 import { ORIGIN_DATA } from '../src/game/data/originData';
@@ -142,8 +143,9 @@ describe('Deep Audit Pass 10 — Audio, Save/Auth, Mobile/UI & Act/Rules Fixes',
     expect(computeFallbackHash('ostrze')).toBe('6ef5119c');
   });
 
-  it('C10: includes open mobile drawer in BLOCKING_MODAL_SELECTOR', () => {
-    expect(BLOCKING_MODAL_SELECTOR).toContain('.ostrze-mobile-drawer-backdrop.is-open');
+  it('C10: includes open mobile drawer in active blocking modal selector after Ostrze hooks register', () => {
+    registerOstrzeEngineDomainHooks();
+    expect(getBlockingModalSelector()).toContain('.ostrze-mobile-drawer-backdrop.is-open');
   });
 
   it('D1: pauses dungeon auto-aggro when an external DOM modal/dialogue is open', () => {

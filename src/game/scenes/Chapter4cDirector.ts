@@ -12,6 +12,7 @@ import { markOstrzeLocationVisited } from '../rules/travel';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
 import { startOstrzeDialogue } from '../rules/dialogueEngine';
 import { removeHostileNpcs, requestChapterPointOfNoReturn } from './chapterDirectorHelpers';
+import { ChapterRuntime } from './ChapterRuntime';
 import { type IChapterDirector } from './chapterRegistry';
 
 export type EmperorFateChoice = 'bunt' | 'zamach' | 'pekniecie';
@@ -23,6 +24,7 @@ export class Chapter4cDirector implements IChapterDirector {
   public readonly rng: SeededRng;
   private ui: OstrzeModalUi | null;
   private readonly onUiRefresh?: () => void;
+  private readonly runtime: ChapterRuntime;
 
   public chapter4cCompleted = false;
   public bossActive = false;
@@ -53,20 +55,36 @@ export class Chapter4cDirector implements IChapterDirector {
     this.onUiRefresh = opts.onUiRefresh;
 
     registerChapter4bcData(this.data);
-    this.engine.registerCustomScene(
-      createLochPodPalacemScene({ bossDefeated: Boolean(this.state.flags.niespiacy_pokonany) })
-    );
+    this.runtime = new ChapterRuntime({
+      engine: this.engine,
+      state: this.state,
+      data: this.data,
+      getUi: () => this.ui,
+      onUiRefresh: this.onUiRefresh,
+      onDefeatToPrologue: () => this.onDefeatToPrologue?.()
+    });
+    this.runtime.defineLocations([
+      {
+        id: 'loch_pod_palacem',
+        createScene: () =>
+          createLochPodPalacemScene({ bossDefeated: Boolean(this.state.flags.niespiacy_pokonany) }),
+        ambience: 'dungeon',
+        musicTheme: 'creepy'
+      }
+    ]);
+    this.runtime.registerAllScenes();
   }
 
   private bindHooks(): void {
-    this.engine.onNpcInteract = (npcId) => this.handleNpcInteract(npcId);
-    this.engine.onPropInteract = (propId) => this.handlePropInteract(propId);
-    this.engine.onCombatEnded = (outcome) => this.handleCombatEnded(outcome);
+    this.runtime.bindEngineHooks({
+      onNpcInteract: (npcId) => this.handleNpcInteract(npcId),
+      onPropInteract: (propId) => this.handlePropInteract(propId),
+      onCombatEnded: (outcome) => this.handleCombatEnded(outcome)
+    });
   }
 
   private syncHeroTo25D(): void {
-    this.engine.syncFromOstrzeState(this.state, this.data);
-    this.onUiRefresh?.();
+    this.runtime.syncHeroTo25D();
   }
 
   public enterDefaultScene(): void {
@@ -75,18 +93,10 @@ export class Chapter4cDirector implements IChapterDirector {
 
   public enterLoch(showIntro = true): void {
     this.bindHooks();
-    this.state.world.location = 'loch_pod_palacem';
-    markOstrzeLocationVisited(this.state, 'loch_pod_palacem');
     if (showIntro && (!this.state.quests.watek_loch || this.state.quests.watek_loch === 'none')) {
       this.state.quests.watek_loch = 'active';
     }
-    this.engine.registerCustomScene(
-      createLochPodPalacemScene({ bossDefeated: Boolean(this.state.flags.niespiacy_pokonany) })
-    );
-    this.engine.loadCustomScene('loch_pod_palacem');
-    ostrzeAudio.setAmbience('dungeon');
-    ostrzeAudio.setMusicTheme('creepy');
-    this.syncHeroTo25D();
+    this.runtime.enterLocation('loch_pod_palacem');
     this.refreshUiPanel();
 
     if (showIntro && this.ui && !this.state.flags.akt4c_intro_seen) {
@@ -107,9 +117,7 @@ export class Chapter4cDirector implements IChapterDirector {
 
   public activateForDevTeleport(): void {
     this.bindHooks();
-    this.engine.registerCustomScene(
-      createLochPodPalacemScene({ bossDefeated: Boolean(this.state.flags.niespiacy_pokonany) })
-    );
+    this.runtime.registerAllScenes();
   }
 
   public resetRuntimeState(): void {

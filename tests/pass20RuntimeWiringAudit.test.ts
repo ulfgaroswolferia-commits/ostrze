@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import engineSrc from '../src/engine-bridge/OstrzeEngineState.ts?raw';
-import modalUiSrc from '../src/game/ui/OstrzeModalUi.ts?raw';
+import shopViewSrc from '../src/game/ui/views/ShopView.ts?raw';
 import mainSrc from '../src/main.ts?raw';
 import ch3Src from '../src/game/scenes/Chapter3Director.ts?raw';
 import ch4aSrc from '../src/game/scenes/Chapter4aDirector.ts?raw';
@@ -11,11 +11,11 @@ import { createCharacter, createEmptyOstrzeState } from '../src/game/rules/chara
 import { resolveQuickBeltSlots } from '../src/game/rules/combatConsumables';
 
 describe('Pass 20 — Runtime wiring audit fixes (buyback, quickSlots, firearm, i18n startup/lazy, hub visitors)', () => {
-  it('wires getMergedShopStock into the [data-buy] click handler in OstrzeModalUi', () => {
-    const buyIdx = modalUiSrc.indexOf("querySelectorAll<HTMLElement>('[data-buy]')");
+  it('wires getMergedShopStock into the [data-buy] click handler in ShopView', () => {
+    const buyIdx = shopViewSrc.indexOf("querySelectorAll<HTMLElement>('[data-buy]')");
     expect(buyIdx).toBeGreaterThan(-1);
-    const slice = modalUiSrc.slice(buyIdx, buyIdx + 420);
-    expect(slice).toContain('getMergedShopStock(shopId, this.state, this.data)');
+    const slice = shopViewSrc.slice(buyIdx, buyIdx + 420);
+    expect(slice).toContain('getMergedShopStock(shopId, host.state, host.data)');
   });
 
   it('wires firearm misfire and fear/smoke rules into OstrzeEngineState combat', () => {
