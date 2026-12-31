@@ -339,9 +339,11 @@ export function pickPerk(
   const perk = data.perks.find((p) => p.id === perkId);
   if (!perk || !canPickPerk(state, perk, data)) return false;
 
+  const oldMax = getStats(state, data).derived.hpMax;
   ch.perks.push(perk.id);
   ch.freePerkPicks -= 1;
   const newMax = getStats(state, data).derived.hpMax;
-  ch.hp = Math.min(newMax, ch.hp);
+  const hpDelta = Math.max(0, newMax - oldMax);
+  ch.hp = Math.min(newMax, ch.hp + hpDelta);
   return true;
 }

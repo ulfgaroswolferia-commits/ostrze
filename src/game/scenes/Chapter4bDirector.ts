@@ -264,6 +264,23 @@ export class Chapter4bDirector implements IChapterDirector {
     ostrzeAudio.setMusicTheme(meta?.ambience === 'dungeon' ? 'creepy' : 'capital');
     this.syncHeroTo25D();
     this.refreshUiPanel();
+
+    if (target === 'ulfgrod' && !skipTimeAdvance && this.ui) {
+      tryTriggerHubVisitor({
+        locationId: 'ulfgrod',
+        state: this.state,
+        data: this.data,
+        rng: this.rng,
+        ui: this.ui,
+        engine: this.engine,
+        onOpenShop: (shopId) => this.openShop(shopId),
+        onAfterVisitor: () => {
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+    }
   }
 
   public activateForDevTeleport(): void {

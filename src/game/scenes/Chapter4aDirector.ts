@@ -267,6 +267,23 @@ export class Chapter4aDirector implements IChapterDirector {
     ostrzeAudio.setMusicTheme('war_front');
     this.syncHeroTo25D();
     this.refreshUiPanel();
+
+    if (target === 'oboz_wronia' && !skipTimeAdvance && this.ui) {
+      tryTriggerHubVisitor({
+        locationId: 'oboz_wronia',
+        state: this.state,
+        data: this.data,
+        rng: this.rng,
+        ui: this.ui,
+        engine: this.engine,
+        onOpenShop: (shopId) => this.openShop(shopId),
+        onAfterVisitor: () => {
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+    }
   }
 
   public activateForDevTeleport(): void {
@@ -352,6 +369,13 @@ export class Chapter4aDirector implements IChapterDirector {
       if (actor.dialogueId === 'woz_szulera' && this.state.flags.zold_odzyskany) {
         this.ui.showToast('Szuler Mszczuj uciekł z pola bitwy — mieszek z żołdem jest już bezpieczny.', 'info');
         return true;
+      }
+      if (actor.dialogueId.startsWith('rozstrzygniecie_')) {
+        const doneFlag = `${actor.dialogueId.replace(/^rozstrzygniecie_/, '')}_zrobione`;
+        if (this.state.flags[doneFlag]) {
+          this.ui.showToast('Ta sprawa na froncie została już rozstrzygnięta.', 'info');
+          return true;
+        }
       }
       if (actor.dialogueId === 'mul_cesarz' && this.state.flags.mul_odzyskany) {
         this.ui.showToast('Muł Cesarz wrócił już na trakt do obozu na Wroniej Górze.', 'info');
@@ -499,6 +523,10 @@ export class Chapter4aDirector implements IChapterDirector {
     }
 
     if (propId === 'sk_studnia') {
+      if (this.state.flags.studnia_pod_skjeldowem_zrobione) {
+        this.ui?.showToast('Sprawa studni w Skjeldowie została już rozstrzygnięta.', 'info');
+        return true;
+      }
       if (this.ui && this.data.prologueDialogues.rozstrzygniecie_studnia_pod_skjeldowem) {
         const session = startOstrzeDialogue('rozstrzygniecie_studnia_pod_skjeldowem', this.state, this.data);
         this.ui.showDialogue(session, {

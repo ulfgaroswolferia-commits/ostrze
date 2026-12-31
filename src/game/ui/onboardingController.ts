@@ -184,6 +184,11 @@ export class OnboardingController {
     this.host.appendChild(this.legendEl);
   }
 
+  public destroy(): void {
+    this.tipEl.remove();
+    this.legendEl.remove();
+  }
+
   public isEnabled(): boolean {
     return this.prefs.enabled;
   }

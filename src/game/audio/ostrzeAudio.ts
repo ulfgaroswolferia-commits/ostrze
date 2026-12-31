@@ -1353,6 +1353,7 @@ class OstrzeAudioManager {
         clearTimeout(this.stingerDuckTimer);
         this.stingerDuckTimer = null;
       }
+      this.stingerDuckActive = false;
       this.clearAmbienceNodes(0);
       this.clearPhenomenonNodes(0);
       this.clearMusicNodes();

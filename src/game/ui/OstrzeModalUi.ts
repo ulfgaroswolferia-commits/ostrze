@@ -445,7 +445,7 @@ export class OstrzeModalUi {
           cb?.();
           return;
         }
-        if (this.activeWelcome || this.activeNarrative || this.creatorOpen || this.activeDialogue) {
+        if (this.activeWelcome || this.activeNarrative || this.creatorOpen) {
           e.stopImmediatePropagation();
           return;
         }
@@ -489,6 +489,9 @@ export class OstrzeModalUi {
           this.lastEscapeClosedAt = performance.now();
           this.render();
           cb?.();
+        } else if (this.activeDialogue) {
+          e.stopImmediatePropagation();
+          return;
         }
       },
       { signal: this.abortController.signal }
@@ -594,6 +597,16 @@ export class OstrzeModalUi {
 
   public resetShopStock(): void {
     this.state.world.shopBoughtCounts = {};
+  }
+
+  public resetCreatorDraft(): void {
+    this.draftClass = 'miecz';
+    this.draftAttrs = buildInitialCreatorAttrs(this.data);
+    this.draftTagged = ['sieczna', 'wymowa', 'skradanie'];
+    this.draftDifficulty = undefined;
+    this.draftIronWill = false;
+    this.creatorError = null;
+    this.activeCharacterTab = 'stats';
   }
 
   public setDraftName(name: string): void {

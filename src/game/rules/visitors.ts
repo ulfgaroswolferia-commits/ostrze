@@ -6,8 +6,9 @@ import { clockOf } from './time';
 
 export interface OriginVisitorSceneDef {
   id: string;
-  type: 'dialogue' | 'narration' | 'combat' | 'flag' | 'reward' | 'var' | string;
+  type: 'dialogue' | 'narration' | 'combat' | 'flag' | 'reward' | 'var' | 'shop' | string;
   dialogue?: string;
+  shop?: string;
   title?: string;
   text?: string;
   art?: string;

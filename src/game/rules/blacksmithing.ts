@@ -311,6 +311,9 @@ export function canSalvageGearItem(
   if (!isUpgradeableGear(item) || !item) {
     return { ok: false, reason: 'Nie można rozłożyć na złom', scrapYield: 0 };
   }
+  if (item.type === 'artifact' || (item.value ?? 0) <= 0) {
+    return { ok: false, reason: 'Nie można rozłożyć artefaktu ani przedmiotu fabularnego', scrapYield: 0 };
+  }
   const qty = getInvQty(state, itemId);
   if (qty <= 0) {
     return { ok: false, reason: 'Brak w plecaku', scrapYield: 0 };

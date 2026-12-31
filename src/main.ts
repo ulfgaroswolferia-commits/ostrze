@@ -144,7 +144,7 @@ async function bootstrapOstrze(): Promise<void> {
   const combatTargetOverlay = new CombatTargetOverlay(engine, ORIGIN_DATA);
   const combatFeelOverlay = new CombatFeelOverlay();
   const phenomenonOverlay = new PhenomenonOverlay();
-  const onboarding = new OnboardingController(hudRoot);
+  const onboarding = new OnboardingController(document.body);
   window.addEventListener(
     'keydown',
     (e) => {
@@ -1182,6 +1182,7 @@ async function bootstrapOstrze(): Promise<void> {
       dir?.resetRuntimeState?.();
     }
     activeChapter = 'prologue';
+    modalUi.resetCreatorDraft();
     modalUi.setDraftName(prevName);
     prologue.startPrologue();
   };
@@ -1684,6 +1685,7 @@ async function bootstrapOstrze(): Promise<void> {
     phenomenonOverlay.destroy();
     combatFeelOverlay.destroy();
     combatTargetOverlay.destroy();
+    onboarding.destroy();
     loadingCurtain.destroy();
     modalUi.destroy();
     hud?.destroy();

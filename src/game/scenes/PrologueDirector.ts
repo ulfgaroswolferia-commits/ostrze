@@ -888,9 +888,10 @@ export class PrologueDirector {
   }
 
   private applySparingReward(): void {
-    if (this.state.flags.klasa_miecz) {
+    const classId = this.state.character?.classId;
+    if (classId === 'miecz' || this.state.flags.klasa_miecz) {
       this.state.vars.dlug = (this.state.vars.dlug ?? 0) + 1;
-    } else if (this.state.flags.klasa_wlocznia) {
+    } else if (classId === 'wlocznia' || this.state.flags.klasa_wlocznia) {
       this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
     }
 

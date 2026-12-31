@@ -631,6 +631,15 @@ export class OstrzeEngineState extends CrpgGameState {
     return false;
   }
 
+  public getRemainingCombatHostiles(): ActorEntity[] {
+    if (this.combatState.active && this.combatState.participantIds.length > 0) {
+      return this.combatState.participantIds
+        .map((id) => this.npcs.find((n) => n.id === id))
+        .filter((n): n is ActorEntity => Boolean(n && n.combat?.isHostile && n.combat.isAlive));
+    }
+    return this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+  }
+
   private tryRoutLastPanickedEnemy(enemy: ActorEntity): boolean {
     if (!enemy.combat?.isHostile || !enemy.combat.isAlive) return false;
     const originId = resolveEnemyOriginId(enemy.id, enemy.recipe.name);
@@ -639,7 +648,7 @@ export class OstrzeEngineState extends CrpgGameState {
     const isBoss = resolveBossArchetypeId(enemy.id, enemy.recipe.name, originId) !== null;
     if (isMoraleImmuneEnemy(originId, enemy.recipe.name, isBoss)) return false;
     if (!isHumanSmartEnemy(originId, enemy.recipe.name, archetype)) return false;
-    const livingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+    const livingHostiles = this.getRemainingCombatHostiles();
     if (livingHostiles.length !== 1 || livingHostiles[0].id !== enemy.id) return false;
     const hpRatio = enemy.combat.maxHp > 0 ? enemy.combat.hp / enemy.combat.maxHp : 1;
     if (hpRatio > MORALE_LAST_STAND_HP_RATIO) return false;
@@ -801,7 +810,7 @@ export class OstrzeEngineState extends CrpgGameState {
       this.enemyBleedTurns.delete(enemy.id);
       this.checkAndRecordEnemyKill(enemy, originId);
       this.addCombatLog(`🔥 ${enemy.recipe.name} ginie w płomieniach!`);
-      const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+      const remainingHostiles = this.getRemainingCombatHostiles();
       if (remainingHostiles.length === 0) {
         this.completeCombatVictory(`Zwycięstwo w walce! Pokonano: ${enemy.recipe.name}.`);
       } else if (this.combatState.selectedTargetId === enemy.id) {
@@ -842,7 +851,7 @@ export class OstrzeEngineState extends CrpgGameState {
       const originId = resolveEnemyOriginId(enemy.id, enemy.recipe.name);
       this.checkAndRecordEnemyKill(enemy, originId);
       this.addCombatLog(`🩸 ${enemy.recipe.name} wykrwawia się na polu bitwy!`);
-      const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+      const remainingHostiles = this.getRemainingCombatHostiles();
       if (remainingHostiles.length === 0) {
         this.completeCombatVictory(`Zwycięstwo w walce! Pokonano: ${enemy.recipe.name}.`);
       } else if (this.combatState.selectedTargetId === enemy.id) {
@@ -966,7 +975,7 @@ export class OstrzeEngineState extends CrpgGameState {
         this.pendingNextTurnBonusAp = Math.min(4, this.pendingNextTurnBonusAp + 2);
       }
       this.grantKillRushOnEnemyDefeat(attacker);
-      const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+      const remainingHostiles = this.getRemainingCombatHostiles();
       if (remainingHostiles.length === 0) {
         this.completeCombatVictory(`Zwycięstwo w walce! Riposta powaliła: ${attacker.recipe.name}.`);
       } else if (this.combatState.selectedTargetId === attacker.id) {
@@ -2241,6 +2250,14 @@ export class OstrzeEngineState extends CrpgGameState {
 
     this.expireCombatArtifactEffectsForRound();
 
+    // Check BEFORE tickPlayerCombatStatuses() because 1-turn statuses (strach, spowolnienie, zamroczenie)
+    // already reduced maxAp/ap via getStats() during round refresh and are removed during ticking.
+    const hasStatsBackedApStatus = Boolean(
+      this.activeOstrzeState?.character?.effects.some(
+        (e) => e.id === 'strach' || e.id === 'spowolnienie' || e.id === 'zamroczenie'
+      )
+    );
+
     const summary = tickPlayerCombatStatuses({
       state: this.activeOstrzeState,
       session: this.combatStatusSession,
@@ -2261,13 +2278,6 @@ export class OstrzeEngineState extends CrpgGameState {
       );
     }
 
-    // Effects with `ap` or `zrecznosc` modifiers in effects.json (strach, spowolnienie, zamroczenie)
-    // already reduce maxAp/ap via getStats() during round refresh; avoid double-deducting summary.apPenalty.
-    const hasStatsBackedApStatus = Boolean(
-      this.activeOstrzeState?.character?.effects.some(
-        (e) => e.id === 'strach' || e.id === 'spowolnienie' || e.id === 'zamroczenie'
-      )
-    );
     const effectiveStatusApPenalty = hasStatsBackedApStatus ? 0 : summary.apPenalty;
     const totalApPenalty = effectiveStatusApPenalty + this.pendingPlayerGuardBreakApPenalty;
     this.pendingPlayerGuardBreakApPenalty = 0;
@@ -2398,6 +2408,69 @@ export class OstrzeEngineState extends CrpgGameState {
       // Prevent base engine from stacking a second 1.35x surpriseBonusPending on top of Ostrze's 1.2x surprise
       this.surpriseBonusPending = false;
     }
+
+    // Canonical firearm misfire check for standard attacks (after validating combat/turn/range/AP)
+    const effectiveAttackMode = mode ?? this.combatState.selectedAttackMode;
+    if (
+      isOriginFirearm(equippedWeaponForPenalty) &&
+      this.activeOstrzeState &&
+      this.combatState.active &&
+      this.combatState.activeTurnActorId === this.player.id &&
+      this.player.combat?.isAlive &&
+      enemy?.combat?.isHostile &&
+      enemy.combat.isAlive
+    ) {
+      const preSnap = this.getActorCombatant(this.player);
+      const firearmApCost =
+        preSnap.derived.weaponProfile.baseApCost + (effectiveAttackMode === 'power' ? 1 : 0);
+      const firearmMaxRange = preSnap.derived.weaponProfile.maxRange;
+      if (attackDist <= firearmMaxRange + 0.45 && this.player.combat.ap >= firearmApCost) {
+        const misfirePct = computeFirearmMisfireChance(
+          this.activeOstrzeState,
+          ORIGIN_DATA,
+          equippedWeaponForPenalty
+        );
+        if ((rng ?? Math.random)() * 100 < misfirePct) {
+          this.player.combat.ap = Math.max(0, this.player.combat.ap - firearmApCost);
+          this.player.combat.defending = false;
+          if (guardBreak.triggered) {
+            enemy.combat.defending = wasTargetDefending;
+          }
+          this.feintUsedRound = prevFeintUsedRound;
+          this.pendingPlayerAttackMultiplier = 1;
+          this.pendingPlayerHitBonusPct = 0;
+          this.pendingPlayerCritBonusPct = 0;
+          this.pendingPlayerFeintActive = false;
+          this.pendingTimedStrikeGrade = 'none';
+          this.addCombatLog(
+            `💥 Niewypał! ${equippedWeaponForPenalty.name} zacięła się (${misfirePct}% ryzyka) — tracisz ${firearmApCost} AP.`
+          );
+          this.pushFloatingCombatText(
+            this.player.x,
+            this.player.y,
+            this.player.z + 2.1,
+            '💥 NIEWYPAŁ!',
+            0xf97316
+          );
+          return {
+            attackerId: this.player.id,
+            defenderId: enemy.id,
+            mode: effectiveAttackMode,
+            apSpent: firearmApCost,
+            hit: false,
+            hitChancePct: 0,
+            rollPct: 100,
+            critical: false,
+            rawDamage: 0,
+            mitigatedByArmor: 0,
+            damageDealt: 0,
+            appliedStatus: null,
+            targetDefeated: false
+          };
+        }
+      }
+    }
+
     let outcome;
     try {
       outcome = super.performPlayerCombatAttack(targetId, mode, rng);
@@ -2417,6 +2490,22 @@ export class OstrzeEngineState extends CrpgGameState {
       }
       this.feintUsedRound = prevFeintUsedRound;
       return null;
+    }
+
+    // Canonical firearm tactical fear & smoke effects on shot execution
+    if (isOriginFirearm(equippedWeaponForPenalty) && this.activeOstrzeState) {
+      const { fear, smoke } = getFirearmTacticalProps(equippedWeaponForPenalty);
+      if (fear > 0) {
+        for (const hostile of this.getRemainingCombatHostiles()) {
+          if (hostile.combat) {
+            hostile.combat.ap = Math.max(1, hostile.combat.ap - 1);
+          }
+        }
+      }
+      if (smoke > 0 && (rng ?? Math.random)() * 100 < smoke && this.player.combat) {
+        this.player.combat.defending = true;
+        this.addCombatLog('💨 Kłąb dymu prochowego spowija twoją pozycję (Garda).');
+      }
     }
 
     this.pendingSurpriseAttack = false;
@@ -2601,7 +2690,7 @@ export class OstrzeEngineState extends CrpgGameState {
         enemy.combat.isAlive = false;
         this.checkAndRecordEnemyKill(enemy, originId);
         this.grantKillRushOnEnemyDefeat(enemy);
-        const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+        const remainingHostiles = this.getRemainingCombatHostiles();
         if (remainingHostiles.length === 0 && this.combatState.active) {
           this.completeCombatVictory();
         } else if (remainingHostiles.length > 0 && this.combatState.selectedTargetId === enemy.id) {
@@ -3142,7 +3231,7 @@ export class OstrzeEngineState extends CrpgGameState {
     }
 
     // Check if all enemies died, otherwise re-target if selected target fell
-    const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+    const remainingHostiles = this.getRemainingCombatHostiles();
     if (remainingHostiles.length === 0) {
       this.completeCombatVictory();
     } else if (
@@ -3349,7 +3438,7 @@ export class OstrzeEngineState extends CrpgGameState {
       this.checkAndTriggerBossPhase2(target);
     }
 
-    const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+    const remainingHostiles = this.getRemainingCombatHostiles();
     if (remainingHostiles.length === 0) {
       this.completeCombatVictory();
     } else if (
@@ -3482,7 +3571,7 @@ export class OstrzeEngineState extends CrpgGameState {
         : `🛢️ Beczka ze smołą eksplodowała ogniem (nikt nie był w polu rażenia).`;
     this.addCombatLog(msg);
 
-    const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+    const remainingHostiles = this.getRemainingCombatHostiles();
     if (remainingHostiles.length === 0) {
       this.completeCombatVictory();
     } else if (
@@ -3507,7 +3596,7 @@ export class OstrzeEngineState extends CrpgGameState {
     this.checkAndRecordEnemyKill(enemy, originId);
     this.grantKillRushOnEnemyDefeat(enemy);
 
-    const remainingHostiles = this.npcs.filter((n) => n.combat?.isHostile && n.combat.isAlive);
+    const remainingHostiles = this.getRemainingCombatHostiles();
     if (remainingHostiles.length === 0) {
       this.completeCombatVictory(victoryLog ?? `Zwycięstwo w walce! Pokonano: ${enemy.recipe.name}.`);
     } else if (this.combatState.selectedTargetId === enemy.id || !this.combatState.selectedTargetId) {
@@ -3694,6 +3783,12 @@ export class OstrzeEngineState extends CrpgGameState {
       const hpDiff = Math.max(0, nextMaxHp - npc.combat.maxHp);
       npc.combat.maxHp = nextMaxHp;
       npc.combat.hp = Math.min(nextMaxHp, npc.combat.hp + hpDiff);
+      // Update cached base HP so mid-combat syncFromOstrzeState() preserves veteran HP scaling
+      const diffProfile = getDifficultyProfile(getOstrzeDifficulty(this.activeOstrzeState));
+      this.enemyBaseMaxHp.set(
+        npc.id,
+        Math.max(4, Math.round(nextMaxHp / Math.max(0.1, diffProfile.enemyHpMult)))
+      );
       if (seasoned.veteran.ap > npc.combat.maxAp) {
         npc.combat.maxAp = seasoned.veteran.ap;
         npc.combat.ap = seasoned.veteran.ap;

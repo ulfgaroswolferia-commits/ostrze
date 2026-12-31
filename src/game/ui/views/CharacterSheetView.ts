@@ -545,11 +545,11 @@ export function renderCharacterSheetView(params: {
                   ? 'Zjedz'
                   : 'Użyj';
             const beltEligible = isQuickBeltEligible(item);
-            const pinnedSlotIdx = quickBelt.indexOf(entry.id);
+            const pinnedSlotIdx = quickBelt.slice(0, beltCapacity).indexOf(entry.id);
             const beltPinHtml = beltEligible
               ? pinnedSlotIdx >= 0
-                ? `<button type="button" class="ostrze-hub-btn ostrze-belt-pinned-btn" data-cs-belt-unpin="${pinnedSlotIdx}" title="Odepnij z pasa szybkiego użycia">Pas [${pinnedSlotIdx + 4}] ✕</button>`
-                : `<button type="button" class="ostrze-hub-btn ostrze-belt-pin-btn" data-cs-belt-quickpin="${escapeHtml(entry.id)}" title="Przypnij do slotu pasa [${targetBeltSlot + 4}]">+ Pas [${targetBeltSlot + 4}]</button>`
+                ? `<button type="button" class="ostrze-hub-btn ostrze-belt-pinned-btn" data-cs-belt-unpin="${pinnedSlotIdx}" title="Odepnij z pasa szybkiego użycia">Pas [${slotKeyLabel(pinnedSlotIdx)}] ✕</button>`
+                : `<button type="button" class="ostrze-hub-btn ostrze-belt-pin-btn" data-cs-belt-quickpin="${escapeHtml(entry.id)}" title="Przypnij do slotu pasa [${slotKeyLabel(targetBeltSlot)}]">+ Pas [${slotKeyLabel(targetBeltSlot)}]</button>`
               : '';
             const statPillsHtml = renderItemStatPillsHtml(item, state, data);
             const isUpgrade = !isEquipped && isItemUpgradeForState(item, state, data);
@@ -1411,6 +1411,15 @@ export function renderCharacterSheetView(params: {
           const maxHp = getStats(state, data).derived.hpMax;
           state.character.hp = Math.max(1, Math.min(maxHp, state.character.hp));
         }
+        if (item.slot === 'pas') {
+          const nextCap = getQuickBeltCapacity(state, data);
+          if (state.inventory.quickBelt && state.inventory.quickBelt.length > nextCap) {
+            state.inventory.quickBelt = state.inventory.quickBelt.slice(0, nextCap);
+          }
+          if (selectedQuickBeltSlot !== null && selectedQuickBeltSlot >= nextCap) {
+            selectedQuickBeltSlot = null;
+          }
+        }
         onShowToast(`Założono: ${item.name}`, 'info');
         onUpdated();
         onRerender();
@@ -1429,6 +1438,15 @@ export function renderCharacterSheetView(params: {
       if (slot && prevId) {
         const prevItem = data.items.find((i) => i.id === prevId);
         delete state.inventory.equipped[slot];
+        if (slot === 'pas') {
+          const nextCap = getQuickBeltCapacity(state, data);
+          if (state.inventory.quickBelt && state.inventory.quickBelt.length > nextCap) {
+            state.inventory.quickBelt = state.inventory.quickBelt.slice(0, nextCap);
+          }
+          if (selectedQuickBeltSlot !== null && selectedQuickBeltSlot >= nextCap) {
+            selectedQuickBeltSlot = null;
+          }
+        }
         if (state.character) {
           const maxHp = getStats(state, data).derived.hpMax;
           state.character.hp = Math.max(1, Math.min(maxHp, state.character.hp));
@@ -1543,11 +1561,11 @@ export function renderCharacterSheetView(params: {
     btn.addEventListener('click', () => {
       const itemId = btn.dataset.csBeltQuickpin ?? '';
       if (itemId) {
-        const slotIdx = resolveTargetQuickBeltSlot(state.inventory.quickBelt, selectedQuickBeltSlot);
+        const slotIdx = resolveTargetQuickBeltSlot(state.inventory.quickBelt, selectedQuickBeltSlot, beltCapacity);
         pinItemToQuickBelt(state, slotIdx, itemId);
         selectedQuickBeltSlot = null;
         ostrzeAudio.playUiClick();
-        onShowToast(`Przypięto do pasa szybkiego użycia [Slot ${slotIdx + 4}].`, 'info');
+        onShowToast(`Przypięto do pasa szybkiego użycia [Slot ${slotKeyLabel(slotIdx)}].`, 'info');
         onUpdated();
         onRerender();
       }
@@ -1561,7 +1579,7 @@ export function renderCharacterSheetView(params: {
       if (!Number.isNaN(slotIdx)) {
         pinItemToQuickBelt(state, slotIdx, null);
         ostrzeAudio.playUiClick();
-        onShowToast(`Odpięto slot [${slotIdx + 4}] (powrót do auto-doboru).`, 'info');
+        onShowToast(`Odpięto slot [${slotKeyLabel(slotIdx)}] (powrót do auto-doboru).`, 'info');
         onUpdated();
         onRerender();
       }

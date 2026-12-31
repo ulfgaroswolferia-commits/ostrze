@@ -272,6 +272,23 @@ export class Chapter3Director implements IChapterDirector {
     ostrzeAudio.setMusicTheme('astral');
     this.syncHeroTo25D();
     this.refreshUiPanel();
+
+    if (target === 'obserwatorium' && !skipTimeAdvance && this.ui) {
+      tryTriggerHubVisitor({
+        locationId: 'obserwatorium',
+        state: this.state,
+        data: this.data,
+        rng: this.rng,
+        ui: this.ui,
+        engine: this.engine,
+        onOpenShop: (shopId) => this.openShop(shopId),
+        onAfterVisitor: () => {
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
+    }
   }
 
   public activateForDevTeleport(): void {

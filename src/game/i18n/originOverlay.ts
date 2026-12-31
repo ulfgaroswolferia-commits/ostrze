@@ -223,6 +223,22 @@ function ensurePolishBackup(data: OriginGameData): PolishBackup {
   return backup;
 }
 
+let languageApplySeq = 0;
+
+function rebuildTravelScenesMap(
+  events: OriginGameData['travelEvents']
+): OriginGameData['travelScenes'] {
+  const next: OriginGameData['travelScenes'] = {};
+  for (const ev of events ?? []) {
+    for (const sc of ev.scenes ?? []) {
+      if (sc && typeof sc.id === 'string') {
+        next[sc.id] = sc;
+      }
+    }
+  }
+  return next;
+}
+
 /**
  * Switches `ORIGIN_DATA` live between Polish (base) and English (`origin/data/lang/en/`).
  */
@@ -230,6 +246,7 @@ export async function applyLanguageToOriginData(
   data: OriginGameData,
   lang: OstrzeLanguage
 ): Promise<void> {
+  const seq = ++languageApplySeq;
   const backup = ensurePolishBackup(data);
   setActiveLanguage(lang);
 
@@ -246,6 +263,7 @@ export async function applyLanguageToOriginData(
     data.shops = structuredClone(backup.shops);
     data.story = structuredClone(backup.story);
     data.travelEvents = structuredClone(backup.travelEvents);
+    data.travelScenes = rebuildTravelScenesMap(data.travelEvents);
     for (const [id, dlg] of Object.entries(backup.dialogues)) {
       data.prologueDialogues[id] = structuredClone(dlg);
     }
@@ -280,6 +298,8 @@ export async function applyLanguageToOriginData(
     loadEnOverlay('travel.json')
   ]);
 
+  if (seq !== languageApplySeq) return;
+
   data.attributes = applyOriginOverlay('attributes.json', backup.attributes, ovAttr);
   data.classes = applyOriginOverlay('classes.json', backup.classes, ovClasses);
   data.skills = applyOriginOverlay('skills.json', backup.skills, ovSkills);
@@ -295,12 +315,14 @@ export async function applyLanguageToOriginData(
   if (ovTravel) {
     const wrapped = applyOriginOverlay('travel.json', { events: backup.travelEvents }, ovTravel);
     data.travelEvents = wrapped.events;
+    data.travelScenes = rebuildTravelScenesMap(data.travelEvents);
   }
 
   const dlgIds = Object.keys(backup.dialogues);
   await Promise.all(
     dlgIds.map(async (id) => {
       const ov = await loadEnOverlay(`dialogues/${id}.json`);
+      if (seq !== languageApplySeq) return;
       data.prologueDialogues[id] = ov
         ? applyOriginOverlay(`dialogues/${id}.json`, backup.dialogues[id], ov)
         : structuredClone(backup.dialogues[id]);

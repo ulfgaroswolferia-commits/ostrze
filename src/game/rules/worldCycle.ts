@@ -210,14 +210,29 @@ export function advanceWorldTimeAndPhenomena(params: {
     } else {
       state.vars.hours_without_food = (state.vars.hours_without_food ?? 0) + hoursElapsed;
       if (state.vars.hours_without_food > 16) {
-        // Auto-eat travel rations from backpack if available (origin/src/systems/food.js)
-        const foodEntry = state.inventory.items.find((entry) => {
-          if (entry.qty <= 0) return false;
-          const def = data.items.find((i) => i.id === entry.id) as
-            | { type?: string; tags?: string[] }
-            | undefined;
-          return def?.type === 'food' || Boolean(def?.tags?.includes('jedzenie'));
-        });
+        // Auto-eat travel rations from backpack if available (origin/src/systems/food.js).
+        // Prefer safe rations without risk and higher `food.order` (e.g. stew/prowiant before raw food).
+        const foodCandidates = state.inventory.items
+          .filter((entry) => {
+            if (entry.qty <= 0) return false;
+            const def = data.items.find((i) => i.id === entry.id) as
+              | { type?: string; tags?: string[]; food?: { order?: number; risk?: number } }
+              | undefined;
+            return Boolean(def?.food) || def?.type === 'food' || Boolean(def?.tags?.includes('jedzenie'));
+          })
+          .sort((a, b) => {
+            const defA = data.items.find((i) => i.id === a.id) as
+              | { food?: { order?: number; risk?: number } }
+              | undefined;
+            const defB = data.items.find((i) => i.id === b.id) as
+              | { food?: { order?: number; risk?: number } }
+              | undefined;
+            const riskA = defA?.food?.risk ? 1 : 0;
+            const riskB = defB?.food?.risk ? 1 : 0;
+            if (riskA !== riskB) return riskA - riskB;
+            return (defB?.food?.order ?? 0) - (defA?.food?.order ?? 0);
+          });
+        const foodEntry = foodCandidates[0];
         if (foodEntry) {
           foodEntry.qty -= 1;
           if (foodEntry.qty <= 0) {
@@ -265,7 +280,7 @@ export function advanceWorldTimeAndPhenomena(params: {
     }
     for (const itemId of ownedIds) {
       const def = data.items.find((d) => d.id === itemId);
-      const perHour = def?.charge?.regen?.perHour;
+      const perHour = def?.regen?.perHour ?? def?.charge?.regen?.perHour;
       if (!def?.charge || typeof perHour !== 'number' || perHour <= 0) continue;
       if (!state.artifactCharges) state.artifactCharges = {};
       const cur = state.artifactCharges[itemId] ?? def.charge.start;

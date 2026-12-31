@@ -126,6 +126,11 @@ describe('Filar 3 & 4: Campfire Crafting, Foraging, Phenomena & Day/Night Cycle'
 
   it('adjusts 2.5D ambient light across day/night and applies gentle fatigue/hunger only after >16h', () => {
     const { state, engine, rng } = setupHero();
+    // Remove starting travel rations so hunger penalty applies after >16h instead of auto-eating
+    state.inventory.items = state.inventory.items.filter((e) => {
+      const def = ORIGIN_DATA.items.find((i) => i.id === e.id);
+      return !def?.food;
+    });
 
     state.time.minutes = 13 * 60; // Day
     state.world.activePhenomenon = null;

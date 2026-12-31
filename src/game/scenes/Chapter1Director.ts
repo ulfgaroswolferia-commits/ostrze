@@ -543,6 +543,9 @@ export class Chapter1Director {
         'important'
       );
       this.refreshHubPanel();
+      if (!opts?.skipIntro) {
+        this.onAutoSave?.();
+      }
     };
 
     if (opts?.skipIntro || !this.ui) {
@@ -1359,8 +1362,11 @@ export class Chapter1Director {
             this.engine.addLog('📜 Nowe zlecenie: Wilcza Nora (25 gr za watahę).', 'important');
           }
         }
-        if (dialogueId === 'komendant_raport' && this.state.flags.nora_rozliczona) {
-          this.completeWilczaNoraQuest(true);
+        if (dialogueId === 'komendant_raport') {
+          this.state.flags.komendant_byl = true;
+          if (this.state.flags.nora_rozliczona) {
+            this.completeWilczaNoraQuest(true);
+          }
         }
         if (
           (dialogueId === 'ostromir' || dialogueId === 'ostromir_brama' || dialogueId === 'ostromir_powrot') &&

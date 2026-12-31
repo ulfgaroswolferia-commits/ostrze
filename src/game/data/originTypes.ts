@@ -97,6 +97,7 @@ export interface ItemDef {
     start: number;
     regen?: { perHour?: number };
   };
+  regen?: { perHour?: number };
   passive?: Array<{ minCharge?: number; modifiers?: Record<string, number> }> | Record<string, number>;
   reduction?: Record<string, number>;
   damage?: [number, number];

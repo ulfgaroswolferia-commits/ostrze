@@ -1,5 +1,6 @@
 import type { OstrzeEngineState } from '../../engine-bridge/OstrzeEngineState';
 import type { OriginGameData, OriginTravelEventDef, OstrzeGameState } from '../data/originTypes';
+import { evaluateCondition } from '../rules/conditions';
 import type { SeededRng } from '../rules/dice';
 import { executeDialogueActions, startOstrzeDialogue } from '../rules/dialogueEngine';
 import { getSearchLevelBadge } from '../rules/searchLevel';
@@ -66,36 +67,93 @@ export function tryTriggerHubVisitor(opts: {
   rng: SeededRng;
   ui: OstrzeModalUi | null;
   engine: OstrzeEngineState;
+  onOpenShop?: (shopId: string) => void;
   onAfterVisitor?: () => void;
 }): boolean {
-  const { locationId, state, data, rng, ui, engine, onAfterVisitor } = opts;
+  const { locationId, state, data, rng, ui, engine, onOpenShop, onAfterVisitor } = opts;
   if (!ui || typeof ui.showDialogue !== 'function' || typeof ui.showNarrative !== 'function') {
     return false;
   }
   const visitor = rollLocationVisitor(state, data, locationId, rng);
   if (!visitor) return false;
-  const lead = extractVisitorLeadScene(visitor, state, data);
-  if (!lead) return false;
 
-  if (lead.kind === 'dialogue') {
-    const session = startOstrzeDialogue(lead.dialogueId, state, data);
-    engine.addLog(`🧭 Spotkanie w osadzie: ${visitor.name ?? visitor.id}.`, 'important');
-    ui.showDialogue(session, {
-      onClosed: () => onAfterVisitor?.()
-    });
-    return true;
-  }
-
-  engine.addLog(`🧭 ${lead.title}: ${lead.text}`, 'important');
-  ui.showNarrative({
-    title: lead.title,
-    subtitle: 'Gość w osadzie',
-    artId: lead.artId,
-    text: lead.text,
-    buttonLabel: 'Dalej',
-    onContinue: () => onAfterVisitor?.()
+  const scenes = visitor.scenes ?? [];
+  const hasPlayableScene = scenes.some((sc) => {
+    if (sc.if && !evaluateCondition(sc.if, state, data)) return false;
+    if (sc.type === 'dialogue' && sc.dialogue && data.prologueDialogues[sc.dialogue]) return true;
+    if (sc.type === 'narration' && sc.text) return true;
+    if (sc.type === 'shop' && sc.shop && onOpenShop) return true;
+    return false;
   });
-  return true;
+  if (!hasPlayableScene) return false;
+
+  let idx = 0;
+  let triggeredAny = false;
+
+  const runNext = (): void => {
+    while (idx < scenes.length) {
+      const sc = scenes[idx++];
+      if (sc.if && !evaluateCondition(sc.if, state, data)) continue;
+
+      if (sc.type === 'flag' && sc.set) {
+        for (const [k, v] of Object.entries(sc.set)) {
+          state.flags[k] = v;
+        }
+        continue;
+      }
+
+      if (sc.type === 'dialogue' && sc.dialogue && data.prologueDialogues[sc.dialogue]) {
+        triggeredAny = true;
+        const session = startOstrzeDialogue(sc.dialogue, state, data);
+        engine.addLog(`🧭 Spotkanie w osadzie: ${visitor.name ?? visitor.id}.`, 'important');
+        ui.showDialogue(session, {
+          onOpenShop: onOpenShop ? (shopId) => onOpenShop(shopId) : undefined,
+          onClosed: () => runNext()
+        });
+        return;
+      }
+
+      if (sc.type === 'narration' && sc.text) {
+        triggeredAny = true;
+        const title = sc.title ?? visitor.name ?? 'Gość w osadzie';
+        engine.addLog(`🧭 ${title}: ${sc.text}`, 'important');
+        ui.showNarrative({
+          title,
+          subtitle: 'Gość w osadzie',
+          artId: sc.art,
+          text: sc.text,
+          buttonLabel: 'Dalej',
+          onContinue: () => runNext()
+        });
+        return;
+      }
+
+      if (sc.type === 'shop' && sc.shop && onOpenShop) {
+        triggeredAny = true;
+        engine.addLog(`🧭 Gość w osadzie: ${visitor.name ?? visitor.id} rozkłada kram.`, 'important');
+        // Apply any trailing flag scenes before handing off to the shop modal
+        while (idx < scenes.length) {
+          const tail = scenes[idx++];
+          if (tail.if && !evaluateCondition(tail.if, state, data)) continue;
+          if (tail.type === 'flag' && tail.set) {
+            for (const [k, v] of Object.entries(tail.set)) {
+              state.flags[k] = v;
+            }
+          }
+        }
+        onOpenShop(sc.shop);
+        onAfterVisitor?.();
+        return;
+      }
+    }
+
+    if (triggeredAny) {
+      onAfterVisitor?.();
+    }
+  };
+
+  runNext();
+  return triggeredAny;
 }
 
 export function openChapterTravelModal(opts: {

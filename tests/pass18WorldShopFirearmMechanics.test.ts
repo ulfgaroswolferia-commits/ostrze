@@ -64,8 +64,8 @@ describe('Pass 18 — Shop buyback, dynamic quickSlots, appetite/sleepClears, re
 
     // Clear any food so hunger escalates cleanly past 32h -> glod
     state.inventory.items = state.inventory.items.filter((e) => {
-      const def = ORIGIN_DATA.items.find((i) => i.id === e.id) as { type?: string; tags?: string[] } | undefined;
-      return def?.type !== 'food' && !def?.tags?.includes('jedzenie');
+      const def = ORIGIN_DATA.items.find((i) => i.id === e.id);
+      return !def?.food && def?.type !== 'food' && !(def as { tags?: string[] } | undefined)?.tags?.includes('jedzenie');
     });
     advanceWorldTimeAndPhenomena({
       state,

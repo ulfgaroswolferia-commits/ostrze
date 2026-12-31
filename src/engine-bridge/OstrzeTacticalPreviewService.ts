@@ -122,9 +122,11 @@ engine: OstrzeEngineState,
 
   const mode = modeOverride ?? engine.combatState.selectedAttackMode;
   const playerSnap = engine.getActorCombatant(engine.player);
+  const feintReady = engine.isPlayerFeintReady();
   const guardBreak = evaluateGuardBreak({
     targetDefending: Boolean(target.combat.defending),
-    attackMode: mode
+    attackMode: mode,
+    isFeint: feintReady
   });
   const rawEnemySnap = engine.getActorCombatant(target);
   const enemySnap =
@@ -167,14 +169,16 @@ engine: OstrzeEngineState,
   const execution = evaluateExecutionBonus(target.combat.hp, target.combat.maxHp);
   const flanking = engine.evaluatePlayerFlanking(target);
   const flankingDmgMult = inRange && flanking.active ? 1.2 : 1;
+  const isSurprise = Boolean((engine as any).pendingSurpriseAttack);
   const rawTacticalMult =
+    (isSurprise ? 1.2 : 1) *
     guardBreak.damageMultiplier *
     synergies.damageMultiplier *
     momentum.damageMultiplier *
-    execution.damageMultiplier *
-    flankingDmgMult;
+    execution.damageMultiplier;
   const cappedPreview = capCombatDamageMultiplier(rawTacticalMult, typeMult);
-  const totalMult = cappedPreview.finalMult;
+  // Flanking multiplier is applied in base gameLoop.ts outside Ostrze's tactical cap
+  const totalMult = cappedPreview.finalMult * flankingDmgMult;
   const equippedWeaponForPreview = (engine as any).activeOstrzeState?.inventory?.equipped?.bron
     ? ORIGIN_DATA.items.find((it) => it.id === (engine as any).activeOstrzeState?.inventory?.equipped?.bron)
     : undefined;
@@ -184,6 +188,8 @@ engine: OstrzeEngineState,
     dist <= RANGED_POINT_BLANK_DIST_TILES
       ? RANGED_POINT_BLANK_HIT_PENALTY_PCT
       : 0;
+  const targetCoverPenalty = !isMelee ? engine.getActorCoverInfo(target).rangedHitPenaltyPct : 0;
+  const feintHitBonus = feintReady ? 15 : 0;
   const minDamage = Math.max(
     1,
     Math.round(basePreview.estimatedMinDamage * totalMult) + synergies.bonusFireDamage + hunterBonus
@@ -199,8 +205,10 @@ engine: OstrzeEngineState,
       basePreview.hitChancePct +
         synergies.hitBonusPct +
         momentum.hitBonusPct +
+        feintHitBonus +
         (inRange && flanking.active ? 15 : 0) -
-        pointBlankPenalty
+        pointBlankPenalty -
+        targetCoverPenalty
     )
   );
 

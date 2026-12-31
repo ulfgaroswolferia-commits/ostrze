@@ -440,12 +440,15 @@ export class Chapter2Director {
           rng: this.rng,
           ui: this.ui,
           engine: this.engine,
+          onOpenShop: (shopId) => this.openShop(shopId),
           onAfterVisitor: () => {
             this.syncHeroTo25D();
             this.refreshHubPanel();
             this.onAutoSave?.();
           }
         });
+      } else if (!opts?.skipIntro) {
+        this.onAutoSave?.();
       }
     };
 

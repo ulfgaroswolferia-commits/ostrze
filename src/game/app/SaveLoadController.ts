@@ -212,7 +212,13 @@ export class SaveLoadController {
   }
 
   public openSaveKeyModal(onClosed?: () => void): void {
-    const currentKey = this.deps.prologue.state.character
+    const ch = this.deps.prologue.state.character;
+    const canExportSnapshot =
+      Boolean(ch) &&
+      (ch?.hp ?? 0) > 0 &&
+      !this.deps.engine.combatState?.active &&
+      !this.deps.modalUi.hasBlockingModalForSave?.();
+    const currentKey = canExportSnapshot
       ? exportSaveKey(this.buildCurrentSaveSnapshot())
       : '';
     this.deps.modalUi.showSaveKeyModal(
