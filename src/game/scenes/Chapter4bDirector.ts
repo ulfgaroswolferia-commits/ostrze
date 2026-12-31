@@ -347,6 +347,13 @@ export class Chapter4bDirector implements IChapterDirector {
     }
 
     if (actor.dialogueId && this.data.prologueDialogues[actor.dialogueId] && this.ui) {
+      if (actor.dialogueId.startsWith('rozstrzygniecie_')) {
+        const doneFlag = `${actor.dialogueId.replace(/^rozstrzygniecie_/, '')}_zrobione`;
+        if (this.state.flags[doneFlag]) {
+          this.ui.showToast('Ta sprawa w Ulfgrodzie została już rozstrzygnięta.', 'info');
+          return true;
+        }
+      }
       const session = startOstrzeDialogue(actor.dialogueId, this.state, this.data);
       this.ui.showDialogue(session, {
         onOpenShop: (shopId) => this.openShop(shopId),

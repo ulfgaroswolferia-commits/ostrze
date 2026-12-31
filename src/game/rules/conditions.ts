@@ -142,10 +142,30 @@ export function evaluateCondition(
 
   return Object.entries(cond).every(([key, value]) => {
     switch (key) {
-      case 'flag':
-        return state.flags[value as string] === true;
-      case 'notFlag':
-        return state.flags[value as string] !== true;
+      case 'flag': {
+        const flagName = value as string;
+        if (state.flags[flagName] === true) return true;
+        if (
+          (flagName === 'klasa_miecz' || flagName === 'klasa_wlocznia') &&
+          state.character?.classId &&
+          `klasa_${state.character.classId}` === flagName
+        ) {
+          return true;
+        }
+        return false;
+      }
+      case 'notFlag': {
+        const flagName = value as string;
+        if (state.flags[flagName] === true) return false;
+        if (
+          (flagName === 'klasa_miecz' || flagName === 'klasa_wlocznia') &&
+          state.character?.classId &&
+          `klasa_${state.character.classId}` === flagName
+        ) {
+          return false;
+        }
+        return true;
+      }
       case 'all':
         return (value as ConditionSpec[]).every((sub) => evaluateCondition(sub, state, data));
       case 'any':

@@ -392,7 +392,11 @@ export class Chapter2Director {
 
   public enterGluszec(opts?: { skipIntro?: boolean }): void {
     this.bindHooks();
-    this.resetRuntimeState();
+    this.activeCombatStage = 'none';
+    this.pendingTravel = null;
+    this.chapter2Completed = Boolean(
+      this.state.flags.akt2_ukonczony || this.state.quests.watek_gluszec === 'completed'
+    );
     this.state.world.location = 'gluszec';
     markOstrzeLocationVisited(this.state, 'gluszec');
     if (!this.state.quests.watek_gluszec || this.state.quests.watek_gluszec === 'none') {
@@ -782,7 +786,7 @@ export class Chapter2Director {
       return true;
     }
     if (propId === 'gluszec_drogowskaz') {
-      if (this.state.flags.akt3a_koniec && !this.chapter2Completed) {
+      if (this.state.flags.akt3a_koniec && !this.chapter2Completed && !this.state.flags.akt2_ukonczony) {
         if (this.state.flags.papiery_falszywe) {
           this.finishChapter2(false);
         } else {
@@ -1274,8 +1278,27 @@ export class Chapter2Director {
           this.requestEnterChapter3();
           return;
         }
-        const hasPreRoll = preRolledEncounters.has(destId);
-        const preRolled = hasPreRoll ? preRolledEncounters.get(destId) ?? null : null;
+        const resolveEncounter = (targetId: string): OriginTravelEventDef | null => {
+          const fromMeta = getOstrzeLocationMeta(currentLoc);
+          const destMeta = getOstrzeLocationMeta(targetId);
+          // Safe village <-> shrine strolls stay peaceful without random road ambushes
+          if (!destMeta || ((fromMeta?.danger ?? 1) <= 1 && destMeta.danger <= 1)) {
+            preRolledEncounters.set(targetId, null);
+            return null;
+          }
+          if (!preRolledEncounters.has(targetId)) {
+            const rolled = rollOriginTravelEncounter(
+              this.state,
+              this.data,
+              this.rng,
+              currentLoc,
+              targetId
+            );
+            preRolledEncounters.set(targetId, rolled);
+          }
+          return preRolledEncounters.get(targetId) ?? null;
+        };
+        const preRolled = resolveEncounter(destId);
         if (preRolled) {
           runRoadTravelEncounter(preRolled, destId, {
             engine: this.engine,

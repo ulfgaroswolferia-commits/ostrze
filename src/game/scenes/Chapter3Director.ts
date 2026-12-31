@@ -486,6 +486,8 @@ export class Chapter3Director implements IChapterDirector {
         this.state.vars.wola = (this.state.vars.wola ?? 0) + 1;
         const xp = grantXp(this.state, 75, this.data);
         this.engine.addLog(`🏛️ Odczytano Archiwum Głównego Rdzenia Stacji (+75 XP, +1 Wola, Poz. ${xp.newLevel}).`, 'important');
+        this.syncHeroTo25D();
+        this.onAutoSave?.();
       }
       this.ui?.showNarrative({
         title: 'Główny Rdzeń Stacji — Archiwum',
@@ -529,20 +531,53 @@ export class Chapter3Director implements IChapterDirector {
     }
 
     if (propId === 'zap_szkielet' && this.ui && this.data.prologueDialogues.znal_szkielet_zwiadowcy) {
+      if (this.state.flags.zap_szkielet_looted) {
+        this.ui.showToast('Szkielet zwiadowcy został już przeszukany.', 'info');
+        return true;
+      }
+      this.state.flags.zap_szkielet_looted = true;
       const session = startOstrzeDialogue('znal_szkielet_zwiadowcy', this.state, this.data);
-      this.ui.showDialogue(session, { onClosed: () => { this.syncHeroTo25D(); this.refreshUiPanel(); } });
+      this.ui.showDialogue(session, {
+        onClosed: () => {
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
       return true;
     }
 
     if (propId === 'rl_szkielet' && this.ui && this.data.prologueDialogues.znal_metalowy_szkielet) {
+      if (this.state.flags.rl_szkielet_looted) {
+        this.ui.showToast('Metalowy szkielet przy łodzi został już przeszukany.', 'info');
+        return true;
+      }
+      this.state.flags.rl_szkielet_looted = true;
       const session = startOstrzeDialogue('znal_metalowy_szkielet', this.state, this.data);
-      this.ui.showDialogue(session, { onClosed: () => { this.syncHeroTo25D(); this.refreshUiPanel(); } });
+      this.ui.showDialogue(session, {
+        onClosed: () => {
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
       return true;
     }
 
     if (propId === 'szo_zagon' && this.ui && this.data.prologueDialogues.znal_szklany_zagon) {
+      if (this.state.flags.szo_zagon_looted) {
+        this.ui.showToast('Szklany zagon został już przeszukany.', 'info');
+        return true;
+      }
+      this.state.flags.szo_zagon_looted = true;
       const session = startOstrzeDialogue('znal_szklany_zagon', this.state, this.data);
-      this.ui.showDialogue(session, { onClosed: () => { this.syncHeroTo25D(); this.refreshUiPanel(); } });
+      this.ui.showDialogue(session, {
+        onClosed: () => {
+          this.syncHeroTo25D();
+          this.refreshUiPanel();
+          this.onAutoSave?.();
+        }
+      });
       return true;
     }
 

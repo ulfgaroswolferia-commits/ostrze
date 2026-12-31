@@ -262,15 +262,31 @@ export function runRoadTravelEncounter(
       }
       state.flags.road_shop_declined = false;
       const session = startOstrzeDialogue(sc.dialogue, state, data);
+      let pendingShopFromDialogue: string | null = null;
       ui.showDialogue(session, {
+        onOpenShop: (shopId) => {
+          pendingShopFromDialogue = shopId;
+        },
         onClosed: () => {
           onSyncHero();
-          const gotoTarget = (sc as { goto?: string }).goto;
-          if (gotoTarget === 'koniec') {
-            onArrive(destId);
+          const finishStep = (): void => {
+            const gotoTarget = (sc as { goto?: string }).goto;
+            if (gotoTarget === 'koniec') {
+              onArrive(destId);
+              return;
+            }
+            runStep(idx + 1);
+          };
+          if (pendingShopFromDialogue) {
+            const shopToOpen = pendingShopFromDialogue;
+            pendingShopFromDialogue = null;
+            ui.showShop(shopToOpen, () => {
+              onSyncHero();
+              finishStep();
+            });
             return;
           }
-          runStep(idx + 1);
+          finishStep();
         }
       });
       return;
@@ -288,7 +304,8 @@ export function runRoadTravelEncounter(
           s.type === 'reward' ||
           s.type === 'item' ||
           s.type === 'quest' ||
-          s.type === 'flag'
+          s.type === 'flag' ||
+          Boolean(s.if)
       );
       const afterVictory = scenes.find(
         (s, i) => i > idx && s.type === 'narration' && s.id !== sc.onFlee

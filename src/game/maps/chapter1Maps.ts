@@ -177,7 +177,7 @@ export function createWilczyBrodScene(): CustomSceneConfig {
         heightZ: 3,
         blocksMovement: true,
         blocksSight: true,
-        interactive: false
+        interactive: true
       },
       {
         id: 'wb_kramik',
@@ -206,7 +206,7 @@ export function createWilczyBrodScene(): CustomSceneConfig {
         heightZ: 2,
         blocksMovement: true,
         blocksSight: true,
-        interactive: false
+        interactive: true
       },
       {
         id: 'wb_ognisko',
@@ -279,7 +279,7 @@ export function createWilczyBrodScene(): CustomSceneConfig {
         heightZ: 2,
         blocksMovement: true,
         blocksSight: true,
-        interactive: false
+        interactive: true
       }
     ],
     lights: [

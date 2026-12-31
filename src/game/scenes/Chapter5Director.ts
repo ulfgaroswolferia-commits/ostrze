@@ -347,6 +347,10 @@ export class Chapter5Director implements IChapterDirector {
 
   public openMainlandNewsDialogue(): void {
     if (!this.ui) return;
+    if (this.state.flags.wiesci_z_ladu_zrobione) {
+      this.ui.showToast('Wieści z lądu zostały już rozstrzygnięte.', 'info');
+      return;
+    }
     if (this.data.prologueDialogues.rozstrzygniecie_wiesci_z_ladu) {
       const session = startOstrzeDialogue('rozstrzygniecie_wiesci_z_ladu', this.state, this.data);
       this.ui.showDialogue(session, {
@@ -400,6 +404,13 @@ export class Chapter5Director implements IChapterDirector {
     }
 
     if (actor.dialogueId && this.data.prologueDialogues[actor.dialogueId] && this.ui) {
+      if (actor.dialogueId.startsWith('rozstrzygniecie_')) {
+        const doneFlag = `${actor.dialogueId.replace(/^rozstrzygniecie_/, '')}_zrobione`;
+        if (this.state.flags[doneFlag]) {
+          this.ui.showToast('Ta sprawa na Jarnowie została już rozstrzygnięta.', 'info');
+          return true;
+        }
+      }
       const session = startOstrzeDialogue(actor.dialogueId, this.state, this.data);
       this.ui.showDialogue(session, {
         onOpenShop: (shopId) => this.openShop(shopId),
@@ -449,6 +460,10 @@ export class Chapter5Director implements IChapterDirector {
     }
 
     if (propId === 'jar_magazyn') {
+      if (this.state.flags.rozpoznanie_urzadzenia_zrobione) {
+        this.ui?.showToast('Sprawa wyłowionego urządzenia w magazynie została już rozstrzygnięta.', 'info');
+        return true;
+      }
       if (this.ui && this.data.prologueDialogues.rozstrzygniecie_rozpoznanie_urzadzenia) {
         const session = startOstrzeDialogue('rozstrzygniecie_rozpoznanie_urzadzenia', this.state, this.data);
         this.ui.showDialogue(session, {

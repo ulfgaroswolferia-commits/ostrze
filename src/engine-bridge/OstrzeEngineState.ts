@@ -2507,6 +2507,18 @@ export class OstrzeEngineState extends CrpgGameState {
         }
       }
 
+      if (enemy.combat.isAlive) {
+        const effectExtra = this.rollActiveEffectExtraDamage(originId, rng ?? Math.random);
+        if (effectExtra.total > 0) {
+          enemy.combat.hp = Math.max(0, enemy.combat.hp - effectExtra.total);
+          outcome.damageDealt += effectExtra.total;
+          this.addCombatLog(`🗡️ ${effectExtra.labels.join(', ')} (+${effectExtra.total} obr.)`);
+          if (enemy.combat.hp <= 0) {
+            enemy.combat.isAlive = false;
+          }
+        }
+      }
+
       if (synergies.tags.length > 0) {
         const tagSummary = synergies.tags.join(' • ');
         this.addCombatLog(`✨ SYNERGIA (${enemy.recipe.name}): ${tagSummary}`);
@@ -2710,6 +2722,7 @@ export class OstrzeEngineState extends CrpgGameState {
     const rawRoll = baseMin + Math.floor(rng() * Math.max(1, baseMax - baseMin + 1));
     const damageType = resolvePlayerWeaponDamageType(this.activeOstrzeState, ORIGIN_DATA);
     const originId = resolveEnemyOriginId(target.id, target.recipe.name);
+    const maneuverEffectExtra = this.rollActiveEffectExtraDamage(originId, rng);
     recordBestiaryEncounter(this.activeOstrzeState, originId);
     const hunterBonus = getHunterLoreBonusDamage(this.activeOstrzeState, originId);
     const hunterCritBonus = getHunterLoreCritBonusPct(this.activeOstrzeState, originId);
@@ -2789,7 +2802,7 @@ export class OstrzeEngineState extends CrpgGameState {
       Math.round(Math.max(1, preArmorDmg - effectiveDt) * (1 - effectiveDrPct / 100))
     );
 
-    const finalDmg = mitigatedDmg + synergies.bonusFireDamage;
+    const finalDmg = mitigatedDmg + synergies.bonusFireDamage + maneuverEffectExtra.total;
 
     // Canonical firearm misfire & tactical fear/smoke effects (origin/src/systems/combat/firearm.js)
     if (isOriginFirearm(weapon) && this.activeOstrzeState) {
@@ -3452,6 +3465,37 @@ export class OstrzeEngineState extends CrpgGameState {
     } else if (this.combatState.selectedTargetId === enemy.id || !this.combatState.selectedTargetId) {
       this.combatState.selectedTargetId = remainingHostiles[0].id;
     }
+  }
+
+  private rollActiveEffectExtraDamage(
+    originEnemyId: string | null,
+    rng: () => number
+  ): { total: number; labels: string[] } {
+    const effects = this.activeOstrzeState?.character?.effects;
+    if (!effects || effects.length === 0) return { total: 0, labels: [] };
+    let total = 0;
+    const labels: string[] = [];
+    for (const activeEff of effects) {
+      const def = ORIGIN_DATA.effects.find((e) => e.id === activeEff.id);
+      const rawExtra = (
+        def?.modifiers as
+          | { extraDamage?: { type?: string; amount?: [number, number] | number } }
+          | undefined
+      )?.extraDamage;
+      if (!rawExtra || rawExtra.amount === undefined) continue;
+      const min = Array.isArray(rawExtra.amount) ? rawExtra.amount[0] : rawExtra.amount;
+      const max = Array.isArray(rawExtra.amount) ? (rawExtra.amount[1] ?? min) : rawExtra.amount;
+      const rolled = min + Math.floor(rng() * Math.max(1, max - min + 1));
+      const dmgMult = getEnemyDamageMultiplier(
+        originEnemyId,
+        rawExtra.type ?? 'sieczne',
+        ORIGIN_DATA
+      );
+      const dmg = Math.max(1, Math.round(rolled * dmgMult));
+      total += dmg;
+      labels.push(`${def?.name ?? activeEff.id} +${dmg}`);
+    }
+    return { total, labels };
   }
 
   private completeCombatVictory(victoryLog?: string): void {

@@ -125,10 +125,24 @@ export function openChapterTravelModal(opts: {
       isCurrent: currentLoc === m.id
     }));
 
+  const resolveEncounter = (destId: string): OriginTravelEventDef | null => {
+    const fromMeta = getOstrzeLocationMeta(currentLoc);
+    const destMeta = getOstrzeLocationMeta(destId);
+    if (!destMeta || ((fromMeta?.danger ?? 1) <= 1 && destMeta.danger <= 1)) {
+      preRolledEncounters.set(destId, null);
+      return null;
+    }
+    if (!preRolledEncounters.has(destId)) {
+      const rolled = rollOriginTravelEncounter(state, data, rng, currentLoc, destId);
+      preRolledEncounters.set(destId, rolled);
+    }
+    return preRolledEncounters.get(destId) ?? null;
+  };
+
   ui.showTravelModal(
     destinations,
     (destId) => {
-      const preRolled = preRolledEncounters.get(destId) ?? null;
+      const preRolled = resolveEncounter(destId);
       if (preRolled) {
         runRoadTravelEncounter(preRolled, destId, {
           engine,
@@ -147,17 +161,7 @@ export function openChapterTravelModal(opts: {
     {
       currentLocationId: currentLoc,
       onPreviewTravelEncounter: (destId) => {
-        const fromMeta = getOstrzeLocationMeta(currentLoc);
-        const destMeta = getOstrzeLocationMeta(destId);
-        if (!destMeta || ((fromMeta?.danger ?? 1) <= 1 && destMeta.danger <= 1)) {
-          preRolledEncounters.set(destId, null);
-          return null;
-        }
-        if (!preRolledEncounters.has(destId)) {
-          const rolled = rollOriginTravelEncounter(state, data, rng, currentLoc, destId);
-          preRolledEncounters.set(destId, rolled);
-        }
-        const ev = preRolledEncounters.get(destId);
+        const ev = resolveEncounter(destId);
         return ev ? describeTravelEncounterPreview(ev) : null;
       }
     }

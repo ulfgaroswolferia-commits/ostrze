@@ -221,8 +221,7 @@ export class Chapter1Director {
       return true;
     }
     if (propId === 'wb_ognisko') {
-      this.engine.addLog('🔥 Przy ognisku strażniczym grzeją się wartownicy. Jeśli potrzebujesz odpoczynku, zajrzyj do Izby.', 'info');
-      return true;
+      return false;
     }
     if (propId === 'wb_studnia') {
       this.engine.addLog('💧 Zimna woda ze studni w Wilczym Brodzie orzeźwia po marszu.', 'info');
@@ -594,11 +593,11 @@ export class Chapter1Director {
     this.onAutoSave?.();
   }
 
-  public enterWilczyLas(withHunt = false): void {
+  public enterWilczyLas(withHunt = false, skipTimeAdvance = false): void {
     this.bindHubHooks();
     this.revealPlace('wilczy_las');
     markOstrzeLocationVisited(this.state, 'wilczy_las');
-    if (!withHunt) {
+    if (!withHunt && !skipTimeAdvance && this.state.world.location !== 'wilczy_las') {
       advanceMinutes(this.state, 90, this.data);
     }
     this.state.world.location = 'wilczy_las';
@@ -617,11 +616,11 @@ export class Chapter1Director {
     }
   }
 
-  public enterStaryMlyn(): void {
+  public enterStaryMlyn(skipTimeAdvance = false): void {
     this.bindHubHooks();
     this.revealPlace('stary_mlyn');
     markOstrzeLocationVisited(this.state, 'stary_mlyn');
-    if (this.state.world.location !== 'stary_mlyn') {
+    if (!skipTimeAdvance && this.state.world.location !== 'stary_mlyn') {
       advanceMinutes(this.state, 35, this.data);
     }
     const isNight = timeOfDay(this.state.time.minutes, this.data.rules) === 'noc';
@@ -639,11 +638,11 @@ export class Chapter1Director {
     );
   }
 
-  public enterTraktKupiecki(withHunt = false): void {
+  public enterTraktKupiecki(withHunt = false, skipTimeAdvance = false): void {
     this.bindHubHooks();
     this.revealPlace('trakt_kupiecki');
     markOstrzeLocationVisited(this.state, 'trakt_kupiecki');
-    if (!withHunt && this.state.world.location !== 'trakt_kupiecki') {
+    if (!withHunt && !skipTimeAdvance && this.state.world.location !== 'trakt_kupiecki') {
       advanceMinutes(this.state, 180, this.data);
     }
     this.state.world.location = 'trakt_kupiecki';
@@ -662,11 +661,11 @@ export class Chapter1Director {
     }
   }
 
-  public enterLesniczowka(withHunt = false): void {
+  public enterLesniczowka(withHunt = false, skipTimeAdvance = false): void {
     this.bindHubHooks();
     this.revealPlace('lesniczowka');
     markOstrzeLocationVisited(this.state, 'lesniczowka');
-    if (!withHunt && this.state.world.location !== 'lesniczowka') {
+    if (!withHunt && !skipTimeAdvance && this.state.world.location !== 'lesniczowka') {
       advanceMinutes(this.state, 240, this.data);
     }
     this.state.world.location = 'lesniczowka';
@@ -685,11 +684,11 @@ export class Chapter1Director {
     }
   }
 
-  public enterRuinyStraznicy(withHunt = false): void {
+  public enterRuinyStraznicy(withHunt = false, skipTimeAdvance = false): void {
     this.bindHubHooks();
     this.revealPlace('ruiny_straznicy');
     markOstrzeLocationVisited(this.state, 'ruiny_straznicy');
-    if (!withHunt && this.state.world.location !== 'ruiny_straznicy') {
+    if (!withHunt && !skipTimeAdvance && this.state.world.location !== 'ruiny_straznicy') {
       advanceMinutes(this.state, 180, this.data);
     }
     this.state.world.location = 'ruiny_straznicy';
@@ -708,11 +707,11 @@ export class Chapter1Director {
     }
   }
 
-  public enterOstojaZbojcow(withHunt = false): void {
+  public enterOstojaZbojcow(withHunt = false, skipTimeAdvance = false): void {
     this.bindHubHooks();
     this.revealPlace('ostoja_zbojcow');
     markOstrzeLocationVisited(this.state, 'ostoja_zbojcow');
-    if (!withHunt && this.state.world.location !== 'ostoja_zbojcow') {
+    if (!withHunt && !skipTimeAdvance && this.state.world.location !== 'ostoja_zbojcow') {
       advanceMinutes(this.state, 150, this.data);
     }
     this.state.world.location = 'ostoja_zbojcow';
@@ -731,11 +730,11 @@ export class Chapter1Director {
     }
   }
 
-  public enterTwierdzaGraniczna(withHunt = false): void {
+  public enterTwierdzaGraniczna(withHunt = false, skipTimeAdvance = false): void {
     this.bindHubHooks();
     this.revealPlace('twierdza_graniczna');
     markOstrzeLocationVisited(this.state, 'twierdza_graniczna');
-    if (!withHunt && this.state.world.location !== 'twierdza_graniczna') {
+    if (!withHunt && !skipTimeAdvance && this.state.world.location !== 'twierdza_graniczna') {
       advanceMinutes(this.state, 180, this.data);
     }
     this.state.world.location = 'twierdza_graniczna';
@@ -2090,31 +2089,31 @@ export class Chapter1Director {
 
   private arriveAtLocation(destId: string): void {
     if (destId === 'wilczy_las') {
-      this.enterWilczyLas();
+      this.enterWilczyLas(false, true);
       return;
     }
     if (destId === 'stary_mlyn') {
-      this.enterStaryMlyn();
+      this.enterStaryMlyn(true);
       return;
     }
     if (destId === 'trakt_kupiecki') {
-      this.enterTraktKupiecki();
+      this.enterTraktKupiecki(false, true);
       return;
     }
     if (destId === 'lesniczowka') {
-      this.enterLesniczowka();
+      this.enterLesniczowka(false, true);
       return;
     }
     if (destId === 'ruiny_straznicy') {
-      this.enterRuinyStraznicy();
+      this.enterRuinyStraznicy(false, true);
       return;
     }
     if (destId === 'ostoja_zbojcow') {
-      this.enterOstojaZbojcow();
+      this.enterOstojaZbojcow(false, true);
       return;
     }
     if (destId === 'twierdza_graniczna') {
-      this.enterTwierdzaGraniczna();
+      this.enterTwierdzaGraniczna(false, true);
       return;
     }
     const dest = getOstrzeLocationMeta(destId);

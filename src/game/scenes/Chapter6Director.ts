@@ -228,6 +228,7 @@ export class Chapter6Director implements IChapterDirector {
    * Alternative non-violent / reconciliation ending: release Istota and seal the Gate ("Cisza po wirze").
    */
   public releaseEntityPeacefully(): void {
+    const alreadyCompleted = Boolean(this.state.flags.akt6_koniec);
     this.activeCombatStage = 'none';
     this.state.flags.istota_zginela = false;
     this.state.flags.istota_uciekla = true;
@@ -242,13 +243,15 @@ export class Chapter6Director implements IChapterDirector {
       }
     }
 
-    const xp = grantXp(this.state, 350, this.data);
-    this.engine.addLog(
-      `🌌 Brama Wiru domyka się bez rozlewu krwi. Istota znika za zasłoną gwiazd (+350 XP, Poz. ${xp.newLevel}).`,
-      'important'
-    );
-    this.syncHeroTo25D();
-    this.onAutoSave?.();
+    if (!alreadyCompleted) {
+      const xp = grantXp(this.state, 350, this.data);
+      this.engine.addLog(
+        `🌌 Brama Wiru domyka się bez rozlewu krwi. Istota znika za zasłoną gwiazd (+350 XP, Poz. ${xp.newLevel}).`,
+        'important'
+      );
+      this.syncHeroTo25D();
+      this.onAutoSave?.();
+    }
     this.openEpilogueSlides('cisza_po_wirze');
   }
 
