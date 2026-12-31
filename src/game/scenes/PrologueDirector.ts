@@ -1067,12 +1067,19 @@ export class PrologueDirector {
   public restoreFromSave(phase: ProloguePhase, sceneId: string): void {
     this.bindEngineHooks();
     this.phase = phase;
+    const validScenes = new Set([
+      'brzezina_dziedziniec',
+      'trakt_zasadzka',
+      'uroczysko_noc',
+      'pobojowisko_swit'
+    ]);
+    const targetSceneId = validScenes.has(sceneId) ? sceneId : 'brzezina_dziedziniec';
     const includeCourier =
       phase === 'brzezina_kurier' ||
       phase === 'brzezina_delegacja' ||
       phase === 'brzezina_towarzysze' ||
       phase === 'brzezina_gotowy_do_wymarszu';
-    if (sceneId === 'brzezina_dziedziniec') {
+    if (targetSceneId === 'brzezina_dziedziniec') {
       this.engine.registerCustomScene(
         createBrzezinaYardScene({
           withCourier: includeCourier,
@@ -1080,10 +1087,18 @@ export class PrologueDirector {
         })
       );
     }
-    this.engine.loadCustomScene(sceneId);
-    if (sceneId === 'uroczysko_noc') {
+    if (!this.engine.loadCustomScene(targetSceneId)) {
+      this.engine.registerCustomScene(
+        createBrzezinaYardScene({
+          withCourier: includeCourier,
+          sparingHostile: phase === 'brzezina_sparing_fight'
+        })
+      );
+      this.engine.loadCustomScene('brzezina_dziedziniec');
+    }
+    if (targetSceneId === 'uroczysko_noc') {
       ostrzeAudio.setAmbience('night_storm');
-    } else if (sceneId === 'trakt_zasadzka') {
+    } else if (targetSceneId === 'trakt_zasadzka') {
       ostrzeAudio.setAmbience('forest');
     } else {
       ostrzeAudio.setAmbience('dawn');

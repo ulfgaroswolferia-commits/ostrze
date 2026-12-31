@@ -6,6 +6,7 @@ import { IsoSceneView, isOutdoorMap, resolveCombatAttackVfxKind } from '@ulf/ren
 import { classifyCombatImpact } from '@ulf/renderer/sceneMotion';
 import { HudOverlay } from '@ulf/ui/hudOverlay';
 import { OstrzeEngineState } from './engine-bridge/OstrzeEngineState';
+import { escapeHtml } from './game/ui/escapeHtml';
 import { createModelShowcase3DScene, MODEL_SHOWCASE_SCENE_ID } from './game/maps/modelShowcaseMap';
 import { ostrzeAudio, resolveAcousticSpaceProfile } from './game/audio/ostrzeAudio';
 import { ORIGIN_DATA } from './game/data/originData';
@@ -295,7 +296,7 @@ async function bootstrapOstrze(): Promise<void> {
       hoverActionPill.classList.remove('is-visible');
       return;
     }
-    hoverActionPill.innerHTML = `<span class="ostrze-hover-pill-name">${info.name.replace(/[<>&"]/g, '')}</span><span class="ostrze-hover-pill-sep">·</span><span class="ostrze-hover-pill-act">${info.action}</span>`;
+    hoverActionPill.innerHTML = `<span class="ostrze-hover-pill-name">${escapeHtml(info.name)}</span><span class="ostrze-hover-pill-sep">·</span><span class="ostrze-hover-pill-act">${escapeHtml(info.action)}</span>`;
     const left = Math.min(window.innerWidth - 220, Math.max(12, info.clientX + 16));
     const top = Math.min(window.innerHeight - 44, Math.max(12, info.clientY - 34));
     hoverActionPill.style.left = `${left}px`;
@@ -760,287 +761,307 @@ async function bootstrapOstrze(): Promise<void> {
   type Chapter5DirectorType = import('./game/scenes/Chapter5Director').Chapter5Director;
   type Chapter6DirectorType = import('./game/scenes/Chapter6Director').Chapter6Director;
 
-  const ensureChapter1 = async (): Promise<Chapter1DirectorType> => {
-    const existing = directorCache.chapter1 as Chapter1DirectorType | undefined;
-    if (existing) return existing;
-    const { Chapter1Director } = await import('./game/scenes/Chapter1Director');
-    const ch1 = new Chapter1Director({
-      engine,
-      state: prologue.state,
-      rng: prologue.rng,
-      ui: modalUi,
-      data: prologue.data,
-      onUiRefresh: refreshUi
+  const chapterInFlight: Partial<Record<ChapterId, Promise<IChapterDirector>>> = {};
+
+  const runChapterTransition = (
+    opts: Parameters<typeof loadingCurtain.runWithTransition>[0],
+    task: Parameters<typeof loadingCurtain.runWithTransition>[1]
+  ): void => {
+    void loadingCurtain.runWithTransition(opts, task).catch((error) => {
+      console.error('Chapter transition failed:', error);
+      modalUi.showToast('Nie udało się załadować kolejnego aktu. Spróbuj ponownie.', 'info');
+      refreshUi();
     });
-    wireCommonDirectorCallbacks(ch1);
-    ch1.onChapter1Completed = () => {
-      void loadingCurtain.runWithTransition(
-        {
-          title: 'Akt II — Osada Głuszec',
-          subtitle: 'Przekraczanie Kamiennej Przełęczy…',
-          progress: 32,
-          mode: 'chapter'
-        },
-        async (updateProgress) => {
-          const ch2 = await ensureChapter2();
-          updateProgress(84, 'Przygotowanie Osady Głuszec…');
-          activeChapter = 'chapter2';
-          ch2.enterGluszec();
-          performSave(true);
-          refreshUi();
-          if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter2');
-        }
-      );
-    };
-    directorCache.chapter1 = ch1;
-    return ch1;
   };
 
-  const ensureChapter2 = async (): Promise<Chapter2DirectorType> => {
-    const existing = directorCache.chapter2 as Chapter2DirectorType | undefined;
-    if (existing) return existing;
-    const { Chapter2Director } = await import('./game/scenes/Chapter2Director');
-    const ch2 = new Chapter2Director({
-      engine,
-      state: prologue.state,
-      rng: prologue.rng,
-      ui: modalUi,
-      data: prologue.data,
-      onUiRefresh: refreshUi
+  const ensureOnce = <T extends IChapterDirector>(
+    chapterId: ChapterId,
+    build: () => Promise<T>
+  ): Promise<T> => {
+    const existing = directorCache[chapterId] as T | undefined;
+    if (existing) return Promise.resolve(existing);
+    const inFlight = chapterInFlight[chapterId] as Promise<T> | undefined;
+    if (inFlight) return inFlight;
+    const promise = build().finally(() => {
+      delete chapterInFlight[chapterId];
     });
-    wireCommonDirectorCallbacks(ch2);
-    ch2.onChapter2Completed = () => {
-      void loadingCurtain.runWithTransition(
-        {
-          title: 'Akt III — Obserwatorium na Szklanym Wzgórzu',
-          subtitle: 'Droga ku Szklanym Wzgórzom…',
-          progress: 32,
-          mode: 'chapter'
-        },
-        async (updateProgress) => {
-          const ch3 = await ensureChapter3();
-          updateProgress(84, 'Przygotowanie Obserwatorium…');
-          activeChapter = 'chapter3';
-          ch3.enterObserwatorium(true);
-          performSave(true);
-          refreshUi();
-          if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter3');
-        }
-      );
-    };
-    ch2.onExportHeroKey = () => openSaveKeyModal();
-    ch2.onNewGame = () => startNewGame();
-    directorCache.chapter2 = ch2;
-    return ch2;
+    chapterInFlight[chapterId] = promise;
+    return promise;
   };
 
-  const ensureChapter3 = async (): Promise<Chapter3DirectorType> => {
-    const existing = directorCache.chapter3 as Chapter3DirectorType | undefined;
-    if (existing) return existing;
-    const { Chapter3Director } = await import('./game/scenes/Chapter3Director');
-    const ch3 = new Chapter3Director({
-      engine,
-      state: prologue.state,
-      rng: prologue.rng,
-      ui: modalUi,
-      data: prologue.data,
-      onUiRefresh: refreshUi
+  const ensureChapter1 = (): Promise<Chapter1DirectorType> =>
+    ensureOnce('chapter1', async () => {
+      const { Chapter1Director } = await import('./game/scenes/Chapter1Director');
+      const ch1 = new Chapter1Director({
+        engine,
+        state: prologue.state,
+        rng: prologue.rng,
+        ui: modalUi,
+        data: prologue.data,
+        onUiRefresh: refreshUi
+      });
+      wireCommonDirectorCallbacks(ch1);
+      ch1.onChapter1Completed = () => {
+        runChapterTransition(
+          {
+            title: 'Akt II — Osada Głuszec',
+            subtitle: 'Przekraczanie Kamiennej Przełęczy…',
+            progress: 32,
+            mode: 'chapter'
+          },
+          async (updateProgress) => {
+            const ch2 = await ensureChapter2();
+            updateProgress(84, 'Przygotowanie Osady Głuszec…');
+            activeChapter = 'chapter2';
+            ch2.enterGluszec();
+            performSave(true);
+            refreshUi();
+            if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter2');
+          }
+        );
+      };
+      directorCache.chapter1 = ch1;
+      return ch1;
     });
-    wireCommonDirectorCallbacks(ch3);
-    ch3.onChapter3Completed = () => {
-      void loadingCurtain.runWithTransition(
-        {
-          title: 'Akt IVa — Obóz na Wroniej Górze (Front)',
-          subtitle: 'Wymarsz ku linii frontu nad rzeką Szarą…',
-          progress: 32,
-          mode: 'chapter'
-        },
-        async (updateProgress) => {
-          const ch4a = await ensureChapter4a();
-          updateProgress(84, 'Przygotowanie Obozu na Wroniej Górze…');
-          activeChapter = 'chapter4a';
-          ch4a.enterObozWronia(true);
-          performSave(true);
-          refreshUi();
-          if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter4a');
-        }
-      );
-    };
-    ch3.onExportHeroKey = () => openSaveKeyModal();
-    ch3.onNewGame = () => startNewGame();
-    directorCache.chapter3 = ch3;
-    return ch3;
-  };
 
-  const ensureChapter4a = async (): Promise<Chapter4aDirectorType> => {
-    const existing = directorCache.chapter4a as Chapter4aDirectorType | undefined;
-    if (existing) return existing;
-    const { Chapter4aDirector } = await import('./game/scenes/Chapter4aDirector');
-    const ch4a = new Chapter4aDirector({
-      engine,
-      state: prologue.state,
-      rng: prologue.rng,
-      ui: modalUi,
-      data: prologue.data,
-      onUiRefresh: refreshUi
+  const ensureChapter2 = (): Promise<Chapter2DirectorType> =>
+    ensureOnce('chapter2', async () => {
+      const { Chapter2Director } = await import('./game/scenes/Chapter2Director');
+      const ch2 = new Chapter2Director({
+        engine,
+        state: prologue.state,
+        rng: prologue.rng,
+        ui: modalUi,
+        data: prologue.data,
+        onUiRefresh: refreshUi
+      });
+      wireCommonDirectorCallbacks(ch2);
+      ch2.onChapter2Completed = () => {
+        runChapterTransition(
+          {
+            title: 'Akt III — Obserwatorium na Szklanym Wzgórzu',
+            subtitle: 'Droga ku Szklanym Wzgórzom…',
+            progress: 32,
+            mode: 'chapter'
+          },
+          async (updateProgress) => {
+            const ch3 = await ensureChapter3();
+            updateProgress(84, 'Przygotowanie Obserwatorium…');
+            activeChapter = 'chapter3';
+            ch3.enterObserwatorium(true);
+            performSave(true);
+            refreshUi();
+            if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter3');
+          }
+        );
+      };
+      ch2.onExportHeroKey = () => openSaveKeyModal();
+      ch2.onNewGame = () => startNewGame();
+      directorCache.chapter2 = ch2;
+      return ch2;
     });
-    wireCommonDirectorCallbacks(ch4a);
-    ch4a.onChapter4aCompleted = () => {
-      void loadingCurtain.runWithTransition(
-        {
-          title: 'Akt IVb — Ulfgród (Cesarska Stolica)',
-          subtitle: 'Droga do bram stolicy…',
-          progress: 32,
-          mode: 'chapter'
-        },
-        async (updateProgress) => {
-          const ch4b = await ensureChapter4b();
-          updateProgress(84, 'Przygotowanie Ulfgrodu…');
-          activeChapter = 'chapter4b';
-          ch4b.enterUlfgrod(true);
-          performSave(true);
-          refreshUi();
-          if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter4b');
-        }
-      );
-    };
-    ch4a.onExportHeroKey = () => openSaveKeyModal();
-    ch4a.onNewGame = () => startNewGame();
-    directorCache.chapter4a = ch4a;
-    return ch4a;
-  };
 
-  const ensureChapter4b = async (): Promise<Chapter4bDirectorType> => {
-    const existing = directorCache.chapter4b as Chapter4bDirectorType | undefined;
-    if (existing) return existing;
-    const { Chapter4bDirector } = await import('./game/scenes/Chapter4bDirector');
-    const ch4b = new Chapter4bDirector({
-      engine,
-      state: prologue.state,
-      rng: prologue.rng,
-      ui: modalUi,
-      data: prologue.data,
-      onUiRefresh: refreshUi
+  const ensureChapter3 = (): Promise<Chapter3DirectorType> =>
+    ensureOnce('chapter3', async () => {
+      const { Chapter3Director } = await import('./game/scenes/Chapter3Director');
+      const ch3 = new Chapter3Director({
+        engine,
+        state: prologue.state,
+        rng: prologue.rng,
+        ui: modalUi,
+        data: prologue.data,
+        onUiRefresh: refreshUi
+      });
+      wireCommonDirectorCallbacks(ch3);
+      ch3.onChapter3Completed = () => {
+        runChapterTransition(
+          {
+            title: 'Akt IVa — Obóz na Wroniej Górze (Front)',
+            subtitle: 'Wymarsz ku linii frontu nad rzeką Szarą…',
+            progress: 32,
+            mode: 'chapter'
+          },
+          async (updateProgress) => {
+            const ch4a = await ensureChapter4a();
+            updateProgress(84, 'Przygotowanie Obozu na Wroniej Górze…');
+            activeChapter = 'chapter4a';
+            ch4a.enterObozWronia(true);
+            performSave(true);
+            refreshUi();
+            if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter4a');
+          }
+        );
+      };
+      ch3.onExportHeroKey = () => openSaveKeyModal();
+      ch3.onNewGame = () => startNewGame();
+      directorCache.chapter3 = ch3;
+      return ch3;
     });
-    wireCommonDirectorCallbacks(ch4b);
-    ch4b.onChapter4bCompleted = () => {
-      void loadingCurtain.runWithTransition(
-        {
-          title: 'Akt IVc — Loch pod pałacem',
-          subtitle: 'Zejście do Komory Ciszy…',
-          progress: 32,
-          mode: 'chapter'
-        },
-        async (updateProgress) => {
-          const ch4c = await ensureChapter4c();
-          updateProgress(84, 'Otwieranie podziemi Pałacu…');
-          activeChapter = 'chapter4c';
-          ch4c.enterLoch(true);
-          performSave(true);
-          refreshUi();
-          if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter4c');
-        }
-      );
-    };
-    ch4b.onExportHeroKey = () => openSaveKeyModal();
-    ch4b.onNewGame = () => startNewGame();
-    directorCache.chapter4b = ch4b;
-    return ch4b;
-  };
 
-  const ensureChapter4c = async (): Promise<Chapter4cDirectorType> => {
-    const existing = directorCache.chapter4c as Chapter4cDirectorType | undefined;
-    if (existing) return existing;
-    const { Chapter4cDirector } = await import('./game/scenes/Chapter4cDirector');
-    const ch4c = new Chapter4cDirector({
-      engine,
-      state: prologue.state,
-      rng: prologue.rng,
-      ui: modalUi,
-      data: prologue.data,
-      onUiRefresh: refreshUi
+  const ensureChapter4a = (): Promise<Chapter4aDirectorType> =>
+    ensureOnce('chapter4a', async () => {
+      const { Chapter4aDirector } = await import('./game/scenes/Chapter4aDirector');
+      const ch4a = new Chapter4aDirector({
+        engine,
+        state: prologue.state,
+        rng: prologue.rng,
+        ui: modalUi,
+        data: prologue.data,
+        onUiRefresh: refreshUi
+      });
+      wireCommonDirectorCallbacks(ch4a);
+      ch4a.onChapter4aCompleted = () => {
+        runChapterTransition(
+          {
+            title: 'Akt IVb — Ulfgród (Cesarska Stolica)',
+            subtitle: 'Droga do bram stolicy…',
+            progress: 32,
+            mode: 'chapter'
+          },
+          async (updateProgress) => {
+            const ch4b = await ensureChapter4b();
+            updateProgress(84, 'Przygotowanie Ulfgrodu…');
+            activeChapter = 'chapter4b';
+            ch4b.enterUlfgrod(true);
+            performSave(true);
+            refreshUi();
+            if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter4b');
+          }
+        );
+      };
+      ch4a.onExportHeroKey = () => openSaveKeyModal();
+      ch4a.onNewGame = () => startNewGame();
+      directorCache.chapter4a = ch4a;
+      return ch4a;
     });
-    wireCommonDirectorCallbacks(ch4c);
-    ch4c.onChapter4cCompleted = () => {
-      void loadingCurtain.runWithTransition(
-        {
-          title: 'Akt V — Przystań Jarnowo',
-          subtitle: 'Przeprawa morska na wyspę Jarnowian…',
-          progress: 32,
-          mode: 'chapter'
-        },
-        async (updateProgress) => {
-          const ch5 = await ensureChapter5();
-          updateProgress(84, 'Dobijanie do Przystani Jarnowo…');
-          activeChapter = 'chapter5';
-          ch5.enterPrzystanJarnowo(true);
-          performSave(true);
-          refreshUi();
-          if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter5');
-        }
-      );
-    };
-    ch4c.onExportHeroKey = () => openSaveKeyModal();
-    ch4c.onNewGame = () => startNewGame();
-    directorCache.chapter4c = ch4c;
-    return ch4c;
-  };
 
-  const ensureChapter5 = async (): Promise<Chapter5DirectorType> => {
-    const existing = directorCache.chapter5 as Chapter5DirectorType | undefined;
-    if (existing) return existing;
-    const { Chapter5Director } = await import('./game/scenes/Chapter5Director');
-    const ch5 = new Chapter5Director({
-      engine,
-      state: prologue.state,
-      rng: prologue.rng,
-      ui: modalUi,
-      data: prologue.data,
-      onUiRefresh: refreshUi
+  const ensureChapter4b = (): Promise<Chapter4bDirectorType> =>
+    ensureOnce('chapter4b', async () => {
+      const { Chapter4bDirector } = await import('./game/scenes/Chapter4bDirector');
+      const ch4b = new Chapter4bDirector({
+        engine,
+        state: prologue.state,
+        rng: prologue.rng,
+        ui: modalUi,
+        data: prologue.data,
+        onUiRefresh: refreshUi
+      });
+      wireCommonDirectorCallbacks(ch4b);
+      ch4b.onChapter4bCompleted = () => {
+        runChapterTransition(
+          {
+            title: 'Akt IVc — Loch pod pałacem',
+            subtitle: 'Zejście do Komory Ciszy…',
+            progress: 32,
+            mode: 'chapter'
+          },
+          async (updateProgress) => {
+            const ch4c = await ensureChapter4c();
+            updateProgress(84, 'Otwieranie podziemi Pałacu…');
+            activeChapter = 'chapter4c';
+            ch4c.enterLoch(true);
+            performSave(true);
+            refreshUi();
+            if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter4c');
+          }
+        );
+      };
+      ch4b.onExportHeroKey = () => openSaveKeyModal();
+      ch4b.onNewGame = () => startNewGame();
+      directorCache.chapter4b = ch4b;
+      return ch4b;
     });
-    wireCommonDirectorCallbacks(ch5);
-    ch5.onChapter5Completed = () => {
-      void loadingCurtain.runWithTransition(
-        {
-          title: 'Akt VI — Wir na Łysej Skale',
-          subtitle: 'Przekraczanie progu Bramy Wiru…',
-          progress: 32,
-          mode: 'chapter'
-        },
-        async (updateProgress) => {
-          const ch6 = await ensureChapter6();
-          updateProgress(84, 'Otwieranie kręgu Łysej Skały…');
-          activeChapter = 'chapter6';
-          ch6.enterWirLysaSkala(true);
-          performSave(true);
-          refreshUi();
-        }
-      );
-    };
-    ch5.onExportHeroKey = () => openSaveKeyModal();
-    ch5.onNewGame = () => startNewGame();
-    directorCache.chapter5 = ch5;
-    return ch5;
-  };
 
-  const ensureChapter6 = async (): Promise<Chapter6DirectorType> => {
-    const existing = directorCache.chapter6 as Chapter6DirectorType | undefined;
-    if (existing) return existing;
-    const { Chapter6Director } = await import('./game/scenes/Chapter6Director');
-    const ch6 = new Chapter6Director({
-      engine,
-      state: prologue.state,
-      rng: prologue.rng,
-      ui: modalUi,
-      data: prologue.data,
-      onUiRefresh: refreshUi
+  const ensureChapter4c = (): Promise<Chapter4cDirectorType> =>
+    ensureOnce('chapter4c', async () => {
+      const { Chapter4cDirector } = await import('./game/scenes/Chapter4cDirector');
+      const ch4c = new Chapter4cDirector({
+        engine,
+        state: prologue.state,
+        rng: prologue.rng,
+        ui: modalUi,
+        data: prologue.data,
+        onUiRefresh: refreshUi
+      });
+      wireCommonDirectorCallbacks(ch4c);
+      ch4c.onChapter4cCompleted = () => {
+        runChapterTransition(
+          {
+            title: 'Akt V — Przystań Jarnowo',
+            subtitle: 'Przeprawa morska na wyspę Jarnowian…',
+            progress: 32,
+            mode: 'chapter'
+          },
+          async (updateProgress) => {
+            const ch5 = await ensureChapter5();
+            updateProgress(84, 'Dobijanie do Przystani Jarnowo…');
+            activeChapter = 'chapter5';
+            ch5.enterPrzystanJarnowo(true);
+            performSave(true);
+            refreshUi();
+            if (!isDevMode) chapterPreloader.scheduleNextAfter('chapter5');
+          }
+        );
+      };
+      ch4c.onExportHeroKey = () => openSaveKeyModal();
+      ch4c.onNewGame = () => startNewGame();
+      directorCache.chapter4c = ch4c;
+      return ch4c;
     });
-    wireCommonDirectorCallbacks(ch6);
-    ch6.onExportHeroKey = () => openSaveKeyModal();
-    ch6.onNewGame = () => startNewGame();
-    directorCache.chapter6 = ch6;
-    return ch6;
-  };
+
+  const ensureChapter5 = (): Promise<Chapter5DirectorType> =>
+    ensureOnce('chapter5', async () => {
+      const { Chapter5Director } = await import('./game/scenes/Chapter5Director');
+      const ch5 = new Chapter5Director({
+        engine,
+        state: prologue.state,
+        rng: prologue.rng,
+        ui: modalUi,
+        data: prologue.data,
+        onUiRefresh: refreshUi
+      });
+      wireCommonDirectorCallbacks(ch5);
+      ch5.onChapter5Completed = () => {
+        runChapterTransition(
+          {
+            title: 'Akt VI — Wir na Łysej Skale',
+            subtitle: 'Przekraczanie progu Bramy Wiru…',
+            progress: 32,
+            mode: 'chapter'
+          },
+          async (updateProgress) => {
+            const ch6 = await ensureChapter6();
+            updateProgress(84, 'Otwieranie kręgu Łysej Skały…');
+            activeChapter = 'chapter6';
+            ch6.enterWirLysaSkala(true);
+            performSave(true);
+            refreshUi();
+          }
+        );
+      };
+      ch5.onExportHeroKey = () => openSaveKeyModal();
+      ch5.onNewGame = () => startNewGame();
+      directorCache.chapter5 = ch5;
+      return ch5;
+    });
+
+  const ensureChapter6 = (): Promise<Chapter6DirectorType> =>
+    ensureOnce('chapter6', async () => {
+      const { Chapter6Director } = await import('./game/scenes/Chapter6Director');
+      const ch6 = new Chapter6Director({
+        engine,
+        state: prologue.state,
+        rng: prologue.rng,
+        ui: modalUi,
+        data: prologue.data,
+        onUiRefresh: refreshUi
+      });
+      wireCommonDirectorCallbacks(ch6);
+      ch6.onExportHeroKey = () => openSaveKeyModal();
+      ch6.onNewGame = () => startNewGame();
+      directorCache.chapter6 = ch6;
+      return ch6;
+    });
 
   const chapterFactories: Partial<Record<ChapterId, () => Promise<IChapterDirector>>> = {
     chapter1: ensureChapter1,
@@ -1125,11 +1146,19 @@ async function bootstrapOstrze(): Promise<void> {
   const returnToPrologueStart = (): void => {
     const prevName = prologue.state.character?.name ?? 'Mściwój';
     const fresh = createEmptyOstrzeState(prologue.data, Date.now() & 0xfffffff);
+    const liveStateRecord = prologue.state as unknown as Record<string, unknown>;
+    const freshRecord = fresh as unknown as Record<string, unknown>;
+    for (const key of Object.keys(liveStateRecord)) {
+      if (!(key in freshRecord)) {
+        delete liveStateRecord[key];
+      }
+    }
     Object.assign(prologue.state, fresh);
     prologue.rng.setState(fresh.rngState);
     modalUi.closeAll();
     modalUi.resetShopStock();
     engine.resetSessionLogs();
+    engine.resetRuntimeForStateLoad();
     ambientWorldLoop?.resetCaches();
     for (const dir of Object.values(directorCache)) {
       dir?.resetRuntimeState?.();

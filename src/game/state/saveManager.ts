@@ -299,6 +299,43 @@ export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
       st.world.shopBoughtCounts = {};
     }
   }
+  if (st.world.shopSoldStock !== undefined) {
+    if (isRecord(st.world.shopSoldStock)) {
+      const cleanSold: Record<string, Record<string, number>> = {};
+      for (const [shopId, rawItems] of Object.entries(st.world.shopSoldStock)) {
+        if (!shopId || !isRecord(rawItems)) continue;
+        const shopClean: Record<string, number> = {};
+        for (const [itemId, rawQty] of Object.entries(rawItems)) {
+          if (itemId && isFiniteNumber(rawQty) && rawQty > 0) {
+            shopClean[itemId] = Math.floor(rawQty);
+          }
+        }
+        if (Object.keys(shopClean).length > 0) {
+          cleanSold[shopId] = shopClean;
+        }
+      }
+      st.world.shopSoldStock = cleanSold;
+    } else {
+      st.world.shopSoldStock = {};
+    }
+  }
+  if (st.world.pendingPhenomenon !== undefined && st.world.pendingPhenomenon !== null) {
+    const rawPending = st.world.pendingPhenomenon as unknown;
+    if (
+      isRecord(rawPending) &&
+      typeof rawPending.id === 'string' &&
+      rawPending.id.length > 0 &&
+      isFiniteNumber(rawPending.hoursLeft) &&
+      rawPending.hoursLeft >= 0
+    ) {
+      st.world.pendingPhenomenon = {
+        id: rawPending.id,
+        hoursLeft: Math.floor(rawPending.hoursLeft)
+      };
+    } else {
+      st.world.pendingPhenomenon = null;
+    }
+  }
   if (typeof st.world.location !== 'string' || !st.world.location) st.world.location = 'brzezina';
   if (st.world.activePhenomenon === undefined) st.world.activePhenomenon = null;
 
@@ -379,15 +416,27 @@ export function hasOstrzeSaveForKey(key: string): boolean {
   const cached = saveCache.get(key);
   if (cached?.hasSave) return true;
 
+  const backupKey = getBackupSaveKey(key);
   const storage = getStorage();
   if (!storage) {
     rememberSave(key, null, false);
+    rememberSave(backupKey, null, false);
     return false;
   }
+
+  const rawPrimary = storage.getItem(key);
+  if (cached && cached.raw === rawPrimary) {
+    const rawBackup = storage.getItem(backupKey);
+    const cachedBackup = saveCache.get(backupKey);
+    if (cachedBackup && cachedBackup.raw === rawBackup) {
+      return cachedBackup.hasSave;
+    }
+  }
+
   if (tryReadNormalizedKey(storage, key) !== null) {
     return true;
   }
-  return tryReadNormalizedKey(storage, getBackupSaveKey(key)) !== null;
+  return tryReadNormalizedKey(storage, backupKey) !== null;
 }
 
 export function clearOstrzeSave(key = OSTRZE_SAVE_KEY): void {

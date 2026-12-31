@@ -180,6 +180,9 @@ export class Chapter4aDirector implements IChapterDirector {
 
   public enterObozWronia(showIntro = true): void {
     this.bindHooks();
+    if (!this.state.quests.watek_front || this.state.quests.watek_front === 'none') {
+      this.state.quests.watek_front = 'active';
+    }
     this.state.world.location = 'oboz_wronia';
     markOstrzeLocationVisited(this.state, 'oboz_wronia');
     this.engine.registerCustomScene(createObozWroniaScene());
@@ -297,6 +300,29 @@ export class Chapter4aDirector implements IChapterDirector {
         this.ui.showDialogue(session, {
           onClosed: () => {
             this.syncHeroTo25D();
+            const hasHaukSpyOutcome =
+              dlgId === 'setnik_hauk' &&
+              Boolean(
+                this.state.flags.wojna_wywiad_prawda ||
+                  this.state.flags.wojna_wywiad_falsz ||
+                  this.state.flags.wojna_wywiad_proch
+              );
+            if (
+              hasHaukSpyOutcome &&
+              !this.state.flags.dlg_setnik_hauk_po_seen &&
+              this.data.prologueDialogues.setnik_hauk_po &&
+              this.ui
+            ) {
+              this.state.flags.dlg_setnik_hauk_po_seen = true;
+              const poSession = startOstrzeDialogue('setnik_hauk_po', this.state, this.data);
+              this.ui.showDialogue(poSession, {
+                onClosed: () => {
+                  this.syncHeroTo25D();
+                  this.startSceneCombat(actor.id);
+                }
+              });
+              return;
+            }
             this.startSceneCombat(actor.id);
           }
         });
@@ -323,24 +349,63 @@ export class Chapter4aDirector implements IChapterDirector {
     }
 
     if (actor.dialogueId && this.data.prologueDialogues[actor.dialogueId] && this.ui) {
-      let resolvedDlg = actor.dialogueId;
-      const poCandidate = `${actor.dialogueId}_po`;
-      if (this.state.flags[`dlg_${actor.dialogueId}_done`] && this.data.prologueDialogues[poCandidate]) {
-        resolvedDlg = poCandidate;
+      if (actor.dialogueId === 'woz_szulera' && this.state.flags.zold_odzyskany) {
+        this.ui.showToast('Szuler Mszczuj uciekł z pola bitwy — mieszek z żołdem jest już bezpieczny.', 'info');
+        return true;
       }
-      this.state.flags[`dlg_${actor.dialogueId}_done`] = true;
+      if (actor.dialogueId === 'mul_cesarz' && this.state.flags.mul_odzyskany) {
+        this.ui.showToast('Muł Cesarz wrócił już na trakt do obozu na Wroniej Górze.', 'info');
+        return true;
+      }
+
+      let resolvedDlg = actor.dialogueId;
+      if (
+        actor.dialogueId === 'gniewosz' &&
+        (this.state.flags.jar_rozstrzygniety || this.state.quests.jar_bez_wyjscia === 'completed') &&
+        this.data.prologueDialogues.gniewosz_po
+      ) {
+        resolvedDlg = 'gniewosz_po';
+      }
       const session = startOstrzeDialogue(resolvedDlg, this.state, this.data);
       this.ui.showDialogue(session, {
         onOpenShop: (shopId) => this.openShop(shopId),
         onClosed: () => {
           if (this.state.flags.woz_szulera_walka && !this.state.flags.zold_odzyskany) {
+            if (this.data.prologueDialogues.woz_szulera_po && this.ui) {
+              const poSession = startOstrzeDialogue('woz_szulera_po', this.state, this.data);
+              this.ui.showDialogue(poSession, {
+                onClosed: () => {
+                  this.engine.addLog('⚔️ Po krótkiej bójce szuler oddał mieszek z żołdem garnizonu!', 'important');
+                  this.ui?.showToast('Odzyskałeś mieszek z żołdem! Wróć do kantyny.', 'gold');
+                  this.syncHeroTo25D();
+                  this.refreshUiPanel();
+                  this.onAutoSave?.();
+                }
+              });
+              return;
+            }
             this.state.flags.zold_odzyskany = true;
+            delete this.state.flags.woz_szulera_walka;
             addInventoryItem(this.state, 'mieszek_zoldu', 1);
             this.engine.addLog('⚔️ Po krótkiej bójce szuler oddał mieszek z żołdem garnizonu!', 'important');
-            this.ui?.showToast('Odzyskałeś mieszek z żołdem! Wróć do Kapitana.', 'gold');
+            this.ui?.showToast('Odzyskałeś mieszek z żołdem! Wróć do kantyny.', 'gold');
           }
           if (this.state.flags.mul_cesarz_walka && !this.state.flags.mul_odzyskany) {
+            if (this.data.prologueDialogues.mul_cesarz_po && this.ui) {
+              const poSession = startOstrzeDialogue('mul_cesarz_po', this.state, this.data);
+              this.ui.showDialogue(poSession, {
+                onClosed: () => {
+                  this.engine.addLog('⚔️ Rozpędziłeś maruderów i odprowadziłeś muła z powrotem na szlak!', 'important');
+                  this.ui?.showToast('Muł odbity! Wróć do obozu.', 'gold');
+                  this.syncHeroTo25D();
+                  this.refreshUiPanel();
+                  this.onAutoSave?.();
+                }
+              });
+              return;
+            }
             this.state.flags.mul_odzyskany = true;
+            delete this.state.flags.mul_cesarz_walka;
             this.engine.addLog('⚔️ Rozpędziłeś maruderów i odprowadziłeś muła z powrotem na szlak!', 'important');
             this.ui?.showToast('Muł odbity! Wróć do obozu.', 'gold');
           }
@@ -825,6 +890,9 @@ export class Chapter4aDirector implements IChapterDirector {
       } else if (stage === 'oboz_jarnowian_boss') {
         this.chapter4aCompleted = true;
         this.state.flags.akt4a_koniec = true;
+        if (this.state.quests.watek_front !== 'completed') {
+          this.state.quests.watek_front = 'completed';
+        }
         const xp = grantXp(this.state, 240, this.data);
         this.engine.addLog(
           `🏆 Setnik Hauk pokonany! Linia frontu przełamana — droga do Ulfgrodu otwarta (+240 XP, Poz. ${xp.newLevel}).`,
@@ -860,6 +928,7 @@ export class Chapter4aDirector implements IChapterDirector {
       state: this.state,
       data: this.data,
       ui: this.ui,
+      excludeQuestIds: ['watek_front'],
       onConfirmed: () => {
         this.onAutoSave?.();
         this.onChapter4aCompleted?.();

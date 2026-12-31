@@ -1089,6 +1089,21 @@ export class OstrzeEngineState extends CrpgGameState {
     this.activeCombatReportId = null;
   }
 
+  /**
+   * Resets transient runtime combat/stealth/turn flags before restoring a save
+   * or starting a fresh campaign so stale state never leaks across sessions.
+   */
+  public resetRuntimeForStateLoad(): void {
+    this.isStealthActive = false;
+    this.isSequentialEnemyTurnActive = false;
+    this.isEnemyTurnFastForwardHeld = false;
+    if (this.combatState) {
+      this.combatState.active = false;
+    }
+    this.wasCombatActive = false;
+    this.resetCombatTacticalSessions();
+  }
+
   public override startDialogueWithNpc(npcId: string): void {
     if (this.onNpcInteract?.(npcId)) {
       return;

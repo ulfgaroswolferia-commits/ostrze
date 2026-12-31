@@ -39,6 +39,7 @@ export interface SaveLoadControllerDeps {
 export class SaveLoadController {
   private readonly deps: SaveLoadControllerDeps;
   private readonly activeSaveKey: string | undefined;
+  private isApplyingLoad = false;
 
   constructor(deps: SaveLoadControllerDeps) {
     this.deps = deps;
@@ -93,6 +94,10 @@ export class SaveLoadController {
   }
 
   public async applyLoadedPayload(loaded: OstrzeSavePayload): Promise<boolean> {
+    if (this.isApplyingLoad) {
+      return false;
+    }
+    this.isApplyingLoad = true;
     const {
       loadingCurtain,
       ensureChapterDirector,
@@ -130,11 +135,15 @@ export class SaveLoadController {
           modalUi.closeAll?.();
           this.deps.engine.resetSessionLogs?.();
           this.deps.onResetSessionCaches?.();
-          this.deps.engine.isStealthActive = false;
-          this.deps.engine.isSequentialEnemyTurnActive = false;
-          this.deps.engine.isEnemyTurnFastForwardHeld = false;
-          if (this.deps.engine.combatState) {
-            this.deps.engine.combatState.active = false;
+          if (typeof this.deps.engine.resetRuntimeForStateLoad === 'function') {
+            this.deps.engine.resetRuntimeForStateLoad();
+          } else {
+            this.deps.engine.isStealthActive = false;
+            this.deps.engine.isSequentialEnemyTurnActive = false;
+            this.deps.engine.isEnemyTurnFastForwardHeld = false;
+            if (this.deps.engine.combatState) {
+              this.deps.engine.combatState.active = false;
+            }
           }
           // Preserve loaded state.world.shopBoughtCounts (do NOT wipe via modalUi.resetShopStock()).
           for (const dir of Object.values(directorCache)) {
@@ -158,6 +167,8 @@ export class SaveLoadController {
       console.error('Failed to restore loaded save payload:', error);
       modalUi.showToast('Nie udało się wczytać zapisu gry.', 'info');
       return false;
+    } finally {
+      this.isApplyingLoad = false;
     }
   }
 
