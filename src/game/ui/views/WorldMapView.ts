@@ -116,7 +116,9 @@ export function computeTravelForecast(
   }
 
   const isWellFed = Boolean(ch?.effects.some((e) => e.id === 'najedzony'));
-  const hasHunger = Boolean(ch?.effects.some((e) => e.id === 'glod_lekki' || e.id === 'glod'));
+  const hasHunger = Boolean(
+    ch?.effects.some((e) => e.id === 'glod_lekki' || e.id === 'glod' || e.id === 'glod_konanie')
+  );
   const projectedNoFood = (state.vars.hours_without_food ?? 0) + addedHours;
   if (hasHunger) {
     warnings.push('🍖 Bohater jest głodny (-1 Siła) — zjedz posiłek przed drogą.');

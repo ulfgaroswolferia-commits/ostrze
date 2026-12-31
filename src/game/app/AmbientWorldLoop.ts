@@ -74,8 +74,9 @@ export class AmbientWorldLoop {
     this.timerIds.push(
       window.setInterval(() => {
         if ((typeof document !== 'undefined' && document.hidden) || hasOpenModal()) return;
-        if (engine.map.id !== this.lastFootstepMapId) {
-          this.lastFootstepMapId = engine.map.id;
+        const activeMapKey = engine.activeCustomSceneId ?? engine.map.id;
+        if (activeMapKey !== this.lastFootstepMapId) {
+          this.lastFootstepMapId = activeMapKey;
           this.lastFootstepTileX = engine.player.tileX;
           this.lastFootstepTileY = engine.player.tileY;
           return;

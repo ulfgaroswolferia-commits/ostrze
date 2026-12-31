@@ -1205,7 +1205,8 @@ export function createTraktZasadzkaScene(): CustomSceneConfig {
         variant: 0,
         x: 8,
         y: 17,
-        heightZ: 2
+        heightZ: 2,
+        interactive: true
       },
       {
         id: 'trakt_namiot_druzyny',
@@ -1800,7 +1801,8 @@ export function createPobojowiskoSwitScene(): CustomSceneConfig {
         variant: 0,
         x: 14,
         y: 12,
-        heightZ: 2
+        heightZ: 2,
+        interactive: true
       },
       {
         id: 'pobojowisko_plot_1',

@@ -178,7 +178,7 @@ export function tickHubNpcRoutines(
   const reservedDestTiles = new Set<string>();
 
   for (const npc of params.npcs) {
-    if (npc.combat?.isHostile || (npc.combat && !npc.combat.isAlive)) continue;
+    if (npc.isFallenCorpse || npc.combat?.isHostile || (npc.combat && !npc.combat.isAlive)) continue;
 
     const homeKey = `${sceneId}:${npc.id}`;
     let home = state.homeTiles.get(homeKey);
@@ -192,6 +192,7 @@ export function tickHubNpcRoutines(
       if (npc.path.length > 0) {
         npc.path = [];
       }
+      npc.isMoving = false;
       npc.direction = computeFacingToward(params.playerX - npc.x, params.playerY - npc.y) as ActorEntity['direction'];
       haltedNpcIds.push(npc.id);
       continue;
@@ -262,6 +263,7 @@ export function tickHubNpcRoutines(
 
     if (path.length > 0 && path.length <= 6) {
       npc.path = path;
+      npc.isMoving = true;
       reservedDestTiles.add(`${destX},${destY}`);
       movedNpcIds.push(npc.id);
     }

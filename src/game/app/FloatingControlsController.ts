@@ -359,6 +359,7 @@ export class FloatingControlsController {
             } else if (act === 'help') {
               this.setMobileDrawerOpen(false);
               this.deps.modalUi.showHelpModal('controls', () => this.deps.onRefreshUi());
+              this.deps.onRefreshUi();
             }
           },
           { signal }

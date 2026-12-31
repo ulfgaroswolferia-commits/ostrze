@@ -42,8 +42,8 @@ describe('Filar 2: Stealth [C], Vision Cones & Surprise Ambush Round', () => {
   });
 
   it('detects front vision cone vs safe blind spot behind enemy', () => {
-    // Enemy at (10, 10) facing South (direction 0 -> +Y)
-    const enemy = { tileX: 10, tileY: 10, direction: 0 as const };
+    // Enemy at (10, 10) facing South (direction 4 -> +Y, matching deltaToDirection8(0, 1))
+    const enemy = { tileX: 10, tileY: 10, direction: 4 as const };
     expect(isTileInEnemyVisionCone(enemy, 10, 14, 5.5)).toBe(true); // Directly in front
     expect(isTileInEnemyVisionCone(enemy, 10, 6, 5.5)).toBe(false); // Safely behind
   });

@@ -11,7 +11,7 @@ import type {
 } from '../data/originTypes';
 import { createRoadEncounterArenaScene } from '../maps/randomEncounterMaps';
 import { evaluateCondition } from '../rules/conditions';
-import { startOstrzeDialogue } from '../rules/dialogueEngine';
+import { executeDialogueActions, startOstrzeDialogue } from '../rules/dialogueEngine';
 import { clockOf } from '../rules/time';
 import type { OstrzeModalUi } from '../ui/OstrzeModalUi';
 
@@ -177,9 +177,19 @@ export function runRoadTravelEncounter(
       return;
     }
     if (sc.type === 'flag') {
-      const setFlag = (sc as { set?: string; flag?: string }).set ?? (sc as { flag?: string }).flag;
-      if (setFlag) {
-        state.flags[setFlag] = true;
+      const rawSet = (sc as { set?: string | Record<string, boolean>; flag?: string }).set;
+      if (typeof rawSet === 'string' && rawSet) {
+        state.flags[rawSet] = true;
+      } else if (rawSet && typeof rawSet === 'object') {
+        for (const [flagKey, flagVal] of Object.entries(rawSet)) {
+          if (flagVal) state.flags[flagKey] = true;
+          else delete state.flags[flagKey];
+        }
+      } else {
+        const fallbackFlag = (sc as { flag?: string }).flag;
+        if (typeof fallbackFlag === 'string' && fallbackFlag) {
+          state.flags[fallbackFlag] = true;
+        }
       }
       runStep(idx + 1);
       return;
@@ -228,9 +238,15 @@ export function runRoadTravelEncounter(
 
     if (sc.type === 'quest') {
       const startId = (sc as { start?: string }).start;
-      if (startId && state.quests[startId] !== 'completed') {
+      if (startId && state.quests[startId] !== 'completed' && state.quests[startId] !== 'active') {
         state.quests[startId] = 'active';
         const qDef = data.quests.find((q) => q.id === startId);
+        if (qDef?.onStart && qDef.onStart.length > 0) {
+          const safeStartActions = qDef.onStart.filter((a) => !a.startQuest);
+          if (safeStartActions.length > 0) {
+            executeDialogueActions(safeStartActions, state, data);
+          }
+        }
         ui?.showToast(`Nowe zadanie: ${qDef?.name ?? startId}`, 'info');
       }
       runStep(idx + 1);

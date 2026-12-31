@@ -2037,7 +2037,8 @@ export function createTraktKupieckiScene(opts?: { withHunt?: boolean }): CustomS
         variant: 0,
         x: 7,
         y: 17,
-        heightZ: 2
+        heightZ: 2,
+        interactive: true
       }
     ]
   });

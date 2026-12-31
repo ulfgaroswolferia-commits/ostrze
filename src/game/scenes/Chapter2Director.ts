@@ -1447,6 +1447,9 @@ export class Chapter2Director {
         this.state.flags.bor_maruderzy_pokonani = true;
         this.state.flags.gajowy_zamkniete = true;
         this.state.quests.klusownik_i_gajowy = 'completed';
+        if (!this.state.world.knownPlaces.includes('kamieniolom')) {
+          this.state.world.knownPlaces.push('kamieniolom');
+        }
         this.state.character.money += 45;
         const xp = grantXp(this.state, 95, this.data);
         this.engine.addLog(
@@ -1458,6 +1461,9 @@ export class Chapter2Director {
         this.state.flags.stary_trakt_wilki_pokonane = true;
         this.state.flags.furman_zamkniety = true;
         this.state.quests.zaginiona_karawana = 'completed';
+        const existingRation = this.state.inventory.items.find((i) => i.id === 'prowiant');
+        if (existingRation) existingRation.qty += 1;
+        else this.state.inventory.items.push({ id: 'prowiant', qty: 1 });
         this.state.character.money += 35;
         const xp = grantXp(this.state, 75, this.data);
         this.engine.addLog(

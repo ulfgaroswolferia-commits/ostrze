@@ -92,7 +92,7 @@ export function canDropInventoryItem(
   if (!item || !entry || entry.qty <= 0) {
     return { ok: false, needsConfirm: false, reason: 'Brak przedmiotu w plecaku.' };
   }
-  if (item.type === 'quest') {
+  if (item.type === 'quest' || (item.type === 'misc' && (item.value ?? 0) <= 0)) {
     return { ok: false, needsConfirm: false, reason: 'Nie można porzucić przedmiotu fabularnego.' };
   }
   const upgradeTier = getGearUpgradeTier(state, itemId);

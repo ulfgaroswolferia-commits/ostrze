@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadPixArtMeta } from '../src/game/assets/pixArt';
 import { ORIGIN_DATA } from '../src/game/data/originData';
 import { createCharacter, createEmptyOstrzeState } from '../src/game/rules/character';
+import { isForgeMaterialItem } from '../src/game/rules/blacksmithing';
 import { classifyInventoryItem } from '../src/game/rules/inventoryFilter';
 import {
   canSellItemToShop,
@@ -118,6 +119,8 @@ describe('Shop Economy (Buy/Sell, Price Modifiers, Protections) & Merchant .pix 
       (i) =>
         i.type !== 'quest' &&
         (i.value ?? 0) > 0 &&
+        !isForgeMaterialItem(i.id) &&
+        !i.id.startsWith('relikt_') &&
         classifyInventoryItem(i) === 'other' &&
         (!shop.buys || shop.buys.length === 0 || shop.buys.includes(i.type))
     );

@@ -41,10 +41,10 @@ function makeMockEnemy(id: string, x: number, y: number, hostile = true, alive =
 
 describe('Tactical Positioning — Flanking, Backstab & Targeting Line', () => {
   it('detects backstab when attacking from behind target facing direction', () => {
-    // Target at (10,10) facing South (dir 0 -> vector 0,+1). Attacker at (10,9) is directly behind!
+    // Target at (10,10) facing South (dir 4 -> vector 0,+1). Attacker at (10,9) is directly behind!
     const back = evaluateFlankingAdvantage({
       attacker: { tileX: 10, tileY: 9 },
-      target: { tileX: 10, tileY: 10, direction: 0 }
+      target: { tileX: 10, tileY: 10, direction: 4 }
     });
     expect(back.active).toBe(true);
     expect(back.kind).toBe('backstab');
@@ -54,7 +54,7 @@ describe('Tactical Positioning — Flanking, Backstab & Targeting Line', () => {
     // Frontal attack from (10,11) facing South target gives no backstab
     const front = evaluateFlankingAdvantage({
       attacker: { tileX: 10, tileY: 11 },
-      target: { tileX: 10, tileY: 10, direction: 0 }
+      target: { tileX: 10, tileY: 10, direction: 4 }
     });
     expect(front.active).toBe(false);
     expect(front.kind).toBe('none');
@@ -63,7 +63,7 @@ describe('Tactical Positioning — Flanking, Backstab & Targeting Line', () => {
   it('detects companion flanking even from the front when an ally engages the opposite side', () => {
     const flank = evaluateFlankingAdvantage({
       attacker: { tileX: 10, tileY: 11 },
-      target: { tileX: 10, tileY: 10, direction: 0 },
+      target: { tileX: 10, tileY: 10, direction: 4 },
       allies: [{ tileX: 10, tileY: 9 }]
     });
     expect(flank.active).toBe(true);

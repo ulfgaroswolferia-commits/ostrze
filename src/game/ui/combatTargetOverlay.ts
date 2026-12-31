@@ -632,7 +632,8 @@ export class CombatTargetOverlay {
         if (!s) continue;
         const item = this.data.items.find((i) => i.id === s.itemId);
         if (item?.removes?.some((r) => aliases.includes(r))) {
-          return ` → [${s.slotIndex + 4}] ${item.name}`;
+          const slotLbl = s.slotIndex < 4 ? String(s.slotIndex + 4) : `S${s.slotIndex + 1}`;
+          return ` → [${slotLbl}] ${item.name}`;
         }
       }
       return '';

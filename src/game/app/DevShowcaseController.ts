@@ -190,6 +190,8 @@ export class DevShowcaseController {
     } = this.deps;
 
     if (locationId === MODEL_SHOWCASE_SCENE_ID) {
+      this.teleportSeq += 1;
+      setDevTeleportInFlight(false);
       modalUi.closeAll();
       if (!state.character) this.ensureDevTestCharacter();
       this.setShowcaseHeroModel(this.showcaseHeroModel);

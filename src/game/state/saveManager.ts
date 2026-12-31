@@ -242,7 +242,7 @@ export function normalizeSavePayload(raw: unknown): OstrzeSavePayload | null {
       typeof existing[3] === 'string' && existing[3] ? existing[3] : null
     ];
   } else {
-    st.inventory.quickBelt = st.inventory.quickBelt.slice(0, 4).map((slot) =>
+    st.inventory.quickBelt = st.inventory.quickBelt.slice(0, 6).map((slot) =>
       typeof slot === 'string' && slot ? slot : null
     );
   }

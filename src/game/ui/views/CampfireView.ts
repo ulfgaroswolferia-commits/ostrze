@@ -52,7 +52,9 @@ export function renderCampfireView(params: {
                     return `${def?.name ?? ing.itemId} (${have}/${ing.qty})`;
                   })
                   .join(' · ')
-              : 'Bez składników';
+              : recipe.id === 'camp_field_temper'
+                ? 'Złom stalowy (2) + trofeum'
+                : 'Bez składników';
           return `
             <div class="ostrze-row ostrze-camp-row ${check.ok ? 'is-ready' : 'is-locked'}">
               <div style="flex:1;min-width:0;">

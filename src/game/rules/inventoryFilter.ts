@@ -32,6 +32,7 @@ export function classifyInventoryItem(
   }
   if (
     item.type === 'consumable' ||
+    item.type === 'throwable' ||
     (Array.isArray(item.heal) && item.heal[1] > 0) ||
     (typeof item.healHp === 'number' && item.healHp > 0) ||
     (Array.isArray(item.removes) && item.removes.length > 0)

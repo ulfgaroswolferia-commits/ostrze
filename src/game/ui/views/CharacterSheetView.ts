@@ -43,6 +43,7 @@ import {
   xpRequiredForLevel
 } from '../../rules/character';
 import {
+  getQuickBeltCapacity,
   isQuickBeltEligible,
   pinItemToQuickBelt
 } from '../../rules/combatConsumables';
@@ -96,21 +97,24 @@ export function hasUnspentPickablePerk(state: OstrzeGameState, data: OriginGameD
  */
 export function resolveTargetQuickBeltSlot(
   quickBelt: Array<string | null> | undefined,
-  preferredSlot: number | null
+  preferredSlot: number | null,
+  capacity = 4
 ): number {
-  if (preferredSlot !== null && preferredSlot >= 0 && preferredSlot <= 3) {
+  const maxIdx = Math.max(3, capacity - 1);
+  if (preferredSlot !== null && preferredSlot >= 0 && preferredSlot <= maxIdx) {
     return preferredSlot;
   }
   const belt = quickBelt ?? [null, null, null, null];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i <= maxIdx; i++) {
     if (!belt[i]) return i;
   }
-  return 3;
+  return maxIdx;
 }
 
 const MODIFIER_LABELS: Record<string, { label: string; suffix?: string }> = {
   ap: { label: 'AP' },
   hpMax: { label: 'HP' },
+  armor: { label: 'Pancerz' },
   damage: { label: 'obr.' },
   defense: { label: 'Obrona' },
   meleeHitChance: { label: 'Traf. wręcz', suffix: '%' },
@@ -450,23 +454,26 @@ export function renderCharacterSheetView(params: {
     </div>
   `;
 
-  const quickBelt = state.inventory.quickBelt ?? [null, null, null, null];
-  const targetBeltSlot = resolveTargetQuickBeltSlot(quickBelt, selectedQuickBeltSlot);
+  const beltCapacity = getQuickBeltCapacity(state, data);
+  const beltIndices = Array.from({ length: beltCapacity }, (_, i) => i);
+  const quickBelt = state.inventory.quickBelt ?? Array<string | null>(beltCapacity).fill(null);
+  const targetBeltSlot = resolveTargetQuickBeltSlot(quickBelt, selectedQuickBeltSlot, beltCapacity);
+  const slotKeyLabel = (slotIdx: number): string => (slotIdx < 4 ? String(slotIdx + 4) : `S${slotIdx + 1}`);
 
   const quickBeltStripHtml = `
     <div class="ostrze-belt-strip" data-cs-quickbelt-strip="true">
       <div class="ostrze-belt-strip-head">
-        <span class="ostrze-belt-strip-title ostrze-ico-title">${renderSlavicIcon('belt')}<span>Pas Szybkiego Użycia</span> <kbd class="ostrze-kbd">4–7</kbd></span>
+        <span class="ostrze-belt-strip-title ostrze-ico-title">${renderSlavicIcon('belt')}<span>Pas Szybkiego Użycia</span> <kbd class="ostrze-kbd">4–7</kbd>${beltCapacity > 4 ? ` <span class="ostrze-num">(${beltCapacity} sloty)</span>` : ''}</span>
         <span class="ostrze-belt-strip-hint">
           ${
             selectedQuickBeltSlot !== null
-              ? `Wybrano docelowy slot [${selectedQuickBeltSlot + 4}] — kliknij „+ Pas” przy przedmiocie.`
+              ? `Wybrano docelowy slot [${slotKeyLabel(selectedQuickBeltSlot)}] — kliknij „+ Pas” przy przedmiocie.`
               : 'Kliknij „+ Pas” przy przedmiocie lub wybierz konkretny slot.'
           }
         </span>
       </div>
       <div class="ostrze-belt-slots-grid">
-        ${[0, 1, 2, 3]
+        ${beltIndices
           .map((slotIdx) => {
             const pinnedId = quickBelt[slotIdx] ?? null;
             const pinnedItem = pinnedId ? data.items.find((i) => i.id === pinnedId) : undefined;
@@ -474,15 +481,16 @@ export function renderCharacterSheetView(params: {
               ? state.inventory.items.find((i) => i.id === pinnedId)?.qty ?? 0
               : 0;
             const isTarget = selectedQuickBeltSlot === slotIdx;
+            const kLabel = slotKeyLabel(slotIdx);
             return `
               <div
                 class="ostrze-belt-slot ${pinnedId ? 'is-filled' : 'is-empty'} ${isTarget ? 'is-target' : ''}"
                 data-cs-belt-slot-select="${slotIdx}"
                 role="button"
                 tabindex="0"
-                title="${pinnedId ? `Slot [${slotIdx + 4}]: ${escapeHtml(pinnedItem?.name ?? pinnedId)}` : `Wybierz slot [${slotIdx + 4}] jako docelowy`}"
+                title="${pinnedId ? `Slot [${kLabel}]: ${escapeHtml(pinnedItem?.name ?? pinnedId)}` : `Wybierz slot [${kLabel}] jako docelowy`}"
               >
-                <kbd class="ostrze-kbd">${slotIdx + 4}</kbd>
+                <kbd class="ostrze-kbd">${kLabel}</kbd>
                 <div class="ostrze-belt-slot-info">
                   ${
                     pinnedId
@@ -493,7 +501,7 @@ export function renderCharacterSheetView(params: {
                 </div>
                 ${
                   pinnedId
-                    ? `<button type="button" class="ostrze-belt-slot-clear" data-cs-belt-unpin="${slotIdx}" title="Odepnij slot [${slotIdx + 4}]" aria-label="Odepnij">×</button>`
+                    ? `<button type="button" class="ostrze-belt-slot-clear" data-cs-belt-unpin="${slotIdx}" title="Odepnij slot [${kLabel}]" aria-label="Odepnij">×</button>`
                     : ''
                 }
               </div>
@@ -556,7 +564,12 @@ export function renderCharacterSheetView(params: {
               !isEquipped &&
               pinnedSlotIdx < 0 &&
               !entry.id.startsWith('relikt_') &&
-              Boolean(item && item.type !== 'quest' && classifyInventoryItem(item) === 'other');
+              Boolean(
+                item &&
+                  item.type !== 'quest' &&
+                  (item.value ?? 0) > 0 &&
+                  classifyInventoryItem(item) === 'other'
+              );
             const itemSetBadgesHtml = itemSets
               .map(
                 (setDef) =>

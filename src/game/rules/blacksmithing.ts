@@ -13,7 +13,6 @@ export const FORGE_TROPHY_MATERIAL_IDS = new Set<string>([
   'zolc_zmij',
   'rog_utopca',
   'bursztyn_blednika',
-  'odlamek_krateru',
   'rdzen_szklany',
   'stal_cesarska',
   'odlamek_czarnego_szkla'
@@ -23,7 +22,6 @@ const TIER1_TROPHIES = new Set(['skora_dzika', 'kly_wilcze', 'futro_lisa']);
 const TIER2_TROPHIES = new Set(['zolc_zmij', 'rog_utopca']);
 const TIER3_TROPHIES = new Set([
   'bursztyn_blednika',
-  'odlamek_krateru',
   'rdzen_szklany',
   'stal_cesarska',
   'odlamek_czarnego_szkla'
@@ -161,7 +159,6 @@ export function getGearUpgradeRequirement(
               'kly_wilcze',
               'futro_lisa',
               'stal_cesarska',
-              'odlamek_krateru',
               'rdzen_szklany',
               'odlamek_czarnego_szkla'
             ],
@@ -178,7 +175,6 @@ export function getGearUpgradeRequirement(
         'zolc_zmij',
         'rog_utopca',
         'stal_cesarska',
-        'odlamek_krateru',
         'rdzen_szklany',
         'odlamek_czarnego_szkla'
       ],
@@ -192,7 +188,6 @@ export function getGearUpgradeRequirement(
     scrapQty: 3,
     acceptedTrophyIds: [
       'bursztyn_blednika',
-      'odlamek_krateru',
       'rdzen_szklany',
       'stal_cesarska',
       'odlamek_czarnego_szkla'
