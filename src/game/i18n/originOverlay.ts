@@ -197,12 +197,28 @@ function ensurePolishBackup(data: OriginGameData): PolishBackup {
     };
     polishBackupByData.set(data, backup);
   } else {
-    // Capture any newly lazy-registered dialogues into the Polish backup
+    // Capture any newly lazy-registered dialogues, items, quests, enemies, and shops into the Polish backup
     for (const [id, dlg] of Object.entries(data.prologueDialogues)) {
       if (!backup.dialogues[id]) {
         backup.dialogues[id] = structuredClone(dlg);
       }
     }
+    const mergeById = <T extends { id: string }>(target: T[], source: T[]): void => {
+      const existing = new Set(target.map((entry) => entry.id));
+      for (const entry of source) {
+        if (entry?.id && !existing.has(entry.id)) {
+          target.push(structuredClone(entry));
+          existing.add(entry.id);
+        }
+      }
+    };
+    mergeById(backup.items, data.items);
+    mergeById(backup.quests, data.quests);
+    mergeById(backup.enemies, data.enemies);
+    mergeById(backup.shops, data.shops);
+    mergeById(backup.perks, data.perks);
+    mergeById(backup.effects, data.effects);
+    mergeById(backup.phenomena, data.phenomena);
   }
   return backup;
 }

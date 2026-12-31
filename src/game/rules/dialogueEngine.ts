@@ -265,6 +265,7 @@ export function executeDialogueActions(
       state.character.effects = state.character.effects.filter(
         (e) => e.id !== 'glod_lekki' && e.id !== 'glod' && e.id !== 'glod_konanie'
       );
+      state.vars.hours_without_food = 0;
       applyEffectToState(state, 'najedzony', data);
     }
     if (act.openShop) {

@@ -463,6 +463,9 @@ export function renderDialogueView(params: {
       const shopToOpen = next?.pendingShopId ?? session.pendingShopId;
       if (shopToOpen && onOpenShop) {
         session.pendingShopId = undefined;
+        if (next) {
+          next.pendingShopId = undefined;
+        }
         onOpenShop(shopToOpen);
       }
 

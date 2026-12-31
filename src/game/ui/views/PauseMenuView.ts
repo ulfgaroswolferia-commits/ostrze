@@ -215,6 +215,7 @@ export function renderPauseMenuView(params: {
     root.querySelector('#ostrze-pm-lang')?.addEventListener('click', () => {
       if (pm.onToggleLanguage) {
         void Promise.resolve(pm.onToggleLanguage()).then((nextLabel) => {
+          if (!root.querySelector('#ostrze-pm-lang')) return;
           pm.languageLabel = nextLabel;
           draw('#ostrze-pm-lang');
         });

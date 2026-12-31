@@ -709,6 +709,8 @@ export class OstrzeEngineState extends CrpgGameState {
     this.pendingPlayerCritBonusPct = 0;
     this.pendingPlayerGuardBreakApPenalty = 0;
     this.turnExpiredStatusHitPenaltyPct = 0;
+    this.pendingSurpriseAttack = false;
+    this.surpriseBonusPending = false;
   }
 
   public applyEnemyBurn(enemyId: string, turns = 2): void {
@@ -2259,7 +2261,15 @@ export class OstrzeEngineState extends CrpgGameState {
       );
     }
 
-    const totalApPenalty = summary.apPenalty + this.pendingPlayerGuardBreakApPenalty;
+    // Effects with `ap` or `zrecznosc` modifiers in effects.json (strach, spowolnienie, zamroczenie)
+    // already reduce maxAp/ap via getStats() during round refresh; avoid double-deducting summary.apPenalty.
+    const hasStatsBackedApStatus = Boolean(
+      this.activeOstrzeState?.character?.effects.some(
+        (e) => e.id === 'strach' || e.id === 'spowolnienie' || e.id === 'zamroczenie'
+      )
+    );
+    const effectiveStatusApPenalty = hasStatsBackedApStatus ? 0 : summary.apPenalty;
+    const totalApPenalty = effectiveStatusApPenalty + this.pendingPlayerGuardBreakApPenalty;
     this.pendingPlayerGuardBreakApPenalty = 0;
     if (totalApPenalty > 0) {
       this.player.combat.ap = Math.max(1, this.player.combat.ap - totalApPenalty);
@@ -2368,15 +2378,26 @@ export class OstrzeEngineState extends CrpgGameState {
         ? RANGED_POINT_BLANK_HIT_PENALTY_PCT
         : 0;
 
+    const targetCoverPenalty =
+      !isMelee && enemy ? this.getActorCoverInfo(enemy).rangedHitPenaltyPct : 0;
+
     this.pendingPlayerAttackMultiplier = cappedMult.finalMult;
     this.pendingPlayerHitBonusPct =
-      synergies.hitBonusPct + momentumBonus.hitBonusPct + timedBonus.hitBonusPct - pointBlankPenalty;
+      synergies.hitBonusPct +
+      momentumBonus.hitBonusPct +
+      timedBonus.hitBonusPct -
+      pointBlankPenalty -
+      targetCoverPenalty;
     this.pendingPlayerCritBonusPct =
       synergies.critBonusPct +
       momentumBonus.critBonusPct +
       executionBonus.critBonusPct +
       timedBonus.critBonusPct +
       hunterCritBonus;
+    if (isSurprise) {
+      // Prevent base engine from stacking a second 1.35x surpriseBonusPending on top of Ostrze's 1.2x surprise
+      this.surpriseBonusPending = false;
+    }
     let outcome;
     try {
       outcome = super.performPlayerCombatAttack(targetId, mode, rng);
@@ -2716,6 +2737,18 @@ export class OstrzeEngineState extends CrpgGameState {
 
     const weaponId = this.activeOstrzeState?.inventory?.equipped?.bron;
     const weapon = weaponId ? ORIGIN_DATA.items.find((it) => it.id === weaponId) : undefined;
+
+    // Check firearm misfire BEFORE guard-break or damage so a misfire never strips target Guard or double-deducts AP
+    if (isOriginFirearm(weapon) && this.activeOstrzeState) {
+      const misfirePct = computeFirearmMisfireChance(this.activeOstrzeState, ORIGIN_DATA, weapon);
+      if (rng() * 100 < misfirePct) {
+        this.pendingTimedStrikeGrade = 'none';
+        this.addCombatLog(`💥 Niewypał! ${weapon.name} zacięła się (${misfirePct}% ryzyka) — tracisz ${maneuver.apCost} AP.`);
+        this.pushFloatingCombatText(this.player.x, this.player.y, this.player.z + 2.1, '💥 NIEWYPAŁ!', 0xf97316);
+        return { ok: true, damage: 0, secondaryDamage: 0, message: `Niewypał (${weapon.name}).` };
+      }
+    }
+
     const customDamageBonus = pCombat.customDamageBonus ?? 0;
     const baseMin = (weapon?.damage?.[0] ?? 4) + customDamageBonus;
     const baseMax = (weapon?.damage?.[1] ?? 7) + customDamageBonus;
@@ -2791,10 +2824,16 @@ export class OstrzeEngineState extends CrpgGameState {
       0,
       Math.round(targetSnapForManeuver.derived.damageThreshold * (1 - armorPen))
     );
-    const effectiveDrPct = Math.min(75, Math.max(0, targetSnapForManeuver.derived.damageResistancePct));
+    const effectiveDrPct = Math.min(
+      75,
+      Math.max(0, Math.round(targetSnapForManeuver.derived.damageResistancePct * (1 - armorPen)))
+    );
+    const masteryDmgMult = this.activeOstrzeState?.character
+      ? 1 + (getStats(this.activeOstrzeState, ORIGIN_DATA).derived.masteryDamagePercent ?? 0) / 100
+      : 1;
     const preArmorDmg = Math.max(
       1,
-      Math.round(rawRoll * cappedManeuverMult.finalMult * coverMult * critMult * dampPowderMult) +
+      Math.round(rawRoll * masteryDmgMult * cappedManeuverMult.finalMult * coverMult * critMult * dampPowderMult) +
         hunterBonus
     );
     const mitigatedDmg = Math.max(
@@ -2804,15 +2843,8 @@ export class OstrzeEngineState extends CrpgGameState {
 
     const finalDmg = mitigatedDmg + synergies.bonusFireDamage + maneuverEffectExtra.total;
 
-    // Canonical firearm misfire & tactical fear/smoke effects (origin/src/systems/combat/firearm.js)
+    // Canonical firearm tactical fear/smoke effects (misfire already checked above)
     if (isOriginFirearm(weapon) && this.activeOstrzeState) {
-      const misfirePct = computeFirearmMisfireChance(this.activeOstrzeState, ORIGIN_DATA, weapon);
-      if (rng() * 100 < misfirePct) {
-        this.player.combat.ap = Math.max(0, this.player.combat.ap - maneuver.apCost);
-        this.addCombatLog(`💥 Niewypał! ${weapon.name} zacięła się (${misfirePct}% ryzyka) — tracisz ${maneuver.apCost} AP.`);
-        this.pushFloatingCombatText(this.player.x, this.player.y, this.player.z + 2.1, '💥 NIEWYPAŁ!', 0xf97316);
-        return { ok: true, damage: 0, secondaryDamage: 0, message: `Niewypał (${weapon.name}).` };
-      }
       const { fear, smoke } = getFirearmTacticalProps(weapon);
       if (fear > 0) {
         for (const enemy of this.npcs) {
@@ -3135,10 +3167,19 @@ export class OstrzeEngineState extends CrpgGameState {
     const ch = this.activeOstrzeState?.character;
     if (!ch || this.artifactEffectExpiresAtRound.size === 0) return;
     const round = this.combatState.round;
+    let expiredAny = false;
     for (const [effId, expiresAt] of Array.from(this.artifactEffectExpiresAtRound.entries())) {
       if (round >= expiresAt) {
         this.artifactEffectExpiresAtRound.delete(effId);
         ch.effects = ch.effects.filter((e) => e.id !== effId);
+        expiredAny = true;
+      }
+    }
+    if (expiredAny && this.activeOstrzeState) {
+      const savedAp = this.player.combat?.ap;
+      this.syncFromOstrzeState(this.activeOstrzeState, ORIGIN_DATA);
+      if (this.player.combat && typeof savedAp === 'number') {
+        this.player.combat.ap = Math.min(this.player.combat.maxAp, savedAp);
       }
     }
   }
@@ -3229,6 +3270,13 @@ export class OstrzeEngineState extends CrpgGameState {
           ability.selfEffectId,
           this.combatState.round + (ability.selfEffectDuration ?? 3)
         );
+        if (this.activeOstrzeState) {
+          const savedAp = pCombat.ap;
+          this.syncFromOstrzeState(this.activeOstrzeState, ORIGIN_DATA);
+          if (this.player.combat) {
+            this.player.combat.ap = savedAp;
+          }
+        }
       }
       this.pushFloatingCombatText(
         this.player.x,
@@ -3476,6 +3524,8 @@ export class OstrzeEngineState extends CrpgGameState {
     let total = 0;
     const labels: string[] = [];
     for (const activeEff of effects) {
+      // natluszczone_ostrze (+2) and ostrze_ognia (+3) are already baked into stats.ts bonusDamage / customDamageBonus
+      if (activeEff.id === 'natluszczone_ostrze' || activeEff.id === 'ostrze_ognia') continue;
       const def = ORIGIN_DATA.effects.find((e) => e.id === activeEff.id);
       const rawExtra = (
         def?.modifiers as

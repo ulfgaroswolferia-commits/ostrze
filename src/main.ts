@@ -467,6 +467,13 @@ async function bootstrapOstrze(): Promise<void> {
   let audioDiscoveryInitialized = false;
   const seenDiscoveryScenes = new Set<string>();
   const seenCompletedActFlags = new Set<string>();
+  const resetAudioDiscoveryCaches = (): void => {
+    audioDiscoveryInitialized = false;
+    seenDiscoveryScenes.clear();
+    seenCompletedActFlags.clear();
+    combatTargetOverlay?.resetForStateLoad();
+  };
+
   syncPhenomenonUi = () => {
     const atmosphere = getWorldAtmosphere(prologue.state, prologue.data);
     const sceneKey = engine.activeCustomSceneId ?? engine.map?.id;
@@ -782,9 +789,16 @@ async function bootstrapOstrze(): Promise<void> {
     if (existing) return Promise.resolve(existing);
     const inFlight = chapterInFlight[chapterId] as Promise<T> | undefined;
     if (inFlight) return inFlight;
-    const promise = build().finally(() => {
-      delete chapterInFlight[chapterId];
-    });
+    const promise = build()
+      .then(async (dir) => {
+        if (getActiveLanguage() === 'en') {
+          await applyLanguageToOriginData(ORIGIN_DATA, 'en');
+        }
+        return dir;
+      })
+      .finally(() => {
+        delete chapterInFlight[chapterId];
+      });
     chapterInFlight[chapterId] = promise;
     return promise;
   };
@@ -1134,7 +1148,10 @@ async function bootstrapOstrze(): Promise<void> {
     ensureChapterDirector,
     refreshUi,
     refreshActiveChapterUi,
-    onResetSessionCaches: () => ambientWorldLoop?.resetCaches()
+    onResetSessionCaches: () => {
+      ambientWorldLoop?.resetCaches();
+      resetAudioDiscoveryCaches();
+    }
   });
   const hasAvailableSave = (): boolean => saveLoadController.hasAvailableSave();
   const performSave = (silent = false): void => saveLoadController.performSave(silent);
@@ -1160,6 +1177,7 @@ async function bootstrapOstrze(): Promise<void> {
     engine.resetSessionLogs();
     engine.resetRuntimeForStateLoad();
     ambientWorldLoop?.resetCaches();
+    resetAudioDiscoveryCaches();
     for (const dir of Object.values(directorCache)) {
       dir?.resetRuntimeState?.();
     }
@@ -1262,6 +1280,9 @@ async function bootstrapOstrze(): Promise<void> {
             : '🌐 Język przełączony na Polski (PL).',
           'info'
         );
+        engine.syncFromOstrzeState(prologue.state, prologue.data);
+        refreshActiveChapterUi();
+        refreshUi();
         return label;
       },
       onToggleTimedStrike: () => {
@@ -1356,6 +1377,9 @@ async function bootstrapOstrze(): Promise<void> {
       ostrzeAudio.setMuted(muted);
     },
     onStealthToggled: () => {
+      refreshUi();
+    },
+    onCombatTargetSelected: () => {
       refreshUi();
     },
     onEscapeNoModal: openPauseMenu,

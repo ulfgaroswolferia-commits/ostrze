@@ -1349,6 +1349,10 @@ class OstrzeAudioManager {
     }
     CombatAudioEngine.getInstance().setMuted(muted);
     if (muted) {
+      if (this.stingerDuckTimer !== null) {
+        clearTimeout(this.stingerDuckTimer);
+        this.stingerDuckTimer = null;
+      }
       this.clearAmbienceNodes(0);
       this.clearPhenomenonNodes(0);
       this.clearMusicNodes();

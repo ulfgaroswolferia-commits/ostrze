@@ -212,7 +212,9 @@ export class SaveLoadController {
   }
 
   public openSaveKeyModal(onClosed?: () => void): void {
-    const currentKey = exportSaveKey(this.buildCurrentSaveSnapshot());
+    const currentKey = this.deps.prologue.state.character
+      ? exportSaveKey(this.buildCurrentSaveSnapshot())
+      : '';
     this.deps.modalUi.showSaveKeyModal(
       currentKey,
       (rawKey) => {

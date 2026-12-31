@@ -122,6 +122,9 @@ export function dropInventoryItem(
         delete state.inventory.equipped[slot];
       }
     }
+    if (state.inventory.gearUpgrades && itemId in state.inventory.gearUpgrades) {
+      delete state.inventory.gearUpgrades[itemId];
+    }
   }
   return {
     ok: true,

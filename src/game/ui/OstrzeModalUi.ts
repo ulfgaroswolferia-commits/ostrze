@@ -313,6 +313,13 @@ export class OstrzeModalUi {
           target &&
           (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
 
+        if (!isTyping && this.activePauseMenu && e.ctrlKey && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.activePauseMenu.onSave();
+          return;
+        }
+
         if (!isTyping && this.activeDialogue && /^[1-9]$/.test(e.key)) {
           const btn = this.root.querySelector<HTMLButtonElement>(
             `[data-shortcut="${e.key}"]:not(:disabled)`
@@ -407,6 +414,15 @@ export class OstrzeModalUi {
           cb?.();
           return;
         }
+        if (this.activeSaveKey) {
+          e.stopImmediatePropagation();
+          const cb = this.activeSaveKey.onClosed;
+          this.activeSaveKey = null;
+          this.lastEscapeClosedAt = performance.now();
+          this.render();
+          cb?.();
+          return;
+        }
         if (this.activeEpilogueSlides || this.activeCampaignSummary) {
           e.stopImmediatePropagation();
           return;
@@ -424,15 +440,6 @@ export class OstrzeModalUi {
           e.stopImmediatePropagation();
           const cb = this.activePauseMenu.onClosed;
           this.activePauseMenu = null;
-          this.lastEscapeClosedAt = performance.now();
-          this.render();
-          cb?.();
-          return;
-        }
-        if (this.activeSaveKey) {
-          e.stopImmediatePropagation();
-          const cb = this.activeSaveKey.onClosed;
-          this.activeSaveKey = null;
           this.lastEscapeClosedAt = performance.now();
           this.render();
           cb?.();

@@ -224,6 +224,18 @@ export class CombatTargetOverlay {
     return escapeHtml(str);
   }
 
+  public resetForStateLoad(): void {
+    this.wasCombatActive = false;
+    this.wasBossCombat = false;
+    this.selectedEnemyId = null;
+    this.hoveredEnemyId = null;
+    this.critFlashUntil = 0;
+    this.lastRenderedKey = null;
+    if (this.root.innerHTML !== '') {
+      this.root.innerHTML = '';
+    }
+  }
+
   public sync(): void {
     if (this.disposed) return;
     const isActive = this.engine.combatState.active;
@@ -338,6 +350,12 @@ export class CombatTargetOverlay {
     const pixId = resolveEnemyPixArtId(target.id, target.recipe.name);
     const pixMeta = pixId ? getPixArtMeta(pixId) : null;
 
+    const artifactStates = this.engine.getArtifactAbilitiesState(target.id);
+    const hasZaslona = Boolean(ostrzeState?.character?.effects.some((e) => e.id === 'zaslona'));
+    const hasWracajacyGrot = Boolean(
+      ostrzeState?.character?.effects.some((e) => e.id === 'wracajacy_grot')
+    );
+
     const stateKey = [
       target.id,
       pixMeta ? 'pix1' : 'pix0',
@@ -363,6 +381,9 @@ export class CombatTargetOverlay {
       maneuverState.maneuver.id,
       maneuverState.cooldownLeft,
       maneuverState.canUse ? 1 : 0,
+      hasZaslona ? 1 : 0,
+      hasWracajacyGrot ? 1 : 0,
+      artifactStates.map((a) => `${a.ability.id}:${a.cooldownLeft}:${a.canUse ? 1 : 0}`).join(','),
       nearbyBarrel?.id ?? '',
       momentumBonus.momentum,
       executionBonus.isExecutable ? 1 : 0,
@@ -715,7 +736,6 @@ export class CombatTargetOverlay {
     const barrelBtnHtml = nearbyBarrel
       ? `<button type="button" class="ostrze-tactical-action-btn is-barrel" data-combat-barrel="${this.escape(nearbyBarrel.id)}" ${canDetonateBarrel ? '' : 'disabled'} title="Wysadź beczkę ze smołą w promieniu 2 kafli (ogień + Podpalenie)">🛢️ Wysadź beczkę (3 AP)</button>`
       : '';
-    const artifactStates = this.engine.getArtifactAbilitiesState(target.id);
     const artifactBtnsHtml = artifactStates
       .map((st, idx) => {
         const hotkey = idx === 0 ? '8' : '9';
